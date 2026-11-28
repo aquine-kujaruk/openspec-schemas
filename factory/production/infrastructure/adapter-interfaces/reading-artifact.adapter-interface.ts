@@ -1,4 +1,4 @@
-export interface ReadingArtifactAcl {
+export interface ReadingArtifactAdapterInterface {
   getLanguage(): Promise<{person?: string; project?: string}>;
   readArtifact(path: string): Promise<{fingerprint: string} | null>;
   readingPath(language: string, source: string): string;

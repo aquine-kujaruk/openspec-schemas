@@ -5,12 +5,12 @@ import type { EquipmentRecord } from "../../domain/schemas/equipment.schema.ts";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 import type { EquipmentRepair } from "../../domain/schemas/equipment-reading.schema.ts";
 import { RuleConformanceSchema, type RuleConformance } from "../../domain/schemas/rule-conformance.schema.ts";
-import type { EquipmentAcl } from "../acl/equipment.acl.ts";
+import type { EquipmentAdapterInterface } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 export class EquipmentRepositoryImplementation implements EquipmentRepositoryInterface {
-  private readonly resources: EquipmentAcl;
+  private readonly resources: EquipmentAdapterInterface;
 
-  constructor(resources: EquipmentAcl) {
+  constructor(resources: EquipmentAdapterInterface) {
     this.resources = resources;
   }
 

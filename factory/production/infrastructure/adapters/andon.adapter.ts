@@ -1,8 +1,8 @@
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AndonAcl } from "../acl/andon.acl.ts";
+import type { AndonAdapterInterface } from "../adapter-interfaces/andon.adapter-interface.ts";
 
-export class AndonAdapter implements AndonAcl {
+export class AndonAdapter implements AndonAdapterInterface {
   private readonly directory: string;
   private readonly gate: string;
   private readonly signals: (name: string) => { source: string }[];

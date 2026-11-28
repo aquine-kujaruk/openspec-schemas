@@ -1,16 +1,16 @@
 import { createHash } from "node:crypto";
 import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import type { AuditAcl } from "../acl/audit.acl.ts";
+import type { AuditAdapterInterface } from "../adapter-interfaces/audit.adapter-interface.ts";
 import { outlineSource } from "./audit-outline.adapter.ts";
 
 const RECORD_FILE = ".factory-review.json";
 
-export class AuditAdapter implements AuditAcl {
-  private readonly ask: AuditAcl["askQuestions"];
-  private readonly head: AuditAcl["findCommit"];
+export class AuditAdapter implements AuditAdapterInterface {
+  private readonly ask: AuditAdapterInterface["askQuestions"];
+  private readonly head: AuditAdapterInterface["findCommit"];
 
-  constructor(ask: AuditAcl["askQuestions"], head: AuditAcl["findCommit"]) {
+  constructor(ask: AuditAdapterInterface["askQuestions"], head: AuditAdapterInterface["findCommit"]) {
     this.ask = ask;
     this.head = head;
   }
@@ -43,7 +43,7 @@ export class AuditAdapter implements AuditAcl {
   readPass(root: string) {
     const file = join(root, RECORD_FILE);
     if (!existsSync(file)) return { files: {} };
-    const pass = JSON.parse(readFileSync(file, "utf8")) as Partial<ReturnType<AuditAcl["readPass"]>>;
+    const pass = JSON.parse(readFileSync(file, "utf8")) as Partial<ReturnType<AuditAdapterInterface["readPass"]>>;
 
     return {
       ...(pass.rubric ? { rubric: pass.rubric } : {}),
@@ -51,7 +51,7 @@ export class AuditAdapter implements AuditAcl {
     };
   }
 
-  savePass(root: string, pass: ReturnType<AuditAcl["readPass"]>): void {
+  savePass(root: string, pass: ReturnType<AuditAdapterInterface["readPass"]>): void {
     writeFileSync(join(root, RECORD_FILE), `${JSON.stringify(pass, null, 2)}\n`);
   }
 
@@ -63,11 +63,11 @@ export class AuditAdapter implements AuditAcl {
     return createHash("sha256").update(content).digest("hex").slice(0, 16);
   }
 
-  askQuestions(...args: Parameters<AuditAcl["askQuestions"]>) {
+  askQuestions(...args: Parameters<AuditAdapterInterface["askQuestions"]>) {
     return this.ask(...args);
   }
 
-  outlineSource(source: Parameters<AuditAcl["outlineSource"]>[0]) {
+  outlineSource(source: Parameters<AuditAdapterInterface["outlineSource"]>[0]) {
     return outlineSource(source);
   }
 }

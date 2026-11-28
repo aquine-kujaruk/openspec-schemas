@@ -23,7 +23,7 @@ export const GateRecordSchema = z.object({
 
 export type GateRecord = z.infer<typeof GateRecordSchema>;
 
-export interface StageHoldAcl {
+export interface StageHoldAdapterInterface {
   buildingRecords(): Promise<BuildingRecord[]>;
   hasCurrentVerification(name: string): Promise<boolean>;
   harnessFindings(): Promise<string[]>;

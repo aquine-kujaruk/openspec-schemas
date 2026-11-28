@@ -3,7 +3,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { capture, self } from "../../../shared/infrastructure/adapters/paths.adapter.ts";
-import type { BuildingRecord, GateRecord, StageHoldAcl, WorkstreamRecord } from "../acl/stage-hold.acl.ts";
+import type { BuildingRecord, GateRecord, StageHoldAdapterInterface, WorkstreamRecord } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
 export type StageHoldResources = {
   active(): Promise<BuildingRecord[]>;
@@ -15,7 +15,7 @@ export type StageHoldResources = {
   places: Record<string, { skills: string; hooks?: string } | undefined>;
 };
 
-export class StageHoldAdapter implements StageHoldAcl {
+export class StageHoldAdapter implements StageHoldAdapterInterface {
   private readonly root: string;
   private readonly orders: string;
   private readonly gateFile: string;

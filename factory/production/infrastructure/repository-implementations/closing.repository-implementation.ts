@@ -1,10 +1,10 @@
 import type { ClosingRepositoryInterface } from "../../application/repository-interfaces/closing.repository-interface.ts";
-import type { ClosingAcl } from "../acl/closing.acl.ts";
+import type { ClosingAdapterInterface } from "../adapter-interfaces/closing.adapter-interface.ts";
 
 export class ClosingRepositoryImplementation implements ClosingRepositoryInterface {
-  private readonly resource: ClosingAcl;
+  private readonly resource: ClosingAdapterInterface;
 
-  constructor(resource: ClosingAcl) {
+  constructor(resource: ClosingAdapterInterface) {
     this.resource = resource;
   }
 

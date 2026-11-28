@@ -3,8 +3,8 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import type { Judge } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
-import type { JudgementRequest } from "../acl/decision-judge.acl.ts";
-import type { DecisionJudgeAcl } from "../acl/decision-judge.acl.ts";
+import type { JudgementRequest } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
+import type { DecisionJudgeAdapterInterface } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
 import { DECISIONS_ENDPOINT, decisionModelClient } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 import { CHANGES } from "./work-order-record.adapter.ts";
 import { JudgementUnanswered } from "../../domain/exceptions/work-order.exceptions.ts";
@@ -21,7 +21,7 @@ type Settings = {
   environment(root: string): Record<string, string | undefined>;
 };
 
-export class DecisionJudgeAdapter implements DecisionJudgeAcl {
+export class DecisionJudgeAdapter implements DecisionJudgeAdapterInterface {
   private readonly settings: Settings;
 
   constructor(settings: Settings) {

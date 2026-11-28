@@ -1,11 +1,11 @@
 import type { ReadingArtifactRepositoryInterface } from "../../application/repository-interfaces/reading-artifact.repository-interface.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
-import type { ReadingArtifactAcl } from "../acl/reading-artifact.acl.ts";
+import type { ReadingArtifactAdapterInterface } from "../adapter-interfaces/reading-artifact.adapter-interface.ts";
 
 export class ReadingArtifactRepositoryImplementation implements ReadingArtifactRepositoryInterface {
-  private readonly resource: ReadingArtifactAcl;
+  private readonly resource: ReadingArtifactAdapterInterface;
 
-  constructor(resource: ReadingArtifactAcl) {
+  constructor(resource: ReadingArtifactAdapterInterface) {
     this.resource = resource;
   }
 

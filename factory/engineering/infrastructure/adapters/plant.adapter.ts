@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { PlantAcl, PlantRecord, Product, RootRecord } from "../acl/plant.acl.ts";
+import type { PlantAdapterInterface, PlantRecord, Product, RootRecord } from "../adapter-interfaces/plant.adapter-interface.ts";
 
-export class PlantAdapter implements PlantAcl {
+export class PlantAdapter implements PlantAdapterInterface {
   private readonly root: string;
   private readonly readProducts: (root: string) => Promise<Product[]>;
 

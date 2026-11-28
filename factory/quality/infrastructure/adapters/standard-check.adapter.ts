@@ -1,4 +1,4 @@
-import type { Architecture, Rule } from "../acl/inspection.acl.ts";
+import type { Architecture, Rule } from "../adapter-interfaces/inspection.adapter-interface.ts";
 import type { RulesPorts } from "./standard-check-contract.adapter.ts";
 import type * as StandardCheckContractAdapterModule from "./standard-check-contract.adapter.ts";
 

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { QualityCertificateAggregate } from "../../../factory/quality/domain/aggregates/quality-certificate.aggregate.ts";
 import { ScenarioResultValueObject } from "../../../factory/quality/domain/value-objects/scenario-result.value-object.ts";
-import { FileGaugeReportSchema, type FinalInspectionAcl } from "../../../factory/quality/infrastructure/acl/final-inspection.acl.ts";
+import { FileGaugeReportSchema, type FinalInspectionAdapterInterface } from "../../../factory/quality/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts";
 import { QualityCertificateFileAdapter } from "../../../factory/quality/infrastructure/adapters/quality-certificate-file.adapter.ts";
 import { FinalInspectionRepositoryImplementation } from "../../../factory/quality/infrastructure/repository-implementations/final-inspection.repository-implementation.ts";
 
@@ -29,7 +29,7 @@ describe("the final inspection repository", () => {
       writeFileSync(plan, "- [ ] build orders\n");
       writeFileSync(code, "export const orders = [];\n");
       const files = new QualityCertificateFileAdapter(root, ORDERS, async () => ["src"]);
-      const adapter: FinalInspectionAcl = {
+      const adapter: FinalInspectionAdapterInterface = {
         async load() {
           return {
             name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],

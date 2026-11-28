@@ -2,12 +2,12 @@ import type { WorkOrderRepositoryInterface } from "../../application/repository-
 import type { WorkOrderAggregate } from "../../domain/aggregates/work-order.aggregate.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
 import type { WorkOrderName } from "../../domain/schemas/work-order-name.schema.ts";
-import { WorkOrderRecordSchema, type WorkOrderAcl, type WorkOrderRecord } from "../acl/work-order.acl.ts";
+import { WorkOrderRecordSchema, type WorkOrderAdapterInterface, type WorkOrderRecord } from "../adapter-interfaces/work-order.adapter-interface.ts";
 
 export class WorkOrderRepositoryImplementation implements WorkOrderRepositoryInterface {
-  private readonly files: WorkOrderAcl;
+  private readonly files: WorkOrderAdapterInterface;
 
-  constructor(files: WorkOrderAcl) {
+  constructor(files: WorkOrderAdapterInterface) {
     this.files = files;
   }
 

@@ -236,9 +236,9 @@ id: "repository-depends-on-adapter-interface"
 - The tests generated from `architecture/adapters` and `architecture/infrastructure` under the new rule ids and case names; the implementer's scaffold test renders the `adapter-interface` kind at `src/billing/infrastructure/adapter-interfaces/invoice.adapter-interface.ts`.
 - The factory's tests keep passing.
 
-- [ ] Rename folders, files, types, imports and the three rule ids in `factory`, `test` and `schemas` (rules, skills, examples, scaffolds, expect blocks), with `git mv`
-- [ ] Rename the word in `docs/flow.md`, `CONTRIBUTING.md` and `.factory-rules.json`, regenerate the tests and record the expectations again
-- [ ] Verify the phase: `pnpm run check`
+- [x] Rename folders, files, types, imports and the three rule ids in `factory`, `test` and `schemas` (rules, skills, examples, scaffolds, expect blocks), with `git mv`
+- [x] Rename the word in `docs/flow.md`, `CONTRIBUTING.md` and `.factory-rules.json`, regenerate the tests and record the expectations again
+- [x] Verify the phase: `pnpm run check`
 
 ### Phase 6: Adapters parse their own output
 

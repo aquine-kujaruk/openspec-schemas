@@ -8,7 +8,7 @@ import { consoleIo } from "./shared/infrastructure/adapters/cli.adapter.ts";
 import { MaintainEquipmentUseCase } from "./maintenance/application/use-cases/maintain-equipment.use-case.ts";
 import { EquipmentInstallationService, SECTION } from "./maintenance/domain/services/equipment-installation.service.ts";
 import { SuspectProcedureService } from "./maintenance/domain/services/suspect-procedure.service.ts";
-import { PLACES } from "./maintenance/infrastructure/acl/equipment.acl.ts";
+import { PLACES } from "./maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts";
 import { EquipmentAdapter } from "./maintenance/infrastructure/adapters/equipment.adapter.ts";
 import { EquipmentRepositoryImplementation } from "./maintenance/infrastructure/repository-implementations/equipment.repository-implementation.ts";
 

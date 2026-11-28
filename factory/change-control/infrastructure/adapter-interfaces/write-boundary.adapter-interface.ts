@@ -14,7 +14,7 @@ export const WriteBoundaryRecordSchema = z.object({
 
 export type WriteBoundaryRecord = z.infer<typeof WriteBoundaryRecordSchema>;
 
-export interface WriteBoundaryAcl {
+export interface WriteBoundaryAdapterInterface {
   readConfiguration(): Promise<WriteBoundaryRecord>;
   projectPath(file: string): string | null;
 }

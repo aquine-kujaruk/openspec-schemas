@@ -17,7 +17,7 @@ export type FileGaugeRecord = z.infer<typeof FileGaugeRecordSchema>;
 export type EndToEndRecord = { test: string; result: "passed" | "failed"; output?: string };
 export type InspectionFinding = { source: string; names: string; findings: string[] };
 
-export interface FinalInspectionAcl {
+export interface FinalInspectionAdapterInterface {
   load(name: string): Promise<FinalInspectionRecord>;
   gauges(files: string[]): Promise<FileGaugeRecord[]>;
   run(args: string[]): Promise<InspectionRun>;

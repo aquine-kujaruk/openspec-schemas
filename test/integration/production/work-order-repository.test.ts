@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { WorkOrderAcl } from "../../../factory/production/infrastructure/acl/work-order.acl.ts";
+import type { WorkOrderAdapterInterface } from "../../../factory/production/infrastructure/adapter-interfaces/work-order.adapter-interface.ts";
 import { WorkOrderAggregate } from "../../../factory/production/domain/aggregates/work-order.aggregate.ts";
 import { WorkOrderRepositoryImplementation } from "../../../factory/production/infrastructure/repository-implementations/work-order.repository-implementation.ts";
 
@@ -7,7 +7,7 @@ import { WorkOrderRepositoryImplementation } from "../../../factory/production/i
 describe("work order repository", () => {
   it("maps the document without replacing it when the order is released", async () => {
     let released: string | undefined;
-    const resource: WorkOrderAcl = {
+    const resource: WorkOrderAdapterInterface = {
       async listOrders() { return ["ship"]; },
       async readOrder(name) { return {
         name,

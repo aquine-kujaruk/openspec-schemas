@@ -1,12 +1,12 @@
 import type { DrawingProjectionRepositoryInterface } from "../../application/repository-interfaces/drawing-projection.repository-interface.ts";
-import type { DrawingProjectionAcl } from "../acl/drawing-projection.acl.ts";
-import type { WorkOrderRecordAcl } from "../acl/work-order-record.acl.ts";
+import type { DrawingProjectionAdapterInterface } from "../adapter-interfaces/drawing-projection.adapter-interface.ts";
+import type { WorkOrderRecordAdapterInterface } from "../adapter-interfaces/work-order-record.adapter-interface.ts";
 
 export class DrawingProjectionRepositoryImplementation implements DrawingProjectionRepositoryInterface {
-  private readonly orders: WorkOrderRecordAcl;
-  private readonly drawings: DrawingProjectionAcl;
+  private readonly orders: WorkOrderRecordAdapterInterface;
+  private readonly drawings: DrawingProjectionAdapterInterface;
 
-  constructor(orders: WorkOrderRecordAcl, drawings: DrawingProjectionAcl) {
+  constructor(orders: WorkOrderRecordAdapterInterface, drawings: DrawingProjectionAdapterInterface) {
     this.orders = orders;
     this.drawings = drawings;
   }

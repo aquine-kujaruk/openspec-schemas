@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { AndonSignalAcl, Raised } from "../acl/andon-signal.acl.ts";
+import type { AndonSignalAdapterInterface, Raised } from "../adapter-interfaces/andon-signal.adapter-interface.ts";
 import { CHANGES } from "./work-order-record.adapter.ts";
 
 export const SOURCES = [
@@ -11,7 +11,7 @@ export const SOURCES = [
   "the implement phase",
 ] as const;
 
-export class AndonSignalAdapter implements AndonSignalAcl {
+export class AndonSignalAdapter implements AndonSignalAdapterInterface {
   raised(root: string, change: string): Raised[] {
     const path = join(root, CHANGES, change, "feedback.json");
 

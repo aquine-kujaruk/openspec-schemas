@@ -8,7 +8,7 @@ import type {
   AuditSpan,
 } from "../../domain/schemas/audit-material.schema.ts";
 
-export interface AuditAcl {
+export interface AuditAdapterInterface {
   listRubrics(root: string, paths: string[]): AuditRubric[];
   listPackageNames(root: string): string[];
   listCoreFiles(root: string, modules: string, folders: string[]): AuditFile[];

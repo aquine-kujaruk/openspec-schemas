@@ -207,7 +207,7 @@ export const domain = (o: Options): Layer => {
       {
         id: "closed-set-lives-in-schema",
         title:
-          "enums of the core are declared in domain/schemas (an external contract's enum may live in infrastructure/acl)",
+          "enums of the core are declared in domain/schemas (an external contract's enum may live in infrastructure/adapter-interfaces)",
         check: () =>
           ctx
             .files()
@@ -215,7 +215,7 @@ export const domain = (o: Options): Layer => {
             .should()
             .adhereTo(
               (f) =>
-                /\/(domain\/schemas|infrastructure\/acl)\//.test(f.path) ||
+                /\/(domain\/schemas|infrastructure\/adapter-interfaces)\//.test(f.path) ||
                 !/^\s*(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+\w+/m.test(f.content),
               "[closed-set-lives-in-schema] declare the enum in domain/schemas next to the schema that validates it",
             )

@@ -1,7 +1,7 @@
 
-import type { E2eTest, E2eRun, E2eRunner } from "../acl/gauge-run.acl.ts";
-import type { GaugeRunnerTools } from "../acl/gauge-run.acl.ts";
-import type * as GaugeRunAclModule from "../acl/gauge-run.acl.ts";
+import type { E2eTest, E2eRun, E2eRunner } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
+import type { GaugeRunnerTools } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
+import type * as GaugeRunAdapterInterfaceModule from "../adapter-interfaces/gauge-run.adapter-interface.ts";
 
 export const createTest = ({
   environment,
@@ -17,7 +17,7 @@ export const createTest = ({
   PROJECT_ROOT,
   config,
   product,
-}: GaugeRunnerTools): Pick<typeof GaugeRunAclModule, "E2E_TOOLS" | "testsOf" | "runE2e" | "test"> => {
+}: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfaceModule, "E2E_TOOLS" | "testsOf" | "runE2e" | "test"> => {
   const KINDS = {
     acceptance: () => config.acceptance,
     integration: () => config.integration,

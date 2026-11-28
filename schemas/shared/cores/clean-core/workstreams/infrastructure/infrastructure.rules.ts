@@ -47,12 +47,12 @@ const reachesInterface = (
 /** The subfolder of infrastructure the adapters layer owns; this layer's rules stop there. */
 const ADAPTERS = "infrastructure/adapters";
 
-/** Infrastructure: ACL | repository implementation, plus the emergent folders the configuration declares. Implements the application interfaces against the real world through the ACLs; the adapters behind them are a layer of their own. Spec: `openspec/specs/architecture/infrastructure`. */
+/** Infrastructure: adapter interface | repository implementation, plus the emergent folders the configuration declares. Implements the application interfaces against the real world through the adapter interfaces; the adapters behind them are a layer of their own. Spec: `openspec/specs/architecture/infrastructure`. */
 export const infrastructure = (o: Options): Layer => {
   /** Folder → file suffix (infrastructure-vocabulary); `adapters` is admitted, and the adapters layer names its files. */
   const vocabulary: Record<string, string> = {
     adapters: "",
-    acl: "acl.ts",
+    "adapter-interfaces": "adapter-interface.ts",
     "repository-implementations": "repository-implementation.ts",
     ...o.emergent,
   };
@@ -78,7 +78,7 @@ export const infrastructure = (o: Options): Layer => {
     },
     oxlint: (platform) => [
       {
-        files: [`${o.modules}/infrastructure/acl/**`],
+        files: [`${o.modules}/infrastructure/adapter-interfaces/**`],
         rules: restrictedImports(
           "no-framework-import",
           o.frameworks.infrastructure.packages,
@@ -86,10 +86,10 @@ export const infrastructure = (o: Options): Layer => {
           "infrastructure imports no framework",
         ),
       },
-      // schema-package-only-at-boundaries: only acl (and adapters, another layer) declare shapes in infrastructure.
+      // schema-package-only-at-boundaries: only adapter interfaces (and adapters, another layer) declare shapes in infrastructure.
       {
         files: notAdapters
-          .filter((f) => f !== "acl")
+          .filter((f) => f !== "adapter-interfaces")
           .map((f) => `${o.modules}/infrastructure/${f}/**`),
         rules: coreRules(
           o.frameworks.infrastructure,
@@ -98,11 +98,11 @@ export const infrastructure = (o: Options): Layer => {
           [schemaPackageVeto(o)],
         ),
       },
-      // only-adapters-touch-environment: the environment (network, storage, browser) lives only in adapters; repositories and ACLs compose adapters.
+      // only-adapters-touch-environment: the environment (network, storage, browser) lives only in adapters; repositories and adapter interfaces compose adapters.
       {
         files: [
           `${o.modules}/infrastructure/repository-implementations/**`,
-          `${o.modules}/infrastructure/acl/**`,
+          `${o.modules}/infrastructure/adapter-interfaces/**`,
         ],
         rules: restrictedGlobals(
           "only-adapters-touch-environment",
@@ -133,9 +133,9 @@ export const infrastructure = (o: Options): Layer => {
             .check(ctx.opts),
       },
       {
-        id: "repository-depends-on-acl",
+        id: "repository-depends-on-adapter-interface",
         title:
-          "repository implementation constructor parameters are typed by <Name>Acl or <Name>Port and the file imports nothing from adapters",
+          "repository implementation constructor parameters are typed by <Name>AdapterInterface or <Name>Port and the file imports nothing from adapters",
         check: () =>
           ctx
             .files()
@@ -145,9 +145,9 @@ export const infrastructure = (o: Options): Layer => {
               (f) =>
                 importsOf(f).every((i) => !/\/adapters\/[\w-]+\.adapter$/.test(sourceStem(i.resolved))) &&
                 constructorParams(f.content).every((params) =>
-                  params.every((p) => /^\w+(?:Acl|Port)$/.test(p.type ?? "")),
+                  params.every((p) => /^\w+(?:AdapterInterface|Port)$/.test(p.type ?? "")),
                 ),
-              "[repository-depends-on-acl] type every constructor parameter as <Name>Acl, or <Name>Port for another module's operation, and import no adapter: the composition root injects them",
+              "[repository-depends-on-adapter-interface] type every constructor parameter as <Name>AdapterInterface, or <Name>Port for another module's operation, and import no adapter: the composition root injects them",
             )
             .check(ctx.opts),
       },
@@ -161,7 +161,7 @@ export const infrastructure = (o: Options): Layer => {
             .should()
             .adhereTo(
               not(/\bnew \w+Adapter\(/),
-              "[repository-never-news-adapter] no `new XAdapter(` in a repository: the adapter is injected through its ACL",
+              "[repository-never-news-adapter] no `new XAdapter(` in a repository: the adapter is injected through its adapter interface",
             )
             .check(ctx.opts),
       },
@@ -175,7 +175,7 @@ export const infrastructure = (o: Options): Layer => {
             .should()
             .adhereTo(
               (f) => !DOMAIN_OBJECT.test(codeOnly(f.content)) && !DOMAIN_OBJECT_IMPORT.test(f.content),
-              "[repository-returns-records] return the record the ACL validated (`InvoiceProps`) and let the use case hydrate it through the domain (`InvoiceEntity.from(record)`); a repository builds no entity, aggregate or value object",
+              "[repository-returns-records] return the record the adapter interface validated (`InvoiceProps`) and let the use case hydrate it through the domain (`InvoiceEntity.from(record)`); a repository builds no entity, aggregate or value object",
             )
             .check(ctx.opts),
       },

@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
-import type { ClosingAcl } from "../acl/closing.acl.ts";
+import type { ClosingAdapterInterface } from "../adapter-interfaces/closing.adapter-interface.ts";
 
 const day = () => new Date().toISOString().slice(0, 10);
 const read = (file: string) => existsSync(file) ? readFileSync(file, "utf8") : null;
@@ -14,17 +14,17 @@ const write = (file: string, text: string | null): void => {
   }
 };
 
-export class ClosingAdapter implements ClosingAcl {
+export class ClosingAdapter implements ClosingAdapterInterface {
   private readonly root: string;
   private readonly directory: string;
   private readonly openSpec: (name: string) => { status: number; output: string };
-  private readonly projections: Omit<ClosingAcl, "today" | "readPlan" | "readStandingFile" | "closeArchive">;
+  private readonly projections: Omit<ClosingAdapterInterface, "today" | "readPlan" | "readStandingFile" | "closeArchive">;
 
   constructor(
     root: string,
     directory: string,
     openSpec: (name: string) => { status: number; output: string },
-    projections: Omit<ClosingAcl, "today" | "readPlan" | "readStandingFile" | "closeArchive">,
+    projections: Omit<ClosingAdapterInterface, "today" | "readPlan" | "readStandingFile" | "closeArchive">,
   ) {
     this.root = root;
     this.directory = directory;

@@ -1,5 +1,5 @@
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
-import type { Architecture } from "../acl/inspection.acl.ts";
+import type { Architecture } from "../adapter-interfaces/inspection.adapter-interface.ts";
 import type { Files } from "./sample-file-contract.adapter.ts";
 import type { ExamplesPorts } from "./sample-inspection-contract.adapter.ts";
 import type * as SampleInspectionContractAdapterModule from "./sample-inspection-contract.adapter.ts";

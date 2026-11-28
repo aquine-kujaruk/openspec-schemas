@@ -1,4 +1,4 @@
-export interface ClosingAcl {
+export interface ClosingAdapterInterface {
   listOrders(): Promise<{ name: string; created: string; product?: string }[]>;
   findCertificate(name: string): Promise<{ verdict: string; digest: string } | null>;
   currentDigest(name: string): Promise<string>;

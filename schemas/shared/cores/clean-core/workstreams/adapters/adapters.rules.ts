@@ -23,19 +23,19 @@ const forwardsAFunction = (content: string): boolean =>
 /** The folder this layer owns, inside each module's infrastructure. */
 const FOLDER = "infrastructure/adapters";
 
-/** The ACL interfaces a module declares (`acl/<name>.acl.ts` → `<Name>Acl`), from the path of any of its infrastructure files. */
-const aclsOf = (path: string): Set<string> => {
-  const dir = `${path.replace(/\/infrastructure\/.*$/, "")}/infrastructure/acl`;
+/** The adapter interface interfaces a module declares (`adapter-interfaces/<name>.adapter-interface.ts` → `<Name>AdapterInterface`), from the path of any of its infrastructure files. */
+const adapterInterfacesOf = (path: string): Set<string> => {
+  const dir = `${path.replace(/\/infrastructure\/.*$/, "")}/infrastructure/adapter-interfaces`;
   return new Set(
     existsSync(dir)
       ? readdirSync(dir)
-          .filter((f) => f.endsWith(".acl.ts"))
-          .map((f) => `${pascal(f.replace(/\.acl\.ts$/, ""))}Acl`)
+          .filter((f) => f.endsWith(".adapter-interface.ts"))
+          .map((f) => `${pascal(f.replace(/\.adapter-interface\.ts$/, ""))}AdapterInterface`)
       : [],
   );
 };
 
-/** Adapters: the resource adapters behind the anti-corruption layers, the only place where the environment lives. Built apart from repositories, with the ACL as their seam. Spec: `openspec/specs/architecture/adapters`. */
+/** Adapters: the resource adapters behind the adapter interfaces, the only place where the environment lives. Built apart from repositories, with the adapter interface as their seam. Spec: `openspec/specs/architecture/adapters`. */
 export const adapters = (o: Options): Layer => {
   const root = o.modules.replace(/\/\*$/, "");
   const at = `${o.modules}/${FOLDER}/**`;
@@ -77,32 +77,32 @@ export const adapters = (o: Options): Layer => {
             .check(ctx.opts),
       },
       {
-        id: "acl-adapter-paired",
+        id: "adapter-interface-paired",
         title:
-          "every acl/<name>.acl.ts exports interface <Name>Acl and an adapter *<name>.adapter.ts of the module implements it",
+          "every adapter-interfaces/<name>.adapter-interface.ts exports interface <Name>AdapterInterface and an adapter *<name>.adapter.ts of the module implements it",
         check: () =>
           ctx
             .files()
-            .inFolder(`${o.modules}/infrastructure/acl/**`)
+            .inFolder(`${o.modules}/infrastructure/adapter-interfaces/**`)
             .should()
             .adhereTo((f) => {
-              const name = f.name.replace(/\.acl$/, "");
-              const acl = `${pascal(name)}Acl`;
-              const declaresAcl = new RegExp(`export interface ${acl}\\b`).test(f.content);
-              if (!declaresAcl && new RegExp(`export type ${pascal(name)}Port\\b`).test(f.content)) return true;
-              if (!declaresAcl) return false;
-              const dir = `${f.path.replace(/\/infrastructure\/acl\/.*$/, "")}/${FOLDER}`;
+              const name = f.name.replace(/\.adapter-interface$/, "");
+              const contract = `${pascal(name)}AdapterInterface`;
+              const declaresContract = new RegExp(`export interface ${contract}\\b`).test(f.content);
+              if (!declaresContract && new RegExp(`export type ${pascal(name)}Port\\b`).test(f.content)) return true;
+              if (!declaresContract) return false;
+              const dir = `${f.path.replace(/\/infrastructure\/adapter-interfaces\/.*$/, "")}/${FOLDER}`;
               return (
                 existsSync(dir) &&
                 readdirSync(dir)
                   .filter((a) => a.endsWith(`${name}.adapter.ts`))
                   .some((a) =>
                     classesOf(readFileSync(`${dir}/${a}`, "utf8")).some((c) =>
-                      c.implements.includes(acl),
+                      c.implements.includes(contract),
                     ),
                   )
               );
-            }, "[acl-adapter-paired] `export interface <Name>Acl` in acl/<name>.acl.ts, implemented by an adapter of the module named *<name>.adapter.ts")
+            }, "[adapter-interface-paired] `export interface <Name>AdapterInterface` in adapter-interfaces/<name>.adapter-interface.ts, implemented by an adapter of the module named *<name>.adapter.ts")
             .check(ctx.opts),
       },
       {
@@ -120,9 +120,9 @@ export const adapters = (o: Options): Layer => {
             .check(ctx.opts),
       },
       {
-        id: "adapter-implements-acl",
+        id: "adapter-implements-interface",
         title:
-          "every class a module's adapter file exports implements an ACL of the module (shared adapters are the bases and are exempt)",
+          "every class a module's adapter file exports implements an adapter interface of the module (shared adapters are the bases and are exempt)",
         check: () =>
           ctx
             .files()
@@ -130,16 +130,16 @@ export const adapters = (o: Options): Layer => {
             .should()
             .adhereTo((f) => {
               if (f.path.startsWith(`${root}/shared/`)) return true;
-              const acls = aclsOf(f.path);
+              const interfaces = adapterInterfacesOf(f.path);
               return classesOf(f.content)
                 .filter((c) => c.exported)
-                .every((c) => c.implements.some((n) => acls.has(n)));
-            }, "[adapter-implements-acl] `class HttpXAdapter implements XAcl` for an ACL declared in this module's infrastructure/acl")
+                .every((c) => c.implements.some((n) => interfaces.has(n)));
+            }, "[adapter-implements-interface] `class HttpXAdapter implements XAdapterInterface` for an adapter interface declared in this module's infrastructure/adapter-interfaces")
             .check(ctx.opts),
       },
       {
         id: "adapter-imports-no-domain-schema",
-        title: "adapters import no domain schema: the ACL accommodates the resource's shape",
+        title: "adapters import no domain schema: the adapter interface accommodates the resource's shape",
         check: () =>
           ctx
             .files()

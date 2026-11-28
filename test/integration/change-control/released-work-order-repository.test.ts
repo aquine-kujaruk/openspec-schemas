@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ChangeControlException } from "../../../factory/change-control/domain/exceptions/change-control.exceptions.ts";
-import type { ReleasedWorkOrderPort } from "../../../factory/change-control/infrastructure/acl/released-work-order.acl.ts";
+import type { ReleasedWorkOrderPort } from "../../../factory/change-control/infrastructure/adapter-interfaces/released-work-order.adapter-interface.ts";
 import { ReleasedWorkOrderRepositoryImplementation } from "../../../factory/change-control/infrastructure/repository-implementations/released-work-order.repository-implementation.ts";
 
 describe("the released work order repository", () => {

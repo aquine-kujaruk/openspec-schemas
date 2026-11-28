@@ -2,11 +2,11 @@ import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import { setTimeout as delay } from "node:timers/promises";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
-import { RubricHistorySchema, type RubricHistoryAcl, type RubricObservation } from "../acl/rubric-history.acl.ts";
+import { RubricHistorySchema, type RubricHistoryAdapterInterface, type RubricObservation } from "../adapter-interfaces/rubric-history.adapter-interface.ts";
 
 const lockExists = "EEXIST";
 
-export class FileRubricHistoryAdapter implements RubricHistoryAcl {
+export class FileRubricHistoryAdapter implements RubricHistoryAdapterInterface {
   private readonly path: string;
 
   constructor(path: string) {

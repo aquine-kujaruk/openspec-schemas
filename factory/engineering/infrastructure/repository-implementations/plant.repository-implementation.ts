@@ -4,12 +4,12 @@ import type { PlantRecord } from "../../../shared/domain/schemas/plant.schema.ts
 
 import type { PlantRepositoryInterface } from "../../application/repository-interfaces/plant.repository-interface.ts";
 import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
-import { PlantRecordSchema, type PlantAcl } from "../acl/plant.acl.ts";
+import { PlantRecordSchema, type PlantAdapterInterface } from "../adapter-interfaces/plant.adapter-interface.ts";
 
 export class PlantRepositoryImplementation implements PlantRepositoryInterface {
-  private readonly records: PlantAcl;
+  private readonly records: PlantAdapterInterface;
 
-  constructor(records: PlantAcl) {
+  constructor(records: PlantAdapterInterface) {
     this.records = records;
   }
 

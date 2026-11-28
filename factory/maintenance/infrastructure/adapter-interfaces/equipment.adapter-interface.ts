@@ -41,7 +41,7 @@ export const PLACES: Record<string, EquipmentPlace> = {
   },
 };
 
-export interface EquipmentAcl {
+export interface EquipmentAdapterInterface {
   readInstalled(root: string): EquipmentInstallation | undefined;
   inspectEquipment(root: string, equipment: EquipmentEntity, node?: string): Promise<EquipmentReading>;
   repairEquipment(root: string, equipment: EquipmentEntity, repair: EquipmentRepair): void;

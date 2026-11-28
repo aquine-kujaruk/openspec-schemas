@@ -3,11 +3,11 @@
 ## reference
 
 ```ts test/integration/module/invoice-repository.test.ts
-import type { InvoiceAcl, InvoiceRecord } from "../../../src/module/infrastructure/acl/invoice.acl";
+import type { InvoiceAdapterInterface, InvoiceRecord } from "../../../src/module/infrastructure/adapter-interfaces/invoice.adapter-interface";
 import { InvoiceRepositoryImplementation } from "../../../src/module/infrastructure/repository-implementations/invoice.repository-implementation";
 import { InvoiceStatus } from "../../../src/module/domain/schemas/invoice.schema";
 
-class InMemoryInvoiceAdapter implements InvoiceAcl {
+class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
   constructor(private readonly records: InvoiceRecord[]) {}
 
   async listInvoices() {

@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { stringify } from "yaml";
-import type { CatalogSchema } from "../acl/process.acl.ts";
+import type { CatalogSchema } from "../adapter-interfaces/process.adapter-interface.ts";
 
 export const schemaFiles = (schema: CatalogSchema): Record<string, string> => {
   const d = schema.definition;

@@ -2,15 +2,15 @@ import { createHash } from "node:crypto";
 import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse, stringify } from "yaml";
-import { InspectionAuditState, type InspectionCertificateRecord } from "../acl/final-inspection.acl.ts";
-import type { QualityCertificateFileAcl } from "../acl/quality-certificate-file.acl.ts";
+import { InspectionAuditState, type InspectionCertificateRecord } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
+import type { QualityCertificateFileAdapterInterface } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
 
 const table = (head: string[], rows: string[][]): string =>
   rows.length
     ? [head, head.map(() => "---"), ...rows].map((row) => `| ${row.join(" | ")} |`).join("\n")
     : "None.";
 
-export class QualityCertificateFileAdapter implements QualityCertificateFileAcl {
+export class QualityCertificateFileAdapter implements QualityCertificateFileAdapterInterface {
   private readonly root: string;
   private readonly orders: string;
   private readonly productRoots: (name: string) => Promise<string[]>;

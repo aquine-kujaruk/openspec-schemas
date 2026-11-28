@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { loadEnv } from "../../../shared/infrastructure/adapters/env.adapter.ts";
 import { runtime } from "../../../shared/infrastructure/adapters/runtime.adapter.ts";
-import type { ReadingArtifactAcl } from "../acl/reading-artifact.acl.ts";
+import type { ReadingArtifactAdapterInterface } from "../adapter-interfaces/reading-artifact.adapter-interface.ts";
 
 const fingerprint = (text: string | Buffer) => createHash("sha256").update(text).digest("hex");
 
-export class ReadingArtifactAdapter implements ReadingArtifactAcl {
+export class ReadingArtifactAdapter implements ReadingArtifactAdapterInterface {
   private readonly root: string;
   private readonly language: () => Promise<string | undefined>;
 

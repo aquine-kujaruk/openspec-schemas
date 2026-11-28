@@ -1,13 +1,13 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { WorkOrderAcl, WorkOrderRecord } from "../acl/work-order.acl.ts";
+import type { WorkOrderAdapterInterface, WorkOrderRecord } from "../adapter-interfaces/work-order.adapter-interface.ts";
 
-export class WorkOrderAdapter implements WorkOrderAcl {
+export class WorkOrderAdapter implements WorkOrderAdapterInterface {
   private readonly directory: string;
-  private readonly inventory: WorkOrderAcl["listOrders"];
-  private readonly read: WorkOrderAcl["readOrder"];
+  private readonly inventory: WorkOrderAdapterInterface["listOrders"];
+  private readonly read: WorkOrderAdapterInterface["readOrder"];
 
-  constructor(directory: string, inventory: WorkOrderAcl["listOrders"], read: WorkOrderAcl["readOrder"]) {
+  constructor(directory: string, inventory: WorkOrderAdapterInterface["listOrders"], read: WorkOrderAdapterInterface["readOrder"]) {
     this.directory = directory;
     this.inventory = inventory;
     this.read = read;

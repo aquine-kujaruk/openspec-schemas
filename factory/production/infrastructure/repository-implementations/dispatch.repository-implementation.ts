@@ -1,10 +1,10 @@
 import type { DispatchRepositoryInterface } from "../../application/repository-interfaces/dispatch.repository-interface.ts";
-import type { DispatchAcl } from "../acl/dispatch.acl.ts";
+import type { DispatchAdapterInterface } from "../adapter-interfaces/dispatch.adapter-interface.ts";
 
 export class DispatchRepositoryImplementation implements DispatchRepositoryInterface {
-  private readonly resource: DispatchAcl;
+  private readonly resource: DispatchAdapterInterface;
 
-  constructor(resource: DispatchAcl) {
+  constructor(resource: DispatchAdapterInterface) {
     this.resource = resource;
   }
 

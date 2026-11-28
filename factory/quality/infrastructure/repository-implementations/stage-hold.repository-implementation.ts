@@ -1,12 +1,12 @@
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import type { BuildingStage, StageRecord } from "../../domain/schemas/stage-hold.schema.ts";
-import { GateRecordSchema, type StageHoldAcl } from "../acl/stage-hold.acl.ts";
+import { GateRecordSchema, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
 export class StageHoldRepositoryImplementation implements StageHoldRepositoryInterface {
-  private readonly records: StageHoldAcl;
+  private readonly records: StageHoldAdapterInterface;
 
-  constructor(records: StageHoldAcl) {
+  constructor(records: StageHoldAdapterInterface) {
     this.records = records;
   }
 

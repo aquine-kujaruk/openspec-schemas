@@ -1,12 +1,12 @@
 import type { AuditRepositoryInterface } from "../../application/repository-interfaces/audit.repository-interface.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import type { AuditPass, AuditQuestion, AuditSource } from "../../domain/schemas/audit-material.schema.ts";
-import type { AuditAcl } from "../acl/audit.acl.ts";
+import type { AuditAdapterInterface } from "../adapter-interfaces/audit.adapter-interface.ts";
 
 export class AuditRepositoryImplementation implements AuditRepositoryInterface {
-  private readonly resources: AuditAcl;
+  private readonly resources: AuditAdapterInterface;
 
-  constructor(resources: AuditAcl) {
+  constructor(resources: AuditAdapterInterface) {
     this.resources = resources;
   }
 

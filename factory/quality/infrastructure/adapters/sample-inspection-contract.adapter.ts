@@ -1,4 +1,4 @@
-import type { Architecture, Workstream } from "../acl/inspection.acl.ts";
+import type { Architecture, Workstream } from "../adapter-interfaces/inspection.adapter-interface.ts";
 import { type Files } from "./sample-file-contract.adapter.ts";
 import type { Findings } from "./sample-findings.adapter.ts";
 import type * as PathsContractAdapterModule from "../../../shared/infrastructure/adapters/paths-contract.adapter.ts";

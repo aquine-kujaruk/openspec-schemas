@@ -1,4 +1,4 @@
-import type { RunInspectionTool } from "./inspection.acl.ts";
+import type { RunInspectionTool } from "./inspection.adapter-interface.ts";
 
 export type DrawingRecord = { path: string; file: string; gherkin: string };
 export type GaugeRunRecord = { exitStatus: number; drawings: DrawingRecord[] };

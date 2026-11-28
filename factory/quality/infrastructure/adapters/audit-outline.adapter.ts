@@ -1,6 +1,6 @@
 import ts from "typescript";
-import type { AuditAcl } from "../acl/audit.acl.ts";
-type AuditSpan = ReturnType<AuditAcl["outlineSource"]>[number];
+import type { AuditAdapterInterface } from "../adapter-interfaces/audit.adapter-interface.ts";
+type AuditSpan = ReturnType<AuditAdapterInterface["outlineSource"]>[number];
 
 type Span = { from: number; to: number; label: string };
 
@@ -169,7 +169,7 @@ const partsOf = (
   return statements.map((s) => ({ ...spanOf(sf, s, labelOf(s)), node: s }));
 };
 
-export const outlineSource: AuditAcl["outlineSource"] = ({ path, content }) => {
+export const outlineSource: AuditAdapterInterface["outlineSource"] = ({ path, content }) => {
   const source = parse(path, content);
 
   const outline = (span: Span & { node: ts.Node }): AuditSpan => ({

@@ -1,5 +1,5 @@
 
-import type { DrawingTools, DrawingRecord } from "../acl/drawing.acl.ts";
+import type { DrawingTools, DrawingRecord } from "../adapter-interfaces/drawing.adapter-interface.ts";
 
 export const createGenerate = <Loaded>({
   existsSync,

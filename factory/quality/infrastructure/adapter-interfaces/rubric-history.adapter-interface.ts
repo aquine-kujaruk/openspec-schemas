@@ -15,7 +15,7 @@ export const RubricHistorySchema = z.record(z.string(), z.array(RubricObservatio
 export type RubricObservation = z.infer<typeof RubricObservationSchema>;
 
 
-export interface RubricHistoryAcl {
+export interface RubricHistoryAdapterInterface {
   read(id: string): RubricObservation[];
   append(id: string, observation: RubricObservation): Promise<RubricObservation[]>;
 }

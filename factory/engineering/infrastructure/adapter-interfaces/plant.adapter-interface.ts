@@ -1,7 +1,7 @@
 import type { LineRootsProps } from "../../../shared/domain/schemas/line-roots.schema.ts";
 import type { Architecture, FactoryConfig, SchemaDefinition } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { ProductEntry, ProjectConfig, resolveConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
-import type { CatalogSchema } from "./process.acl.ts";
+import type { CatalogSchema } from "./process.adapter-interface.ts";
 
 export type { ProductEntry, ProjectConfig };
 
@@ -41,7 +41,7 @@ import type { PlantRecord } from "../../../shared/domain/schemas/plant.schema.ts
 export type { PlantRecord };
 export type RootRecord = LineRootsProps;
 
-export interface PlantAcl {
+export interface PlantAdapterInterface {
   readPlant(): Promise<PlantRecord>;
   prepareRoots(root: string, inputs: RootRecord): Promise<string[]>;
 }

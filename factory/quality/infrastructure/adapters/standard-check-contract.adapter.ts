@@ -1,4 +1,4 @@
-import type { Architecture, Workstream, Rule } from "../acl/inspection.acl.ts";
+import type { Architecture, Workstream, Rule } from "../adapter-interfaces/inspection.adapter-interface.ts";
 import type * as PathsContractAdapterModule from "../../../shared/infrastructure/adapters/paths-contract.adapter.ts";
 
 export declare const archunitRules: (
