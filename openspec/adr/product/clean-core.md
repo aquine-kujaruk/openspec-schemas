@@ -2,19 +2,19 @@
 
 ### Decision: cli-composition-in-framework · Factory's CLI glue lives in its framework controllers
 
-@origin:2026-11-18-reparar-revision-semantica @applies:factory @enforced:pending @by:person
+@origin:2026-11-28-factory-cli-through-controllers @applies:factory @enforced:entry-files-only-wire @by:person
 
-Each Factory module SHALL have a controller in its framework layer that composes its use cases and translates arguments, hook payloads, standard input, output and exit status. A thin outer entry SHALL wire department dependencies and keep the public SDK and CLI commands. The framework SHALL NOT call static methods of the core directly.
+Each Factory module SHALL have a controller in its framework layer that composes its use cases and translates arguments, hook payloads, standard input, output and exit status through an `Io` port. A thin outer entry SHALL wire department dependencies and keep the public SDK and CLI commands. The framework SHALL NOT call static methods of the core directly.
 
 **Why** Another transport, such as an internal API, must reach the same core operation and keep its decision; a direct call from the CLI hides the process from the core.
 
 ### Decision: domain-hydrates-through-factory · The use case hydrates once through a domain factory
 
-@origin:2026-11-18-reparar-revision-semantica @applies:factory @enforced:pending @by:person
+@origin:2026-11-28-use-cases-hydrate-through-the-domain @applies:schemas,factory @enforced:repository-returns-records,required-part-throws-in-domain @by:person
 
-A Factory repository SHALL return validated data, and the use case SHALL call a domain factory once to obtain the complete aggregate. The domain SHALL own the error for a missing required part, and SHALL keep the optional lookup for callers that accept absence.
+A repository SHALL return validated records, and the use case SHALL call a static factory of the domain once to obtain the complete aggregate. The domain SHALL own the error for a missing required part, and SHALL keep the optional lookup for callers that accept absence.
 
-**Why** The capture showed `PlantRepositoryImplementation` building `Plant` and `PrepareLineUseCase` handling a missing line itself.
+**Why** `PlantRepositoryImplementation` built `PlantEntity` and `PrepareLineUseCase` handled a missing line itself.
 
 ### Decision: domain-contracts-execute · A schema in the domain validates at runtime
 
@@ -26,7 +26,7 @@ A domain contract named as a schema SHALL be an executable validation with its i
 
 ### Decision: branch-by-responsibility · A branch lives with the responsibility it decides
 
-@origin:2026-11-18-reparar-revision-semantica @applies:factory @enforced:pending @by:person
+@origin:2026-11-28-use-cases-branch-only-on-io @applies:schemas,factory @enforced:S25,authorize-write-acceptance @by:person
 
 A branch that decides a domain policy SHALL live in the domain; a branch in a use case SHALL only coordinate whether to perform I/O.
 
@@ -42,9 +42,9 @@ A work center SHALL describe its direct dependencies; the Process aggregate SHAL
 
 ### Decision: internal-ports-composed-directly · An adapter wraps an external system; internal ports are composed
 
-@origin:2026-11-18-reparar-revision-semantica @applies:factory @enforced:pending @by:person
+@origin:2026-11-28-adapters-wrap-external-systems @applies:schemas,factory @enforced:adapter-wraps-external-system @by:person
 
-A Factory adapter SHALL wrap an external system (a package, an API, the disk). The composition root SHALL connect an internal port such as change control to the production operation, adapt its result to the validated consumer contract and keep its error semantics. The repository SHALL state the operation or query, a generic resource adapter SHALL execute it, and a contract adapter MAY compose a disk or HTTP adapter and transform the record with the contract schema.
+An adapter SHALL wrap an external system (a package, an API, the disk, the environment) or an in-memory stand-in for one. The composition root SHALL connect an internal port such as change control to the production operation through the consumer's repository implementation, which validates the result with the consumer's contract and keeps its error semantics. The repository SHALL state the operation or query, a generic resource adapter SHALL execute it, and a contract adapter MAY compose a disk or HTTP adapter and transform the record with the contract schema.
 
 **Why** Adapters that forwarded an internal callback, such as `ReleasedWorkOrderAdapter.readStarted()`, are not glue to anything external.
 

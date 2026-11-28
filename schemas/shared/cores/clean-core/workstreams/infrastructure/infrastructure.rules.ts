@@ -1,8 +1,12 @@
 import { sourceStem } from "../../source-path.ts";
+
+const DOMAIN_OBJECT = /\bnew \w+(?:Entity|Aggregate|ValueObject)\(/;
+const DOMAIN_OBJECT_IMPORT = /^import\s+(?!type\b)[^;]*?from\s+["'][^"']*\/domain\/(?:entities|aggregates|value-objects)\//m;
 import { globSync, readFileSync } from "node:fs";
 import {
   type ClassDecl,
   classesOf,
+  codeOnly,
   constructorParams,
   importsOf,
   namesTheRoleRule,
@@ -131,7 +135,7 @@ export const infrastructure = (o: Options): Layer => {
       {
         id: "repository-depends-on-acl",
         title:
-          "repository implementation constructor parameters are typed by <Name>Acl and the file imports nothing from adapters",
+          "repository implementation constructor parameters are typed by <Name>Acl or <Name>Port and the file imports nothing from adapters",
         check: () =>
           ctx
             .files()
@@ -141,9 +145,9 @@ export const infrastructure = (o: Options): Layer => {
               (f) =>
                 importsOf(f).every((i) => !/\/adapters\/[\w-]+\.adapter$/.test(sourceStem(i.resolved))) &&
                 constructorParams(f.content).every((params) =>
-                  params.every((p) => /^\w+Acl$/.test(p.type ?? "")),
+                  params.every((p) => /^\w+(?:Acl|Port)$/.test(p.type ?? "")),
                 ),
-              "[repository-depends-on-acl] type every constructor parameter as <Name>Acl and import no adapter: the composition root injects the adapter",
+              "[repository-depends-on-acl] type every constructor parameter as <Name>Acl, or <Name>Port for another module's operation, and import no adapter: the composition root injects them",
             )
             .check(ctx.opts),
       },
@@ -158,6 +162,20 @@ export const infrastructure = (o: Options): Layer => {
             .adhereTo(
               not(/\bnew \w+Adapter\(/),
               "[repository-never-news-adapter] no `new XAdapter(` in a repository: the adapter is injected through its ACL",
+            )
+            .check(ctx.opts),
+      },
+      {
+        id: "repository-returns-records",
+        title: "repository implementations return records and build no entity, aggregate or value object",
+        check: () =>
+          ctx
+            .files()
+            .inFolder(`${o.modules}/infrastructure/repository-implementations/**`)
+            .should()
+            .adhereTo(
+              (f) => !DOMAIN_OBJECT.test(codeOnly(f.content)) && !DOMAIN_OBJECT_IMPORT.test(f.content),
+              "[repository-returns-records] return the record the ACL validated (`InvoiceProps`) and let the use case hydrate it through the domain (`InvoiceEntity.from(record)`); a repository builds no entity, aggregate or value object",
             )
             .check(ctx.opts),
       },

@@ -1,3 +1,4 @@
+import { EquipmentEntity } from "../../domain/entities/equipment.entity.ts";
 import { MaintenanceReportAggregate } from "../../domain/aggregates/maintenance-report.aggregate.ts";
 import type { EquipmentFinding } from "../../domain/schemas/equipment-reading.schema.ts";
 import { MaintenanceKind } from "../../domain/schemas/maintenance-item.schema.ts";
@@ -20,8 +21,10 @@ export class MaintainEquipmentUseCase {
   }
 
   async execute(root: string, { fix, env, node }: MaintenanceOptions = {}): Promise<MaintenanceReportAggregate | null> {
-    const installed = this.equipment.findEquipment(root);
-    if (!installed) return null;
+    const record = this.equipment.findEquipment(root);
+    if (!record) return null;
+
+    const installed = EquipmentEntity.from(record);
 
     const findings = async () => this.inspection.findings(
       installed,
@@ -47,6 +50,7 @@ export class MaintainEquipmentUseCase {
     const still = new Set(remaining.map(id));
     const notes = this.inspection.notes(installed, this.equipment.readNotes(root, installed, env));
     const suspects = await this.suspectProcedures.execute(root);
+    const rules = await this.equipment.inferRuleConformance(root);
 
     return new MaintenanceReportAggregate({ items: [
       ...[...tried].filter(([key]) => !still.has(key))
@@ -54,6 +58,7 @@ export class MaintainEquipmentUseCase {
       ...remaining.map((item) => new MaintenanceItemValueObject({ ...item, detail: failures.get(id(item)) ?? item.detail })),
       ...notes.map((detail) => new MaintenanceItemValueObject({ kind: MaintenanceKind.Note, requirement: "maintenance", detail })),
       ...suspects.map((detail) => new MaintenanceItemValueObject({ kind: MaintenanceKind.Suspect, requirement: "a suspect runbook", detail })),
+      ...rules.flatMap((conformance) => MaintenanceItemValueObject.ofRule(conformance) ?? []),
     ] });
   }
 }
