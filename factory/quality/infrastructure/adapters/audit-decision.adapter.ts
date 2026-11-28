@@ -7,7 +7,7 @@ import {
   type DecisionModelOptions,
 } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 
-export { DECISIONS_ENDPOINT, inspect, type DecisionClient, type Inspection } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
+export { inspect, type DecisionClient } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 export type OpenAiClientOptions = DecisionModelOptions;
 
 export const openAiClient = (o: OpenAiClientOptions): DecisionClient & { requests: number } => {

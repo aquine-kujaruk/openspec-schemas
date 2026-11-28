@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const StandingSchema = z.object({
+const StandingSchema = z.object({
   file: z.string(),
   origin: z.string().optional(),
   keys: z.array(z.string()).optional(),
@@ -9,7 +9,7 @@ export const StandingSchema = z.object({
 
 export type Standing = z.infer<typeof StandingSchema>;
 
-export const ConsolidatedSchema = z.object({
+const ConsolidatedSchema = z.object({
   decisions: z.map(z.string(), StandingSchema),
   procedures: z.map(z.string(), StandingSchema),
 });

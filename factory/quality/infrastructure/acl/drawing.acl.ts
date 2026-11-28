@@ -5,8 +5,6 @@ export type GaugeRunRecord = { exitStatus: number; drawings: DrawingRecord[] };
 
 export type DrawingPort = (args: readonly string[]) => Promise<GaugeRunRecord>;
 
-export declare const generate: (args: string[]) => Promise<number>;
-
 export type DrawingTools<Loaded> = {
   existsSync: (typeof import("node:fs"))["existsSync"];
   globSync: (typeof import("node:fs"))["globSync"];

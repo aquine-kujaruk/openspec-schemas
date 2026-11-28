@@ -57,3 +57,5 @@ export const pascal = ArchitectureStandardsService.pascal;
 export const throws = ArchitectureStandardsService.throws;
 export const throwsDomainExceptionsRule = ArchitectureStandardsService.throwsDomainExceptionsRule;
 export const vocabularyRules = ArchitectureStandardsService.vocabularyRules;
+export { rubricWarnings } from "./quality/infrastructure/adapters/rubric-case.adapter.ts";
+export { prepareRoots } from "./engineering/infrastructure/adapters/plant.adapter.ts";

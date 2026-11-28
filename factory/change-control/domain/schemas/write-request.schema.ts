@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const PATCH_FILE = /^\*\*\* (?:(?:Add|Update|Delete) File|Move to): (.+)$/gm;
 
-export const WriteRequestSchema = z.array(z.string());
+const WriteRequestSchema = z.array(z.string());
 export type WriteRequest = z.infer<typeof WriteRequestSchema>;
 
 export const writeRequestOfHook = (input: unknown): WriteRequest => {

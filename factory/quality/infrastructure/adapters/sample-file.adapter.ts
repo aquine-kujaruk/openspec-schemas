@@ -8,12 +8,13 @@ import type {
 } from "./sample-file-contract.adapter.ts";
 
 import type { ExampleFilePorts } from "./sample-file-contract.adapter.ts";
+import type * as SampleFileContractAdapterModule from "./sample-file-contract.adapter.ts";
 
 export const createExampleFile = ({
   readFileSync,
   findingLines,
   parseFindingLines,
-}: ExampleFilePorts): typeof import("./sample-file-contract.adapter.ts") => {
+}: ExampleFilePorts): typeof SampleFileContractAdapterModule => {
   const PLACES = new Set(["reference", "scaffolds"]);
 
   type Span = {

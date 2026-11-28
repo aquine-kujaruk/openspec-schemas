@@ -7,7 +7,7 @@ export type ImportVeto = {
   message: string;
 };
 
-export const restrictedImportsOf = (vetoes: ImportVeto[]): LintRules => ({
+const restrictedImportsOf = (vetoes: ImportVeto[]): LintRules => ({
   "no-restricted-imports": [
     "error",
     {

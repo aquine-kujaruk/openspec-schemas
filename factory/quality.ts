@@ -52,8 +52,14 @@ import { AuditUseCase } from "./quality/application/use-cases/audit.use-case.ts"
 import { AuditAdapter } from "./quality/infrastructure/adapters/audit.adapter.ts";
 import { openAiClient } from "./quality/infrastructure/adapters/audit-decision.adapter.ts";
 import { AuditRepositoryImplementation } from "./quality/infrastructure/repository-implementations/audit.repository-implementation.ts";
+import type * as GaugeLayoutContractAdapterModule from "./quality/infrastructure/adapters/gauge-layout-contract.adapter.ts";
+import type * as SampleExpectedContractAdapterModule from "./quality/infrastructure/adapters/sample-expected-contract.adapter.ts";
+import type * as SampleFileContractAdapterModule from "./quality/infrastructure/adapters/sample-file-contract.adapter.ts";
+import type * as SampleInspectionContractAdapterModule from "./quality/infrastructure/adapters/sample-inspection-contract.adapter.ts";
+import type * as SampleProofContractAdapterModule from "./quality/infrastructure/adapters/sample-proof-contract.adapter.ts";
+import type * as StandardCheckContractAdapterModule from "./quality/infrastructure/adapters/standard-check-contract.adapter.ts";
 
-const generated: typeof import("./quality/infrastructure/adapters/gauge-layout-contract.adapter.ts") =
+const generated: typeof GaugeLayoutContractAdapterModule =
   createGenerated({
     globSync: fileSystem.globSync,
     basename: path.basename,
@@ -68,23 +74,23 @@ const generated: typeof import("./quality/infrastructure/adapters/gauge-layout-c
     loadHolder: schema.loadHolder,
   });
 
-const expectFile: typeof import("./quality/infrastructure/adapters/sample-expected-contract.adapter.ts") =
+const expectFile: typeof SampleExpectedContractAdapterModule =
   createExpectFile();
 
-const exampleFile: typeof import("./quality/infrastructure/adapters/sample-file-contract.adapter.ts") =
+const exampleFile: typeof SampleFileContractAdapterModule =
   createExampleFile({
     readFileSync: fileSystem.readFileSync,
     findingLines: expectFile.findingLines,
     parseFindingLines: expectFile.parseFindingLines,
   });
 
-const expectations: typeof import("./quality/infrastructure/adapters/sample-proof-contract.adapter.ts") =
+const expectations: typeof SampleProofContractAdapterModule =
   createExpectations({
     parseExampleFile: exampleFile.parseExampleFile,
     findingLines: expectFile.findingLines,
   });
 
-const rules: typeof import("./quality/infrastructure/adapters/standard-check-contract.adapter.ts") = createRules({
+const rules: typeof StandardCheckContractAdapterModule = createRules({
   existsSync: fileSystem.existsSync,
   writeFileSync: fileSystem.writeFileSync,
   join: path.join,
@@ -100,7 +106,7 @@ const rules: typeof import("./quality/infrastructure/adapters/standard-check-con
   digest: (text) => createHash("sha256").update(text).digest("hex").slice(0, 16),
 });
 
-const examples: typeof import("./quality/infrastructure/adapters/sample-inspection-contract.adapter.ts") =
+const examples: typeof SampleInspectionContractAdapterModule =
   createExamples({
     globSync: fileSystem.globSync,
     mkdirSync: fileSystem.mkdirSync,

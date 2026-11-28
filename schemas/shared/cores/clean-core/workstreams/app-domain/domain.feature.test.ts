@@ -339,7 +339,7 @@ describe('Feature: Build the domain layer', () => {
     })
   })
 
-  describe('Rule: schema-validates-at-runtime · domain schemas export a runtime schema', () => {
+  describe('Rule: schema-validates-at-runtime · domain schemas declare a runtime schema', () => {
     // Line 187
     test('`type-only-schema` breaks schema-validates-at-runtime', async () => {
       const steps = createSteps()

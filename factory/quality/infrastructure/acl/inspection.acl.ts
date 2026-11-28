@@ -32,11 +32,10 @@ export type InspectionTools = {
   archunitRules(architecture: Architecture): { rules: Rule[] }[];
 };
 
-
 export type RunInspectionTool = (
   pkg: string,
   args: string[],
   options?: { bin?: string; cwd?: string; env?: NodeJS.ProcessEnv; input?: string; show?: boolean },
 ) => { status: number; stdout: string; stderr: string };
 
-export type { Architecture, Check, FactoryConfig, Layer, LintRules, OxlintOverride, Platform, Rule, RuleContext, Vetoed, Workstream } from "../../../shared/domain/schemas/line-types.schema.ts";
+export type { Architecture, Check, FactoryConfig, Layer, LintRules, OxlintOverride, Platform, Rule, Vetoed, Workstream } from "../../../shared/domain/schemas/line-types.schema.ts";

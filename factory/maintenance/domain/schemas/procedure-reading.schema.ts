@@ -4,7 +4,7 @@ export const NeedKind = { Script: "script", Binary: "binary", File: "file" } as 
 
 const NeedKindSchema = z.enum(NeedKind);
 
-export const ProcedureNeedSchema = z.discriminatedUnion("kind", [
+const ProcedureNeedSchema = z.discriminatedUnion("kind", [
   z.object({ kind: NeedKindSchema.extract(["Script"]), name: z.string() }),
   z.object({ kind: NeedKindSchema.extract(["Binary"]), name: z.string() }),
   z.object({ kind: NeedKindSchema.extract(["File"]), path: z.string() }),
@@ -12,10 +12,10 @@ export const ProcedureNeedSchema = z.discriminatedUnion("kind", [
 
 export type ProcedureNeed = z.infer<typeof ProcedureNeedSchema>;
 
-export const ProcedureRunSchema = z.object({ command: z.string(), need: ProcedureNeedSchema });
+const ProcedureRunSchema = z.object({ command: z.string(), need: ProcedureNeedSchema });
 export type ProcedureRun = z.infer<typeof ProcedureRunSchema>;
 
-export const EquipmentProcedureSchema = z.object({
+const EquipmentProcedureSchema = z.object({
   file: z.string(),
   body: z.string(),
   keys: z.array(z.string()).optional(),

@@ -9,7 +9,7 @@ import { DECISIONS_ENDPOINT, decisionModelClient } from "../../../shared/infrast
 import { CHANGES } from "./work-order-record.adapter.ts";
 import { JudgementUnanswered } from "../../domain/exceptions/work-order.exceptions.ts";
 
-export const JUDGEMENTS = "judgements.json";
+const JUDGEMENTS = "judgements.json";
 const QUESTION = "basis-holds";
 
 const RecordSchema = z.array(

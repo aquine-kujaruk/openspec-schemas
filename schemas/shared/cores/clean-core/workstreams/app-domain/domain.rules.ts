@@ -311,7 +311,7 @@ export const domain = (o: Options): Layer => {
       {
         id: "schema-validates-at-runtime",
         title:
-          "every file in domain/schemas exports a runtime schema `XSchema` (the shared validation helper, which exports validateSchema, is exempt)",
+          "every file in domain/schemas declares a runtime schema `XSchema` (the shared validation helper, which exports validateSchema, is exempt)",
         check: () =>
           ctx
             .files()
@@ -319,8 +319,8 @@ export const domain = (o: Options): Layer => {
             .should()
             .adhereTo(
               (f) =>
-                has(/export\s+const\s+\w+Schema\b/)(f) || has(/export\s+const\s+validateSchema\b/)(f),
-              "[schema-validates-at-runtime] export the runtime schema (`export const InvoiceSchema = z.object({ … })`) and infer its type from it (`z.infer<typeof InvoiceSchema>`)",
+                has(/\bconst\s+\w+Schema\s*=/)(f) || has(/export\s+const\s+validateSchema\b/)(f),
+              "[schema-validates-at-runtime] declare the runtime schema (`const InvoiceSchema = z.object({ … })`, exported when another file uses it) and infer its type from it (`z.infer<typeof InvoiceSchema>`)",
             )
             .check(ctx.opts),
       },

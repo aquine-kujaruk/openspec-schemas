@@ -2,11 +2,12 @@ import { QualityException } from "../../domain/exceptions/quality.exceptions.ts"
 import type { ExampleFile } from "./sample-file-contract.adapter.ts";
 import type { Findings } from "./sample-findings.adapter.ts";
 import type { ExpectationsPorts } from "./sample-proof-contract.adapter.ts";
+import type * as SampleProofContractAdapterModule from "./sample-proof-contract.adapter.ts";
 
 export const createExpectations = ({
   parseExampleFile,
   findingLines,
-}: ExpectationsPorts): typeof import("./sample-proof-contract.adapter.ts") => {
+}: ExpectationsPorts): typeof SampleProofContractAdapterModule => {
   const expectations = (path: string) => {
     let file: ExampleFile | undefined;
     const load = () => (file ??= parseExampleFile(path));

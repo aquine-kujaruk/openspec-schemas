@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { ScenarioResultValueObject } from "../value-objects/scenario-result.value-object.ts";
 
-export const InspectionVerdictSchema = z.enum(["verified", "not verified"]);
+const InspectionVerdictSchema = z.enum(["verified", "not verified"]);
 
-export const E2eResultSchema = z.object({
+const E2eResultSchema = z.object({
   test: z.string(),
   result: z.enum(["passed", "failed"]),
   output: z.string().optional(),
@@ -17,7 +17,7 @@ const AuditRecordSchema = z.object({
   note: z.string().optional(),
 });
 
-export const ProcedureEvidenceSchema = z.object({
+const ProcedureEvidenceSchema = z.object({
   slug: z.string(),
   env: z.string(),
   treatment: z.enum(["executed", "reviewed only", "not executed", "declined"]),

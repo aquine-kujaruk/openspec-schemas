@@ -1,8 +1,9 @@
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import type { Findings, Tool } from "./sample-inspection-contract.adapter.ts";
+import type * as SampleExpectedContractAdapterModule from "./sample-expected-contract.adapter.ts";
 
 export const createExpectFile =
-  (): typeof import("./sample-expected-contract.adapter.ts") => {
+  (): typeof SampleExpectedContractAdapterModule => {
     const NO_FINDINGS = "(no findings)";
 
     const TOOLS = new Set<string>(["fallow", "oxlint", "archunit"]);

@@ -1,5 +1,6 @@
 import type { Layout } from "./gauge-layout-contract.adapter.ts";
 import type { GeneratedPorts } from "./gauge-layout-contract.adapter.ts";
+import type * as GaugeLayoutContractAdapterModule from "./gauge-layout-contract.adapter.ts";
 
 export const createGenerated = ({
   globSync,
@@ -13,7 +14,7 @@ export const createGenerated = ({
   productOf,
   holderNames,
   loadHolder,
-}: GeneratedPorts): typeof import("./gauge-layout-contract.adapter.ts") => {
+}: GeneratedPorts): typeof GaugeLayoutContractAdapterModule => {
   const productTestOf = (spec: string, acceptance: string): string =>
     join(acceptance, basename(dirname(spec)), `${basename(spec)}.feature.test.ts`);
 

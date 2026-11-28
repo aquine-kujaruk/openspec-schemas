@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const ReviewSchema = z.object({
+const ReviewSchema = z.object({
   keyVariable: z.string(),
   model: z.string(),
   threshold: z.number(),

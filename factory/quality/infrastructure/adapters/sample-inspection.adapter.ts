@@ -2,6 +2,7 @@ import { QualityException } from "../../domain/exceptions/quality.exceptions.ts"
 import type { Architecture } from "../acl/inspection.acl.ts";
 import type { Files } from "./sample-file-contract.adapter.ts";
 import type { ExamplesPorts } from "./sample-inspection-contract.adapter.ts";
+import type * as SampleInspectionContractAdapterModule from "./sample-inspection-contract.adapter.ts";
 
 export const createExamples = ({
   workingDirectory,
@@ -26,7 +27,7 @@ export const createExamples = ({
   parseExampleFile,
   jsonOf,
   runTool,
-}: ExamplesPorts): typeof import("./sample-inspection-contract.adapter.ts") => {
+}: ExamplesPorts): typeof SampleInspectionContractAdapterModule => {
   type Hits = Map<string, Set<string>>;
 
   const hit = (hits: Hits, id: string | undefined, file: string) =>

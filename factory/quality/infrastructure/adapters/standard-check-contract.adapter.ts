@@ -1,4 +1,5 @@
 import type { Architecture, Workstream, Rule } from "../acl/inspection.acl.ts";
+import type * as PathsContractAdapterModule from "../../../shared/infrastructure/adapters/paths-contract.adapter.ts";
 
 export declare const archunitRules: (
   a: Architecture,
@@ -38,7 +39,7 @@ export type RulesPorts = {
   layersOf: (typeof import("./inspection-config.adapter.ts"))["layersOf"];
   oxlintOverrides: (typeof import("./inspection-config.adapter.ts"))["oxlintOverrides"];
   withUpstream: (workstreams: Workstream[], id: string) => Workstream[];
-  cacheDir: (typeof import("../../../shared/infrastructure/adapters/paths-contract.adapter.ts"))["cacheDir"];
+  cacheDir: (typeof PathsContractAdapterModule)["cacheDir"];
   product: { root: string };
   readFileSync: (typeof import("node:fs"))["readFileSync"];
   digest: (text: string) => string;

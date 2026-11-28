@@ -7,6 +7,4 @@ export const ReleasedWorkOrderRecordSchema = z.object({
   line: z.string().optional(),
 });
 
-export type ReleasedWorkOrderRecord = z.infer<typeof ReleasedWorkOrderRecordSchema>;
-
 export type ReleasedWorkOrderPort = () => Promise<unknown>;

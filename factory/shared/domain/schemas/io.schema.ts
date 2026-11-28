@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const ArgumentsSchema = z.array(z.string());
+const ArgumentsSchema = z.array(z.string());
 
 export type Io = {
   write(line: string): void;

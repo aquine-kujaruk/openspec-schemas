@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Plan } from "./plan-document.schema.ts";
 import type { Consolidated } from "./standing-record.schema.ts";
 
-export const ChangeSchema = z.object({
+const ChangeSchema = z.object({
   name: z.string(),
   dir: z.string(),
   schema: z.string().optional(),
@@ -16,7 +16,7 @@ export const ChangeSchema = z.object({
 
 export type Change = z.infer<typeof ChangeSchema>;
 
-export const FindingSchema = z.object({
+const FindingSchema = z.object({
   rule: z.string(),
   message: z.string(),
   block: z.string().optional(),
@@ -25,18 +25,18 @@ export const FindingSchema = z.object({
 
 export type Finding = z.infer<typeof FindingSchema>;
 
-export const JudgementRequestSchema = z.object({ block: z.string(), state: z.string(), instructions: z.string() });
+const JudgementRequestSchema = z.object({ block: z.string(), state: z.string(), instructions: z.string() });
 
 export type JudgementRequest = z.infer<typeof JudgementRequestSchema>;
 
-export const JudgedSchema = z.object({
+const JudgedSchema = z.object({
   configured: z.boolean(),
   answers: z.map(z.string(), z.union([z.number(), z.object({ error: z.string() })])),
 });
 
 export type Judged = z.infer<typeof JudgedSchema>;
 
-export const VerdictSchema = z.object({
+const VerdictSchema = z.object({
   change: z.string(),
   schema: z.string(),
   ready: z.boolean(),

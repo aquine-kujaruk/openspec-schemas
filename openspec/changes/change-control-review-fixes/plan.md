@@ -34,6 +34,8 @@ The defects the person pointed at while reviewing Change Control (capture sessio
 - Converting the 32 adapters that are not classes, and the rule that an adapter is a class, go to the change that regroups adapters per external system, so no adapter is rewritten twice. Discarded: converting them here. @by:agent
 - Change Control's controller loses its public `guard` and the entry stops exporting it; how the controller is composed is left to the second change. @by:agent
 - Unused class members (52 reported by Fallow) stay out of `no-unused-exports`: the person asked for exports. @by:agent
+- `schema-validates-at-runtime` asks a schema file to declare its runtime schema instead of exporting it, so that `no-unused-exports` and it can both hold: 47 of the 52 unused exports were schemas only their own file uses. The decision `domain-contracts-execute` asks for an executable schema, not for an export. Discarded: exempting schemas from `no-unused-exports`. @by:agent
+- A module read whole as a type (`typeof import("./x-contract.adapter.ts")`), which Fallow does not follow, is imported as `import type * as XContractAdapterModule` instead, so its declarations count as used; `no-harness-escapes` forbids suppressing the finding. Discarded: a file-level `fallow-ignore-file`. @by:agent
 - The three renamed rule ids change in `.factory-rules.json`; an installed project sees them through `factory doctor` as rules the update changed. @by:agent
 
 ## Open questions
@@ -212,9 +214,9 @@ id: "closed-set-validated-by-schema"
 
 - The implementer's tests: `factory check` evaluates `no-unused-exports` after every workstream's rules and no workstream check does; an ignored path is left out.
 
-- [ ] Add the whole-product check `no-unused-exports` and teach it in the `app-domain` skill where it names the unused-code check
-- [ ] Remove or unexport the 89 unused exports and exported types factory has
-- [ ] Verify the phase: `pnpm run check`
+- [x] Add the whole-product check `no-unused-exports` and teach it in the `app-domain` skill where it names the unused-code check
+- [x] Remove or unexport the unused exports and exported types factory has (52 exports unexported, 8 types unexported or removed; 42 declarations read through module type queries now imported by name space)
+- [x] Verify the phase: `pnpm run check`
 
 ### Phase 5: The ACL is called adapter interface
 
