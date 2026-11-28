@@ -38,11 +38,13 @@ Factory's modules are the bounded contexts the person approves on a domain map, 
 - The bounded contexts are drawn again in this change, over every module: the agent proposes a domain map (contexts, ubiquitous language, sagas) from the code, the standing decisions and these answers, and the person corrects it on Easel. Archiving becomes standardizing (the standardizer fits a change into the standards, adding, removing or renaming pieces), andon gets a name the person understands, production may split into several contexts, and a folder never overrules a context. @by:person
 - Every rule this change adds applies to all modules at once. @by:person
 - The ACL wording left in consolidated specs and the 58 audit warnings of the previous change are fixed here. @by:agent
+- The rules of these decisions are written now as delta specs, independent of the domain map: `controller-composes-its-module`, `controller-method-per-use-case`, `saga-orchestrates-use-cases`, `controllers-vocabulary` with sagas, `repository-parses-nothing`, `repository-depends-on-adapter-interface` without ports, `adapter-interface-paired` without ports, `adapter-is-a-class`, the protected areas a project adds, and the Mermaid drawing of a saga in the plan. @by:person
+- The three audit rows (a module with no entity, a domain service outside shared, an entity's identity) go to the core's `RUBRIC.md` with a counterexample and a reference each; like S25, a rubric row carries no requirement of its own in the layer specs. @by:agent
 
 ## Open questions
 
 - The domain map: which bounded contexts, ubiquitous language and sagas does factory have? I will publish my proposal on Easel for you to correct; the architecture decisions, delta specs and phases of this plan are written from the map you approve.
-- Approval of this plan: [plan.md](plan.md), once the map is folded in.
+- Approval of this plan, once the map is folded in: [plan.md](plan.md), [architecture/controllers](specs/architecture/controllers/spec.md), [architecture/infrastructure](specs/architecture/infrastructure/spec.md), [architecture/adapters](specs/architecture/adapters/spec.md), [architecture/acceptance](specs/architecture/acceptance/spec.md), [factory/change-control/authorize-write](specs/factory/change-control/authorize-write/spec.md), [flow/plan](specs/flow/plan/spec.md).
 
 ## Architecture decisions
 
@@ -53,6 +55,8 @@ Factory's modules are the bounded contexts the person approves on a domain map, 
 ## Phases
 
 ## Feedback
+
+- **the person**: the plan holds no delta spec although several decisions are rules: controllers that compose their module, sagas in the framework, no internal ports, adapters as classes, protected areas a project extends, Mermaid for sagas in the plan; write them now, independent of the domain map
 
 ## Next step
 
