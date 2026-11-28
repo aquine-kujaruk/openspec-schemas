@@ -46,6 +46,20 @@ Factory's modules are the bounded contexts the person approves on a domain map, 
 - Factory has five sagas, drawn from today's calls between modules (the entry files' cross imports and the six internal ports): `authorize-write` in change-control (floor lists released work orders, engineering lists lines, change-control authorizes), `standardize` in standardization (inspection reads the quality certificate, standardization standardizes, floor archives the work order, compensated by undoing the standardized files when archiving fails), `hold-stage` in inspection (quality control, then planning raises feedback on failure), `inspect` in inspection (engineering loads the process, inspection inspects, planning raises feedback on failure) and `validate` in planning (engineering loads the process, planning validates); maintenance reads standard work through the first step of `validate`. @by:person
 - What these sessions settled is the core's, not this project's: clean-core and clean-backend teach it to every product through their skills, decisions and rules, and the corrections the person made in recent archived changes are read as patterns to carry over. @by:person
 - The decisions, skills and specs are written in the established vocabulary of Domain-Driven Design (Evans: ubiquitous language, bounded context, context map, entity identity, aggregate as a consistency boundary, domain service only for a process no entity or value object owns, module) and of process coordination (saga, process manager), naming the source; the person's analogies are the input, not the wording. The standardized specifications, decisions and procedures that state these ideas are revised to the same vocabulary. @by:person
+- A backend's framework enters through handlers: a handler is the entry of one transport (an HTTP request, an event from a bus, a websocket message, a command of a CLI); it hands what arrives to a router in shared, together with its module's controllers and a typed route table. The route table maps each source (a path and a method, an event, a command) to a controller and one of its methods, and keeps what is configured apart from what arrives. The rule is a backend's; each framework implements its own handler, and the CLI framework implements a CLI handler. @by:person
+- A controller's methods are static, so a route names its target as `XController.method.name` and the routing stays typed; the controller file composes its module once, at module level. @by:person
+- Factory has one CLI entry file; the composition files `factory/<module>.ts` move into the framework of their module, behind its handler and route table. @by:person
+- In factory each context has `framework/handlers/<context>.handler.ts` and `framework/handlers/<context>.routes.ts`; the shared router lives in `shared/framework/router`, with one routing strategy per source (a CLI command, a hook payload) and a registry of controllers; controllers extend a `BaseController` and expose static methods. @by:agent
+- A schema is the clean core plus one framework: the clean core (domain, application, infrastructure and adapters, and how they are modelled) is the same for a CLI, an HTTP or Lambda backend and a React frontend, and only the framework varies. `clean-backend` becomes `clean-cli`, whose framework workstream `controllers` becomes `cli-framework`; `clean-react`'s workstream `react` becomes `react-framework`. Installed projects move to the new schema name. @by:person
+- The packages keep their names (`backend`, `frontend`, `fullstack`); `backend` and `fullstack` carry `clean-cli`. @by:agent
+- The CLI's commands follow its resources, as a REST interface does: the route table is redesigned around them instead of keeping today's flat names. @by:person
+- The handler rule lives in a layer shared by every backend framework: handler, route table, shared router and static controller methods are checked the same way in each backend framework, and each framework implements its own handler. @by:person
+- An AWS Lambda framework joins the CLI framework: `clean-lambda`, the clean core plus `lambda-framework`, whose handlers route API Gateway requests and domain events to static controller methods through the shared router, as the person's reference project does. @by:person
+- The Lambda framework is written from the reference project's pattern, not copied from its files: that project belongs to the person's employer, and this repository is public. Its scaffolds (handler, route table, router, base controller) are the core's own. @by:agent
+- The shared backend layer lives in `schemas/shared/frameworks/backend/`, holding the rules, samples and scaffolds of handlers and routing that `cli-framework` and `lambda-framework` both include. @by:agent
+- The `backend` and `fullstack` packages carry `clean-lambda` beside `clean-cli`. @by:agent
+- Factory's commands become noun-verb, the order the Command Line Interface Guidelines recommend (`factory work-order validate`, `factory write authorize`, `factory stage hold`, `factory equipment inspect`, `factory gauge make`, `factory line check`…), and today's names are retired in this change, since factory is the only product using them; every CLI built with the CLI framework follows the same rule, written in its skill and checked. @by:person
+- The repository's own tool commands (`build`, `release`, `expect`, `proof`) are not factory's product CLI and keep their names. @by:agent
 - Every rule this change adds applies to all modules at once. @by:person
 - The ACL wording left in consolidated specs and the 58 audit warnings of the previous change are fixed here. @by:agent
 - The rules of these decisions are written now as delta specs, independent of the domain map: `controller-composes-its-module`, `controller-method-per-use-case`, `saga-orchestrates-use-cases`, `controllers-vocabulary` with sagas, `repository-parses-nothing`, `repository-depends-on-adapter-interface` without ports, `adapter-interface-paired` without ports, `adapter-is-a-class`, the protected areas a project adds, and the Mermaid drawing of a saga in the plan. @by:person
@@ -53,7 +67,7 @@ Factory's modules are the bounded contexts the person approves on a domain map, 
 
 ## Open questions
 
-- Approval of this plan: [plan.md](plan.md), [architecture/controllers](specs/architecture/controllers/spec.md), [architecture/infrastructure](specs/architecture/infrastructure/spec.md), [architecture/adapters](specs/architecture/adapters/spec.md), [architecture/acceptance](specs/architecture/acceptance/spec.md), [flow/plan](specs/flow/plan/spec.md), [factory/change-control/authorize-write](specs/factory/change-control/authorize-write/spec.md), [factory/planning/raise-feedback](specs/factory/planning/raise-feedback/spec.md), [factory/planning/make-reading-copies](specs/factory/planning/make-reading-copies/spec.md), [factory/floor/dispatch-work-order](specs/factory/floor/dispatch-work-order/spec.md), [factory/standardization/standardize-work-order](specs/factory/standardization/standardize-work-order/spec.md), [factory/inspection/hold-stage](specs/factory/inspection/hold-stage/spec.md), [factory/inspection/inspect-work-order](specs/factory/inspection/inspect-work-order/spec.md), [factory/audit/audit](specs/factory/audit/audit/spec.md), [factory/production/close-work-order](specs/factory/production/close-work-order/spec.md), [factory/production/dispatch-work-order](specs/factory/production/dispatch-work-order/spec.md), [factory/production/make-reading-copies](specs/factory/production/make-reading-copies/spec.md), [factory/production/pull-andon](specs/factory/production/pull-andon/spec.md), [factory/quality/audit](specs/factory/quality/audit/spec.md), [factory/quality/hold-stage](specs/factory/quality/hold-stage/spec.md), [factory/quality/inspect-work-order](specs/factory/quality/inspect-work-order/spec.md).
+- Approval of this plan: [plan.md](plan.md), [architecture/controllers](specs/architecture/controllers/spec.md), [architecture/infrastructure](specs/architecture/infrastructure/spec.md), [architecture/adapters](specs/architecture/adapters/spec.md), [architecture/acceptance](specs/architecture/acceptance/spec.md), [flow/plan](specs/flow/plan/spec.md), [factory/change-control/authorize-write](specs/factory/change-control/authorize-write/spec.md), [factory/planning/raise-feedback](specs/factory/planning/raise-feedback/spec.md), [factory/planning/make-reading-copies](specs/factory/planning/make-reading-copies/spec.md), [factory/floor/dispatch-work-order](specs/factory/floor/dispatch-work-order/spec.md), [factory/standardization/standardize-work-order](specs/factory/standardization/standardize-work-order/spec.md), [factory/inspection/hold-stage](specs/factory/inspection/hold-stage/spec.md), [factory/inspection/inspect-work-order](specs/factory/inspection/inspect-work-order/spec.md), [factory/audit/audit](specs/factory/audit/audit/spec.md), [factory/production/close-work-order](specs/factory/production/close-work-order/spec.md), [factory/production/dispatch-work-order](specs/factory/production/dispatch-work-order/spec.md), [factory/production/make-reading-copies](specs/factory/production/make-reading-copies/spec.md), [factory/production/pull-andon](specs/factory/production/pull-andon/spec.md), [factory/quality/audit](specs/factory/quality/audit/spec.md), [factory/quality/hold-stage](specs/factory/quality/hold-stage/spec.md), [factory/quality/inspect-work-order](specs/factory/quality/inspect-work-order/spec.md), [architecture/handlers](specs/architecture/handlers/spec.md), [architecture/lambda](specs/architecture/lambda/spec.md), [architecture/linting](specs/architecture/linting/spec.md), [implementer](specs/implementer/spec.md).
 
 ## Architecture decisions
 
@@ -73,7 +87,7 @@ The factory's modules SHALL be its bounded contexts, each a model with its own u
 
 @modifies:factory-speaks-the-plant-language @base:2026-11-17-factory-as-clean-backend @area:product @topic:language @applies:factory @enforced:review @by:person
 
-The factory's code, its plans and its decisions SHALL name its concepts with these terms, taken from *The Goal*, *The Phoenix Project* and the Toyota Production System and, where they are silent, from a plant's vocabulary, and SHALL NOT use the words each term avoids. The commands a person or an agent types keep their names.
+The factory's code, its plans and its decisions SHALL name its concepts with these terms, taken from *The Goal*, *The Phoenix Project* and the Toyota Production System and, where they are silent, from a plant's vocabulary, and SHALL NOT use the words each term avoids. The commands follow the resources they act on, noun then verb.
 
 | Term | What it is | Avoid |
 | --- | --- | --- |
@@ -176,6 +190,30 @@ A product's model SHALL come from the process it serves, named in its ubiquitous
 
 **Consequences** Three audit rows join the core's rubric: entity identity, module without entity and domain service outside shared.
 
+### Decision: core-plus-framework · A schema is the clean core plus one framework
+
+@modifies:core-plus-framework @base:2026-11-15-share-the-clean-core @area:product @topic:schemas @applies:schemas,toolkit @enforced:build-spec @by:person
+
+A schema that builds product code SHALL name one core and add one framework workstream named after that framework (`cli-framework`, `lambda-framework`, `react-framework`). A core SHALL be a folder of `schemas/shared/cores/` that holds its workstreams, lists them and says which waits for which, and it SHALL name no framework and no package of one. A schema's name SHALL start with the short name of its core and end with its framework: `clean-cli`, `clean-lambda`, `clean-react`. What every backend framework shares SHALL live once in `schemas/shared/frameworks/backend/`.
+
+**Why** The clean core models a product the same way for a CLI, a Lambda backend or a React frontend; only the framework varies, so the framework, not the kind of product, names the schema.
+
+**Alternatives** Renaming only the workstreams; a backend layer inside the core, which React shares.
+
+**Consequences** `clean-backend` becomes `clean-cli`, and installed projects move to the new name.
+
+### Decision: backend-enters-through-handlers · A backend enters through handlers and a typed route table
+
+@adds @area:product @topic:clean-core @applies:schemas,factory @enforced:handler-enters-one-transport,route-table-is-typed,controller-methods-are-static @by:person
+
+Every backend framework SHALL enter through handlers, one per transport, which hand what arrives to a router in shared together with the module's controllers and a route table. Each route SHALL map a source to a controller and one of its static methods, named as `XController.method.name`. A CLI's commands SHALL be noun then verb.
+
+**Why** The transport changes (a CLI command, an API Gateway request, a domain event) while the path to the core does not; a typed route table keeps that path visible in one place per module, and static methods let a route name its target.
+
+**Alternatives** One entry per command with its own glue; resource-free command names.
+
+**Consequences** Factory has one CLI entry, its commands become noun-verb and today's names are retired; `clean-lambda` routes API Gateway requests and domain events the same way.
+
 ## Procedures
 
 ## Screens
@@ -277,6 +315,26 @@ export class OpenSpecAdapter { readArtifact(ref); writeArtifact(ref, text); upda
 - [ ] Model Plant, Line and WorkOrder, and read the protected areas from the layout and the project's additions
 - [ ] Model the standardizer and the standing record, replacing `StandingRecordsService` and `WorkOrderClosingService`
 - [ ] Settle the audit warnings `change-control-review-fixes` left, and every warning the new rows raise, by a correction or a written justification
+- [ ] Verify the phase: `pnpm run check`
+
+### Phase 6: The frameworks: CLI, Lambda and React by name
+
+**Seams**
+
+```ts
+// schemas/clean-cli/ (was clean-backend), workstream cli-framework (was controllers)
+// schemas/clean-lambda/, workstream lambda-framework; schemas/clean-react/ workstream react-framework (was react)
+// schemas/shared/frameworks/backend/: handlers.rules.ts, handlers.examples.md (handler, route table, router, BaseController scaffolds)
+// factory/main.ts → the single CLI entry; factory/<context>/framework/handlers/<context>.{handler,routes}.ts; factory/shared/framework/router
+```
+
+**Tests**
+
+- The tests generated from `architecture/handlers`, `architecture/lambda` and the CLI rule of `architecture/controllers`; the build test of the three schemas and packages; every factory test with the noun-verb commands.
+
+- [ ] Rename `clean-backend` to `clean-cli` and the framework workstreams to `cli-framework` and `react-framework`, in schemas, packages, tests and the installed `openspec/schemas`
+- [ ] Write the shared backend layer and `clean-lambda` from the person's pattern, with their rules, samples and scaffolds, and teach them in the framework skills, the noun-verb rule included
+- [ ] Give factory one CLI entry, a handler and a route table per context and the shared router; rename the commands to noun-verb in the route table, the skills, the hooks the equipment installs, the docs and the runbooks
 - [ ] Verify the phase: `pnpm run check`
 
 ## Feedback
