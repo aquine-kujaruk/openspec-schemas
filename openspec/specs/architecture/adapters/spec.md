@@ -26,40 +26,6 @@ Every file in `infrastructure/adapters` SHALL be named `*.adapter.ts`.
   | ------------ | ------------------------- |
   | wrong-suffix | infrastructure-vocabulary |
 
-### Requirement: acl-adapter-paired · adapters implement every anti-corruption layer
-
-Every file `infrastructure/acl/<name>.acl.ts` SHALL export `interface <Name>Acl`, and at least one file of the same module's `infrastructure/adapters` whose name ends with `<name>.adapter.ts` SHALL implement it: the ACL states the methods the system needs from a resource, in the system's own types, and each backend of that resource is an adapter behind it.
-
-#### Scenario Outline: `<example>` breaks acl-adapter-paired
-
-- **GIVEN** the example `<example>` <!-- exampleFolder -->
-- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
-- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
-
-##### Examples:
-
-  | example             | rule               |
-  | ------------------- | ------------------ |
-  | acl-without-adapter | acl-adapter-paired |
-  | acl-exports-class   | acl-adapter-paired |
-
-### Requirement: adapter-implements-acl · resource adapters implement an anti-corruption layer
-
-Every class exported by a file in a module's `infrastructure/adapters` SHALL declare `implements <Name>Acl` for an ACL of the same module, except in `shared`, whose adapters are the bases the resource adapters compose.
-
-#### Scenario Outline: `<example>` breaks adapter-implements-acl
-
-- **GIVEN** the example `<example>` <!-- exampleFolder -->
-- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
-- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
-
-##### Examples:
-
-  | example                     | rule                   |
-  | --------------------------- | ---------------------- |
-  | adapter-without-acl         | adapter-implements-acl |
-  | implements-other-module-acl | adapter-implements-acl |
-
 ### Requirement: adapter-imports-no-domain-schema · adapters import no domain schema
 
 A file in `infrastructure/adapters` SHALL NOT import a file of `domain/schemas`: the adapter speaks the resource's shape, and the ACL accommodates it to the system's shape, importing the domain schemas when both coincide.
@@ -171,3 +137,41 @@ An adapter SHALL wrap an external system (a package, a platform module or global
   | example                    | rule                          |
   | -------------------------- | ----------------------------- |
   | adapter-forwards-callback  | adapter-wraps-external-system |
+
+### Requirement: adapter-interface-paired · adapters implement every adapter interface
+
+`@by:person`
+
+Every file `infrastructure/adapter-interfaces/<name>.adapter-interface.ts` SHALL export `interface <Name>AdapterInterface`, and at least one file of the same module's `infrastructure/adapters` whose name ends with `<name>.adapter.ts` SHALL implement it: the adapter interface states the methods the system needs from a resource, in the system's own types, and each backend of that resource is an adapter behind it.
+
+#### Scenario Outline: `<example>` breaks adapter-interface-paired
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example             | rule               |
+  | ------------------- | ------------------ |
+  | adapter-interface-without-adapter | adapter-interface-paired |
+  | adapter-interface-exports-class   | adapter-interface-paired |
+
+### Requirement: adapter-implements-interface · resource adapters implement an adapter interface
+
+`@by:person`
+
+Every class exported by a file in a module's `infrastructure/adapters` SHALL declare `implements <Name>AdapterInterface` for an adapter interface of the same module, except in `shared`, whose adapters are the bases the resource adapters compose.
+
+#### Scenario Outline: `<example>` breaks adapter-implements-interface
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                     | rule                   |
+  | --------------------------- | ---------------------- |
+  | adapter-without-interface         | adapter-implements-interface |
+  | implements-other-module-interface | adapter-implements-interface |

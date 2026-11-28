@@ -205,7 +205,7 @@ Verify SHALL run, besides every workstream's check and the product tests, the wh
   | web      | no-unused-files names src/orders/framework/ui/orders-list/old-row.component.tsx      | not verified | react             |
   | web      | duplication-below-threshold names src/orders/domain/entities/order.entity.ts         | not verified | app-domain        |
   | web      | the end-to-end test cancel-order fails                                               | not verified | the change        |
-  | node     | no-unused-files names src/orders/infrastructure/acl/order.acl.ts                     | not verified | infrastructure    |
+  | node     | no-unused-files names src/orders/infrastructure/adapter-interfaces/order.adapter-interface.ts                     | not verified | infrastructure    |
   | node     | nothing fails, and it has no end-to-end tests                                        | verified     | nothing           |
 
 #### Scenario Outline: the end-to-end test `<test>` `<result>` is recorded `<recorded>`

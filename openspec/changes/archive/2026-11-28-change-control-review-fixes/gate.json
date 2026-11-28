@@ -1,0 +1,6 @@
+{
+  "phase": "Phase 6: Adapters parse their own output",
+  "failures": 0,
+  "waitingFor": "the agent",
+  "findings": []
+}

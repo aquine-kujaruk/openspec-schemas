@@ -157,6 +157,8 @@ For every layer a workstream owns, the workstream's folder (`workstreams/<workst
 
 ### Requirement: A workstream can be checked alone
 
+`@by:person`
+
 `factory check --workstream <workstream> [--module <module>]` SHALL evaluate the rules of the layers that workstream owns, its own whole-product rules and the checks of every workstream it depends on, transitively, and no other rule. When a module is given, it SHALL report only files of that module. When the workstream is unknown, it SHALL exit with status 2 and list the declared workstreams.
 
 #### Scenario Outline: `<workstream>` evaluates `<rule>`
@@ -170,8 +172,8 @@ For every layer a workstream owns, the workstream's folder (`workstreams/<workst
   | workstream     | rule                         |
   | -------------- | ---------------------------- |
   | app-domain     | entity-validates-with-schema |
-  | infrastructure | repository-depends-on-acl    |
-  | adapters       | adapter-implements-acl       |
+  | infrastructure | repository-depends-on-adapter-interface    |
+  | adapters       | adapter-implements-interface       |
   | modules        | modules-are-isolated         |
   | modules        | entity-validates-with-schema |
 
@@ -187,8 +189,8 @@ For every layer a workstream owns, the workstream's folder (`workstreams/<workst
   | -------------- | ------------------------------- |
   | app-domain     | repository-implements-interface |
   | infrastructure | use-case-is-class-with-execute  |
-  | infrastructure | adapter-implements-acl          |
-  | adapters       | repository-depends-on-acl       |
+  | infrastructure | adapter-implements-interface          |
+  | adapters       | repository-depends-on-adapter-interface       |
 
 #### Scenario Outline: `<workstream>` checked on module `<module>`
 
@@ -377,6 +379,8 @@ In the repository the command is developed in, generation SHALL write the tests 
 
 ### Requirement: Every scaffold renders into a file its layer accepts
 
+`@by:person`
+
 A layer's examples MAY hold scaffolds, one per kind, in a section of their own. For every scaffold, this repository's tests SHALL render it with a sample name and module, and SHALL fail naming the scaffold when the rendered file is not at the path its layer's vocabulary gives that kind, or breaks a rule of its layer that reads that file alone.
 
 #### Scenario Outline: the `<kind>` scaffold of `<layer>` renders `<path>`
@@ -392,7 +396,7 @@ A layer's examples MAY hold scaffolds, one per kind, in a section of their own. 
   | schema               | domain         | Invoice    | billing | src/billing/domain/schemas/invoice.schema.ts                       | domain-vocabulary            |
   | entity               | domain         | Invoice    | billing | src/billing/domain/entities/invoice.entity.ts                      | entity-validates-with-schema |
   | repository-interface | application    | Invoice    | billing | src/billing/application/repository-interfaces/invoice.repository-interface.ts | application-vocabulary |
-  | acl                  | infrastructure | Invoice    | billing | src/billing/infrastructure/acl/invoice.acl.ts                      | infrastructure-vocabulary    |
+  | adapter-interface    | infrastructure | Invoice    | billing | src/billing/infrastructure/adapter-interfaces/invoice.adapter-interface.ts                      | infrastructure-vocabulary    |
   | mutation             | framework      | PayInvoice | billing | src/billing/framework/mutations/pay-invoice.mutation.ts            | query-bridges-use-case       |
 
 #### Scenario Outline: a `<kind>` scaffold that breaks `<rule>` fails the tests
@@ -543,7 +547,9 @@ The workstreams a schema adds SHALL be ordered together with the workstreams of 
 
 ### Requirement: Whole-product checks belong to no workstream
 
-The checks that only make sense once every workstream's work is joined (`no-unused-files`, `duplication-below-threshold`) SHALL belong to no workstream: `factory check --workstream <workstream>` SHALL NOT evaluate them, whatever the workstream, and `factory check` with no workstream SHALL evaluate them after every workstream's rules. A core SHALL NOT list a workstream that owns no layer.
+`@by:person`
+
+The checks that only make sense once every workstream's work is joined (`no-unused-files`, `no-unused-exports`, `duplication-below-threshold`) SHALL belong to no workstream: `factory check --workstream <workstream>` SHALL NOT evaluate them, whatever the workstream, and `factory check` with no workstream SHALL evaluate them after every workstream's rules. A core SHALL NOT list a workstream that owns no layer.
 
 #### Scenario Outline: `<command>` evaluates `<rule>` `<evaluated>`
 
@@ -556,8 +562,10 @@ The checks that only make sense once every workstream's work is joined (`no-unus
   | command                               | rule                        | evaluated |
   | ------------------------------------- | --------------------------- | --------- |
   | factory check --workstream modules    | no-unused-files             | no        |
+  | factory check --workstream modules    | no-unused-exports           | no        |
   | factory check --workstream modules    | duplication-below-threshold | no        |
   | factory check                         | no-unused-files             | yes       |
+  | factory check                         | no-unused-exports           | yes       |
   | factory check                         | duplication-below-threshold | yes       |
 
 ### Requirement: The end-to-end tests of a web product run through the command
@@ -585,7 +593,7 @@ The checks that only make sense once every workstream's work is joined (`no-unus
 
 `@by:agent`
 
-`no-unused-files` and `duplication-below-threshold` SHALL leave out every path the configuration lists under `ignore`, as the zones of the workstreams do, and `no-unused-files` SHALL count every test under the configured acceptance, unit and integration roots as reached.
+`no-unused-files`, `no-unused-exports` and `duplication-below-threshold` SHALL leave out every path the configuration lists under `ignore`, as the zones of the workstreams do, and `no-unused-files` and `no-unused-exports` SHALL count every test under the configured acceptance, unit and integration roots as reached. `no-unused-exports` SHALL report an exported value or type no other file imports, and SHALL treat the configured entry files as the product's public surface.
 
 #### Scenario Outline: `<path>` is reported by `<rule>` as `<reported>`
 
@@ -599,6 +607,7 @@ The checks that only make sense once every workstream's work is joined (`no-unus
   | ignore       | path                                          | rule                        | reported |
   | ------------ | --------------------------------------------- | --------------------------- | -------- |
   | tools/**     | tools/build.ts                                | no-unused-files             | no       |
+  | tools/**     | tools/build.ts                                | no-unused-exports           | no       |
   | tools/**     | tools/build.ts                                | duplication-below-threshold | no       |
   | nothing      | tools/build.ts                                | no-unused-files             | yes      |
   | nothing      | test/unit/orders/domain/order.entity.test.ts  | no-unused-files             | no       |
