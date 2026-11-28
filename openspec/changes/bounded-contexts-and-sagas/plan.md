@@ -3,6 +3,7 @@ name: bounded-contexts-and-sagas
 description: The doubts of the Change Control review, decided with the person on Easel on 2026-11-28, applied to every factory module and to clean-core and clean-backend; controllers compose their module, modules talk through XState sagas in the framework, protected areas leave the domain, one adapter wraps one external system, and the bounded contexts are drawn again from a domain map the person corrects.
 created_at: 2026-11-28
 created_by: Edgar
+approved_at: 2026-11-28
 schema: spec-plan
 ---
 
@@ -66,8 +67,6 @@ Factory's modules are the bounded contexts the person approves on a domain map, 
 - The three audit rows (a module with no entity, a domain service outside shared, an entity's identity) go to the core's `RUBRIC.md` with a counterexample and a reference each; like S25, a rubric row carries no requirement of its own in the layer specs. @by:agent
 
 ## Open questions
-
-- Approval of this plan: [plan.md](plan.md), [architecture/controllers](specs/architecture/controllers/spec.md), [architecture/infrastructure](specs/architecture/infrastructure/spec.md), [architecture/adapters](specs/architecture/adapters/spec.md), [architecture/acceptance](specs/architecture/acceptance/spec.md), [flow/plan](specs/flow/plan/spec.md), [factory/change-control/authorize-write](specs/factory/change-control/authorize-write/spec.md), [factory/planning/raise-feedback](specs/factory/planning/raise-feedback/spec.md), [factory/planning/make-reading-copies](specs/factory/planning/make-reading-copies/spec.md), [factory/floor/dispatch-work-order](specs/factory/floor/dispatch-work-order/spec.md), [factory/standardization/standardize-work-order](specs/factory/standardization/standardize-work-order/spec.md), [factory/inspection/hold-stage](specs/factory/inspection/hold-stage/spec.md), [factory/inspection/inspect-work-order](specs/factory/inspection/inspect-work-order/spec.md), [factory/audit/audit](specs/factory/audit/audit/spec.md), [factory/production/close-work-order](specs/factory/production/close-work-order/spec.md), [factory/production/dispatch-work-order](specs/factory/production/dispatch-work-order/spec.md), [factory/production/make-reading-copies](specs/factory/production/make-reading-copies/spec.md), [factory/production/pull-andon](specs/factory/production/pull-andon/spec.md), [factory/quality/audit](specs/factory/quality/audit/spec.md), [factory/quality/hold-stage](specs/factory/quality/hold-stage/spec.md), [factory/quality/inspect-work-order](specs/factory/quality/inspect-work-order/spec.md), [architecture/handlers](specs/architecture/handlers/spec.md), [architecture/lambda](specs/architecture/lambda/spec.md), [architecture/linting](specs/architecture/linting/spec.md), [implementer](specs/implementer/spec.md).
 
 ## Architecture decisions
 
