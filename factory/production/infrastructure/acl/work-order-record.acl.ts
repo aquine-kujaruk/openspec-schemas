@@ -1,4 +1,6 @@
-import type { Change } from "../../domain/services/work-order-assessment.service.ts";
+import type { Change } from "../../domain/schemas/work-order-assessment.schema.ts";
+
+export type { Change };
 
 export interface WorkOrderRecordAcl {
   isStarted(root: string, name: string): boolean;

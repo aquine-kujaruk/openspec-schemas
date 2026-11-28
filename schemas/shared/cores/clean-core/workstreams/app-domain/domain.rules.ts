@@ -3,6 +3,7 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import {
   classesOf,
+  codeOnly,
   constructorBody,
   has,
   importsOf,
@@ -13,6 +14,19 @@ import { coreRules } from "factory/sdk";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
 import { schemaPackageVeto } from "factory/sdk";
+
+/** A top-level function of a file: `function x(`, `const x = (…) =>`, `const x = async y =>`. */
+const TOP_LEVEL_FUNCTION = [
+  /^(?:export\s+)?(?:async\s+)?function\b/m,
+  /^(?:export\s+)?const\s+\w+[^=\n]*=\s*(?:async\s*)?(?:<[^>\n]*>\s*)?\((?:[^()]|\([^()]*\))*\)\s*(?::[^=\n{]+)?=>/m,
+  /^(?:export\s+)?const\s+\w+\s*=\s*(?:async\s+)?\w+\s*=>/m,
+];
+
+const EXPORTED_TYPE = /^export\s+(?:type|interface)\s+\w+/m;
+
+/** The constant objects a schema file declares as a closed set: `export const PathKind = { … } as const`. */
+const closedSets = (content: string): string[] =>
+  [...content.matchAll(/^export\s+const\s+(\w+)\s*=\s*\{[^}]*\}\s*as\s+const\b/gm)].map((m) => m[1]!);
 
 /** Folder → file suffix (domain-vocabulary). */
 const VOCABULARY = {
@@ -257,6 +271,41 @@ export const domain = (o: Options): Layer => {
                   .every((c) => c.name.endsWith(role))
               );
             }, "[class-name-carries-role] end the exported class in the role its folder names: `InvoiceEntity`, `InvoiceBookAggregate`, `MoneyValueObject`")
+            .check(ctx.opts),
+      },
+      {
+        id: "domain-helpers-are-private",
+        title: "a file of entities, aggregates, value objects or services declares no top-level function and exports no type",
+        check: () =>
+          ctx
+            .files()
+            .inFolder(`${o.modules}/domain/{entities,aggregates,value-objects,services}/**`)
+            .should()
+            .adhereTo(
+              (f) => {
+                const code = codeOnly(f.content);
+
+                return !EXPORTED_TYPE.test(code) && !TOP_LEVEL_FUNCTION.some((pattern) => pattern.test(code));
+              },
+              "[domain-helpers-are-private] make the helper a private method of the class (`private overdue(today)`) and move the type to domain/schemas",
+            )
+            .check(ctx.opts),
+      },
+      {
+        id: "closed-set-validated-by-schema",
+        title: "a closed set declared in domain/schemas as a constant object is validated by an enum built from it in the same file",
+        check: () =>
+          ctx
+            .files()
+            .inFolder(`${o.modules}/domain/schemas/**`)
+            .should()
+            .adhereTo(
+              (f) =>
+                closedSets(f.content).every((name) =>
+                  new RegExp(`\\.enum\\([^)]*\\b${name}\\b`).test(f.content),
+                ),
+              "[closed-set-validated-by-schema] validate the closed set with the enum form built from it: `status: z.enum(InvoiceStatus)`",
+            )
             .check(ctx.opts),
       },
       {

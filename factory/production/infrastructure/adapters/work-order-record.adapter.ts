@@ -1,7 +1,7 @@
 import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
-import type { Change } from "../../domain/services/work-order-assessment.service.ts";
+import type { Change } from "../acl/work-order-record.acl.ts";
 import type { WorkOrderRecordAcl } from "../acl/work-order-record.acl.ts";
 
 export const CHANGES = "openspec/changes";

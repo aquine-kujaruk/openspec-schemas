@@ -28,3 +28,7 @@ export const ProcessRecordSchema = z.object({
 
 export type ProcessProps = z.infer<typeof ProcessSchema>;
 export type ProcessRecord = z.infer<typeof ProcessRecordSchema>;
+
+export const FoldersSchema = z.record(z.string(), z.object({ layerFiles: z.array(z.string()) }));
+
+export type Folders = z.infer<typeof FoldersSchema>;

@@ -1,58 +1,6 @@
 import { NotValidatable } from "../exceptions/work-order.exceptions.ts";
 import type { Plan } from "../schemas/plan-document.schema.ts";
-import type { Consolidated } from "./standing-records.service.ts";
-
-export type Change = {
-  name: string;
-  dir: string;
-  schema?: string;
-  created?: string;
-  noBehaviour: boolean;
-  plan?: string;
-  deltaSpecs: string[];
-  product?: string;
-  linked: string[];
-};
-
-export type Finding = {
-  rule: string;
-  message: string;
-  block?: string;
-  tag?: string;
-};
-
-export type Candidate = {
-  change: Change;
-  plan: Plan;
-  consolidated: Consolidated;
-  workstreams: string[];
-  spike?: string;
-  judged: Judged;
-};
-
-export type JudgementRequest = { block: string; state: string; instructions: string };
-
-export type Judged = { configured: boolean; answers: Map<string, number | { error: string }> };
-
-export type Validator = {
-  ready: (candidate: Candidate) => Finding[];
-  judgements?: (candidate: Omit<Candidate, "judged">) => JudgementRequest[];
-};
-
-export type Verdict = {
-  change: string;
-  schema: string;
-  ready: boolean;
-  findings: Finding[];
-};
-
-export type Building = {
-  name: string;
-  plan: Plan;
-  schema: string;
-  builds: boolean;
-  product?: string;
-};
+import type { Building, Candidate, Change, Finding, Judged, JudgementRequest, Validator, Verdict } from "../schemas/work-order-assessment.schema.ts";
 
 export class WorkOrderAssessmentService {
   productFindings(change: Change, products: Record<string, { schema: string }>): Finding[] {

@@ -9,12 +9,14 @@ export const RepairKind = {
   Instruction: "instruction",
 } as const;
 
+const RepairKindSchema = z.enum(RepairKind);
+
 export const EquipmentRepairSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal(RepairKind.Pin), hadPin: z.boolean() }),
-  z.object({ kind: z.literal(RepairKind.Link), schema: z.string() }),
-  z.object({ kind: z.literal(RepairKind.Default) }),
-  z.object({ kind: z.literal(RepairKind.Roots), paths: z.array(z.string()) }),
-  z.object({ kind: z.literal(RepairKind.Instruction), file: z.string(), before: z.string().optional() }),
+  z.object({ kind: RepairKindSchema.extract(["Pin"]), hadPin: z.boolean() }),
+  z.object({ kind: RepairKindSchema.extract(["Link"]), schema: z.string() }),
+  z.object({ kind: RepairKindSchema.extract(["Default"]) }),
+  z.object({ kind: RepairKindSchema.extract(["Roots"]), paths: z.array(z.string()) }),
+  z.object({ kind: RepairKindSchema.extract(["Instruction"]), file: z.string(), before: z.string().optional() }),
 ]);
 
 export type EquipmentRepair = z.infer<typeof EquipmentRepairSchema>;

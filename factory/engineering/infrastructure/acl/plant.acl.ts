@@ -25,7 +25,7 @@ export type { Architecture, FactoryConfig };
 
 export type {
   Folders as WorkCenterFolders,
-} from "../../domain/aggregates/process.aggregate.ts";
+} from "../../domain/schemas/process.schema.ts";
 
 export type BuildWorkstreams = typeof import("../../domain/aggregates/process.aggregate.ts").ProcessAggregate.loadWorkstreams;
 

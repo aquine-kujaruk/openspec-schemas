@@ -1,6 +1,7 @@
 import { NotValidatable } from "../../domain/exceptions/work-order.exceptions.ts";
 import { parsePlan } from "../../domain/schemas/plan-document.schema.ts";
-import { WorkOrderAssessmentService, type Building, type Change, type Judged, type JudgementRequest, type Verdict } from "../../domain/services/work-order-assessment.service.ts";
+import { WorkOrderAssessmentService } from "../../domain/services/work-order-assessment.service.ts";
+import type { Building, Change, Judged, JudgementRequest, Verdict } from "../../domain/schemas/work-order-assessment.schema.ts";
 import type { WorkOrderAssessmentRepositoryInterface } from "../repository-interfaces/work-order-assessment.repository-interface.ts";
 
 export class AssessWorkOrderUseCase {

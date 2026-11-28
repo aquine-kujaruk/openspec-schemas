@@ -177,10 +177,10 @@ id: "closed-set-validated-by-schema"
 - The tests generated from `architecture/domain`: `helper-function-in-aggregate`, `type-exported-from-entity` and `closed-set-without-enum-schema` break their rules; the reference breaks nothing.
 - The factory's unit and acceptance tests keep passing.
 
-- [ ] Write both rules with their cases in `domain.examples.md`, record them with `pnpm exec factory expect domain` and generate the tests
-- [ ] Turn the 32 top-level domain helpers into private methods and move the 7 exported domain types into `domain/schemas`
-- [ ] Validate `PathKind` and every other unvalidated closed set of `domain/schemas` with `z.enum`
-- [ ] Verify the phase: `pnpm run check`
+- [x] Write both rules with their cases in `domain.examples.md`, record them with `pnpm exec factory expect domain` and generate the tests
+- [x] Turn the 32 top-level domain helpers into private methods and move the 7 exported domain types into `domain/schemas`
+- [x] Validate `PathKind` and every other unvalidated closed set of `domain/schemas` with `z.enum`
+- [x] Verify the phase: `pnpm run check`
 
 ### Phase 3: Class members breathe
 

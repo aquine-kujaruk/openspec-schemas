@@ -1,5 +1,7 @@
 import type { Judge } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
-import type { JudgementRequest } from "../../domain/services/work-order-assessment.service.ts";
+import type { JudgementRequest } from "../../domain/schemas/work-order-assessment.schema.ts";
+
+export type { JudgementRequest };
 
 export interface DecisionJudgeAcl {
   judgeOf(root: string, product?: string): Promise<Judge | null>;

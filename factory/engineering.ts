@@ -1,4 +1,4 @@
-import type { Validator } from "./production/domain/services/work-order-assessment.service.ts";
+import type { Validator } from "./production/domain/schemas/work-order-assessment.schema.ts";
 import { EngineeringController } from "./engineering/framework/controllers/engineering.controller.ts";
 import { consoleIo } from "./shared/infrastructure/adapters/cli.adapter.ts";
 import { ListProcessesUseCase } from "./engineering/application/use-cases/list-processes.use-case.ts";

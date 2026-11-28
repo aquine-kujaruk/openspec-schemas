@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import type { Judge } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
-import type { JudgementRequest } from "../../domain/services/work-order-assessment.service.ts";
+import type { JudgementRequest } from "../acl/decision-judge.acl.ts";
 import type { DecisionJudgeAcl } from "../acl/decision-judge.acl.ts";
 import { DECISIONS_ENDPOINT, decisionModelClient } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 import { CHANGES } from "./work-order-record.adapter.ts";
