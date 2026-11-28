@@ -22,6 +22,7 @@ The defects the person pointed at while reviewing Change Control (capture sessio
 - 36 class members in 16 factory files follow the previous member without a blank line, e.g. `factory/production/infrastructure/repository-implementations/work-order-assessment.repository-implementation.ts:25-41`; `code-breathes` judges statements, not members (awk over factory, seen 2026-11-28).
 - "ACL" appears in 80 factory files, 14 test files, 17 schema files, 8 consolidated specs, the runbook `architecture-rules`, `docs/flow.md` and `CONTRIBUTING.md` (grep, seen 2026-11-28).
 - 12 repository implementations call `.parse`: 6 on what an adapter returns (`work-order`, `equipment`, `plant`, `write-boundary`, `final-inspection`, `stage-hold`) and 6 on what an internal Port returns (`released-work-order`, `process`, `drawing`, `inspection`, `work-order-validation` twice) (grep, seen 2026-11-28). The consolidated requirement `schema-package-only-at-boundaries` already says repositories never parse.
+- `test/integration/production/stage-start-repository.test.ts` fails on a clean checkout of main as well on this machine: its fixture's review reports `ENOENT … package.json` (vitest on a worktree of main, seen 2026-11-28). Until a phase lands, `pnpm run check` also fails on the generated cases and case/rule id tests of the phases still pending.
 
 ## Decisions
 
@@ -156,10 +157,10 @@ id: "use-case-branches-on-no-closed-set"
 - `test/acceptance/change-control` keeps passing; a unit test of `WriteBoundaryAggregate` covers a harness, an outside and a product path.
 - The tests generated from `architecture/application`: `use-case-branches-on-enum` breaks the new rule and the reference breaks nothing.
 
-- [ ] Move the path branching from `AuthorizeWriteUseCase` into `WriteBoundaryAggregate`, with the per-path decision in a private method that returns early
-- [ ] Make `guard` private in `ChangeControlController` and stop exporting it from `factory/change-control.ts`
-- [ ] Write `use-case-branches-on-no-closed-set` with its case in `application.examples.md`, record it with `pnpm exec factory expect application` and generate the tests; fix any other use case it reports
-- [ ] Verify the phase: `pnpm run check`
+- [x] Move the path branching from `AuthorizeWriteUseCase` into `WriteBoundaryAggregate`, with the per-path decision in a private method that returns early
+- [x] Make `guard` private in `ChangeControlController` and stop exporting it from `factory/change-control.ts`
+- [x] Write `use-case-branches-on-no-closed-set` with its case in `application.examples.md`, record it with `pnpm exec factory expect application` and generate the tests; fix any other use case it reports
+- [x] Verify the phase: `pnpm run check`
 
 ### Phase 2: Domain files are their class and closed sets are validated
 

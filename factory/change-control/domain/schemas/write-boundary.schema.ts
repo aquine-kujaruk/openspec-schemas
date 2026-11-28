@@ -21,6 +21,16 @@ export type WriteBoundary = z.infer<typeof WriteBoundarySchema>;
 
 export const PathKind = { Harness: "harness", Outside: "outside", Product: "product" } as const;
 
+const PathKindSchema = z.enum(PathKind);
+
+export const PathResolutionSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: PathKindSchema.extract(["Harness"]), area: z.instanceof(ProtectedAreaValueObject) }),
+  z.object({ kind: PathKindSchema.extract(["Outside"]) }),
+  z.object({ kind: PathKindSchema.extract(["Product"]), line: WritableLineSchema.optional() }),
+]);
+
+export type PathResolution = z.infer<typeof PathResolutionSchema>;
+
 export const WriteBoundaryAggregateSchema = z.object({
   lines: z.array(WritableLineSchema),
   protectedAreas: z.array(z.instanceof(ProtectedAreaValueObject)),

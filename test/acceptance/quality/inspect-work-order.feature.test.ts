@@ -503,13 +503,13 @@ describe('Feature: factory/quality/inspect-work-order Specification', () => {
     })
 
     // Line 165
-    test('on a `node` product, `no-unused-files names src/orders/infrastructure/acl/order.acl.ts` makes the change `not verified`, feedback on `infrastructure`', async () => {
+    test('on a `node` product, `no-unused-files names src/orders/infrastructure/adapter-interfaces/order.adapter-interface.ts` makes the change `not verified`, feedback on `infrastructure`', async () => {
       const steps = createSteps()
 
       // Given a built change of a `node` product
       await steps.builtChangeOfPlatform('node')
-      // And `no-unused-files names src/orders/infrastructure/acl/order.acl.ts`
-      await steps.wholeProductFailure('no-unused-files names src/orders/infrastructure/acl/order.acl.ts')
+      // And `no-unused-files names src/orders/infrastructure/adapter-interfaces/order.adapter-interface.ts`
+      await steps.wholeProductFailure('no-unused-files names src/orders/infrastructure/adapter-interfaces/order.adapter-interface.ts')
       // When the change is verified
       await steps.verifyChange()
       // Then the change is reported `not verified`

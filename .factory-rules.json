@@ -68,6 +68,7 @@
     "shared-imports-no-module": "e53773e7ecf8d369",
     "unit-imports-only-the-core": "544483f925024465",
     "unit-test-targets-core-file": "1c45c61de2a7375b",
+    "use-case-branches-on-no-closed-set": "45d32864f7319017",
     "use-case-depends-on-contracts": "86d6ffb85ab3cdc4",
     "use-case-is-class-with-execute": "5d08455837ac7a0c",
     "value-object-holds-several-values": "3eea8f30131f1673"

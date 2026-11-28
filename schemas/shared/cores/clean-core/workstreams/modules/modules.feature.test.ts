@@ -74,7 +74,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: schema-package-only-at-boundaries · the schema package is imported only where shapes are declared', () => {
-    // Line 78
+    // Line 80
     test('`schema-package-in-entity` breaks schema-package-only-at-boundaries', async () => {
       const steps = createSteps()
 
@@ -86,7 +86,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 78
+    // Line 80
     test('`schema-package-in-use-case` breaks schema-package-only-at-boundaries', async () => {
       const steps = createSteps()
 
@@ -98,7 +98,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 78
+    // Line 80
     test('`schema-package-in-repository` breaks schema-package-only-at-boundaries', async () => {
       const steps = createSteps()
 
@@ -112,7 +112,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: no-any-in-core · the core declares no any', () => {
-    // Line 93
+    // Line 97
     test('`any-in-entity` breaks no-any-in-core', async () => {
       const steps = createSteps()
 
@@ -124,7 +124,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 93
+    // Line 97
     test('`any-in-repository` breaks no-any-in-core', async () => {
       const steps = createSteps()
 
@@ -136,7 +136,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 93
+    // Line 97
     test('`record-any-in-use-case` breaks no-any-in-core', async () => {
       const steps = createSteps()
 
@@ -150,7 +150,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: no-raw-error-in-core · domain and application throw only domain exceptions', () => {
-    // Line 108
+    // Line 112
     test('`raw-error-in-entity` breaks no-raw-error-in-core', async () => {
       const steps = createSteps()
 
@@ -162,7 +162,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 108
+    // Line 112
     test('`raw-error-in-use-case` breaks no-raw-error-in-core', async () => {
       const steps = createSteps()
 
@@ -176,7 +176,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: no-harness-escapes · product code never switches the harness off', () => {
-    // Line 122
+    // Line 126
     test('`lint-rule-disabled` breaks no-harness-escapes', async () => {
       const steps = createSteps()
 
@@ -188,7 +188,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 122
+    // Line 126
     test('`type-error-suppressed` breaks no-harness-escapes', async () => {
       const steps = createSteps()
 
@@ -200,7 +200,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 122
+    // Line 126
     test('`type-error-expected` breaks no-harness-escapes', async () => {
       const steps = createSteps()
 
@@ -212,7 +212,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 122
+    // Line 126
     test('`cast-through-unknown` breaks no-harness-escapes', async () => {
       const steps = createSteps()
 
@@ -226,7 +226,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: A reference module satisfies every cross-module rule', () => {
-    // Line 138
+    // Line 142
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -240,7 +240,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: A module check reports findings on the selected module', () => {
-    // Line 149
+    // Line 153
     test('the check for `shared` reports `neither the rule violation nor the unused file`', async () => {
       const steps = createSteps()
 
@@ -254,7 +254,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.moduleScopeOutcome('neither the rule violation nor the unused file')
     })
 
-    // Line 149
+    // Line 153
     test('the check for `production` reports `only the rule violation`', async () => {
       const steps = createSteps()
 
@@ -268,7 +268,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.moduleScopeOutcome('only the rule violation')
     })
 
-    // Line 149
+    // Line 153
     test('the check for `whole line` reports `the rule violation and the unused file`', async () => {
       const steps = createSteps()
 
@@ -284,7 +284,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: code-breathes · statements are separated by blank lines', () => {
-    // Line 167
+    // Line 171
     test('`return-glued` breaks code-breathes', async () => {
       const steps = createSteps()
 
@@ -296,7 +296,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 167
+    // Line 171
     test('`multiline-glued` breaks code-breathes', async () => {
       const steps = createSteps()
 
@@ -308,7 +308,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 167
+    // Line 171
     test('`multiline-block-glued` breaks code-breathes', async () => {
       const steps = createSteps()
 
@@ -319,10 +319,22 @@ describe('Feature: Keep the modules apart', () => {
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })
+
+    // Line 171
+    test('`members-glued` breaks code-breathes', async () => {
+      const steps = createSteps()
+
+      // Given the example `members-glued`
+      await steps.exampleFolder('members-glued')
+      // When rule `code-breathes` is checked
+      await steps.ruleChecked('code-breathes')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
   })
 
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 180
+    // Line 185
     test('rubric S08 / cross-module-import is yes', async () => {
       const steps = createSteps()
 
@@ -334,7 +346,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 180
+    // Line 185
     test('rubric S08 / reference is no', async () => {
       const steps = createSteps()
 

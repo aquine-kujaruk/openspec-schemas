@@ -44,5 +44,4 @@ const controller = new ChangeControlController({
   projectDirectory: () => runtime.environment().CLAUDE_PROJECT_DIR,
 }, consoleIo);
 
-export const guard = controller.guard.bind(controller);
 export const authorizeWrite = controller.authorizeWrite.bind(controller);

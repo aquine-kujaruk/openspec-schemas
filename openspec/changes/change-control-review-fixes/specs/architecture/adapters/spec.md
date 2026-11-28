@@ -1,12 +1,4 @@
-## RENAMED Requirements
-
-- FROM: `### Requirement: acl-adapter-paired · adapters implement every anti-corruption layer`
-- TO: `### Requirement: adapter-interface-paired · adapters implement every adapter interface`
-
-- FROM: `### Requirement: adapter-implements-acl · resource adapters implement an anti-corruption layer`
-- TO: `### Requirement: adapter-implements-interface · resource adapters implement an adapter interface`
-
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: adapter-interface-paired · adapters implement every adapter interface
 
@@ -45,3 +37,17 @@ Every class exported by a file in a module's `infrastructure/adapters` SHALL dec
   | --------------------------- | ---------------------- |
   | adapter-without-interface         | adapter-implements-interface |
   | implements-other-module-interface | adapter-implements-interface |
+
+## REMOVED Requirements
+
+### Requirement: acl-adapter-paired · adapters implement every anti-corruption layer
+
+**Reason**: the anti-corruption layer is called adapter interface (decision `adapter-interface-names-the-contract`).
+
+**Migration**: the requirement continues under its new name, in ADDED above.
+
+### Requirement: adapter-implements-acl · resource adapters implement an anti-corruption layer
+
+**Reason**: the anti-corruption layer is called adapter interface (decision `adapter-interface-names-the-contract`).
+
+**Migration**: the requirement continues under its new name, in ADDED above.

@@ -19,6 +19,19 @@ const throwsForMissingPart = (content: string): boolean => {
     new RegExp(`if\\s*\\(\\s*!\\s*${name}\\s*\\)\\s*\\{?\\s*throw\\b`).test(code));
 };
 
+/** A comparison with, or a `case` over, a member of a closed set: `x.kind === PathKind.Harness`. */
+const CLOSED_SET_BRANCH = [
+  /[!=]==?\s*[A-Z]\w*\.[A-Z]\w*\b/,
+  /\b[A-Z]\w*\.[A-Z]\w*\s*[!=]==?/,
+  /\bcase\s+[A-Z]\w*\.[A-Z]\w*\s*:/,
+];
+
+const branchesOnClosedSet = (content: string): boolean => {
+  const code = codeOnly(content);
+
+  return CLOSED_SET_BRANCH.some((pattern) => pattern.test(code));
+};
+
 /** Folder → file suffix (application-vocabulary). */
 const VOCABULARY = {
   "use-cases": "use-case.ts",
@@ -145,6 +158,20 @@ export const application = (o: Options): Layer => ({
           .adhereTo(
             (f) => !throwsForMissingPart(f.content),
             "[required-part-throws-in-domain] ask the domain object for the part it requires (`book.invoiceNamed(id)`), which throws its exception, instead of `const x = book.findInvoice(id); if (!x) throw`",
+          )
+          .check(ctx.opts),
+    },
+    {
+      id: "use-case-branches-on-no-closed-set",
+      title: "a use case compares no value with a member of a closed set: the domain decides which case applies",
+      check: () =>
+        ctx
+          .files()
+          .inFolder(`${o.modules}/application/use-cases/**`)
+          .should()
+          .adhereTo(
+            (f) => !branchesOnClosedSet(f.content),
+            "[use-case-branches-on-no-closed-set] ask the domain object the question (`book.needsPayment(invoice)`) instead of `if (invoice.status === InvoiceStatus.DUE)` in the use case",
           )
           .check(ctx.opts),
     },

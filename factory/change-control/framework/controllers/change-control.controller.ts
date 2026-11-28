@@ -19,7 +19,7 @@ export class ChangeControlController {
     this.io = io;
   }
 
-  async guard(root: string, paths: string[], cwd = root): Promise<string[]> {
+  private async guard(root: string, paths: string[], cwd = root): Promise<string[]> {
     const check = await this.ports.authorizeWriteAt(root, cwd).execute(paths);
 
     return check.refusals.map(({ reason }) => reason);

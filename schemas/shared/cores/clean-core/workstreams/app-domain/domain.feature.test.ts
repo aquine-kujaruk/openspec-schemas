@@ -198,7 +198,7 @@ describe('Feature: Build the domain layer', () => {
   })
 
   describe('Rule: closed-set-lives-in-schema · domain closed sets are enums declared in schemas', () => {
-    // Line 114
+    // Line 116
     test('`enum-in-entity` breaks closed-set-lives-in-schema', async () => {
       const steps = createSteps()
 
@@ -210,7 +210,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 114
+    // Line 116
     test('`enum-in-use-case` breaks closed-set-lives-in-schema', async () => {
       const steps = createSteps()
 
@@ -222,7 +222,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 114
+    // Line 116
     test('`enum-in-repository` breaks closed-set-lives-in-schema', async () => {
       const steps = createSteps()
 
@@ -236,7 +236,7 @@ describe('Feature: Build the domain layer', () => {
   })
 
   describe('Rule: no-magic-closed-set-strings · domain compares closed sets through their enum', () => {
-    // Line 129
+    // Line 131
     test('`compares-status-literal` breaks no-magic-closed-set-strings', async () => {
       const steps = createSteps()
 
@@ -248,7 +248,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 129
+    // Line 131
     test('`switches-on-type-literal` breaks no-magic-closed-set-strings', async () => {
       const steps = createSteps()
 
@@ -262,7 +262,7 @@ describe('Feature: Build the domain layer', () => {
   })
 
   describe('Rule: domain-service-named-by-policy · domain services are named by the policy they implement', () => {
-    // Line 143
+    // Line 145
     test('`named-helper` breaks domain-service-named-by-policy', async () => {
       const steps = createSteps()
 
@@ -274,7 +274,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 143
+    // Line 145
     test('`exports-no-class` breaks domain-service-named-by-policy', async () => {
       const steps = createSteps()
 
@@ -288,7 +288,7 @@ describe('Feature: Build the domain layer', () => {
   })
 
   describe('Rule: A reference module satisfies the whole layer', () => {
-    // Line 157
+    // Line 159
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -302,7 +302,7 @@ describe('Feature: Build the domain layer', () => {
   })
 
   describe('Rule: class-name-carries-role · domain classes carry their role in their exported name', () => {
-    // Line 168
+    // Line 170
     test('`entity-without-role` breaks class-name-carries-role', async () => {
       const steps = createSteps()
 
@@ -314,7 +314,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 168
+    // Line 170
     test('`aggregate-without-role` breaks class-name-carries-role', async () => {
       const steps = createSteps()
 
@@ -326,7 +326,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 168
+    // Line 170
     test('`value-object-without-role` breaks class-name-carries-role', async () => {
       const steps = createSteps()
 
@@ -340,7 +340,7 @@ describe('Feature: Build the domain layer', () => {
   })
 
   describe('Rule: schema-validates-at-runtime · domain schemas export a runtime schema', () => {
-    // Line 185
+    // Line 187
     test('`type-only-schema` breaks schema-validates-at-runtime', async () => {
       const steps = createSteps()
 
@@ -352,7 +352,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 185
+    // Line 187
     test('`interface-schema` breaks schema-validates-at-runtime', async () => {
       const steps = createSteps()
 
@@ -366,7 +366,7 @@ describe('Feature: Build the domain layer', () => {
   })
 
   describe('Rule: value-object-holds-several-values · value objects hold a coherent set of values', () => {
-    // Line 201
+    // Line 203
     test('`single-value-wrapper` breaks value-object-holds-several-values', async () => {
       const steps = createSteps()
 
@@ -379,8 +379,48 @@ describe('Feature: Build the domain layer', () => {
     })
   })
 
+  describe('Rule: domain-helpers-are-private · a domain file declares only its class', () => {
+    // Line 218
+    test('`helper-function-in-aggregate` breaks domain-helpers-are-private', async () => {
+      const steps = createSteps()
+
+      // Given the example `helper-function-in-aggregate`
+      await steps.exampleFolder('helper-function-in-aggregate')
+      // When rule `domain-helpers-are-private` is checked
+      await steps.ruleChecked('domain-helpers-are-private')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 218
+    test('`type-exported-from-entity` breaks domain-helpers-are-private', async () => {
+      const steps = createSteps()
+
+      // Given the example `type-exported-from-entity`
+      await steps.exampleFolder('type-exported-from-entity')
+      // When rule `domain-helpers-are-private` is checked
+      await steps.ruleChecked('domain-helpers-are-private')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
+  describe('Rule: closed-set-validated-by-schema · a closed set of the schemas is validated by its enum', () => {
+    // Line 234
+    test('`closed-set-without-enum-schema` breaks closed-set-validated-by-schema', async () => {
+      const steps = createSteps()
+
+      // Given the example `closed-set-without-enum-schema`
+      await steps.exampleFolder('closed-set-without-enum-schema')
+      // When rule `closed-set-validated-by-schema` is checked
+      await steps.ruleChecked('closed-set-validated-by-schema')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 212
+    // Line 245
     test('rubric S06 / literal-currency is yes', async () => {
       const steps = createSteps()
 
@@ -392,7 +432,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S06 / reference is no', async () => {
       const steps = createSteps()
 
@@ -404,7 +444,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S09 / provider-name is yes', async () => {
       const steps = createSteps()
 
@@ -416,7 +456,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S09 / reference is no', async () => {
       const steps = createSteps()
 
@@ -428,7 +468,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S11 / aggregate-of-one is yes', async () => {
       const steps = createSteps()
 
@@ -440,7 +480,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S11 / reference is no', async () => {
       const steps = createSteps()
 
@@ -452,7 +492,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S12 / misplaced-method is yes', async () => {
       const steps = createSteps()
 
@@ -464,7 +504,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S12 / reference is no', async () => {
       const steps = createSteps()
 
@@ -476,7 +516,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S16 / constructor-mode is yes', async () => {
       const steps = createSteps()
 
@@ -488,7 +528,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S16 / reference is no', async () => {
       const steps = createSteps()
 
@@ -500,7 +540,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S17 / wrapper-id is yes', async () => {
       const steps = createSteps()
 
@@ -512,7 +552,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S17 / reference is no', async () => {
       const steps = createSteps()
 
@@ -524,7 +564,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S20 / restated-method is yes', async () => {
       const steps = createSteps()
 
@@ -536,7 +576,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S20 / reference is no', async () => {
       const steps = createSteps()
 
@@ -548,7 +588,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S20 / external-constraint is no', async () => {
       const steps = createSteps()
 
@@ -560,7 +600,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S24 / prepare-and-execute is yes', async () => {
       const steps = createSteps()
 
@@ -572,7 +612,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 212
+    // Line 245
     test('rubric S24 / reference is no', async () => {
       const steps = createSteps()
 

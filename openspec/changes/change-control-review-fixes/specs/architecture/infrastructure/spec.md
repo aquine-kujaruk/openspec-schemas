@@ -1,9 +1,4 @@
-## RENAMED Requirements
-
-- FROM: `### Requirement: repository-depends-on-acl · infrastructure repositories receive their adapters typed by the anti-corruption layer`
-- TO: `### Requirement: repository-depends-on-adapter-interface · infrastructure repositories receive their adapters typed by the adapter interface`
-
-## MODIFIED Requirements
+## ADDED Requirements
 
 ### Requirement: repository-depends-on-adapter-interface · infrastructure repositories receive their adapters typed by the adapter interface
 
@@ -25,7 +20,6 @@ Every constructor parameter of a class in `infrastructure/repository-implementat
   | imports-adapter-file   | repository-depends-on-adapter-interface |
   | imports-adapter-with-extension | repository-depends-on-adapter-interface |
 
-## ADDED Requirements
 
 ### Requirement: repository-parses-only-ports · an adapter parses what it returns
 
@@ -44,3 +38,11 @@ A class in `infrastructure/repository-implementations` SHALL call a record schem
   | example                          | rule                         |
   | -------------------------------- | ---------------------------- |
   | repository-parses-adapter-output | repository-parses-only-ports |
+
+## REMOVED Requirements
+
+### Requirement: repository-depends-on-acl · infrastructure repositories receive their adapters typed by the anti-corruption layer
+
+**Reason**: the anti-corruption layer is called adapter interface (decision `adapter-interface-names-the-contract`).
+
+**Migration**: the requirement continues under its new name, in ADDED above.
