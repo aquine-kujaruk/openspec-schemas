@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
 
-/** Integration: one test per repository implementation, over an in-memory adapter typed by the real ACL. Spec: `openspec/specs/architecture/integration`. */
+/** Integration: one test per repository implementation, over an in-memory adapter typed by the real adapter interface. Spec: `openspec/specs/architecture/integration`. */
 export const integration = (o: Options): Layer => ({
   name: "integration",
   fallow: {

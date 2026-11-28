@@ -3,12 +3,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { COMMAND, runTool } from "../../../shared/infrastructure/adapters/paths.adapter.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
-import type { DrawingProjectionAcl } from "../acl/drawing-projection.acl.ts";
+import type { DrawingProjectionAdapterInterface } from "../adapter-interfaces/drawing-projection.adapter-interface.ts";
 import { CHANGES } from "./work-order-record.adapter.ts";
 
 const TELEMETRY_OFF = { OPENSPEC_TELEMETRY: "0", DO_NOT_TRACK: "1" };
 
-export class DrawingProjectionAdapter implements DrawingProjectionAcl {
+export class DrawingProjectionAdapter implements DrawingProjectionAdapterInterface {
   openspec(root: string, args: string[]) {
     const r = runTool("@fission-ai/openspec", args, {
       bin: "openspec",

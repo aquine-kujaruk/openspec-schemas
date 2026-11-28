@@ -5,7 +5,7 @@ export const PlanTextSchema = z.object({
   text: z.string(),
 });
 
-export const PlanFeedbackSchema = z.object({
+const PlanFeedbackSchema = z.object({
   source: z.string(),
   says: z.string(),
   phase: z.number().int().optional(),

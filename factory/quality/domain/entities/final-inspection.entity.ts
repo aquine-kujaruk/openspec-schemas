@@ -14,33 +14,6 @@ import { ScenarioResultValueObject } from "../value-objects/scenario-result.valu
 
 type EndToEndRun = NonNullable<QualityCertificateProps["e2e"]>[number];
 
-const removalOnly = (text: string): boolean => {
-  let fence: string | undefined;
-  let removes = false;
-
-  for (const line of text.replace(/<!--[^]*?-->/g, "").split("\n")) {
-    const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
-
-    if (fence) {
-      if (marker?.startsWith(fence) && line.trim() === marker) fence = undefined;
-      continue;
-    }
-
-    if (marker) {
-      fence = marker;
-      continue;
-    }
-
-    const operation = /^ {0,3}##[ \t]+(ADDED|MODIFIED|REMOVED|RENAMED)[ \t]+Requirements(?:[ \t]+#+)?\s*$/i
-      .exec(line)?.[1]?.toUpperCase();
-
-    if (operation === "REMOVED") removes = true;
-    else if (operation) return false;
-  }
-
-  return removes;
-};
-
 export class FinalInspectionEntity {
   readonly name!: string;
   readonly repository!: boolean;
@@ -173,7 +146,34 @@ export class FinalInspectionEntity {
 
   private inspected() {
     return this.drawings
-      .filter(({ text }) => !removalOnly(text))
+      .filter(({ text }) => !FinalInspectionEntity.removalOnly(text))
       .map(({ spec, gauge, expected }) => ({ spec, expected, gauge: gauge ? new GaugeValueObject({ drawing: spec, file: gauge }) : undefined }));
+  }
+
+  private static removalOnly(text: string): boolean {
+    let fence: string | undefined;
+    let removes = false;
+
+    for (const line of text.replace(/<!--[^]*?-->/g, "").split("\n")) {
+      const marker = /^ {0,3}(`{3,}|~{3,})/.exec(line)?.[1];
+
+      if (fence) {
+        if (marker?.startsWith(fence) && line.trim() === marker) fence = undefined;
+        continue;
+      }
+
+      if (marker) {
+        fence = marker;
+        continue;
+      }
+
+      const operation = /^ {0,3}##[ \t]+(ADDED|MODIFIED|REMOVED|RENAMED)[ \t]+Requirements(?:[ \t]+#+)?\s*$/i
+        .exec(line)?.[1]?.toUpperCase();
+
+      if (operation === "REMOVED") removes = true;
+      else if (operation) return false;
+    }
+
+    return removes;
   }
 }

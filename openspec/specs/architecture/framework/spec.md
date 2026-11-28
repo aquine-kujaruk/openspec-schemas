@@ -29,7 +29,9 @@ The framework SHALL contain only the folders `ui`, `controllers`, `queries`, `mu
 
 ### Requirement: query-bridges-use-case · framework queries and mutations bridge a use case
 
-Every file in `queries` or `mutations` SHALL do `new XUseCase(new XRepositoryImplementation(xAdapter))`, with `xAdapter` an ACL-typed instance an adapter file exports, and call `useQuery` or `useMutation`, or be a React Query state reader (`useMutationState`, `useIsMutating`, `useIsFetching`) without any `new`. It SHALL NOT do `new XAdapter(`: the hook is the composition root, the adapter file decides which backend answers in each environment, and there is no container.
+`@by:person`
+
+Every file in `queries` or `mutations` SHALL do `new XUseCase(new XRepositoryImplementation(xAdapter))`, with `xAdapter` an adapter-interface-typed instance an adapter file exports, and call `useQuery` or `useMutation`, or be a React Query state reader (`useMutationState`, `useIsMutating`, `useIsFetching`) without any `new`. It SHALL NOT do `new XAdapter(`: the hook is the composition root, the adapter file decides which backend answers in each environment, and there is no container.
 
 #### Scenario Outline: `<example>` breaks query-bridges-use-case
 

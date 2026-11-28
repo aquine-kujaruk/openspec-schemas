@@ -4,18 +4,18 @@ import type { PlantRecord } from "../../../shared/domain/schemas/plant.schema.ts
 
 import type { PlantRepositoryInterface } from "../../application/repository-interfaces/plant.repository-interface.ts";
 import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
-import { PlantRecordSchema, type PlantAcl } from "../acl/plant.acl.ts";
+import type { PlantAdapterInterface } from "../adapter-interfaces/plant.adapter-interface.ts";
 
 export class PlantRepositoryImplementation implements PlantRepositoryInterface {
-  private readonly records: PlantAcl;
+  private readonly records: PlantAdapterInterface;
 
-  constructor(records: PlantAcl) {
+  constructor(records: PlantAdapterInterface) {
     this.records = records;
   }
 
   async getPlant(): Promise<PlantRecord> {
     try {
-      return PlantRecordSchema.parse(await this.records.readPlant());
+      return await this.records.readPlant();
     } catch (cause) {
       throw new EngineeringException("The plant configuration could not be loaded", { cause });
     }

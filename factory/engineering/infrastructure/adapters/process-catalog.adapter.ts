@@ -6,7 +6,7 @@ import { EngineeringException } from "../../domain/exceptions/engineering.except
 import type {
   CatalogResourceKind as Kind, CatalogSchema, CoreDefinition, MisplacedResource as Misplaced,
   ProjectConfig, SchemaDefinition, SchemaVariant, Topology, WorkstreamDeclaration,
-} from "../acl/process.acl.ts";
+} from "../adapter-interfaces/process.adapter-interface.ts";
 
 export function createProcessCatalog<V>(
   PACKAGE_ROOT: string,

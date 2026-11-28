@@ -3,7 +3,7 @@ import { join } from "node:path";
 import type { Case, RubricVerdict } from "./sample-file-contract.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 
-import type { RubricObservation as Observation } from "../acl/rubric-history.acl.ts";
+import type { RubricObservation as Observation } from "../adapter-interfaces/rubric-history.adapter-interface.ts";
 import { FileRubricHistoryAdapter } from "./file-rubric-history.adapter.ts";
 
 export type Judgement = {

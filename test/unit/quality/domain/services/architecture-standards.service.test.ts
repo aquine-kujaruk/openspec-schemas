@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { glued } from "../../../../../factory/quality/domain/services/architecture-standards.service.ts";
+import { ArchitectureStandardsService } from "../../../../../factory/quality/domain/services/architecture-standards.service.ts";
+
+const glued = ArchitectureStandardsService.glued;
 
 describe("glued", () => {
   it("keeps single-line imports and declarations together", () => {

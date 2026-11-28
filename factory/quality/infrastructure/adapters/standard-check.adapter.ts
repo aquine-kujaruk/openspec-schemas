@@ -1,5 +1,6 @@
-import type { Architecture, Rule } from "../acl/inspection.acl.ts";
+import type { Architecture, Rule } from "../adapter-interfaces/inspection.adapter-interface.ts";
 import type { RulesPorts } from "./standard-check-contract.adapter.ts";
+import type * as StandardCheckContractAdapterModule from "./standard-check-contract.adapter.ts";
 
 export const createRules = ({
   workingDirectory,
@@ -15,7 +16,7 @@ export const createRules = ({
   product,
   readFileSync,
   digest,
-}: RulesPorts): typeof import("./standard-check-contract.adapter.ts") => {
+}: RulesPorts): typeof StandardCheckContractAdapterModule => {
   const projectTsconfig = (): string => {
     const own = join(product.root, "tsconfig.json");
     if (product.root !== "." && existsSync(own)) return own;

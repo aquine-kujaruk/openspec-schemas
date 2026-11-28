@@ -4,13 +4,13 @@ import type { EquipmentEntity } from "../../domain/entities/equipment.entity.ts"
 import type { EquipmentRecord } from "../../domain/schemas/equipment.schema.ts";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 import type { EquipmentRepair } from "../../domain/schemas/equipment-reading.schema.ts";
-import { RuleConformanceSchema, type RuleConformance } from "../../domain/schemas/rule-conformance.schema.ts";
-import type { EquipmentAcl } from "../acl/equipment.acl.ts";
+import type { RuleConformance } from "../../domain/schemas/rule-conformance.schema.ts";
+import type { EquipmentAdapterInterface } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 export class EquipmentRepositoryImplementation implements EquipmentRepositoryInterface {
-  private readonly resources: EquipmentAcl;
+  private readonly resources: EquipmentAdapterInterface;
 
-  constructor(resources: EquipmentAcl) {
+  constructor(resources: EquipmentAdapterInterface) {
     this.resources = resources;
   }
 
@@ -39,9 +39,11 @@ export class EquipmentRepositoryImplementation implements EquipmentRepositoryInt
   }
 
   async inferRuleConformance(root: string): Promise<RuleConformance[]> {
-    const records = await this.resources.readRuleConformance(root);
-
-    return this.read(() => records.map((record) => RuleConformanceSchema.parse(record)));
+    try {
+      return await this.resources.readRuleConformance(root);
+    } catch (cause) {
+      throw new MaintenanceException(cause instanceof Error ? cause.message : String(cause), { cause });
+    }
   }
 
   private read<T>(action: () => T): T {

@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { runtime } from "../../../shared/infrastructure/adapters/runtime.adapter.ts";
-import type { WriteBoundaryAcl, WriteBoundaryRecord } from "../acl/write-boundary.acl.ts";
+import { WriteBoundaryRecordSchema, type WriteBoundaryAdapterInterface, type WriteBoundaryRecord } from "../adapter-interfaces/write-boundary.adapter-interface.ts";
 
-export class WriteBoundaryAdapter implements WriteBoundaryAcl {
+export class WriteBoundaryAdapter implements WriteBoundaryAdapterInterface {
   private readonly root: string;
   private readonly cwd: string;
   private readonly configuration: () => Promise<WriteBoundaryRecord>;
@@ -14,8 +14,8 @@ export class WriteBoundaryAdapter implements WriteBoundaryAcl {
     this.configuration = configuration;
   }
 
-  readConfiguration(): Promise<WriteBoundaryRecord> {
-    return this.configuration();
+  async readConfiguration(): Promise<WriteBoundaryRecord> {
+    return WriteBoundaryRecordSchema.parse(await this.configuration());
   }
 
   projectPath(file: string): string | null {

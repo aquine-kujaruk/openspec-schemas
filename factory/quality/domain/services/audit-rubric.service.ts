@@ -7,33 +7,6 @@ const VOCABULARY = /^Product vocabulary[^:]*:\s*(.*)$/m;
 
 const RUBRIC_HEADING = /^### Reviewer rubric/m;
 
-const cells = (line: string): string[] | undefined =>
-  /^\|(.*)\|\s*$/
-    .exec(line)?.[1]
-    .split(" | ")
-    .map((c) => c.trim());
-
-const firstSentence = (text: string): string => {
-  const plain = text.replace(/[*_]/g, "");
-  const end = plain.search(/[.;](\s|$)/);
-
-  return end === -1 ? plain : plain.slice(0, end);
-};
-
-const terms = (words: string[]): string[] => [
-  ...new Set(
-    words
-      .flatMap((w) => [w, w.replace(/^@[^/]+\//, "")])
-      .map((w) => w.toLowerCase()),
-  ),
-];
-
-const mentions = (question: string, term: string): boolean =>
-  new RegExp(
-    `(^|[^\\p{L}\\p{N}@/])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
-    "iu",
-  ).test(question);
-
 export class AuditRubricService {
   precondition(key: string | undefined, rubrics: string[], keyVariable: string): string | undefined {
     if (!key) return `${keyVariable} is not set: factory review needs the decision model's key in the environment or in .env`;
@@ -62,7 +35,7 @@ export class AuditRubricService {
     const rows: Row[] = [];
 
     for (const line of section.split("\n")) {
-      const c = cells(line);
+      const c = AuditRubricService.cells(line);
       if (!c || !/^S\d{2}$/.test(c[0])) continue;
 
       if (c.length < 4)
@@ -75,7 +48,7 @@ export class AuditRubricService {
 
       rows.push({
         id,
-        title: firstSentence(rule),
+        title: AuditRubricService.firstSentence(rule),
         question,
         folders: crossFile
           ? []
@@ -95,8 +68,8 @@ export class AuditRubricService {
     vocabulary: { packages: string[]; product: string[] },
   ): string | undefined {
     const named = [
-      ...terms(vocabulary.packages).filter((t) => mentions(question, t)),
-      ...terms(vocabulary.product).filter((t) => mentions(question, t)),
+      ...AuditRubricService.terms(vocabulary.packages).filter((t) => AuditRubricService.mentions(question, t)),
+      ...AuditRubricService.terms(vocabulary.product).filter((t) => AuditRubricService.mentions(question, t)),
     ];
 
     return named.length
@@ -134,5 +107,36 @@ export class AuditRubricService {
       }
 
     return rows;
+  }
+
+  private static cells(line: string): string[] | undefined {
+    return /^\|(.*)\|\s*$/
+      .exec(line)?.[1]
+      .split(" | ")
+      .map((c) => c.trim());
+  }
+
+  private static firstSentence(text: string): string {
+    const plain = text.replace(/[*_]/g, "");
+    const end = plain.search(/[.;](\s|$)/);
+
+    return end === -1 ? plain : plain.slice(0, end);
+  }
+
+  private static terms(words: string[]): string[] {
+    return [
+    ...new Set(
+      words
+        .flatMap((w) => [w, w.replace(/^@[^/]+\//, "")])
+        .map((w) => w.toLowerCase()),
+    ),
+  ];
+  }
+
+  private static mentions(question: string, term: string): boolean {
+    return new RegExp(
+      `(^|[^\\p{L}\\p{N}@/])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`,
+      "iu",
+    ).test(question);
   }
 }

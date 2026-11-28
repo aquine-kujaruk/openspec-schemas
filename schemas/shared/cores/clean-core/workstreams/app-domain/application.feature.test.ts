@@ -227,8 +227,22 @@ describe('Feature: Build the application layer', () => {
     })
   })
 
+  describe('Rule: use-case-branches-on-no-closed-set · a use case leaves closed-set policy to the domain', () => {
+    // Line 150
+    test('`use-case-branches-on-enum` breaks use-case-branches-on-no-closed-set', async () => {
+      const steps = createSteps()
+
+      // Given the example `use-case-branches-on-enum`
+      await steps.exampleFolder('use-case-branches-on-enum')
+      // When rule `use-case-branches-on-no-closed-set` is checked
+      await steps.ruleChecked('use-case-branches-on-no-closed-set')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 146
+    // Line 161
     test('rubric S13 / vague-operation is yes', async () => {
       const steps = createSteps()
 
@@ -240,7 +254,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 146
+    // Line 161
     test('rubric S13 / reference is no', async () => {
       const steps = createSteps()
 
@@ -252,7 +266,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 146
+    // Line 161
     test('rubric S15 / field-copy is yes', async () => {
       const steps = createSteps()
 
@@ -264,7 +278,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 146
+    // Line 161
     test('rubric S15 / reference is no', async () => {
       const steps = createSteps()
 
@@ -276,7 +290,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 146
+    // Line 161
     test('rubric S18 / unrelated-methods is yes', async () => {
       const steps = createSteps()
 
@@ -288,7 +302,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 146
+    // Line 161
     test('rubric S18 / reference is no', async () => {
       const steps = createSteps()
 
@@ -300,7 +314,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 146
+    // Line 161
     test('rubric S19 / raw-props is yes', async () => {
       const steps = createSteps()
 
@@ -312,7 +326,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 146
+    // Line 161
     test('rubric S19 / reference is no', async () => {
       const steps = createSteps()
 
@@ -324,7 +338,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 146
+    // Line 161
     test('rubric S25 / discount-in-use-case is yes', async () => {
       const steps = createSteps()
 
@@ -336,7 +350,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 146
+    // Line 161
     test('rubric S25 / reference is no', async () => {
       const steps = createSteps()
 

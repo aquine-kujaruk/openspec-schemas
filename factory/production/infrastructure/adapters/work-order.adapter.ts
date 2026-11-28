@@ -1,20 +1,25 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { WorkOrderAcl, WorkOrderRecord } from "../acl/work-order.acl.ts";
+import { WorkOrderRecordSchema, type WorkOrderAdapterInterface, type WorkOrderRecord } from "../adapter-interfaces/work-order.adapter-interface.ts";
 
-export class WorkOrderAdapter implements WorkOrderAcl {
+export class WorkOrderAdapter implements WorkOrderAdapterInterface {
   private readonly directory: string;
-  private readonly inventory: WorkOrderAcl["listOrders"];
-  private readonly read: WorkOrderAcl["readOrder"];
+  private readonly inventory: WorkOrderAdapterInterface["listOrders"];
+  private readonly read: WorkOrderAdapterInterface["readOrder"];
 
-  constructor(directory: string, inventory: WorkOrderAcl["listOrders"], read: WorkOrderAcl["readOrder"]) {
+  constructor(directory: string, inventory: WorkOrderAdapterInterface["listOrders"], read: WorkOrderAdapterInterface["readOrder"]) {
     this.directory = directory;
     this.inventory = inventory;
     this.read = read;
   }
 
   listOrders() { return this.inventory(); }
-  readOrder(name: string): Promise<WorkOrderRecord | null> { return this.read(name); }
+
+  async readOrder(name: string): Promise<WorkOrderRecord | null> {
+    const source = await this.read(name);
+
+    return source ? WorkOrderRecordSchema.parse(source) : null;
+  }
 
   async writeRelease(name: string, day: string | undefined): Promise<void> {
     const file = join(this.directory, name, "plan.md");

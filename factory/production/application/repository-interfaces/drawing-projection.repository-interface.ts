@@ -1,4 +1,4 @@
-import type { Change } from "../../domain/services/work-order-assessment.service.ts";
+import type { Change } from "../../domain/schemas/work-order-assessment.schema.ts";
 
 export type DrawingProjection = { root: string; changes: string[]; dispose(): void };
 

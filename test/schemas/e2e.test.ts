@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { E2eRun } from "../../factory/quality/infrastructure/acl/gauge-run.acl.ts";
+import type { E2eRun } from "../../factory/quality/infrastructure/adapter-interfaces/gauge-run.adapter-interface.ts";
 import { test as architecturetest } from "../../factory/quality.ts";
 const { runE2e, testsOf } = architecturetest;
 

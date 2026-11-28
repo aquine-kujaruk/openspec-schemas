@@ -1,6 +1,9 @@
-import type { Architecture, Workstream } from "../acl/inspection.acl.ts";
+import type { Architecture, Workstream } from "../adapter-interfaces/inspection.adapter-interface.ts";
 import { type Files } from "./sample-file-contract.adapter.ts";
 import type { Findings } from "./sample-findings.adapter.ts";
+import type * as PathsContractAdapterModule from "../../../shared/infrastructure/adapters/paths-contract.adapter.ts";
+import type * as SampleFileContractAdapterModule from "./sample-file-contract.adapter.ts";
+import type * as StandardCheckContractAdapterModule from "./standard-check-contract.adapter.ts";
 export type { Findings, Tool } from "./sample-findings.adapter.ts";
 export declare const fileOf: (v: any) => string;
 declare const TOOLS: readonly ["fallow", "oxlint", "archunit"];
@@ -38,9 +41,9 @@ export type ExamplesPorts = {
   oxlintConfig: (typeof import("./inspection-config.adapter.ts"))["oxlintConfig"];
   oxlintOverrides: (typeof import("./inspection-config.adapter.ts"))["oxlintOverrides"];
   withUpstream: (workstreams: Workstream[], id: string) => Workstream[];
-  archunitRules: (typeof import("./standard-check-contract.adapter.ts"))["archunitRules"];
-  idsInMessages: (typeof import("./standard-check-contract.adapter.ts"))["idsInMessages"];
-  parseExampleFile: (typeof import("./sample-file-contract.adapter.ts"))["parseExampleFile"];
-  jsonOf: (typeof import("../../../shared/infrastructure/adapters/paths-contract.adapter.ts"))["jsonOf"];
-  runTool: (typeof import("../../../shared/infrastructure/adapters/paths-contract.adapter.ts"))["runTool"];
+  archunitRules: (typeof StandardCheckContractAdapterModule)["archunitRules"];
+  idsInMessages: (typeof StandardCheckContractAdapterModule)["idsInMessages"];
+  parseExampleFile: (typeof SampleFileContractAdapterModule)["parseExampleFile"];
+  jsonOf: (typeof PathsContractAdapterModule)["jsonOf"];
+  runTool: (typeof PathsContractAdapterModule)["runTool"];
 };

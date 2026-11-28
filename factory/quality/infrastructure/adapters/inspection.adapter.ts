@@ -1,4 +1,4 @@
-import type { InspectionTools, QualityCheck, InspectionFinding, Check, Layer } from "../acl/inspection.acl.ts";
+import type { InspectionTools, QualityCheck, InspectionFinding, Check, Layer } from "../adapter-interfaces/inspection.adapter-interface.ts";
 
 export const createCheck = ({
   globSync,

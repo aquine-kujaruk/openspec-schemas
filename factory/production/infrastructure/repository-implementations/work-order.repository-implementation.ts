@@ -2,20 +2,18 @@ import type { WorkOrderRepositoryInterface } from "../../application/repository-
 import type { WorkOrderAggregate } from "../../domain/aggregates/work-order.aggregate.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
 import type { WorkOrderName } from "../../domain/schemas/work-order-name.schema.ts";
-import { WorkOrderRecordSchema, type WorkOrderAcl, type WorkOrderRecord } from "../acl/work-order.acl.ts";
+import type { WorkOrderAdapterInterface, WorkOrderRecord } from "../adapter-interfaces/work-order.adapter-interface.ts";
 
 export class WorkOrderRepositoryImplementation implements WorkOrderRepositoryInterface {
-  private readonly files: WorkOrderAcl;
+  private readonly files: WorkOrderAdapterInterface;
 
-  constructor(files: WorkOrderAcl) {
+  constructor(files: WorkOrderAdapterInterface) {
     this.files = files;
   }
 
   async findWorkOrder(name: WorkOrderName): Promise<WorkOrderRecord | null> {
     try {
-      const source = await this.files.readOrder(name);
-
-      return source ? WorkOrderRecordSchema.parse(source) : null;
+      return await this.files.readOrder(name);
     } catch (cause) {
       throw new WorkOrderException(`Could not read work order ${name}`, { cause });
     }

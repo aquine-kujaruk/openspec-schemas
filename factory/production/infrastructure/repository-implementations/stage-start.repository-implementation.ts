@@ -1,13 +1,14 @@
 import type { StageStartRepositoryInterface } from "../../application/repository-interfaces/stage-start.repository-interface.ts";
-import type { StageStartAcl } from "../acl/stage-start.acl.ts";
+import type { StageStartAdapterInterface } from "../adapter-interfaces/stage-start.adapter-interface.ts";
 
 export class StageStartRepositoryImplementation implements StageStartRepositoryInterface {
-  private readonly control: StageStartAcl;
+  private readonly control: StageStartAdapterInterface;
 
-  constructor(control: StageStartAcl) {
+  constructor(control: StageStartAdapterInterface) {
     this.control = control;
   }
 
   validateWorkOrder(name: string) { return this.control.validateWorkOrder(name); }
+
   prepareStage(name: string, title: string) { return this.control.prepareStage(name, title); }
 }

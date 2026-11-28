@@ -8,7 +8,7 @@ import type {
 
 import { AuditFindingValueObject } from "../value-objects/audit-finding.value-object.ts";
 
-export type AuditFunnelOptions = {
+type AuditFunnelOptions = {
   ask: (state: string, questions: AuditQuestion[], locations: string[]) => Promise<AuditAnswers>;
   outline: (file: AuditFile) => AuditSpan[];
   rows: AuditRow[];
@@ -16,41 +16,6 @@ export type AuditFunnelOptions = {
   threshold: number;
   spanLines: number;
   batch: { files: number; chars: number };
-};
-
-const numbered = (source: string): string =>
-  source.split("\n").map((line, at) => `${String(at + 1).padStart(4)} | ${line}`).join("\n");
-
-const slice = (source: string, span: AuditSpan): string =>
-  source.split("\n").slice(span.from - 1, span.to).join("\n");
-
-const batches = (
-  files: AuditFile[],
-  cap: { files: number; chars: number },
-): AuditFile[][] => {
-  const out: AuditFile[][] = [];
-  let current: AuditFile[] = [];
-  let chars = 0;
-
-  for (const f of files) {
-    const size = f.content.length;
-
-    if (
-      current.length &&
-      (current.length >= cap.files || chars + size > cap.chars)
-    ) {
-      out.push(current);
-      current = [];
-      chars = 0;
-    }
-
-    current.push(f);
-    chars += size;
-  }
-
-  if (current.length) out.push(current);
-
-  return out;
 };
 
 export class AuditFunnelService {
@@ -68,7 +33,7 @@ export class AuditFunnelService {
       const rowsHere = rows.filter((r) => r.folders.includes(folder));
       const filesHere = o.files.filter((f) => f.folder === folder);
 
-      for (const batch of batches(filesHere, o.batch)) {
+      for (const batch of AuditFunnelService.batches(filesHere, o.batch)) {
         const state = batch
           .map((f) => `=== ${f.path} ===\n${f.content}`)
           .join("\n\n");
@@ -104,7 +69,7 @@ export class AuditFunnelService {
 
     for (const [path, byRow] of candidates) {
       const file = o.files.find((f) => f.path === path)!;
-      const state = `File: ${file.path}\n\n${numbered(file.content)}`;
+      const state = `File: ${file.path}\n\n${AuditFunnelService.numbered(file.content)}`;
       const units = o.outline(file);
       const rowsHere = rows.filter((r) => byRow.has(r.id));
 
@@ -112,7 +77,7 @@ export class AuditFunnelService {
         const questions = spans.map((s, i) => ({
           name: `${row.id}_s${i}`,
           instructions: `Evaluate ${row.id} at ${path}, lines ${s.from}-${s.to} (${s.label}). Use the surrounding file to interpret this range. The predicate is true when the specified range itself exhibits the violation. Rubric: ${row.question}`,
-          excerpt: slice(file.content, s),
+          excerpt: AuditFunnelService.slice(file.content, s),
         }));
 
         const locations = spans.map(span => `${path}:${span.from}-${span.to}`);
@@ -166,5 +131,42 @@ export class AuditFunnelService {
     }
 
     return findings;
+  }
+
+  private static numbered(source: string): string {
+    return source.split("\n").map((line, at) => `${String(at + 1).padStart(4)} | ${line}`).join("\n");
+  }
+
+  private static slice(source: string, span: AuditSpan): string {
+    return source.split("\n").slice(span.from - 1, span.to).join("\n");
+  }
+
+  private static batches(
+    files: AuditFile[],
+    cap: { files: number; chars: number },
+  ): AuditFile[][] {
+    const out: AuditFile[][] = [];
+    let current: AuditFile[] = [];
+    let chars = 0;
+
+    for (const f of files) {
+      const size = f.content.length;
+
+      if (
+        current.length &&
+        (current.length >= cap.files || chars + size > cap.chars)
+      ) {
+        out.push(current);
+        current = [];
+        chars = 0;
+      }
+
+      current.push(f);
+      chars += size;
+    }
+
+    if (current.length) out.push(current);
+
+    return out;
   }
 }

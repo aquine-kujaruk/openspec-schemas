@@ -4,14 +4,14 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { cacheDir, capture, runTool, self } from "../../../shared/infrastructure/adapters/paths.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
-import { FileGaugeReportSchema } from "../acl/final-inspection.acl.ts";
+import { FileGaugeReportSchema, FinalInspectionRecordSchema } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 
 import type {
-  EndToEndRecord, FileGaugeRecord, FinalInspectionAcl, FinalInspectionRecord,
+  EndToEndRecord, FileGaugeRecord, FinalInspectionAdapterInterface, FinalInspectionRecord,
   InspectionCertificateRecord, InspectionFinding,
-} from "../acl/final-inspection.acl.ts";
+} from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 
-import type { QualityCertificateFileAcl } from "../acl/quality-certificate-file.acl.ts";
+import type { QualityCertificateFileAdapterInterface } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
 
 export function scenariosOfDelta(file: string) {
   const feature = runTool("opsx-gherkin", [file], { bin: "opsx-to-feature" });
@@ -41,19 +41,19 @@ export type InspectionResources = {
   feedback(name: string, finding: InspectionFinding): void;
 };
 
-export class FinalInspectionAdapter implements FinalInspectionAcl {
+export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
   private readonly root: string;
   private readonly resources: InspectionResources;
-  private readonly certificates: QualityCertificateFileAcl;
+  private readonly certificates: QualityCertificateFileAdapterInterface;
 
-  constructor(root: string, resources: InspectionResources, certificates: QualityCertificateFileAcl) {
+  constructor(root: string, resources: InspectionResources, certificates: QualityCertificateFileAdapterInterface) {
     this.root = root;
     this.resources = resources;
     this.certificates = certificates;
   }
 
-  load(): Promise<FinalInspectionRecord> {
-    return Promise.resolve(this.resources.snapshot);
+  async load(): Promise<FinalInspectionRecord> {
+    return FinalInspectionRecordSchema.parse(this.resources.snapshot);
   }
 
   private get selection(): string[] {

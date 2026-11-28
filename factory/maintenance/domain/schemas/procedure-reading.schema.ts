@@ -2,18 +2,20 @@ import { z } from "zod";
 
 export const NeedKind = { Script: "script", Binary: "binary", File: "file" } as const;
 
-export const ProcedureNeedSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal(NeedKind.Script), name: z.string() }),
-  z.object({ kind: z.literal(NeedKind.Binary), name: z.string() }),
-  z.object({ kind: z.literal(NeedKind.File), path: z.string() }),
+const NeedKindSchema = z.enum(NeedKind);
+
+const ProcedureNeedSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: NeedKindSchema.extract(["Script"]), name: z.string() }),
+  z.object({ kind: NeedKindSchema.extract(["Binary"]), name: z.string() }),
+  z.object({ kind: NeedKindSchema.extract(["File"]), path: z.string() }),
 ]);
 
 export type ProcedureNeed = z.infer<typeof ProcedureNeedSchema>;
 
-export const ProcedureRunSchema = z.object({ command: z.string(), need: ProcedureNeedSchema });
+const ProcedureRunSchema = z.object({ command: z.string(), need: ProcedureNeedSchema });
 export type ProcedureRun = z.infer<typeof ProcedureRunSchema>;
 
-export const EquipmentProcedureSchema = z.object({
+const EquipmentProcedureSchema = z.object({
   file: z.string(),
   body: z.string(),
   keys: z.array(z.string()).optional(),

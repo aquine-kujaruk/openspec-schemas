@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import type { GaugeRunPort } from "../../../factory/quality/infrastructure/acl/gauge-run.acl.ts";
+import type { GaugeRunPort } from "../../../factory/quality/infrastructure/adapter-interfaces/gauge-run.adapter-interface.ts";
 import { GaugeRunRepositoryImplementation } from "../../../factory/quality/infrastructure/repository-implementations/gauge-run.repository-implementation.ts";
 
 it("keeps the runner's report arguments and failure status", async () => {

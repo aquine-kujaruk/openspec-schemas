@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { InspectionPort } from "../../../factory/quality/infrastructure/acl/inspection.acl.ts";
+import type { InspectionPort } from "../../../factory/quality/infrastructure/adapter-interfaces/inspection.adapter-interface.ts";
 import { QualityControlRunAggregate } from "../../../factory/quality/domain/aggregates/quality-control-run.aggregate.ts";
 import { InspectionRepositoryImplementation } from "../../../factory/quality/infrastructure/repository-implementations/inspection.repository-implementation.ts";
 

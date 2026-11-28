@@ -1,73 +1,9 @@
 import { operationsOf, tagOf, tagsOf, type Block } from "../schemas/plan-document.schema.ts";
-
-export type Standing = {
-  file: string;
-  origin?: string;
-  keys?: string[];
-  body: string;
-};
-
-export type Consolidated = {
-  decisions: Map<string, Standing>;
-  procedures: Map<string, Standing>;
-};
+import type { Consolidated, Standing } from "../schemas/standing-record.schema.ts";
 
 type Kind = "Decision" | "Procedure";
 
 type File = { header: string; blocks: Array<{ slug: string; text: string }> };
-
-const parseStandingFile = (document: string | null, kind: Kind): File => {
-  if (document === null) return { header: "", blocks: [] };
-
-  const [header, ...blocks] = document.split(
-    new RegExp(`^(?=### ${kind}: )`, "m"),
-  );
-
-  return {
-    header: header!.trimEnd(),
-    blocks: blocks.map((text) => ({
-      slug: new RegExp(`^### ${kind}: (\\S+)`).exec(text)![1]!,
-      text: text.trimEnd(),
-    })),
-  };
-};
-
-const labelled = (body: string, label: string): string | undefined =>
-  new RegExp(
-    `^\\*\\*${label}\\*\\*\\s*([\\s\\S]*?)(?=^\\*\\*[A-Z][a-z]+\\*\\*|(?![\\s\\S]))`,
-    "m",
-  )
-    .exec(body)?.[1]
-    ?.trim();
-
-const consolidated = (kind: Kind, block: Block, origin: string): string => {
-  const kept = (names: string[]) =>
-    names.flatMap((n) =>
-      tagOf(block, n)?.value ? [`@${n}:${tagOf(block, n)!.value}`] : [],
-    );
-
-  const heading = `### ${kind}: ${block.slug}${block.title ? ` · ${block.title}` : ""}`;
-
-  if (kind === "Procedure")
-    return [
-      heading,
-      [`@origin:${origin}`, ...kept(["env", "probed", "keys", "by"])].join(
-        " ",
-      ),
-      block.body.trim(),
-    ].join("\n\n");
-
-  const statement = block.body.split(/^\*\*[A-Z][a-z]+\*\*/m)[0]!.trim();
-  const why = labelled(block.body, "Why");
-
-  return [
-    heading,
-    [`@origin:${origin}`, ...kept(["applies", "enforced", "by"])].join(" "),
-    statement,
-    ...(why ? [`**Why** ${why}`] : []),
-  ].join("\n\n");
-};
-
 
 export class StandingRecordsService {
   async revise(
@@ -85,7 +21,7 @@ export class StandingRecordsService {
       const current = files.get(path);
       if (current) return current.file;
       const before = await read(path);
-      const file = parseStandingFile(before, kind);
+      const file = StandingRecordsService.parseStandingFile(before, kind);
       files.set(path, { before, file });
 
       return file;
@@ -105,7 +41,7 @@ export class StandingRecordsService {
 
     for (const block of blocks) {
       const operation = operationsOf(block)[0]!;
-      const text = consolidated(kind, block, origin);
+      const text = StandingRecordsService.consolidated(kind, block, origin);
 
       if (operation.name === "adds")
         (await open(home(block))).blocks.push({ slug: block.slug, text });
@@ -146,44 +82,97 @@ export class StandingRecordsService {
         : null,
     }));
   }
-}
 
-export function indexStanding(
-  documents: { file: string; document: string }[],
-  kind: Kind,
-): Map<string, Standing> {
-  const blocks = new Map<string, Standing>();
-  const heading = new RegExp(`^### ${kind}: (\\S+)`);
+  private static parseStandingFile(document: string | null, kind: Kind): File {
+    if (document === null) return { header: "", blocks: [] };
 
-  for (const { file, document } of documents) {
-    let current: Standing | undefined;
-    let fenced = false;
+    const [header, ...blocks] = document.split(
+      new RegExp(`^(?=### ${kind}: )`, "m"),
+    );
 
-    for (const line of document.split("\n")) {
-      const slug = fenced ? undefined : heading.exec(line)?.[1];
-
-      if (slug) {
-        current = { file, body: "" };
-        blocks.set(slug, current);
-        continue;
-      }
-
-      if (!fenced && line.startsWith("#")) {
-        current = undefined;
-        continue;
-      }
-
-      if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-      if (current) current.body += `${line}\n`;
-
-      if (current && !fenced && line.trim().startsWith("@")) {
-        const tags = tagsOf(line);
-        current.origin ??= tags.find((t) => t.name === "origin")?.value;
-        const keys = tags.find((t) => t.name === "keys")?.value;
-        if (keys) current.keys ??= keys.split(",").filter(Boolean);
-      }
-    }
+    return {
+      header: header!.trimEnd(),
+      blocks: blocks.map((text) => ({
+        slug: new RegExp(`^### ${kind}: (\\S+)`).exec(text)![1]!,
+        text: text.trimEnd(),
+      })),
+    };
   }
 
-  return blocks;
+  private static labelled(body: string, label: string): string | undefined {
+    return new RegExp(
+      `^\\*\\*${label}\\*\\*\\s*([\\s\\S]*?)(?=^\\*\\*[A-Z][a-z]+\\*\\*|(?![\\s\\S]))`,
+      "m",
+    )
+      .exec(body)?.[1]
+      ?.trim();
+  }
+
+  private static consolidated(kind: Kind, block: Block, origin: string): string {
+    const kept = (names: string[]) =>
+      names.flatMap((n) =>
+        tagOf(block, n)?.value ? [`@${n}:${tagOf(block, n)!.value}`] : [],
+      );
+
+    const heading = `### ${kind}: ${block.slug}${block.title ? ` · ${block.title}` : ""}`;
+
+    if (kind === "Procedure")
+      return [
+        heading,
+        [`@origin:${origin}`, ...kept(["env", "probed", "keys", "by"])].join(
+          " ",
+        ),
+        block.body.trim(),
+      ].join("\n\n");
+
+    const statement = block.body.split(/^\*\*[A-Z][a-z]+\*\*/m)[0]!.trim();
+    const why = StandingRecordsService.labelled(block.body, "Why");
+
+    return [
+      heading,
+      [`@origin:${origin}`, ...kept(["applies", "enforced", "by"])].join(" "),
+      statement,
+      ...(why ? [`**Why** ${why}`] : []),
+    ].join("\n\n");
+  }
+
+  static indexStanding(
+    documents: { file: string; document: string }[],
+    kind: Kind,
+  ): Map<string, Standing> {
+    const blocks = new Map<string, Standing>();
+    const heading = new RegExp(`^### ${kind}: (\\S+)`);
+
+    for (const { file, document } of documents) {
+      let current: Standing | undefined;
+      let fenced = false;
+
+      for (const line of document.split("\n")) {
+        const slug = fenced ? undefined : heading.exec(line)?.[1];
+
+        if (slug) {
+          current = { file, body: "" };
+          blocks.set(slug, current);
+          continue;
+        }
+
+        if (!fenced && line.startsWith("#")) {
+          current = undefined;
+          continue;
+        }
+
+        if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
+        if (current) current.body += `${line}\n`;
+
+        if (current && !fenced && line.trim().startsWith("@")) {
+          const tags = tagsOf(line);
+          current.origin ??= tags.find((t) => t.name === "origin")?.value;
+          const keys = tags.find((t) => t.name === "keys")?.value;
+          if (keys) current.keys ??= keys.split(",").filter(Boolean);
+        }
+      }
+    }
+
+    return blocks;
+  }
 }

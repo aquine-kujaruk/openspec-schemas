@@ -1,10 +1,10 @@
 import type { AndonRepositoryInterface } from "../../application/repository-interfaces/andon.repository-interface.ts";
-import type { AndonAcl } from "../acl/andon.acl.ts";
+import type { AndonAdapterInterface } from "../adapter-interfaces/andon.adapter-interface.ts";
 
 export class AndonRepositoryImplementation implements AndonRepositoryInterface {
-  private readonly resource: AndonAcl;
+  private readonly resource: AndonAdapterInterface;
 
-  constructor(resource: AndonAcl) {
+  constructor(resource: AndonAdapterInterface) {
     this.resource = resource;
   }
 

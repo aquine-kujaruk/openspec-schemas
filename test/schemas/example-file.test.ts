@@ -87,25 +87,25 @@ describe("example file", () => {
 });
 
 describe("scaffolds of an example file", () => {
-  const text = `# acl
+  const text = `# adapter-interface
 
 ## scaffolds
 
-\`\`\`ejs src/<module>/infrastructure/acl/<name>.acl.ts
-export interface <%= Name %>Acl {}
+\`\`\`ejs src/<module>/infrastructure/adapter-interfaces/<name>.adapter-interface.ts
+export interface <%= Name %>AdapterInterface {}
 \`\`\`
 
-## acl-adapter-paired
+## adapter-interface-paired
 `;
   it("reads each scaffold by its destination pattern and keeps it out of the rules", () => {
     const file = parseExampleText(text, "sample");
     expect([...file.scaffolds]).toEqual([
       [
-        "src/<module>/infrastructure/acl/<name>.acl.ts",
-        "export interface <%= Name %>Acl {}\n",
+        "src/<module>/infrastructure/adapter-interfaces/<name>.adapter-interface.ts",
+        "export interface <%= Name %>AdapterInterface {}\n",
       ],
     ]);
-    expect([...file.rules.keys()]).toEqual(["acl-adapter-paired"]);
+    expect([...file.rules.keys()]).toEqual(["adapter-interface-paired"]);
     expect(file.reference.size).toBe(0);
   });
 });

@@ -9,18 +9,6 @@ import {
 
 import { MaintenanceKind } from "../schemas/maintenance-item.schema.ts";
 
-const atLeast = (version: string, least: string): boolean => {
-  const [a, b] = [version, least].map((value) =>
-    value.replace(/^v/, "").split(".").map(Number),
-  );
-
-  for (let i = 0; i < 3; i++) {
-    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
-  }
-
-  return true;
-};
-
 export class EquipmentInspectionService {
   findings(equipment: EquipmentEntity, reading: EquipmentReading): EquipmentFinding[] {
     const found: EquipmentFinding[] = [];
@@ -76,8 +64,8 @@ export class EquipmentInspectionService {
 
       const node = reading.node;
 
-      if (!(atLeast(node, e2e.node) &&
-        (node.replace(/^v/, "").startsWith("22.") || atLeast(node, "24.8.0"))))
+      if (!(EquipmentInspectionService.atLeast(node, e2e.node) &&
+        (node.replace(/^v/, "").startsWith("22.") || EquipmentInspectionService.atLeast(node, "24.8.0"))))
         missing("the end-to-end tool", `Node ${node} is older than the end-to-end tool needs: use Node ${e2e.node} or 24.8 and later`);
     }
 
@@ -140,5 +128,17 @@ export class EquipmentInspectionService {
       found.push("codex runs the guards only in a project it trusts and after each hook is reviewed with /hooks; review them again after every update that changes them");
 
     return found;
+  }
+
+  private static atLeast(version: string, least: string): boolean {
+    const [a, b] = [version, least].map((value) =>
+      value.replace(/^v/, "").split(".").map(Number),
+    );
+
+    for (let i = 0; i < 3; i++) {
+      if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+    }
+
+    return true;
   }
 }

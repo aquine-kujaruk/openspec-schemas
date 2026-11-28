@@ -12,7 +12,9 @@ Every rule is verified against the cases in `schemas/<schema>/workstreams/<works
 
 ### Requirement: integration-test-targets-repository-implementation · integration tests target an existing repository implementation
 
-Every file under `test/integration` SHALL be at `test/integration/<module>/<x>-repository.test.ts`, and `src/<module>/infrastructure/repository-implementations/<x>.repository-implementation.ts` SHALL exist: the test proves the glue between interface and ACL, so it names the implementation it proves.
+`@by:person`
+
+Every file under `test/integration` SHALL be at `test/integration/<module>/<x>-repository.test.ts`, and `src/<module>/infrastructure/repository-implementations/<x>.repository-implementation.ts` SHALL exist: the test proves the glue between interface and adapter interface, so it names the implementation it proves.
 
 #### Scenario Outline: `<example>` breaks integration-test-targets-repository-implementation
 

@@ -42,7 +42,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: query-bridges-use-case · framework queries and mutations bridge a use case', () => {
-    // Line 28
+    // Line 30
     test('`news-an-adapter` breaks query-bridges-use-case', async () => {
       const steps = createSteps()
 
@@ -54,7 +54,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 28
+    // Line 30
     test('`no-use-case` breaks query-bridges-use-case', async () => {
       const steps = createSteps()
 
@@ -66,7 +66,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 28
+    // Line 30
     test('`imports-repository-instance` breaks query-bridges-use-case', async () => {
       const steps = createSteps()
 
@@ -80,7 +80,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: one-hook-per-file · framework hooks live one per file, named after the hook', () => {
-    // Line 43
+    // Line 45
     test('`two-hooks-in-one-file` breaks one-hook-per-file', async () => {
       const steps = createSteps()
 
@@ -92,7 +92,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 43
+    // Line 45
     test('`file-name-differs-from-hook` breaks one-hook-per-file', async () => {
       const steps = createSteps()
 
@@ -106,7 +106,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: use-case-bridged-once · framework bridges every use case exactly once', () => {
-    // Line 57
+    // Line 59
     test('`use-case-without-bridge` breaks use-case-bridged-once', async () => {
       const steps = createSteps()
 
@@ -118,7 +118,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 57
+    // Line 59
     test('`use-case-with-two-bridges` breaks use-case-bridged-once', async () => {
       const steps = createSteps()
 
@@ -132,7 +132,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: controller-exports-no-types · framework controllers and hooks export no types', () => {
-    // Line 71
+    // Line 73
     test('`controller-exports-a-type` breaks controller-exports-no-types', async () => {
       const steps = createSteps()
 
@@ -146,7 +146,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: query-keys-from-factory · framework query keys come from a factory', () => {
-    // Line 84
+    // Line 86
     test('`literal-query-key` breaks query-keys-from-factory', async () => {
       const steps = createSteps()
 
@@ -160,7 +160,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: view-model-imports-only-domain · framework view-models import only domain', () => {
-    // Line 97
+    // Line 99
     test('`imports-application` breaks view-model-imports-only-domain', async () => {
       const steps = createSteps()
 
@@ -174,7 +174,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: no-framework-import · framework view-models import no React', () => {
-    // Line 110
+    // Line 112
     test('`view-model-imports-react` breaks no-framework-import', async () => {
       const steps = createSteps()
 
@@ -188,7 +188,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: store-imports-domain-and-view-models · framework stores import only domain and view-models', () => {
-    // Line 123
+    // Line 125
     test('`imports-react-query` breaks store-imports-domain-and-view-models', async () => {
       const steps = createSteps()
 
@@ -200,7 +200,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 123
+    // Line 125
     test('`imports-infrastructure` breaks store-imports-domain-and-view-models', async () => {
       const steps = createSteps()
 
@@ -214,7 +214,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: no-environment · framework queries, mutations, view-models and stores never touch the environment', () => {
-    // Line 137
+    // Line 139
     test('`store-calls-environment` breaks no-environment', async () => {
       const steps = createSteps()
 
@@ -226,7 +226,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 137
+    // Line 139
     test('`controller-calls-environment` breaks no-environment', async () => {
       const steps = createSteps()
 
@@ -240,7 +240,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: controller-reaches-core-through-queries · framework controllers reach the core only through queries, mutations and stores', () => {
-    // Line 151
+    // Line 153
     test('`imports-infrastructure` breaks controller-reaches-core-through-queries', async () => {
       const steps = createSteps()
 
@@ -252,7 +252,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 151
+    // Line 153
     test('`imports-ui` breaks controller-reaches-core-through-queries', async () => {
       const steps = createSteps()
 
@@ -264,7 +264,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 151
+    // Line 153
     test('`reads-cache-itself` breaks controller-reaches-core-through-queries', async () => {
       const steps = createSteps()
 
@@ -278,7 +278,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: no-hooks · hooks live only in the framework', () => {
-    // Line 166
+    // Line 168
     test('`core-exports-a-hook` breaks no-hooks', async () => {
       const steps = createSteps()
 
@@ -292,7 +292,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: A reference module satisfies the whole layer', () => {
-    // Line 179
+    // Line 181
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -306,7 +306,7 @@ describe('Feature: architecture/framework Specification', () => {
   })
 
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 186
+    // Line 188
     test('rubric S01 / business-condition is yes', async () => {
       const steps = createSteps()
 
@@ -318,7 +318,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 186
+    // Line 188
     test('rubric S01 / reference is no', async () => {
       const steps = createSteps()
 
@@ -330,7 +330,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 186
+    // Line 188
     test('rubric S02 / cached-record-copy is yes', async () => {
       const steps = createSteps()
 
@@ -342,7 +342,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 186
+    // Line 188
     test('rubric S02 / reference is no', async () => {
       const steps = createSteps()
 
@@ -354,7 +354,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 186
+    // Line 188
     test('rubric S03 / excess-view-state is yes', async () => {
       const steps = createSteps()
 
@@ -366,7 +366,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 186
+    // Line 188
     test('rubric S03 / reference is no', async () => {
       const steps = createSteps()
 
@@ -378,7 +378,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 186
+    // Line 188
     test('rubric S04 / copied-range is yes', async () => {
       const steps = createSteps()
 
@@ -390,7 +390,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 186
+    // Line 188
     test('rubric S04 / reference is no', async () => {
       const steps = createSteps()
 
@@ -402,7 +402,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 186
+    // Line 188
     test('rubric S21 / raw-query-result is yes', async () => {
       const steps = createSteps()
 
@@ -414,7 +414,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 186
+    // Line 188
     test('rubric S21 / reference is no', async () => {
       const steps = createSteps()
 
@@ -426,7 +426,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 186
+    // Line 188
     test('rubric S22 / rebuilt-money-format is yes', async () => {
       const steps = createSteps()
 
@@ -438,7 +438,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 186
+    // Line 188
     test('rubric S22 / reference is no', async () => {
       const steps = createSteps()
 

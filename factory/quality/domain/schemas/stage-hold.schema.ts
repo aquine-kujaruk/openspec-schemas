@@ -5,7 +5,7 @@ export const StageHoldSchema = z.object({
   reasons: z.array(z.string()),
 });
 
-export const StageRecordSchema = z.object({
+const StageRecordSchema = z.object({
   phase: z.string().optional(),
   failures: z.number(),
   waitingFor: z.enum(["the agent", "the person"]),

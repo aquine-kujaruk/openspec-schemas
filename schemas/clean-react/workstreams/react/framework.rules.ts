@@ -139,7 +139,7 @@ export const framework = (o: Options): Layer => {
                 /use(MutationState|IsMutating|IsFetching)\(/.test(f.content) &&
                 !/\bnew \w+\(/.test(f.content);
               return bridge || stateReader;
-            }, "[query-bridges-use-case] `new XUseCase(new XRepositoryImplementation(xAdapter))` with the ACL-typed instance an adapter file exports, and useQuery/useMutation; or a state reader (useMutationState) without new")
+            }, "[query-bridges-use-case] `new XUseCase(new XRepositoryImplementation(xAdapter))` with the adapter-interface-typed instance an adapter file exports, and useQuery/useMutation; or a state reader (useMutationState) without new")
             .check(ctx.opts),
       },
       {

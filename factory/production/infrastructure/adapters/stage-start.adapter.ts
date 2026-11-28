@@ -1,18 +1,18 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { StageStartAcl } from "../acl/stage-start.acl.ts";
+import type { StageStartAdapterInterface } from "../adapter-interfaces/stage-start.adapter-interface.ts";
 
-export class StageStartAdapter implements StageStartAcl {
+export class StageStartAdapter implements StageStartAdapterInterface {
   private readonly directory: string;
   private readonly gate: string;
-  private readonly assess: StageStartAcl["validateWorkOrder"];
+  private readonly assess: StageStartAdapterInterface["validateWorkOrder"];
   private readonly builds: (name: string) => Promise<{ code: boolean; line?: string }>;
   private readonly run: (args: string[]) => { status: number; output: string };
 
   constructor(
     directory: string,
     gate: string,
-    assess: StageStartAcl["validateWorkOrder"],
+    assess: StageStartAdapterInterface["validateWorkOrder"],
     builds: (name: string) => Promise<{ code: boolean; line?: string }>,
     run: (args: string[]) => { status: number; output: string },
   ) {

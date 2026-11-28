@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ProcessRepositoryImplementation } from "../../../factory/engineering/infrastructure/repository-implementations/process.repository-implementation.ts";
 import { ProcessAggregate } from "../../../factory/engineering/domain/aggregates/process.aggregate.ts";
-import type { ProcessPort } from "../../../factory/engineering/infrastructure/acl/process.acl.ts";
+import type { ProcessPort } from "../../../factory/engineering/infrastructure/adapter-interfaces/process.adapter-interface.ts";
 
 describe("process repository", () => {
   it("maps a process with dependencies, parts and standards", async () => {

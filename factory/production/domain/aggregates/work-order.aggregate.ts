@@ -13,7 +13,7 @@ import { AndonPullValueObject } from "../value-objects/andon-pull.value-object.t
 import { DrawingRevisionValueObject } from "../value-objects/drawing-revision.value-object.ts";
 import type { WorkOrderName } from "../schemas/work-order-name.schema.ts";
 
-export type ClosedWorkOrder = {
+type ClosedWorkOrder = {
   readonly name: WorkOrderName;
   readonly process: ProcessName;
   readonly line?: LineName;

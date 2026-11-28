@@ -101,9 +101,11 @@ describe("the whole-product checks belong to no workstream", () => {
         (w.checks ?? []).map((c) => c.id),
       );
       expect(owned).not.toContain("no-unused-files");
+      expect(owned).not.toContain("no-unused-exports");
       expect(owned).not.toContain("duplication-below-threshold");
       expect((schema.definition.checks ?? []).map((c) => c.id)).toEqual([
         "no-unused-files",
+        "no-unused-exports",
         "duplication-below-threshold",
       ]);
     },

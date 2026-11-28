@@ -1,4 +1,4 @@
-import type { LintRules, Platform, Vetoed } from "../acl/inspection.acl.ts";
+import type { LintRules, Platform, Vetoed } from "../adapter-interfaces/inspection.adapter-interface.ts";
 
 export type ImportVeto = {
   id: string;
@@ -7,7 +7,7 @@ export type ImportVeto = {
   message: string;
 };
 
-export const restrictedImportsOf = (vetoes: ImportVeto[]): LintRules => ({
+const restrictedImportsOf = (vetoes: ImportVeto[]): LintRules => ({
   "no-restricted-imports": [
     "error",
     {
@@ -68,5 +68,5 @@ export const schemaPackageVeto = (o: {
   id: "schema-package-only-at-boundaries",
   names: [o.schemaPackage],
   patterns: [`${o.schemaPackage}/*`],
-  message: `${o.schemaPackage} is imported only in domain/schemas, infrastructure/acl and infrastructure/adapters`,
+  message: `${o.schemaPackage} is imported only in domain/schemas, infrastructure/adapter-interfaces and infrastructure/adapters`,
 });

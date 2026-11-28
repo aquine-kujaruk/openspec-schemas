@@ -1,5 +1,5 @@
 import type { WorkOrderProcess } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
-import type { WorkOrderAssessmentAcl } from "../acl/work-order-assessment.acl.ts";
+import type { WorkOrderAssessmentAdapterInterface } from "../adapter-interfaces/work-order-assessment.adapter-interface.ts";
 
 type ProcessCatalog = {
   schemaNames(): string[];
@@ -10,7 +10,7 @@ type ProcessCatalog = {
   readProjectConfig(root: string): Promise<{ products?: Record<string, { schema: string }> } | undefined>;
 };
 
-export class WorkOrderAssessmentAdapter implements WorkOrderAssessmentAcl {
+export class WorkOrderAssessmentAdapter implements WorkOrderAssessmentAdapterInterface {
   private readonly catalog: ProcessCatalog;
 
   constructor(catalog: ProcessCatalog) {

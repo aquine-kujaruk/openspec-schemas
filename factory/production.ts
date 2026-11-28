@@ -27,7 +27,7 @@ import { ListReleasedWorkOrdersUseCase } from "./production/application/use-case
 import { ValidateWorkOrderUseCase } from "./production/application/use-cases/validate-work-order.use-case.ts";
 import { WorkOrderValidationRepositoryImplementation } from "./production/infrastructure/repository-implementations/work-order-validation.repository-implementation.ts";
 import { CHANGES, GATE, WorkOrderRecordAdapter } from "./production/infrastructure/adapters/work-order-record.adapter.ts";
-import { DECISIONS, PROCEDURES } from "./production/infrastructure/acl/standing-record.acl.ts";
+import { DECISIONS, PROCEDURES } from "./production/infrastructure/adapter-interfaces/standing-record.adapter-interface.ts";
 import { StandingRecordAdapter } from "./production/infrastructure/adapters/standing-record.adapter.ts";
 import { AndonSignalAdapter, SOURCES } from "./production/infrastructure/adapters/andon-signal.adapter.ts";
 import { DrawingProjectionAdapter } from "./production/infrastructure/adapters/drawing-projection.adapter.ts";

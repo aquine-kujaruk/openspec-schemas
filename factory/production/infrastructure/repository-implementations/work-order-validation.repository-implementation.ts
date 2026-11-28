@@ -1,5 +1,5 @@
 import type { WorkOrderValidationRepositoryInterface } from "../../application/repository-interfaces/work-order-validation.repository-interface.ts";
-import { WorkOrderFindingRecordSchema, WorkOrderPlanRecordSchema, type WorkOrderValidationPort } from "../acl/work-order-validation.acl.ts";
+import { WorkOrderFindingRecordSchema, WorkOrderPlanRecordSchema, type WorkOrderValidationPort } from "../adapter-interfaces/work-order-validation.adapter-interface.ts";
 
 export class WorkOrderValidationRepositoryImplementation implements WorkOrderValidationRepositoryInterface {
   private readonly documents: WorkOrderValidationPort;

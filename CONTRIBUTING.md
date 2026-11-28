@@ -27,7 +27,7 @@ factory/           the command and its engine
     application/   use cases and repository interfaces
     infrastructure/
       adapters/    filesystem, processes, environment and network resources
-      acl/         translations between resources and the domain
+      adapter-interfaces/         translations between resources and the domain
       repository-implementations/
 test/
   acceptance/      generated scenarios and in-memory repositories by department

@@ -1,6 +1,6 @@
 import type { ReleasedWorkOrderRepositoryInterface } from "../../application/repository-interfaces/released-work-order.repository-interface.ts";
 import { ChangeControlException } from "../../domain/exceptions/change-control.exceptions.ts";
-import { ReleasedWorkOrderRecordSchema, type ReleasedWorkOrderPort } from "../acl/released-work-order.acl.ts";
+import { ReleasedWorkOrderRecordSchema, type ReleasedWorkOrderPort } from "../adapter-interfaces/released-work-order.adapter-interface.ts";
 
 export class ReleasedWorkOrderRepositoryImplementation implements ReleasedWorkOrderRepositoryInterface {
   private readonly readStarted: ReleasedWorkOrderPort;

@@ -1,4 +1,5 @@
 import type { Findings } from "./sample-findings.adapter.ts";
+import type * as SampleExpectedContractAdapterModule from "./sample-expected-contract.adapter.ts";
 export type Files = Map<string, string>;
 
 export type Case = {
@@ -33,6 +34,6 @@ export declare const recordFindings: (
 
 export type ExampleFilePorts = {
   readFileSync: (typeof import("node:fs"))["readFileSync"];
-  findingLines: (typeof import("./sample-expected-contract.adapter.ts"))["findingLines"];
-  parseFindingLines: (typeof import("./sample-expected-contract.adapter.ts"))["parseFindingLines"];
+  findingLines: (typeof SampleExpectedContractAdapterModule)["findingLines"];
+  parseFindingLines: (typeof SampleExpectedContractAdapterModule)["parseFindingLines"];
 };

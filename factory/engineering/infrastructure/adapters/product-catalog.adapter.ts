@@ -5,7 +5,7 @@ import { EngineeringException } from "../../domain/exceptions/engineering.except
 
 import type {
   FactoryConfig, Product, ProductConfiguration, ProductDefinitions, ProductEntry, ProjectConfig,
-} from "../acl/plant.acl.ts";
+} from "../adapter-interfaces/plant.adapter-interface.ts";
 
 export function createProductCatalog(
   PACKAGE_ROOT: string,

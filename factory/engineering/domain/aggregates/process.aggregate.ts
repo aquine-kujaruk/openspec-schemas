@@ -14,8 +14,7 @@ import { ProcessRecordSchema, ProcessSchema, type ProcessProps, type ProcessReco
 import { PartValueObject } from "../value-objects/part.value-object.ts";
 import { StandardValueObject } from "../value-objects/standard.value-object.ts";
 import type { WorkCenterId } from "../schemas/work-center-id.schema.ts";
-
-export type Folders = Record<string, { layerFiles: string[] }>;
+import type { Folders } from "../schemas/process.schema.ts";
 
 export class ProcessAggregate {
   readonly name!: ProcessName;

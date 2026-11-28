@@ -1,13 +1,13 @@
 import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
-import type { Change } from "../../domain/services/work-order-assessment.service.ts";
-import type { WorkOrderRecordAcl } from "../acl/work-order-record.acl.ts";
+import type { Change } from "../adapter-interfaces/work-order-record.adapter-interface.ts";
+import type { WorkOrderRecordAdapterInterface } from "../adapter-interfaces/work-order-record.adapter-interface.ts";
 
 export const CHANGES = "openspec/changes";
 export const GATE = "gate.json";
 
-export class WorkOrderRecordAdapter implements WorkOrderRecordAcl {
+export class WorkOrderRecordAdapter implements WorkOrderRecordAdapterInterface {
   isStarted(root: string, name: string): boolean {
     return existsSync(join(root, CHANGES, name, GATE));
   }

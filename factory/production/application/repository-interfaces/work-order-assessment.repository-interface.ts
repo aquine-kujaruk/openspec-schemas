@@ -1,5 +1,5 @@
-import type { Change, JudgementRequest, Validator } from "../../domain/services/work-order-assessment.service.ts";
-import type { Consolidated } from "../../domain/services/standing-records.service.ts";
+import type { Change, JudgementRequest, Validator } from "../../domain/schemas/work-order-assessment.schema.ts";
+import type { Consolidated } from "../../domain/schemas/standing-record.schema.ts";
 
 export type Judge = { model: string; ask(request: JudgementRequest): Promise<number> };
 

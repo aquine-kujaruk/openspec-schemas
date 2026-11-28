@@ -9,7 +9,7 @@ const NO_ANY_FOLDERS = [
   "domain",
   "application",
   "infrastructure/repository-implementations",
-  "infrastructure/acl",
+  "infrastructure/adapter-interfaces",
 ];
 
 /** A comment that switches a rule of the linter or of the boundary tool off, or suppresses or expects a type error. */
@@ -88,7 +88,7 @@ export const modules = (o: Options): Layer => ({
             .should()
             .adhereTo(
               (file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file.name) || glued(file.content, file.path).length === 0,
-              "[code-breathes] leave a blank line between statements when either takes multiple lines or the latter is a return or throw",
+              "[code-breathes] leave a blank line between statements when either takes multiple lines or the latter is a return or throw, and between class members other than consecutive fields",
             )
             .check(ctx.opts),
       },
@@ -102,7 +102,7 @@ export const modules = (o: Options): Layer => ({
             .should()
             .adhereTo(
               (f) => !/\bany\b/.test(codeOnly(f.content)),
-              "[no-any-in-core] raw data enters typed as an unknown record in an adapter and leaves the ACL validated; the core declares no any",
+              "[no-any-in-core] raw data enters typed as an unknown record in an adapter and leaves the adapter interface validated; the core declares no any",
             )
             .check(ctx.opts),
       },

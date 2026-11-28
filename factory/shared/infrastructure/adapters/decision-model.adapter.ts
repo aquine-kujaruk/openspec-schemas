@@ -1,8 +1,8 @@
 import { DecisionModelUnavailable } from "../../domain/exceptions/decision-model.exceptions.ts";
 
 export { DecisionModelUnavailable };
-export type DecisionQuestion = { name: string; instructions: string; excerpt?: string };
-export type DecisionAnswers = Map<string, number>;
+type DecisionQuestion = { name: string; instructions: string; excerpt?: string };
+type DecisionAnswers = Map<string, number>;
 type Question = DecisionQuestion;
 type Answers = DecisionAnswers;
 

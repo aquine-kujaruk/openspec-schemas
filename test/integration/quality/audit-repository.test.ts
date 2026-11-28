@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import type { AuditQuestion } from "../../../factory/quality/domain/schemas/audit-material.schema.ts";
 import { AuditRecordService } from "../../../factory/quality/domain/services/audit-record.service.ts";
 import { QualityException } from "../../../factory/quality/domain/exceptions/quality.exceptions.ts";
-import type { AuditAcl } from "../../../factory/quality/infrastructure/acl/audit.acl.ts";
+import type { AuditAdapterInterface } from "../../../factory/quality/infrastructure/adapter-interfaces/audit.adapter-interface.ts";
 import { AuditAdapter } from "../../../factory/quality/infrastructure/adapters/audit.adapter.ts";
 import { inspect, openAiClient } from "../../../factory/quality/infrastructure/adapters/audit-decision.adapter.ts";
 import { AuditRepositoryImplementation } from "../../../factory/quality/infrastructure/repository-implementations/audit.repository-implementation.ts";
@@ -140,7 +140,7 @@ export class Order {
   }
 }
 `;
-const repositoryWith = (resources: AuditAcl) => new AuditRepositoryImplementation(resources);
+const repositoryWith = (resources: AuditAdapterInterface) => new AuditRepositoryImplementation(resources);
 const fileAdapter = () => new AuditAdapter(async () => new Map(), () => "abc123");
 
 describe("audit material", () => {
@@ -233,7 +233,7 @@ describe("audit material", () => {
 
   it("keeps the resource failure as the cause of the domain exception", async () => {
     const cause = new Error("model unavailable");
-    const resources: AuditAcl = {
+    const resources: AuditAdapterInterface = {
       listRubrics: () => [],
       listPackageNames: () => [],
       listCoreFiles: () => [],

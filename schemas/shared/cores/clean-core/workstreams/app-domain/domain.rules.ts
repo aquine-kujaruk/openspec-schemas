@@ -3,6 +3,7 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import {
   classesOf,
+  codeOnly,
   constructorBody,
   has,
   importsOf,
@@ -13,6 +14,19 @@ import { coreRules } from "factory/sdk";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
 import { schemaPackageVeto } from "factory/sdk";
+
+/** A top-level function of a file: `function x(`, `const x = (…) =>`, `const x = async y =>`. */
+const TOP_LEVEL_FUNCTION = [
+  /^(?:export\s+)?(?:async\s+)?function\b/m,
+  /^(?:export\s+)?const\s+\w+[^=\n]*=\s*(?:async\s*)?(?:<[^>\n]*>\s*)?\((?:[^()]|\([^()]*\))*\)\s*(?::[^=\n{]+)?=>/m,
+  /^(?:export\s+)?const\s+\w+\s*=\s*(?:async\s+)?\w+\s*=>/m,
+];
+
+const EXPORTED_TYPE = /^export\s+(?:type|interface)\s+\w+/m;
+
+/** The constant objects a schema file declares as a closed set: `export const PathKind = { … } as const`. */
+const closedSets = (content: string): string[] =>
+  [...content.matchAll(/^export\s+const\s+(\w+)\s*=\s*\{[^}]*\}\s*as\s+const\b/gm)].map((m) => m[1]!);
 
 /** Folder → file suffix (domain-vocabulary). */
 const VOCABULARY = {
@@ -193,7 +207,7 @@ export const domain = (o: Options): Layer => {
       {
         id: "closed-set-lives-in-schema",
         title:
-          "enums of the core are declared in domain/schemas (an external contract's enum may live in infrastructure/acl)",
+          "enums of the core are declared in domain/schemas (an external contract's enum may live in infrastructure/adapter-interfaces)",
         check: () =>
           ctx
             .files()
@@ -201,7 +215,7 @@ export const domain = (o: Options): Layer => {
             .should()
             .adhereTo(
               (f) =>
-                /\/(domain\/schemas|infrastructure\/acl)\//.test(f.path) ||
+                /\/(domain\/schemas|infrastructure\/adapter-interfaces)\//.test(f.path) ||
                 !/^\s*(?:export\s+)?(?:declare\s+)?(?:const\s+)?enum\s+\w+/m.test(f.content),
               "[closed-set-lives-in-schema] declare the enum in domain/schemas next to the schema that validates it",
             )
@@ -260,9 +274,26 @@ export const domain = (o: Options): Layer => {
             .check(ctx.opts),
       },
       {
-        id: "schema-validates-at-runtime",
-        title:
-          "every file in domain/schemas exports a runtime schema `XSchema` (the shared validation helper, which exports validateSchema, is exempt)",
+        id: "domain-helpers-are-private",
+        title: "a file of entities, aggregates, value objects or services declares no top-level function and exports no type",
+        check: () =>
+          ctx
+            .files()
+            .inFolder(`${o.modules}/domain/{entities,aggregates,value-objects,services}/**`)
+            .should()
+            .adhereTo(
+              (f) => {
+                const code = codeOnly(f.content);
+
+                return !EXPORTED_TYPE.test(code) && !TOP_LEVEL_FUNCTION.some((pattern) => pattern.test(code));
+              },
+              "[domain-helpers-are-private] make the helper a private method of the class (`private overdue(today)`) and move the type to domain/schemas",
+            )
+            .check(ctx.opts),
+      },
+      {
+        id: "closed-set-validated-by-schema",
+        title: "a closed set declared in domain/schemas as a constant object is validated by an enum built from it in the same file",
         check: () =>
           ctx
             .files()
@@ -270,8 +301,26 @@ export const domain = (o: Options): Layer => {
             .should()
             .adhereTo(
               (f) =>
-                has(/export\s+const\s+\w+Schema\b/)(f) || has(/export\s+const\s+validateSchema\b/)(f),
-              "[schema-validates-at-runtime] export the runtime schema (`export const InvoiceSchema = z.object({ … })`) and infer its type from it (`z.infer<typeof InvoiceSchema>`)",
+                closedSets(f.content).every((name) =>
+                  new RegExp(`\\.enum\\([^)]*\\b${name}\\b`).test(f.content),
+                ),
+              "[closed-set-validated-by-schema] validate the closed set with the enum form built from it: `status: z.enum(InvoiceStatus)`",
+            )
+            .check(ctx.opts),
+      },
+      {
+        id: "schema-validates-at-runtime",
+        title:
+          "every file in domain/schemas declares a runtime schema `XSchema` (the shared validation helper, which exports validateSchema, is exempt)",
+        check: () =>
+          ctx
+            .files()
+            .inFolder(`${o.modules}/domain/schemas/**`)
+            .should()
+            .adhereTo(
+              (f) =>
+                has(/\bconst\s+\w+Schema\s*=/)(f) || has(/export\s+const\s+validateSchema\b/)(f),
+              "[schema-validates-at-runtime] declare the runtime schema (`const InvoiceSchema = z.object({ … })`, exported when another file uses it) and infer its type from it (`z.infer<typeof InvoiceSchema>`)",
             )
             .check(ctx.opts),
       },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PlantRepositoryImplementation } from "../../../factory/engineering/infrastructure/repository-implementations/plant.repository-implementation.ts";
-import type { PlantAcl, PlantRecord } from "../../../factory/engineering/infrastructure/acl/plant.acl.ts";
+import type { PlantAdapterInterface, PlantRecord } from "../../../factory/engineering/infrastructure/adapter-interfaces/plant.adapter-interface.ts";
 import { PlantEntity } from "../../../factory/shared/domain/entities/plant.entity.ts";
 import { EngineeringException } from "../../../factory/engineering/domain/exceptions/engineering.exceptions.ts";
 
@@ -18,7 +18,7 @@ const record: PlantRecord = {
 
 describe("plant repository", () => {
   it("loads the implicit line and prepares its configured roots", async () => {
-    const files: PlantAcl = {
+    const files: PlantAdapterInterface = {
       readPlant: async () => record,
       prepareRoots: async (root, paths) => [root, paths.unit],
     };
@@ -34,7 +34,7 @@ describe("plant repository", () => {
 
   it("retains the resource failure as its cause", async () => {
     const cause = new Error("unable to read");
-    const files: PlantAcl = {
+    const files: PlantAdapterInterface = {
       readPlant: async () => { throw cause; },
       prepareRoots: async () => [],
     };

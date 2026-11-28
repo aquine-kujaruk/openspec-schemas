@@ -4,7 +4,7 @@ import type {
   Judge,
   WorkOrderAssessmentRepositoryInterface,
 } from "../../../../../factory/production/application/repository-interfaces/work-order-assessment.repository-interface.ts";
-import type { Candidate, JudgementRequest } from "../../../../../factory/production/domain/services/work-order-assessment.service.ts";
+import type { Candidate, JudgementRequest } from "../../../../../factory/production/domain/schemas/work-order-assessment.schema.ts";
 
 const PLAN = "---\nname: c\napproved_at: 2026-11-27\n---\n\n# C\n\n## Goal\n\n## Decisions\n\n## Open questions\n";
 

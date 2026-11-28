@@ -8,7 +8,7 @@ import { FindSuspectProceduresUseCase } from "../../../factory/maintenance/appli
 import { MaintainEquipmentUseCase } from "../../../factory/maintenance/application/use-cases/maintain-equipment.use-case.ts";
 import { MaintenanceKind } from "../../../factory/maintenance/domain/schemas/maintenance-item.schema.ts";
 import { EquipmentInstallationService } from "../../../factory/maintenance/domain/services/equipment-installation.service.ts";
-import type { EquipmentAuthority } from "../../../factory/maintenance/infrastructure/acl/equipment.acl.ts";
+import type { EquipmentAuthority } from "../../../factory/maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts";
 import { EquipmentAdapter } from "../../../factory/maintenance/infrastructure/adapters/equipment.adapter.ts";
 import { EquipmentRepositoryImplementation } from "../../../factory/maintenance/infrastructure/repository-implementations/equipment.repository-implementation.ts";
 

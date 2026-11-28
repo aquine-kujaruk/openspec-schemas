@@ -1,6 +1,6 @@
 import { globSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Architecture, FactoryConfig, ActiveProjectDefinitions, WorkCenterFolders, BuildWorkstreams } from "../acl/plant.acl.ts";
+import type { Architecture, FactoryConfig, ActiveProjectDefinitions, WorkCenterFolders, BuildWorkstreams } from "../adapter-interfaces/plant.adapter-interface.ts";
 
 export function createActiveProject<V>(
   PROJECT_ROOT: string,

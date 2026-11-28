@@ -2,21 +2,21 @@
 
 ## reference
 
-```ts src/module/infrastructure/acl/invoice.acl.ts
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
 import type { z } from "zod";
 import { InvoiceSchema } from "../../domain/schemas/invoice.schema";
 export const InvoiceRecordSchema = InvoiceSchema;
 export type InvoiceRecord = z.infer<typeof InvoiceRecordSchema>;
 
-export interface InvoiceAcl {
+export interface InvoiceAdapterInterface {
   listInvoices(): Promise<InvoiceRecord[]>;
   findInvoice(invoiceId: string): Promise<InvoiceRecord | null>;
   saveInvoice(invoice: InvoiceRecord): Promise<void>;
 }
 ```
 
-```ts src/module/infrastructure/acl/client.acl.ts
-export interface ClientAcl {
+```ts src/module/infrastructure/adapter-interfaces/client.adapter-interface.ts
+export interface ClientAdapterInterface {
   listClients(segment: string): Promise<string[]>;
 }
 ```
@@ -27,6 +27,7 @@ import type { DomainException } from "../../domain/exceptions/domain.exceptions"
 
 export class HttpApiAdapter {
   constructor(private readonly baseUrl: string) {}
+
   async get<S extends z.ZodType>(
     path: string,
     schema: S,
@@ -37,6 +38,7 @@ export class HttpApiAdapter {
 
     return schema.parse(await response.json());
   }
+
   async find<S extends z.ZodType>(
     path: string,
     schema: S,
@@ -48,6 +50,7 @@ export class HttpApiAdapter {
 
     return schema.parse(await response.json());
   }
+
   async put(
     path: string,
     body: unknown,
@@ -67,17 +70,20 @@ export class HttpApiAdapter {
 ```ts src/module/infrastructure/adapters/http-invoice.adapter.ts
 import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions";
 import { HttpApiAdapter } from "../../../shared/infrastructure/adapters/http-api.adapter";
-import { InvoiceRecordSchema, type InvoiceAcl, type InvoiceRecord } from "../acl/invoice.acl";
+import { InvoiceRecordSchema, type InvoiceAdapterInterface, type InvoiceRecord } from "../adapter-interfaces/invoice.adapter-interface";
 const unavailable = (response: Response) => new InvoiceUnavailableException({ cause: response });
 
-export class HttpInvoiceAdapter implements InvoiceAcl {
+export class HttpInvoiceAdapter implements InvoiceAdapterInterface {
   constructor(private readonly api = new HttpApiAdapter("/api")) {}
+
   listInvoices(): Promise<InvoiceRecord[]> {
     return this.api.get("/invoices", InvoiceRecordSchema.array(), unavailable);
   }
+
   findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
     return this.api.find(`/invoices/${invoiceId}`, InvoiceRecordSchema, unavailable);
   }
+
   saveInvoice(invoice: InvoiceRecord): Promise<void> {
     return this.api.put(`/invoices/${invoice.id}`, invoice, unavailable);
   }
@@ -85,21 +91,24 @@ export class HttpInvoiceAdapter implements InvoiceAcl {
 ```
 
 ```ts src/module/infrastructure/adapters/in-memory-invoice.adapter.ts
-import { InvoiceRecordSchema, type InvoiceAcl, type InvoiceRecord } from "../acl/invoice.acl";
+import { InvoiceRecordSchema, type InvoiceAdapterInterface, type InvoiceRecord } from "../adapter-interfaces/invoice.adapter-interface";
 
 const SEED: InvoiceRecord[] = InvoiceRecordSchema.array().parse([
   { id: "1", total: 10, status: "paid" },
   { id: "2", total: 25, status: "pending" },
 ]);
 
-export class InMemoryInvoiceAdapter implements InvoiceAcl {
+export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
   private readonly rows = SEED.map((row) => ({ ...row }));
+
   async listInvoices(): Promise<InvoiceRecord[]> {
     return [...this.rows];
   }
+
   async findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
     return this.rows.find((row) => row.id === invoiceId) ?? null;
   }
+
   async saveInvoice(invoice: InvoiceRecord): Promise<void> {
     const at = this.rows.findIndex((row) => row.id === invoice.id);
 
@@ -110,11 +119,11 @@ export class InMemoryInvoiceAdapter implements InvoiceAcl {
 ```
 
 ```ts src/module/infrastructure/adapters/invoice.adapter.ts
-import type { InvoiceAcl } from "../acl/invoice.acl";
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 import { HttpInvoiceAdapter } from "./http-invoice.adapter";
 import { InMemoryInvoiceAdapter } from "./in-memory-invoice.adapter";
 
-export const invoiceAdapter: InvoiceAcl = process.env.NODE_ENV === "development"
+export const invoiceAdapter: InvoiceAdapterInterface = process.env.NODE_ENV === "development"
   ? new InMemoryInvoiceAdapter()
   : new HttpInvoiceAdapter();
 ```
@@ -122,10 +131,11 @@ export const invoiceAdapter: InvoiceAcl = process.env.NODE_ENV === "development"
 ```ts src/module/infrastructure/adapters/http-client.adapter.ts
 import { ClientsUnavailableException } from "../../domain/exceptions/invoice.exceptions";
 import { HttpApiAdapter } from "../../../shared/infrastructure/adapters/http-api.adapter";
-import type { ClientAcl } from "../acl/client.acl";
+import type { ClientAdapterInterface } from "../adapter-interfaces/client.adapter-interface";
 
-export class HttpClientAdapter implements ClientAcl {
+export class HttpClientAdapter implements ClientAdapterInterface {
   constructor(private readonly api = new HttpApiAdapter("/api")) {}
+
   listClients(segment: string): Promise<string[]> {
     return this.api.get(
       `/clients/${segment}`,
@@ -137,9 +147,9 @@ export class HttpClientAdapter implements ClientAcl {
 ```
 
 ```ts src/module/infrastructure/adapters/client.adapter.ts
-import type { ClientAcl } from "../acl/client.acl";
+import type { ClientAdapterInterface } from "../adapter-interfaces/client.adapter-interface";
 import { HttpClientAdapter } from "./http-client.adapter";
-export const clientAdapter: ClientAcl = new HttpClientAdapter();
+export const clientAdapter: ClientAdapterInterface = new HttpClientAdapter();
 ```
 
 ## scaffolds
@@ -150,6 +160,7 @@ import type { DomainException } from "../../domain/exceptions/domain.exceptions"
 
 export class HttpApiAdapter {
   constructor(private readonly baseUrl: string) {}
+
   async get<S extends z.ZodType>(
     path: string,
     schema: S,
@@ -160,6 +171,7 @@ export class HttpApiAdapter {
 
     return schema.parse(await response.json());
   }
+
   async find<S extends z.ZodType>(
     path: string,
     schema: S,
@@ -171,6 +183,7 @@ export class HttpApiAdapter {
 
     return schema.parse(await response.json());
   }
+
   async put(
     path: string,
     body: unknown,
@@ -199,24 +212,24 @@ export class HttpAdapter {}
 - src/module/infrastructure/adapters/http.ts (archunit)
 ```
 
-## acl-adapter-paired
+## adapter-interface-paired
 
-### acl-without-adapter
+### adapter-interface-without-adapter
 
-```ts src/module/infrastructure/acl/invoice.acl.ts
-export interface InvoiceAcl {
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
+export interface InvoiceAdapterInterface {
   listInvoices(): Promise<string[]>;
 }
 ```
 
 ```expect
-- src/module/infrastructure/acl/invoice.acl.ts (archunit)
+- src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts (archunit)
 ```
 
-### acl-exports-class
+### adapter-interface-exports-class
 
-```ts src/module/infrastructure/acl/invoice.acl.ts
-export class InvoiceAcl {
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
+export class InvoiceAdapterInterface {
   async listInvoices() {
     return [];
   }
@@ -224,27 +237,27 @@ export class InvoiceAcl {
 ```
 
 ```ts src/module/infrastructure/adapters/http-invoice.adapter.ts
-import { InvoiceAcl } from "../acl/invoice.acl";
-export class HttpInvoiceAdapter extends InvoiceAcl {}
+import { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
+export class HttpInvoiceAdapter extends InvoiceAdapterInterface {}
 ```
 
 ```expect
-- src/module/infrastructure/acl/invoice.acl.ts (archunit)
+- src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts (archunit)
 ```
 
 ## adapter-wraps-external-system
 
 ### adapter-forwards-callback
 
-```ts src/module/infrastructure/acl/released-invoice.acl.ts
-export interface ReleasedInvoiceAcl {
+```ts src/module/infrastructure/adapter-interfaces/released-invoice.adapter-interface.ts
+export interface ReleasedInvoiceAdapterInterface {
   listReleased(): Promise<string[]>;
 }
 ```
 
 ```ts src/module/infrastructure/adapters/released-invoice.adapter.ts
-import type { ReleasedInvoiceAcl } from "../acl/released-invoice.acl";
-export class ReleasedInvoiceAdapter implements ReleasedInvoiceAcl {
+import type { ReleasedInvoiceAdapterInterface } from "../adapter-interfaces/released-invoice.adapter-interface";
+export class ReleasedInvoiceAdapter implements ReleasedInvoiceAdapterInterface {
   constructor(private readonly released: () => Promise<string[]>) {}
   listReleased() {
     return this.released();
@@ -256,9 +269,9 @@ export class ReleasedInvoiceAdapter implements ReleasedInvoiceAcl {
 - src/module/infrastructure/adapters/released-invoice.adapter.ts (archunit)
 ```
 
-## adapter-implements-acl
+## adapter-implements-interface
 
-### adapter-without-acl
+### adapter-without-interface
 
 ```ts src/module/infrastructure/adapters/http-invoice.adapter.ts
 export class HttpInvoiceAdapter {
@@ -272,17 +285,17 @@ export class HttpInvoiceAdapter {
 - src/module/infrastructure/adapters/http-invoice.adapter.ts (archunit)
 ```
 
-### implements-other-module-acl
+### implements-other-module-interface
 
-```ts src/other/infrastructure/acl/invoice.acl.ts
-export interface InvoiceAcl {
+```ts src/other/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
+export interface InvoiceAdapterInterface {
   listInvoices(): Promise<string[]>;
 }
 ```
 
 ```ts src/module/infrastructure/adapters/http-invoice.adapter.ts
-import type { InvoiceAcl } from "../../../other/infrastructure/acl/invoice.acl";
-export class HttpInvoiceAdapter implements InvoiceAcl {
+import type { InvoiceAdapterInterface } from "../../../other/infrastructure/adapter-interfaces/invoice.adapter-interface";
+export class HttpInvoiceAdapter implements InvoiceAdapterInterface {
   async listInvoices() {
     return [];
   }

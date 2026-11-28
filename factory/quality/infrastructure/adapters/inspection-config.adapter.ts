@@ -2,7 +2,7 @@ import type {
   Architecture,
   Layer,
   OxlintOverride,
-} from "../acl/inspection.acl.ts";
+} from "../adapter-interfaces/inspection.adapter-interface.ts";
 
 export const layersOf = (a: Architecture): Layer[] =>
   a.workstreams.flatMap((w) => w.layers);

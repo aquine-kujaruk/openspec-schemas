@@ -8,7 +8,7 @@ export const DrawingSchema = z.object({
   scenarios: z.array(ScenarioSchema),
 });
 
-export const DrawingRecordSchema = z.object({ path: z.string().min(1), file: z.string(), gherkin: z.string() });
+const DrawingRecordSchema = z.object({ path: z.string().min(1), file: z.string(), gherkin: z.string() });
 
 export const GaugeBatchRecordSchema = z.object({
   exitStatus: z.number().int(),

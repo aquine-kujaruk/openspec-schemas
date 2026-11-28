@@ -1,4 +1,4 @@
-import { InspectionRecordSchema, type InspectionPort } from "../acl/inspection.acl.ts";
+import { InspectionRecordSchema, type InspectionPort } from "../adapter-interfaces/inspection.adapter-interface.ts";
 import type { LineName } from "../../../shared/domain/schemas/line-name.schema.ts";
 import type { QualityControlRunRecord } from "../../domain/schemas/quality-control-run.schema.ts";
 import type { InspectionRepositoryInterface } from "../../application/repository-interfaces/inspection.repository-interface.ts";

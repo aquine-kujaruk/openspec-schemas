@@ -13,7 +13,7 @@ description: Run the modules reduce workstream of the implementer: merge app-dom
 
 ## How
 
-1. Merge the upstream workstreams' work. A conflict can only be at a seam: if both sides changed a repository interface or an ACL, the seam was not fixed first; settle it on what the consumer needs (the use case for a repository interface, the repository implementation for an ACL) and adapt the other side.
+1. Merge the upstream workstreams' work. A conflict can only be at a seam: if both sides changed a repository interface or an adapter interface, the seam was not fixed first; settle it on what the consumer needs (the use case for a repository interface, the repository implementation for an adapter interface) and adapt the other side.
 2. Run the check. This is where it shows whether each map workstream built what its spec, its skill and its seams asked for. A failure names the workstream: go back to it and fix it there, keeping the seams and the artifacts as they are, then run this check again. A decision the artifacts do not settle and you cannot take goes to the person, as the implement skill says.
 3. Fix what crosses modules: move what two modules share into `shared`, break cycles.
 

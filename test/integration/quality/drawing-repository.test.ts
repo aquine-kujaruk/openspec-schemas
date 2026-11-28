@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { MakeGaugesUseCase } from "../../../factory/quality/application/use-cases/make-gauges.use-case.ts";
-import type { DrawingPort } from "../../../factory/quality/infrastructure/acl/drawing.acl.ts";
+import type { DrawingPort } from "../../../factory/quality/infrastructure/adapter-interfaces/drawing.adapter-interface.ts";
 import { DrawingRepositoryImplementation } from "../../../factory/quality/infrastructure/repository-implementations/drawing.repository-implementation.ts";
 
 it("keeps the drawing, scenario and generated gauge related", async () => {

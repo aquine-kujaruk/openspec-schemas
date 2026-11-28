@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, s
 import { dirname, join, relative } from "node:path";
 import { parse, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
-import { PLACES, RepairKind, SECTION, type EquipmentAcl, type EquipmentAuthority, type EquipmentInstallation } from "../acl/equipment.acl.ts";
+import { PLACES, RepairKind, RuleConformanceRecordSchema, SECTION, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallation, type RuleConformanceRecord } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 const COMMAND = "factory";
 const SETUP_ASSETS = "setup/assets";
@@ -22,7 +22,7 @@ const manifest = (root: string) => JSON.parse(text(join(root, "package.json")) ?
 
 const fromYAML = (path: string): object => (parse(text(path) ?? "") ?? {}) as object;
 
-export class EquipmentAdapter implements EquipmentAcl {
+export class EquipmentAdapter implements EquipmentAdapterInterface {
   private readonly authority: EquipmentAuthority;
 
   constructor(authority: EquipmentAuthority) {
@@ -64,9 +64,9 @@ export class EquipmentAdapter implements EquipmentAcl {
 
   async inspectEquipment(
     root: string,
-    equipment: Parameters<EquipmentAcl["inspectEquipment"]>[1],
+    equipment: Parameters<EquipmentAdapterInterface["inspectEquipment"]>[1],
     node = this.authority.nodeVersion,
-  ): ReturnType<EquipmentAcl["inspectEquipment"]> {
+  ): ReturnType<EquipmentAdapterInterface["inspectEquipment"]> {
     const own = manifest(root);
     const at = (path: string) => join(root, path);
 
@@ -116,8 +116,8 @@ export class EquipmentAdapter implements EquipmentAcl {
 
   repairEquipment(
     root: string,
-    equipment: Parameters<EquipmentAcl["repairEquipment"]>[1],
-    repair: Parameters<EquipmentAcl["repairEquipment"]>[2],
+    equipment: Parameters<EquipmentAdapterInterface["repairEquipment"]>[1],
+    repair: Parameters<EquipmentAdapterInterface["repairEquipment"]>[2],
   ): void {
     const at = (path: string) => join(root, path);
 
@@ -185,9 +185,9 @@ export class EquipmentAdapter implements EquipmentAcl {
 
   readNotes(
     root: string,
-    equipment: Parameters<EquipmentAcl["readNotes"]>[1],
+    equipment: Parameters<EquipmentAdapterInterface["readNotes"]>[1],
     env = this.authority.environment(),
-  ): ReturnType<EquipmentAcl["readNotes"]> {
+  ): ReturnType<EquipmentAdapterInterface["readNotes"]> {
     const held = this.authority.loadEnv(root, env);
 
     const missingKeys = [...this.listProcedures(root)].flatMap(([slug, { file, keys = [] }]) =>
@@ -210,17 +210,17 @@ export class EquipmentAdapter implements EquipmentAcl {
     return this.authority.readProcedures(root);
   }
 
-  async readHoldings(root: string): ReturnType<EquipmentAcl["readHoldings"]> {
+  async readHoldings(root: string): ReturnType<EquipmentAdapterInterface["readHoldings"]> {
     const folders = [...new Set([".", ...await this.authority.listProductRoots(root)])];
 
     return this.holdingsOf(root, folders);
   }
 
-  readRuleConformance(root: string): Promise<unknown[]> {
-    return this.authority.readRules(root);
+  async readRuleConformance(root: string): Promise<RuleConformanceRecord[]> {
+    return (await this.authority.readRules(root)).map((record) => RuleConformanceRecordSchema.parse(record));
   }
 
-  holdingsOf(root: string, roots: string[]): Awaited<ReturnType<EquipmentAcl["readHoldings"]>> {
+  holdingsOf(root: string, roots: string[]): Awaited<ReturnType<EquipmentAdapterInterface["readHoldings"]>> {
     const folders = [...new Set([".", ...roots])].map((path) => join(root, path));
 
     return {

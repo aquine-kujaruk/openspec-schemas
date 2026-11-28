@@ -32,8 +32,8 @@ const SAMPLE = {
   queryCamel: "invoice",
 };
 
-/** Rules that judge a file by files another workstream writes: an ACL waits for its adapter. */
-const EXEMPT = new Set(["acl-adapter-paired"]);
+/** Rules that judge a file by files another workstream writes: an adapter interface waits for its adapter. */
+const EXEMPT = new Set(["adapter-interface-paired"]);
 
 type Scaffold = { pattern: string; where: string; template: string };
 const scaffolds: Scaffold[] = Object.values(WORKSTREAM_DIRS).flatMap((dir) =>
@@ -84,7 +84,7 @@ const broken = async (list: Scaffold[]): Promise<string[]> => {
 describe("scaffolds", () => {
   it("are found in the examples", () => {
     expect(scaffolds.map((s) => s.pattern)).toContain(
-      "src/<module>/infrastructure/acl/<name>.acl.ts",
+      "src/<module>/infrastructure/adapter-interfaces/<name>.adapter-interface.ts",
     );
   });
 

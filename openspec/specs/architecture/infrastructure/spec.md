@@ -95,26 +95,6 @@ A file in `infrastructure/repository-implementations` or `infrastructure/acl` SH
   | -------------------- | ------------------------------- |
   | uses-platform-global | only-adapters-touch-environment |
 
-### Requirement: repository-depends-on-acl · infrastructure repositories receive their adapters typed by the anti-corruption layer
-
-`@by:person`
-
-Every constructor parameter of a class in `infrastructure/repository-implementations` SHALL be typed by an `<Name>Acl` interface, and the file SHALL import nothing from `infrastructure/adapters`: a repository is a pure function of its ACLs, so a test replaces them with fakes.
-
-#### Scenario Outline: `<example>` breaks repository-depends-on-acl
-
-- **GIVEN** the example `<example>` <!-- exampleFolder -->
-- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
-- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
-
-##### Examples:
-
-  | example                | rule                      |
-  | ---------------------- | ------------------------- |
-  | typed-by-adapter-class | repository-depends-on-acl |
-  | imports-adapter-file   | repository-depends-on-acl |
-  | imports-adapter-with-extension | repository-depends-on-acl |
-
 ### Requirement: repository-never-news-adapter · infrastructure repositories construct no adapter
 
 No file in `infrastructure/repository-implementations` SHALL contain `new <Name>Adapter(`, in a constructor default or anywhere else: the adapter is injected, and the composition root is the entry.
@@ -196,3 +176,41 @@ A repository implementation SHALL return the records its anti-corruption layer v
   | ------------------------- | -------------------------- |
   | repository-builds-entity  | repository-returns-records |
   | repository-imports-entity | repository-returns-records |
+
+### Requirement: repository-depends-on-adapter-interface · infrastructure repositories receive their adapters typed by the adapter interface
+
+`@by:person`
+
+Every constructor parameter of a class in `infrastructure/repository-implementations` SHALL be typed by an `<Name>AdapterInterface` interface, and the file SHALL import nothing from `infrastructure/adapters`: a repository is a pure function of its adapter interfaces, so a test replaces them with fakes.
+
+#### Scenario Outline: `<example>` breaks repository-depends-on-adapter-interface
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                | rule                      |
+  | ---------------------- | ------------------------- |
+  | typed-by-adapter-class | repository-depends-on-adapter-interface |
+  | imports-adapter-file   | repository-depends-on-adapter-interface |
+  | imports-adapter-with-extension | repository-depends-on-adapter-interface |
+
+### Requirement: repository-parses-only-ports · an adapter parses what it returns
+
+`@by:person`
+
+A class in `infrastructure/repository-implementations` SHALL call a record schema's `parse` only on what a `<Name>Port` it receives returns: an adapter returns records already parsed with the record schema of its adapter interface, so the repository maps validated records.
+
+#### Scenario Outline: `<example>` breaks repository-parses-only-ports
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                          | rule                         |
+  | -------------------------------- | ---------------------------- |
+  | repository-parses-adapter-output | repository-parses-only-ports |

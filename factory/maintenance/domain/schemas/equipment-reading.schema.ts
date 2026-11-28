@@ -9,19 +9,21 @@ export const RepairKind = {
   Instruction: "instruction",
 } as const;
 
-export const EquipmentRepairSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal(RepairKind.Pin), hadPin: z.boolean() }),
-  z.object({ kind: z.literal(RepairKind.Link), schema: z.string() }),
-  z.object({ kind: z.literal(RepairKind.Default) }),
-  z.object({ kind: z.literal(RepairKind.Roots), paths: z.array(z.string()) }),
-  z.object({ kind: z.literal(RepairKind.Instruction), file: z.string(), before: z.string().optional() }),
+const RepairKindSchema = z.enum(RepairKind);
+
+const EquipmentRepairSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: RepairKindSchema.extract(["Pin"]), hadPin: z.boolean() }),
+  z.object({ kind: RepairKindSchema.extract(["Link"]), schema: z.string() }),
+  z.object({ kind: RepairKindSchema.extract(["Default"]) }),
+  z.object({ kind: RepairKindSchema.extract(["Roots"]), paths: z.array(z.string()) }),
+  z.object({ kind: RepairKindSchema.extract(["Instruction"]), file: z.string(), before: z.string().optional() }),
 ]);
 
 export type EquipmentRepair = z.infer<typeof EquipmentRepairSchema>;
 
 export type EquipmentFinding = MaintenanceItemProps & { repair?: EquipmentRepair };
 
-export const AgentReadingSchema = z.object({
+const AgentReadingSchema = z.object({
   name: z.string(),
   skills: z.string().optional(),
   missingSkills: z.array(z.string()).optional(),
@@ -33,9 +35,7 @@ export const AgentReadingSchema = z.object({
   hooks: z.string().optional(),
 });
 
-export type AgentReading = z.infer<typeof AgentReadingSchema>;
-
-export const EquipmentReadingSchema = z.object({
+const EquipmentReadingSchema = z.object({
   pinned: z.string().optional(),
   links: z.array(z.object({ schema: z.string(), path: z.string(), holds: z.boolean(), ownFolder: z.boolean() })),
   hasDefault: z.boolean(),
@@ -48,7 +48,7 @@ export const EquipmentReadingSchema = z.object({
 
 export type EquipmentReading = z.infer<typeof EquipmentReadingSchema>;
 
-export const EquipmentNotesSchema = z.object({
+const EquipmentNotesSchema = z.object({
   missingKeys: z.array(z.object({ name: z.string(), slug: z.string(), file: z.string() })),
   packageManagerVersion: z.string().optional(),
   pendingApprovals: z.boolean(),
@@ -57,7 +57,7 @@ export const EquipmentNotesSchema = z.object({
 
 export type EquipmentNotes = z.infer<typeof EquipmentNotesSchema>;
 
-export const EquipmentPlaceSchema = z.object({
+const EquipmentPlaceSchema = z.object({
   skills: z.string(),
   instruction: z.union([z.object({ rules: z.string() }), z.object({ file: z.string() })]),
   hooks: z.string(),
