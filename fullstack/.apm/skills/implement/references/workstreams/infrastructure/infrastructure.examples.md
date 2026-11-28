@@ -80,6 +80,30 @@ export class B2cClientRepositoryImplementation extends ClientRepositoryBase {
 }
 ```
 
+```ts src/module/application/repository-interfaces/released-invoice.repository-interface.ts
+export interface ReleasedInvoiceRepositoryInterface {
+  listReleasedInvoices(): Promise<string[]>;
+}
+```
+
+```ts src/module/infrastructure/acl/released-invoice.acl.ts
+import { z } from "zod";
+export const ReleasedInvoiceRecordSchema = z.array(z.string());
+export type ReleasedInvoicePort = () => Promise<unknown>;
+```
+
+```ts src/module/infrastructure/repository-implementations/released-invoice.repository-implementation.ts
+import type { ReleasedInvoiceRepositoryInterface } from "../../application/repository-interfaces/released-invoice.repository-interface";
+import { ReleasedInvoiceRecordSchema, type ReleasedInvoicePort } from "../acl/released-invoice.acl";
+
+export class ReleasedInvoiceRepositoryImplementation implements ReleasedInvoiceRepositoryInterface {
+  constructor(private readonly released: ReleasedInvoicePort) {}
+  async listReleasedInvoices() {
+    return ReleasedInvoiceRecordSchema.parse(await this.released());
+  }
+}
+```
+
 ## scaffolds
 
 ```ejs src/<module>/infrastructure/acl/<name>.acl.ts
@@ -251,6 +275,72 @@ export class InvoiceRepositoryImplementation {
   constructor(private readonly invoices: InvoiceAcl = invoiceAdapter) {}
   listInvoices() {
     return this.invoices.listInvoices();
+  }
+}
+```
+
+```expect
+- src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts (archunit)
+```
+
+## repository-returns-records
+
+### repository-builds-entity
+
+```ts src/module/domain/entities/invoice.entity.ts
+export class InvoiceEntity {
+  constructor(readonly id: string) {}
+}
+```
+
+```ts src/module/infrastructure/acl/invoice.acl.ts
+export interface InvoiceAcl {
+  findInvoice(invoiceId: string): Promise<{ id: string } | null>;
+}
+```
+
+```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
+import type { InvoiceAcl } from "../acl/invoice.acl";
+import { InvoiceEntity } from "../../domain/entities/invoice.entity";
+export class InvoiceRepositoryImplementation {
+  constructor(private readonly invoices: InvoiceAcl) {}
+  async findInvoice(invoiceId: string) {
+    const record = await this.invoices.findInvoice(invoiceId);
+
+    return record && new InvoiceEntity(record.id);
+  }
+}
+```
+
+```expect
+- src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts (archunit)
+```
+
+### repository-imports-entity
+
+```ts src/module/domain/entities/invoice.entity.ts
+export class InvoiceEntity {
+  static from(record: { id: string }) {
+    return new InvoiceEntity(record.id);
+  }
+
+  constructor(readonly id: string) {}
+}
+```
+
+```ts src/module/infrastructure/acl/invoice.acl.ts
+export interface InvoiceAcl {
+  listInvoices(): Promise<Array<{ id: string }>>;
+}
+```
+
+```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
+import type { InvoiceAcl } from "../acl/invoice.acl";
+import { InvoiceEntity } from "../../domain/entities/invoice.entity";
+export class InvoiceRepositoryImplementation {
+  constructor(private readonly invoices: InvoiceAcl) {}
+  async listInvoices() {
+    return (await this.invoices.listInvoices()).map((record) => InvoiceEntity.from(record));
   }
 }
 ```
