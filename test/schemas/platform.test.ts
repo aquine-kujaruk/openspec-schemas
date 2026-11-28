@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { coreRules } from "../../factory/quality/infrastructure/adapters/lint-config.adapter.ts";
+import { coreRules } from "../../factory/inspection/infrastructure/adapters/lint.adapter.ts";
 import { resolveConfig } from "../../factory/shared/domain/schemas/configuration.schema.ts";
-import { project as architectureproject } from "../../factory/engineering.ts";
+import { project as architectureproject } from "../../factory/plant.ts";
 const { DEFAULTS } = architectureproject;
 import { node, web } from "../../factory/shared/domain/schemas/platform.schema.ts";
 

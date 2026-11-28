@@ -6,7 +6,6 @@ import {
   WriteBoundaryAggregateSchema,
   type PathResolution,
   type ReleasedWorkOrder,
-  type WritableLine,
   type WriteBoundary,
   type WriteBoundaryAggregateProps,
 } from "../schemas/write-boundary.schema.ts";
@@ -14,8 +13,12 @@ import {
 import { AuthorizationValueObject } from "../value-objects/authorization.value-object.ts";
 import { ProtectedAreaValueObject } from "../value-objects/protected-area.value-object.ts";
 
+import { PlantEntity } from "../entities/plant.entity.ts";
+import { LineEntity } from "../entities/line.entity.ts";
+import { WorkOrderEntity } from "../entities/work-order.entity.ts";
+
 export class WriteBoundaryAggregate {
-  readonly lines!: WritableLine[];
+  readonly plant!: PlantEntity;
   readonly protectedAreas!: ProtectedAreaValueObject[];
 
   constructor(props: WriteBoundaryAggregateProps) {
@@ -23,7 +26,10 @@ export class WriteBoundaryAggregate {
   }
 
   static from(record: WriteBoundary): WriteBoundaryAggregate {
-    return new WriteBoundaryAggregate({ lines: record.lines, protectedAreas: WriteBoundaryAggregate.harness(record) });
+    return new WriteBoundaryAggregate({
+      plant: new PlantEntity({ root: record.root, lines: record.lines.map((line) => new LineEntity(line)) }),
+      protectedAreas: record.protectedAreas.map((area) => new ProtectedAreaValueObject(area)),
+    });
   }
 
   needsReleasedWorkOrders(paths: string[]): boolean {
@@ -31,14 +37,15 @@ export class WriteBoundaryAggregate {
   }
 
   authorize(paths: string[], started: ReleasedWorkOrder[]): AuthorizationValueObject {
-    const refusals = paths.flatMap((path) => this.refusalOf(path, started) ?? []);
+    const released = started.map((order) => new WorkOrderEntity(order));
+    const refusals = paths.flatMap((path) => this.refusalOf(path, released) ?? []);
     const part = refusals.find((refusal) => refusal.part)?.part;
     const blockedBy = this.protectedAreas.find(({ name }) => name === part);
 
     return new AuthorizationValueObject({ blockedBy, refusals });
   }
 
-  private refusalOf(path: string, started: ReleasedWorkOrder[]): Refusal | undefined {
+  private refusalOf(path: string, started: WorkOrderEntity[]): Refusal | undefined {
     const resolution = this.resolve(path);
 
     if (resolution.kind === PathKind.Harness) return this.harnessRefusal(path, resolution.area);
@@ -52,14 +59,9 @@ export class WriteBoundaryAggregate {
     const area = this.protectedAreas.find((candidate) => candidate.covers(path));
     if (area) return { kind: PathKind.Harness, area };
 
-    if (!this.lines.some(({ name }) => name !== ""))
-      return (this.lines[0]?.roots ?? []).some((root) => WriteBoundaryAggregate.within(path, root)) ? { kind: PathKind.Product } : { kind: PathKind.Outside };
+    const line = this.plant.manufactureAt(path);
 
-    const line = this.lines
-      .filter(({ folder }) => folder === "." || WriteBoundaryAggregate.within(path, folder))
-      .sort((left, right) => right.folder.length - left.folder.length)[0];
-
-    return line ? { kind: PathKind.Product, line } : { kind: PathKind.Outside };
+    return line ? { kind: PathKind.Product, ...line } : { kind: PathKind.Outside };
   }
 
   private harnessRefusal(path: string, area: ProtectedAreaValueObject): Refusal {
@@ -69,17 +71,13 @@ export class WriteBoundaryAggregate {
     };
   }
 
-  private productRefusal(path: string, started: ReleasedWorkOrder[], line?: WritableLine): Refusal | undefined {
-    const admitted = line ? started.some((order) => order.line === line.name) : started.some(({ builds }) => builds);
+  private productRefusal(path: string, started: WorkOrderEntity[], line?: LineEntity): Refusal | undefined {
+    const admitted = started.some((order) => order.admits(line));
 
     return admitted ? undefined : { path, reason: WriteBoundaryAggregate.refusalFor(path, started, line) };
   }
 
-  private static within(path: string, folder: string): boolean {
-    return path === folder || path.startsWith(`${folder}/`);
-  }
-
-  private static refusalFor(path: string, started: ReleasedWorkOrder[], line?: WritableLine): string {
+  private static refusalFor(path: string, started: WorkOrderEntity[], line?: LineEntity): string {
     if (!started.length)
       return `${path} is product code and no change is in implementation: start with the \`plan\` phase, and write product code through the \`implement\` phase once validation reports the change ready`;
 
@@ -91,50 +89,5 @@ export class WriteBoundaryAggregate {
       return `${path} belongs to the product ${line.name}, and no change of that product is in implementation (${listed}): a product's folder opens only to a change of that product, opened by the \`plan\` phase`;
 
     return `${path} is product code and the change in implementation (${listed}) was made with a schema that builds none: product code is written through a change of a schema that has workstreams, opened by the \`plan\` phase`;
-  }
-
-  private static harness({ lines, changes, decisions, procedures }: WriteBoundary): ProtectedAreaValueObject[] {
-    return [
-      new ProtectedAreaValueObject({
-        name: "factory configuration", patterns: ["^factory\\.config\\.[cm]?[jt]s$"],
-        regularExpression: true, guidance: "the person edits it",
-      }),
-      new ProtectedAreaValueObject({
-        name: "generated tests", patterns: lines.map(({ acceptance }) => acceptance), suffix: ".feature.test.ts",
-        guidance: "change the spec they come from and run `pnpm exec factory generate`",
-      }),
-      new ProtectedAreaValueObject({
-        name: "installed schemas", patterns: ["openspec/schemas"],
-        guidance: "they change when the package is installed again",
-      }),
-      new ProtectedAreaValueObject({
-        name: "consolidated specs", patterns: ["openspec/specs"],
-        guidance: "write a delta spec in a change; archiving merges it",
-      }),
-      new ProtectedAreaValueObject({
-        name: "consolidated decisions", patterns: [decisions],
-        guidance: "write an architecture decision in a plan; archiving consolidates it",
-      }),
-      new ProtectedAreaValueObject({
-        name: "consolidated procedures", patterns: [procedures],
-        guidance: "write a procedure in a plan; archiving consolidates it",
-      }),
-      new ProtectedAreaValueObject({
-        name: "archived changes", patterns: [`${changes}/archive`],
-        guidance: "an archived change is history; open a new change",
-      }),
-      new ProtectedAreaValueObject({
-        name: "agent skills", patterns: [".claude/skills", ".agents/skills"],
-        guidance: "they change when the package is installed again",
-      }),
-      new ProtectedAreaValueObject({
-        name: "agent guards", patterns: [".claude/settings.json", ".claude/settings.local.json", ".codex"],
-        guidance: "they change when the package is installed again",
-      }),
-      new ProtectedAreaValueObject({
-        name: "installed command", patterns: ["node_modules"],
-        guidance: "it changes when the command is pinned again",
-      }),
-    ];
   }
 }

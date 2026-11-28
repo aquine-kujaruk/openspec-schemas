@@ -11,9 +11,9 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { build, packageNames } from "./build.ts";
-import { doctor as packagedoctor } from "../factory/maintenance.ts";
+import { doctor as packagedoctor } from "../factory/plant.ts";
 const { PLACES } = packagedoctor;
-import { exampleFile as architectureexampleFile } from "../factory/quality.ts";
+import { exampleFile as architectureexampleFile } from "../factory/plant.ts";
 const { parseExampleFile } = architectureexampleFile;
 import {
   capture,
@@ -22,8 +22,8 @@ import {
   PROJECT_ROOT,
   SETUP_ASSETS,
   SOURCE_EXT,
-} from "../factory/shared/infrastructure/adapters/paths.adapter.ts";
-import { schema as repositoryschema } from "../factory/engineering.ts";
+} from "../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { schema as repositoryschema } from "../factory/plant.ts";
 const { loadCore, loadDefinition, loadSchema } = repositoryschema;
 import type { Installed } from "../factory/shared/domain/schemas/line-types.schema.ts";
 
@@ -198,10 +198,10 @@ export const run = async (args: string[]): Promise<number> => {
     () =>
       factory(
         "setup repairs the project and nothing is lacking",
-        "doctor",
+        "equipment", "inspect",
         "--fix",
       ),
-    () => factory("the roots are prepared", "prepare"),
+    () => factory("the roots are prepared", "line", "prepare"),
     () => {
       const files = globSync(join(project, skills, "implement/references/workstreams/*/*.examples.md"))
         .filter((file) => proved.definition.workstreams.includes(basename(dirname(file))));
@@ -215,12 +215,12 @@ export const run = async (args: string[]): Promise<number> => {
       console.log("✓ the reference module is written out");
       return true;
     },
-    () => factory("its tests are generated from its spec", "generate"),
-    () => factory("the generated tests are fresh", "generate", "--check"),
+    () => factory("its tests are generated from its spec", "gauge", "make"),
+    () => factory("the generated tests are fresh", "gauge", "make", "--check"),
     () =>
       reducer
-        ? factory("its rules hold", "check", "--workstream", reducer)
-        : factory("its rules hold", "check"),
+        ? factory("its rules hold", "line", "check", "--workstream", reducer)
+        : factory("its rules hold", "line", "check"),
     ...(added.length
       ? [
           () => {
@@ -235,7 +235,7 @@ export const run = async (args: string[]): Promise<number> => {
           },
           ...added.map(
             (w) => () =>
-              factory(`the rules of ${w} hold`, "check", "--workstream", w),
+              factory(`the rules of ${w} hold`, "line", "check", "--workstream", w),
           ),
           () => {
             // The framework's reference files and what they import; the core's own references are proved by their rules and tests.
@@ -274,8 +274,8 @@ export const run = async (args: string[]): Promise<number> => {
           },
         ]
       : []),
-    () => factory("its acceptance tests pass", "test", "acceptance"),
-    () => factory("its integration tests pass", "test", "integration"),
+    () => factory("its acceptance tests pass", "gauge", "run", "acceptance"),
+    () => factory("its integration tests pass", "gauge", "run", "integration"),
   ];
   const passed = steps.every((run) => run());
   if (passed) rmSync(out, { recursive: true, force: true });

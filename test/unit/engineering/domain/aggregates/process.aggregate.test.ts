@@ -13,7 +13,7 @@ const center = (name: string, ...dependsOn: string[]) =>
   });
 
 const processOf = (...workCenters: WorkCenterEntity[]) =>
-  new ProcessAggregate({ name: "clean-backend", workCenters });
+  new ProcessAggregate({ name: "clean-cli", workCenters });
 
 describe("process work centers", () => {
   it("runs dependencies first and allows independent work together", () => {

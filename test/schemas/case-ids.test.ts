@@ -1,17 +1,16 @@
+import { hasLayerSpecs, SKIPPED_WITHOUT_SPECS } from "./support/factory-fixtures.ts";
 import { readFileSync } from "node:fs";
 import { basename, join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   ARCHITECTURE_SPECS,
-  hasLayerSpecs,
   PACKAGE_ROOT,
-  SKIPPED_WITHOUT_SPECS,
-} from "../../factory/shared/infrastructure/adapters/paths.adapter.ts";
-import { project as architectureproject } from "../../factory/engineering.ts";
+} from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { project as architectureproject } from "../../factory/plant.ts";
 const { EXAMPLE_FILES } = architectureproject;
-import { exampleFile as architectureexampleFile } from "../../factory/quality.ts";
+import { exampleFile as architectureexampleFile } from "../../factory/plant.ts";
 const { parseExampleFile } = architectureexampleFile;
-import { merged as flowmerged } from "../../factory/production.ts";
+import { merged as flowmerged } from "../../factory/plant.ts";
 const { specsAsReadyChangesLeaveThem } = flowmerged;
 
 /** The layer specs as ready changes leave them, so a layer a change adds is held to its spec before the archive. */

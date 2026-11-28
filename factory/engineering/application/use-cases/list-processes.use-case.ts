@@ -8,7 +8,7 @@ export class ListProcessesUseCase {
     this.processes = processes;
   }
 
-  async execute(): Promise<ProcessAggregate[]> {
-    return (await this.processes.listProcesses()).map((record) => ProcessAggregate.from(record));
+  async execute(active?: string[]): Promise<ProcessAggregate[]> {
+    return (await this.processes.listProcesses(active)).map((record) => ProcessAggregate.from(record));
   }
 }

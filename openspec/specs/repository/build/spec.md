@@ -21,9 +21,9 @@ The build SHALL emit, for the package it is asked for, one schema for each schem
 
   | package | listed                         | schema          | presence | skillCopies |
   | ------- | ------------------------------ | --------------- | -------- | ----------- |
-  | backend | clean-backend                  | clean-backend   | present  | 1           |
-  | backend | clean-backend                  | legacy-to-specs | absent   | 1           |
-  | both    | clean-backend, legacy-to-specs | legacy-to-specs | present  | 1           |
+  | backend | clean-cli                  | clean-cli   | present  | 1           |
+  | backend | clean-cli                  | legacy-to-specs | absent   | 1           |
+  | both    | clean-cli, legacy-to-specs | legacy-to-specs | present  | 1           |
 
 ### Requirement: A schema definition names resources that exist
 
@@ -42,10 +42,10 @@ A schema definition SHALL name its validator and its question policy, MAY name o
 
   | package | listed        | kind            | name      | builtPackages |
   | ------- | ------------- | --------------- | --------- | ------------- |
-  | backend | clean-backend | workstream      | billing   | 0             |
-  | backend | clean-backend | validator       | strictest | 0             |
-  | backend | clean-backend | question policy | never-ask | 0             |
-  | backend | clean-backend | core            | onion     | 0             |
+  | backend | clean-cli | workstream      | billing   | 0             |
+  | backend | clean-cli | validator       | strictest | 0             |
+  | backend | clean-cli | question policy | never-ask | 0             |
+  | backend | clean-cli | core            | onion     | 0             |
 
 ### Requirement: A variant differs only in what it overrides
 
@@ -63,8 +63,8 @@ A schema definition MAY extend another definition and override one of its resour
 
   | package  | listed                              | variant              | base          | kind            | override | keptKind        |
   | -------- | ----------------------------------- | -------------------- | ------------- | --------------- | -------- | --------------- |
-  | variants | clean-backend, clean-backend-strict | clean-backend-strict | clean-backend | validator       | strict   | question policy |
-  | variants | clean-backend, clean-backend-quiet  | clean-backend-quiet  | clean-backend | question policy | ask-less | validator       |
+  | variants | clean-cli, clean-cli-strict | clean-cli-strict | clean-cli | validator       | strict   | question policy |
+  | variants | clean-cli, clean-cli-quiet  | clean-cli-quiet  | clean-cli | question policy | ask-less | validator       |
 
 ### Requirement: A built package is known to be fresh or stale
 
@@ -81,8 +81,8 @@ Building a package twice from the same resources SHALL give the same content. A 
 
   | package | resource                                                | state     | freshness |
   | ------- | ------------------------------------------------------- | --------- | --------- |
-  | backend | schemas/clean-backend/workstreams/app-domain/SKILL.md   | unchanged | fresh     |
-  | backend | schemas/clean-backend/workstreams/app-domain/SKILL.md   | edited    | stale     |
+  | backend | schemas/clean-cli/workstreams/app-domain/SKILL.md   | unchanged | fresh     |
+  | backend | schemas/clean-cli/workstreams/app-domain/SKILL.md   | edited    | stale     |
   | backend | schemas/spec-plan/questions/ask-on-commitment.md        | edited    | stale     |
   | backend | schemas/shared/phases/plan/SKILL.md                     | edited    | stale     |
 
@@ -101,8 +101,8 @@ A built package SHALL run each tool at the one exact version its manifest pins, 
 
   | package | listed        | tool               | version |
   | ------- | ------------- | ------------------ | ------- |
-  | backend | clean-backend | specification tool | 2.0.0   |
-  | backend | clean-backend | linter             | 1.93.0  |
+  | backend | clean-cli | specification tool | 2.0.0   |
+  | backend | clean-cli | linter             | 1.93.0  |
 
 ### Requirement: A resource is held where the definitions naming it put it
 
@@ -120,10 +120,10 @@ A resource SHALL be held in the folder of the definition that names it. A resour
 
   | package | listed                     | kind       | name       | relation                         | held                    | builtPackages |
   | ------- | -------------------------- | ---------- | ---------- | -------------------------------- | ----------------------- | ------------- |
-  | backend | spec-plan, clean-backend   | validator  | standard   | clean-backend extends spec-plan  | spec-plan               | 1             |
-  | backend | clean-backend              | workstream | delivery   | no other definition names it     | clean-backend           | 1             |
-  | both    | clean-backend, clean-react | workstream | reporting  | neither extends the other        | shared                  | 1             |
-  | both    | clean-backend, clean-react | workstream | app-domain | the core they both name lists it | shared/cores/clean-core | 1             |
+  | backend | spec-plan, clean-cli   | validator  | standard   | clean-cli extends spec-plan  | spec-plan               | 1             |
+  | backend | clean-cli              | workstream | delivery   | no other definition names it     | clean-cli           | 1             |
+  | both    | clean-cli, clean-react | workstream | reporting  | neither extends the other        | shared                  | 1             |
+  | both    | clean-cli, clean-react | workstream | app-domain | the core they both name lists it | shared/cores/clean-core | 1             |
 
 #### Scenario Outline: the `<kind>` `<name>` held in `<held>` is refused when `<relation>`
 
@@ -138,10 +138,10 @@ A resource SHALL be held in the folder of the definition that names it. A resour
 
   | package | listed                     | kind       | name       | relation                         | held          | belongs                 |
   | ------- | -------------------------- | ---------- | ---------- | -------------------------------- | ------------- | ----------------------- |
-  | backend | spec-plan, clean-backend   | validator  | standard   | clean-backend extends spec-plan  | shared        | spec-plan               |
-  | both    | clean-backend, clean-react | workstream | reporting  | neither extends the other        | clean-backend | shared                  |
-  | both    | clean-backend, clean-react | workstream | app-domain | the core they both name lists it | clean-backend | shared/cores/clean-core |
-  | both    | clean-backend, clean-react | workstream | app-domain | the core they both name lists it | shared        | shared/cores/clean-core |
+  | backend | spec-plan, clean-cli   | validator  | standard   | clean-cli extends spec-plan  | shared        | spec-plan               |
+  | both    | clean-cli, clean-react | workstream | reporting  | neither extends the other        | clean-cli | shared                  |
+  | both    | clean-cli, clean-react | workstream | app-domain | the core they both name lists it | clean-cli | shared/cores/clean-core |
+  | both    | clean-cli, clean-react | workstream | app-domain | the core they both name lists it | shared        | shared/cores/clean-core |
 
 ### Requirement: A package declares the skills of its tools instead of carrying them
 
@@ -160,8 +160,8 @@ For each skill a package's manifest takes from one of its tools, the built packa
 
   | package | listed        | tool               | version | skill          | repository           | dependency                                      | copies |
   | ------- | ------------- | ------------------ | ------- | -------------- | -------------------- | ----------------------------------------------- | ------ |
-  | backend | clean-backend | specification tool | 2.0.0   | spec-writing   | acme/specification   | acme/specification/skills/spec-writing#v2.0.0   | 0      |
-  | backend | clean-backend | linter             | 1.93.0  | lint-reading   | acme/linter          | acme/linter/skills/lint-reading#v1.93.0         | 0      |
+  | backend | clean-cli | specification tool | 2.0.0   | spec-writing   | acme/specification   | acme/specification/skills/spec-writing#v2.0.0   | 0      |
+  | backend | clean-cli | linter             | 1.93.0  | lint-reading   | acme/linter          | acme/linter/skills/lint-reading#v1.93.0         | 0      |
 
 #### Scenario Outline: a skill taken from `<tool>`, which names no repository, stops the build
 
@@ -176,7 +176,7 @@ For each skill a package's manifest takes from one of its tools, the built packa
 
   | package | listed        | tool   | version | skill        | repository | name         | builtPackages |
   | ------- | ------------- | ------ | ------- | ------------ | ---------- | ------------ | ------------- |
-  | backend | clean-backend | linter | 1.93.0  | lint-reading | none       | lint-reading | 0       |
+  | backend | clean-cli | linter | 1.93.0  | lint-reading | none       | lint-reading | 0       |
 
 ### Requirement: A schema builds through the workstreams of its core and its own
 
@@ -196,7 +196,7 @@ A core SHALL list its workstreams and, for each one, the workstreams it waits fo
 
   | package  | listed        | core       | coreWorkstreams                                          | own                   | workstreams                                                                     |
   | -------- | ------------- | ---------- | -------------------------------------------------------- | --------------------- | ------------------------------------------------------------------------------- |
-  | backend  | clean-backend | clean-core | app-domain, infrastructure, adapters, modules            | none                  | app-domain, infrastructure, adapters, modules                                   |
+  | backend  | clean-cli | clean-core | app-domain, infrastructure, adapters, modules            | none                  | app-domain, infrastructure, adapters, modules                                   |
   | frontend | clean-react   | clean-core | app-domain, infrastructure, adapters, modules            | react                 | app-domain, infrastructure, adapters, modules, react                            |
 
 #### Scenario Outline: `<listed>` naming `<name>`, which its core `<core>` already lists, stops the build
@@ -212,7 +212,7 @@ A core SHALL list its workstreams and, for each one, the workstreams it waits fo
 
   | package | listed        | core       | coreWorkstreams                                          | own     | name    | builtPackages |
   | ------- | ------------- | ---------- | -------------------------------------------------------- | ------- | ------- | ------------- |
-  | backend | clean-backend | clean-core | app-domain, infrastructure, adapters, modules            | modules | modules | 0             |
+  | backend | clean-cli | clean-core | app-domain, infrastructure, adapters, modules            | modules | modules | 0             |
 
 ### Requirement: A package declares a skill that lives in a repository of its own
 
@@ -261,12 +261,12 @@ The command a built package carries SHALL offer the commands a project runs and 
 
 ##### Examples:
 
-  | package | listed                   | command  | presence |
-  | ------- | ------------------------ | -------- | -------- |
-  | backend | clean-backend, spec-plan | verify   | present  |
-  | backend | clean-backend, spec-plan | check    | present  |
-  | backend | clean-backend, spec-plan | guard    | present  |
-  | backend | clean-backend, spec-plan | build    | absent   |
-  | backend | clean-backend, spec-plan | release  | absent   |
-  | backend | clean-backend, spec-plan | proof    | absent   |
-  | backend | clean-backend, spec-plan | expect   | absent   |
+  | package | listed                             | command            | presence |
+  | ------- | ---------------------------------- | ------------------ | -------- |
+  | backend | clean-cli, clean-lambda, spec-plan | work-order inspect | present  |
+  | backend | clean-cli, clean-lambda, spec-plan | line check         | present  |
+  | backend | clean-cli, clean-lambda, spec-plan | write authorize    | present  |
+  | backend | clean-cli, clean-lambda, spec-plan | build              | absent   |
+  | backend | clean-cli, clean-lambda, spec-plan | release            | absent   |
+  | backend | clean-cli, clean-lambda, spec-plan | proof              | absent   |
+  | backend | clean-cli, clean-lambda, spec-plan | expect             | absent   |

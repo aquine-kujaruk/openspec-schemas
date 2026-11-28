@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { graph, project } from "../../factory/engineering.ts";
+import { graph, project } from "../../factory/plant.ts";
 const { DEFAULTS } = project;
 import type { Folders } from "../../factory/engineering/domain/schemas/process.schema.ts";
 const { loadWorkstreams, mayRunTogether, ownerOf, runOrder } = graph;
@@ -19,7 +19,7 @@ const DECLARATIONS = {
   infrastructure: declare("infrastructure"),
   adapters: declare("adapters"),
   modules: declare("modules"),
-  controllers: declare("controllers"),
+  "cli-framework": declare("controllers", "handlers"),
 };
 const folders = (
   d: Record<string, WorkstreamDeclaration> = DECLARATIONS,
@@ -37,7 +37,7 @@ const SEQUENCE: Topology = {
   infrastructure: { dependsOn: ["app-domain"] },
   adapters: { dependsOn: ["infrastructure"] },
   modules: { dependsOn: ["adapters"] },
-  controllers: { dependsOn: [] },
+  "cli-framework": { dependsOn: [] },
 };
 
 describe("the implementer declares its workstreams and their dependencies", () => {
@@ -135,6 +135,8 @@ describe("every layer belongs to exactly one workstream", () => {
     ["infrastructure", "infrastructure"],
     ["adapters", "adapters"],
     ["modules", "modules"],
+    ["controllers", "cli-framework"],
+    ["handlers", "cli-framework"],
   ])("layer %s belongs to %s", (name, workstream) => {
     expect(ownerOf(load(DEFAULTS.workstreams), name)?.id).toBe(workstream);
   });

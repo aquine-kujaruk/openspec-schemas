@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import {
   ONE_SCHEMA,
   write,
-} from "../../factory/shared/infrastructure/adapters/testing.adapter.ts";
-import { listProducts, products } from "../../factory/engineering.ts";
+} from "./support/factory-fixtures.ts";
+import { listProducts, products } from "../../factory/plant.ts";
 const { currentProduct, PRODUCT_VARIABLE, productHolding, projectProducts } = products;
 
 /** Spec: `implementer`, "A project declares its products by folder" and "Each product's specs and acceptance tests live under that product". */
@@ -22,8 +22,8 @@ const project = (config?: object) => {
 
 const MONOREPO = {
   products: {
-    api: { root: "apps/api", schema: "clean-backend", modules: "src/*" },
-    worker: { root: "apps/worker", schema: "clean-backend", modules: "lib/*" },
+    api: { root: "apps/api", schema: "clean-cli", modules: "src/*" },
+    worker: { root: "apps/worker", schema: "clean-cli", modules: "lib/*" },
     contracts: { root: "packages/contracts", schema: "spec-plan" },
   },
 };
@@ -54,7 +54,7 @@ describe("a project declares its products by folder", () => {
       products: {
         api: {
           root: "apps/api",
-          schema: "clean-backend",
+          schema: "clean-cli",
           schemaPackage: "zod",
         },
       },
@@ -93,7 +93,7 @@ describe("a project declares its products by folder", () => {
   it("a product without a root or a schema is refused by name", async () => {
     await expect(
       projectProducts(
-        project({ products: { api: { schema: "clean-backend" } } }),
+        project({ products: { api: { schema: "clean-cli" } } }),
       ),
     ).rejects.toThrow(/product api .* root and a schema/);
   });
@@ -143,11 +143,11 @@ describe("the product a run works on", () => {
   });
 });
 
-describe("factory schemas lists the products", () => {
+describe("factory process list lists the products", () => {
   it("with their folder and schema, and none when the project declares none", async () => {
     expect(await listProducts(project(MONOREPO))).toEqual([
-      { name: "api", root: "apps/api", schema: "clean-backend" },
-      { name: "worker", root: "apps/worker", schema: "clean-backend" },
+      { name: "api", root: "apps/api", schema: "clean-cli" },
+      { name: "worker", root: "apps/worker", schema: "clean-cli" },
       { name: "contracts", root: "packages/contracts", schema: "spec-plan" },
     ]);
     expect(await listProducts(project())).toEqual([]);

@@ -1,12 +1,12 @@
 # clean-core
 
-### Decision: cli-composition-in-framework · Factory's CLI glue lives in its framework controllers
+### Decision: cli-composition-in-framework · A controller composes its module
 
-@origin:2026-11-28-factory-cli-through-controllers @applies:factory @enforced:entry-files-only-wire @by:person
+@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:controller-composes-its-module,controller-method-per-use-case @by:person
 
-Each Factory module SHALL have a controller in its framework layer that composes its use cases and translates arguments, hook payloads, standard input, output and exit status through an `Io` port. A thin outer entry SHALL wire department dependencies and keep the public SDK and CLI commands. The framework SHALL NOT call static methods of the core directly.
+Each module's controller SHALL be the composition root of its module: it builds the module's adapters, repository implementations and use cases, exposes one public method per use case or saga, and translates what a transport brings into a call and its result into output and an exit status through an `Io` port. The transport's glue (reading a hook payload, routing a command, mounting a route) SHALL live once in shared, and an outer entry SHALL only hand each controller what another context gives through a saga.
 
-**Why** Another transport, such as an internal API, must reach the same core operation and keep its decision; a direct call from the CLI hides the process from the core.
+**Why** A controller that only received a bag of functions hid where its module is built; reading a controller should show every use case of the module.
 
 ### Decision: domain-hydrates-through-factory · The use case hydrates once through a domain factory
 
@@ -40,13 +40,13 @@ A work center SHALL describe its direct dependencies; the Process aggregate SHAL
 
 **Why** `WorkCenter` was anemic while `Process` and `WorkCenterTopologyService` each traversed the graph; `WorkCenterId` and `StandardId` wrap a string.
 
-### Decision: internal-ports-composed-directly · An adapter wraps an external system; internal ports are composed
+### Decision: internal-ports-composed-directly · An adapter wraps an external system; contexts meet in sagas
 
-@origin:2026-11-28-adapters-wrap-external-systems @applies:schemas,factory @enforced:adapter-wraps-external-system @by:person
+@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:adapter-wraps-external-system,repository-depends-on-adapter-interface,repository-parses-nothing,saga-orchestrates-use-cases @by:person
 
-An adapter SHALL wrap an external system (a package, an API, the disk, the environment) or an in-memory stand-in for one. The composition root SHALL connect an internal port such as change control to the production operation through the consumer's repository implementation, which validates the result with the consumer's contract and keeps its error semantics. The repository SHALL state the operation or query, a generic resource adapter SHALL execute it, and a contract adapter MAY compose a disk or HTTP adapter and transform the record with the contract schema.
+An adapter SHALL wrap an external system (a package, an API, the disk, the environment) or an in-memory stand-in for one. A backend whose bounded contexts need each other SHALL coordinate them in a saga in the framework of the context that owns the entry: a process manager that calls the use cases in order, passes each one what the previous returned (records or only identifiers), and declares the compensation of every step that writes. No repository SHALL call another context.
 
-**Why** Adapters that forwarded an internal callback, such as `ReleasedWorkOrderAdapter.readStarted()`, are not glue to anything external.
+**Why** A saga coordinates a long-running process as a sequence of local steps, each with a compensating action (Garcia-Molina and Salem, *Sagas*, 1987); a process manager keeps that sequence in one place (Hohpe and Woolf, *Enterprise Integration Patterns*). The internal ports hid that coordination inside repositories.
 
 ### Decision: code-breathes · Blocks are separated; a comment is the exception
 
@@ -74,16 +74,48 @@ A product SHALL export a value or a type only when another file imports it; entr
 
 ### Decision: adapter-interface-names-the-contract · The contract an adapter implements is its adapter interface
 
-@origin:2026-11-28-change-control-review-fixes @applies:schemas,factory @enforced:adapter-interface-paired,adapter-implements-interface,repository-depends-on-adapter-interface @by:person
+@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:adapter-interface-paired,adapter-implements-interface,repository-depends-on-adapter-interface @by:person
 
-The contract between a repository implementation and a resource adapter SHALL be called adapter interface: `infrastructure/adapter-interfaces/<name>.adapter-interface.ts` declaring `<Name>AdapterInterface`, its record schemas and, for an internal port, `<Name>Port`.
+A repository implementation SHALL depend on `<Name>AdapterInterface`, declared with its record schemas in `infrastructure/adapter-interfaces/<name>.adapter-interface.ts`. A backend saga SHALL pass results of operations in other bounded contexts to the local use case.
 
-**Why** "ACL" read as a security access list or a pattern name, not as what the file is: the interface an adapter implements, next to the repository interface the use case depends on.
+**Why** The adapter interface describes the boundary to an external system. A saga coordinates application operations across bounded contexts.
 
 ### Decision: adapter-parses-its-output · An adapter returns parsed records
 
-@origin:2026-11-28-change-control-review-fixes @applies:schemas,factory @enforced:repository-parses-only-ports @by:person
+@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:repository-parses-nothing @by:person
 
-An adapter SHALL return records already parsed with the record schema of its adapter interface. A repository implementation SHALL parse only what an internal `<Name>Port` returns.
+An adapter SHALL parse the external records it returns. A repository implementation SHALL receive those records and map them to the local application contract.
 
-**Why** The adapter is where the outside's shape enters; parsing it there leaves the adapter interface with types and the contract, and the repository with the mapping.
+**Why** The external shape is validated at the adapter boundary. The repository maps typed records for a bounded context.
+
+### Decision: saga-engine-chosen-at-start · A project picks its saga engine when it starts
+
+@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:review @by:person
+
+Whether a backend uses sagas, and the engine that runs them, SHALL be chosen by the person when the project starts, and the first saga of a product SHALL ask it; the plan SHALL draw each saga in Mermaid. Factory's sagas SHALL run in process on XState, declared as state machines, with no saga library of its own.
+
+**Why** The engine depends on where the product runs (a cloud orchestrator, an event bus, a single process); factory is a command that runs before every write of an agent, so a workflow server is out of reach.
+
+### Decision: adapter-per-external-system · One adapter wraps one external system
+
+@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:adapter-is-a-class,review @by:person
+
+An adapter SHALL be a class that wraps one external system with generic operations, as an internal SDK does (for OpenSpec: read, write, update and list artifacts), and SHALL live in shared when several contexts use it; a repository states which artifact or query it needs.
+
+**Why** One adapter per need gave factory 53 adapters, nine of them over the same OpenSpec folder; an adapter is the boundary with one system, not with one use case.
+
+### Decision: model-the-domain · The domain is modelled from the process it serves
+
+@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:domain-helpers-are-private,review @by:person
+
+A product's model SHALL come from the process it serves, named in its ubiquitous language. An entity SHALL be identified by an attribute of its own that tells it apart, placed first in its schema with a comment that says so; the audit SHALL flag a module with a domain and no entity, and for a domain service outside shared it SHALL propose the object that should own the logic; an aggregate SHALL compose entities and value objects only when it guards a rule over the group.
+
+**Why** An entity is defined by a thread of continuity and identity, a domain service is for a significant process that is not the natural responsibility of an entity or value object, and an aggregate marks a consistency boundary (Evans, *Domain-Driven Design*, chs. 5 and 6). A service with no owner is usually a missing object, as `StandingRecordsService` was the missing standardizer.
+
+### Decision: backend-enters-through-handlers · A backend enters through handlers and a typed route table
+
+@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:handler-enters-one-transport,route-table-is-typed,controller-methods-are-static @by:person
+
+Every backend framework SHALL enter through handlers, one per transport, which hand what arrives to a router in shared together with the module's controllers and a route table. Each route SHALL map a source to a controller and one of its static methods, named as `XController.method.name`. A CLI's commands SHALL be noun then verb.
+
+**Why** The transport changes (a CLI command, an API Gateway request, a domain event) while the path to the core does not; a typed route table keeps that path visible in one place per module, and static methods let a route name its target.

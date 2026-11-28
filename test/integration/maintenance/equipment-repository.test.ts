@@ -14,8 +14,8 @@ import { EquipmentRepositoryImplementation } from "../../../factory/maintenance/
 
 const VERSION = "1.2.0";
 const ASSETS = ".agents/skills/setup/assets";
-const FACTORY_SCHEMA = "node_modules/factory/openspec/schemas/clean-backend";
-const SCHEMA = "openspec/schemas/clean-backend";
+const FACTORY_SCHEMA = "node_modules/factory/openspec/schemas/clean-cli";
+const SCHEMA = "openspec/schemas/clean-cli";
 const FLOW = "Enter through the plan skill.";
 const installation = new EquipmentInstallationService();
 let root: string;
@@ -40,7 +40,7 @@ function seedEquipment(): void {
     version: VERSION,
     command: `factory-${VERSION}.tgz`,
     agents: ["codex"],
-    schemas: ["clean-backend"],
+    schemas: ["clean-cli"],
     phases: ["plan"],
     instructions: { flow: FLOW },
     guards: [],
@@ -61,7 +61,7 @@ function pnpm(command: string, args: string[], cwd: string) {
 function packFactory(): void {
   const tarball = join(root, ASSETS);
   write("stub/package.json", JSON.stringify({ name: "factory", version: VERSION }));
-  write("stub/openspec/schemas/clean-backend/schema.yaml", "name: clean-backend\n");
+  write("stub/openspec/schemas/clean-cli/schema.yaml", "name: clean-cli\n");
   const packed = pnpm("pnpm", ["pack", "--pack-destination", tarball], join(root, "stub"));
   expect(packed.status, packed.stderr).toBe(0);
 }
@@ -126,7 +126,7 @@ it.each([undefined, "1.1.0"])(
     const lockfile = parse(read("pnpm-lock.yaml"));
     expect(Object.values(lockfile.packages)).toMatchObject([{ version: VERSION }]);
     expect(realpathSync(join(root, SCHEMA))).toBe(realpathSync(join(root, FACTORY_SCHEMA)));
-    expect(parse(read("openspec/config.yaml")).schema).toBe("clean-backend");
+    expect(parse(read("openspec/config.yaml")).schema).toBe("clean-cli");
     for (const directory of ["openspec/specs", "openspec/adr", "openspec/runbooks"])
       expect(read(`${directory}/.gitkeep`)).toBe("");
     expect(read("AGENTS.md")).toBe(`Project rule.\n\n<!-- apm:start -->\n${FLOW}\n<!-- apm:end -->\n`);

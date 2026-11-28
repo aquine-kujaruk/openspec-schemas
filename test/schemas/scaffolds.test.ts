@@ -1,16 +1,15 @@
-import { globSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { render } from "ejs";
 import { describe, expect, it } from "vitest";
-import { project as architectureproject } from "../../factory/engineering.ts";
-const { architecture, exampleArchitecture, WORKSTREAM_DIRS } =
+import { project as architectureproject } from "../../factory/plant.ts";
+const { architecture, exampleArchitecture, EXAMPLE_FILES, WORKSTREAM_DIRS } =
   architectureproject;
-import { examples as architectureexamples } from "../../factory/quality.ts";
+import { examples as architectureexamples } from "../../factory/plant.ts";
 const { examples } = architectureexamples;
-import type { Files } from "../../factory/quality/infrastructure/adapters/sample-file-contract.adapter.ts";
-import { exampleFile as architectureexampleFile } from "../../factory/quality.ts";
+import type { Files } from "../../factory/inspection/infrastructure/adapter-interfaces/architecture-samples.adapter-interface.ts";
+import { exampleFile as architectureexampleFile } from "../../factory/plant.ts";
 const { parseExampleFile } = architectureexampleFile;
-import { rules as architecturerules } from "../../factory/quality.ts";
+import { rules as architecturerules } from "../../factory/plant.ts";
 const { ruleIds } = architecturerules;
 
 /**
@@ -36,22 +35,14 @@ const SAMPLE = {
 const EXEMPT = new Set(["adapter-interface-paired"]);
 
 type Scaffold = { pattern: string; where: string; template: string };
-const scaffolds: Scaffold[] = Object.values(WORKSTREAM_DIRS).flatMap((dir) =>
-  globSync(join(dir, "*.examples.md")).flatMap((file) =>
-    [...parseExampleFile(file).scaffolds].map(([pattern, template]) => ({
-      pattern,
-      where: join(basename(dir), basename(file)),
-      template,
-    })),
-  ),
+const scaffolds: Scaffold[] = EXAMPLE_FILES.flatMap((file) =>
+  [...parseExampleFile(file).scaffolds].map(([pattern, template]) => ({
+    pattern,
+    where: join(basename(dirname(file)), basename(file)),
+    template,
+  })),
 );
-const references: Files = new Map(
-  Object.values(WORKSTREAM_DIRS).flatMap((dir) =>
-    globSync(join(dir, "*.examples.md")).flatMap((file) => [
-      ...parseExampleFile(file).reference,
-    ]),
-  ),
-);
+const references: Files = new Map(EXAMPLE_FILES.flatMap((file) => [...parseExampleFile(file).reference]));
 
 const pathOf = (pattern: string) =>
   pattern

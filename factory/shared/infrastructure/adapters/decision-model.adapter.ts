@@ -1,6 +1,5 @@
 import { DecisionModelUnavailable } from "../../domain/exceptions/decision-model.exceptions.ts";
 
-export { DecisionModelUnavailable };
 type DecisionQuestion = { name: string; instructions: string; excerpt?: string };
 type DecisionAnswers = Map<string, number>;
 type Question = DecisionQuestion;
@@ -80,78 +79,65 @@ const chunk = <T>(items: T[], size: number): T[][] =>
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export const decisionModelClient = (
-  o: DecisionModelOptions,
-): DecisionClient & { requests: number } => {
-  const doFetch = o.fetch ?? fetch;
-  const endpoint = o.endpoint ?? DECISIONS_ENDPOINT;
-  const timeoutMs = o.timeoutMs ?? 60_000;
+export class DecisionModelAdapter implements DecisionClient {
+  requests = 0;
 
-  const client = {
-    requests: 0,
-    async ask(state: string, questions: Question[]): Promise<Answers> {
-      const answers: Answers = new Map();
+  private readonly options: DecisionModelOptions;
 
-      for (const group of chunk(questions, MAX_QUESTIONS)) {
-        const body = JSON.stringify({
-          model: o.model,
-          input: state,
-          questions: group.map((q) => ({
-            type: "predicate",
-            name: q.name,
-            instructions: q.instructions,
-          })),
-        });
+  constructor(options: DecisionModelOptions) {
+    this.options = options;
+  }
 
-        const response = await post(body);
-        const inspected = inspect(group, response);
-        for (const issue of inspected.issues) o.onIssue?.(issue);
+  async ask(state: string, questions: Question[]): Promise<Answers> {
+    const answers: Answers = new Map();
 
-        if (inspected.unreadable)
-          o.onIssue?.(
-            "every answer at ~0.5: the model could not read the state",
-          );
+    for (const group of chunk(questions, MAX_QUESTIONS)) {
+      const body = JSON.stringify({
+        model: this.options.model,
+        input: state,
+        questions: group.map((q) => ({ type: "predicate", name: q.name, instructions: q.instructions })),
+      });
 
-        for (const [k, v] of inspected.answers) answers.set(k, v);
-      }
+      const response = await this.post(body);
+      const inspected = inspect(group, response);
 
-      return answers;
-    },
-  };
+      for (const issue of inspected.issues) this.options.onIssue?.(issue);
+      if (inspected.unreadable) this.options.onIssue?.("every answer at ~0.5: the model could not read the state");
+      for (const [name, probability] of inspected.answers) answers.set(name, probability);
+    }
 
-  const post = async (body: string): Promise<unknown> => {
+    return answers;
+  }
+
+  private async post(body: string): Promise<unknown> {
+    const { fetch: send = fetch, endpoint = DECISIONS_ENDPOINT, timeoutMs = 60_000, key } = this.options;
     let last = "";
     let cause: unknown;
 
     for (const attempt of [1, 2]) {
-      client.requests++;
+      this.requests++;
 
       try {
-        const r = await doFetch(endpoint, {
+        const response = await send(endpoint, {
           method: "POST",
-          headers: {
-            Authorization: `Bearer ${o.key}`,
-            "Content-Type": "application/json",
-          },
+          headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
           body,
           signal: AbortSignal.timeout(timeoutMs),
         });
 
-        if (r.ok) return (await r.json()) as unknown;
-        const detail = (await r.text()).slice(0, 500);
-        last = `HTTP ${r.status}: ${detail}`;
-        cause = r.status;
-        if (!(r.status === 429 || r.status >= 500)) break;
-      } catch (e) {
-        cause = e;
-        last = `transport failure: ${e instanceof Error ? e.message : String(e)}`;
+        if (response.ok) return await response.json() as unknown;
+        const detail = (await response.text()).slice(0, 500);
+        last = `HTTP ${response.status}: ${detail}`;
+        cause = response.status;
+        if (!(response.status === 429 || response.status >= 500)) break;
+      } catch (error) {
+        last = `transport failure: ${error instanceof Error ? error.message : String(error)}`;
+        cause = error;
       }
 
       if (attempt === 1) await sleep(2000);
     }
 
     throw new DecisionModelUnavailable(`decision model: ${last}`, { cause });
-  };
-
-  return client;
-};
+  }
+}

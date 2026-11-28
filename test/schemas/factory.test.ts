@@ -1,20 +1,20 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/paths.adapter.ts";
-import { project as architectureproject } from "../../factory/engineering.ts";
-const { architecture, WORKSTREAM_DIRS } = architectureproject;
+import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { project as architectureproject } from "../../factory/plant.ts";
+const { architecture, schema, WORKSTREAM_DIRS } = architectureproject;
 
 /**
- * Spec: `implementer`. A workstream folder holds everything its agent reads, and `factory check`
+ * Spec: `implementer`. A workstream folder holds everything its agent reads, and `factory line check`
  * refuses an unknown workstream.
  */
 const CLI = fileURLToPath(new URL("../../factory/main.ts", import.meta.url));
 
 /** The files a workstream folder lacks: its declaration, its skill, and four per owned layer. */
-export const missingFiles = (dir: string, layers: string[]): string[] =>
+export const missingFiles = (dir: string, layers: string[], sharedExamples: string[] = []): string[] =>
   [
     "workstream.ts",
     "SKILL.md",
@@ -24,7 +24,7 @@ export const missingFiles = (dir: string, layers: string[]): string[] =>
       ),
     ),
   ]
-    .map((f) => join(dir, f))
+    .map((f) => sharedExamples.find((path) => basename(path) === f) ?? join(dir, f))
     .filter((f) => !existsSync(f))
     .map((f) => relative(PACKAGE_ROOT, f));
 
@@ -35,6 +35,7 @@ describe("a workstream folder holds everything its agent reads", () => {
         missingFiles(
           WORKSTREAM_DIRS[w.id]!,
           w.layers.map((l) => l.name),
+          schema.workstreams[w.id]?.examples,
         ),
       ).toEqual([]);
     });
@@ -60,10 +61,10 @@ describe("a workstream can be checked alone", () => {
   ])(
     "an unknown %s exits 2 listing the declared ones",
     (flag, label, declared) => {
-      const r = spawnSync(process.execPath, [CLI, "check", flag, "nothing"], {
+      const r = spawnSync(process.execPath, [CLI, "line", "check", flag, "nothing"], {
         encoding: "utf8",
       });
-      expect(r.status).toBe(2);
+      expect(r.status, r.stderr).toBe(2);
       expect(r.stderr).toContain(`${label}: ${declared.join(", ")}`);
     },
   );

@@ -9,6 +9,7 @@ describe("write authorization", () => {
 
   it("retains the protected area and all refusal reasons without opening the batch", () => {
     const generated = new ProtectedAreaValueObject({
+      kind: "gauges",
       name: "generated tests",
       patterns: ["acceptance/orders"],
       guidance: "regenerate",

@@ -1,18 +1,18 @@
 import { spawnSync } from "node:child_process";
 import { globSync, readFileSync, writeFileSync } from "node:fs";
-import { assertRubricCase, rubricWarnings } from "../factory/quality/infrastructure/adapters/rubric-case.adapter.ts";
+import { assertRubricCase, rubricWarnings } from "../factory/inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
 import { basename, dirname, join, relative } from "node:path";
-import type { Recorded } from "../factory/quality/infrastructure/adapters/sample-file-contract.adapter.ts";
-import { judgements, exampleFile as architectureexampleFile } from "../factory/quality.ts";
+import type { Recorded } from "../factory/inspection/infrastructure/adapter-interfaces/architecture-samples.adapter-interface.ts";
+import { judgements, exampleFile as architectureexampleFile } from "../factory/plant.ts";
 const { parseExampleText, recordFindings } = architectureexampleFile;
-import { examples as architectureexamples } from "../factory/quality.ts";
+import { examples as architectureexamples } from "../factory/plant.ts";
 const { examples } = architectureexamples;
 import {
   DEVELOPING,
   PACKAGE_ROOT,
   SOURCE_EXT,
-} from "../factory/shared/infrastructure/adapters/paths.adapter.ts";
-import { project as architectureproject, schema } from "../factory/engineering.ts";
+} from "../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { project as architectureproject, schema } from "../factory/plant.ts";
 const { EXAMPLE_FILES, exampleArchitecture } = architectureproject;
 
 /** Use each workstream's own defaults. Catalog order places shared cores before their consumers. */

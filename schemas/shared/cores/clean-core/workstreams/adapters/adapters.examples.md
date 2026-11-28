@@ -118,16 +118,6 @@ export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
 }
 ```
 
-```ts src/module/infrastructure/adapters/invoice.adapter.ts
-import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
-import { HttpInvoiceAdapter } from "./http-invoice.adapter";
-import { InMemoryInvoiceAdapter } from "./in-memory-invoice.adapter";
-
-export const invoiceAdapter: InvoiceAdapterInterface = process.env.NODE_ENV === "development"
-  ? new InMemoryInvoiceAdapter()
-  : new HttpInvoiceAdapter();
-```
-
 ```ts src/module/infrastructure/adapters/http-client.adapter.ts
 import { ClientsUnavailableException } from "../../domain/exceptions/invoice.exceptions";
 import { HttpApiAdapter } from "../../../shared/infrastructure/adapters/http-api.adapter";
@@ -144,12 +134,6 @@ export class HttpClientAdapter implements ClientAdapterInterface {
     );
   }
 }
-```
-
-```ts src/module/infrastructure/adapters/client.adapter.ts
-import type { ClientAdapterInterface } from "../adapter-interfaces/client.adapter-interface";
-import { HttpClientAdapter } from "./http-client.adapter";
-export const clientAdapter: ClientAdapterInterface = new HttpClientAdapter();
 ```
 
 ## scaffolds
@@ -224,6 +208,16 @@ export interface InvoiceAdapterInterface {
 
 ```expect
 - src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts (archunit)
+```
+
+### adapter-interface-declares-port
+
+```ts src/module/infrastructure/adapter-interfaces/released.adapter-interface.ts
+export type ReleasedPort = () => Promise<string[]>;
+```
+
+```expect
+- src/module/infrastructure/adapter-interfaces/released.adapter-interface.ts (archunit)
 ```
 
 ### adapter-interface-exports-class
@@ -455,4 +449,18 @@ export const session = express();
 
 ```expect
 - src/module/infrastructure/adapters/session.adapter.ts (oxlint)
+```
+
+## adapter-is-a-class
+
+### adapter-as-function
+
+```ts src/module/infrastructure/adapters/clock.adapter.ts
+export function clockAdapter(): number {
+  return Date.now();
+}
+```
+
+```expect
+- src/module/infrastructure/adapters/clock.adapter.ts (archunit)
 ```

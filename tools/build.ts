@@ -25,12 +25,12 @@ import {
   PROJECT_ROOT,
   SETUP_ASSETS,
   SOURCE_EXT,
-} from "../factory/shared/infrastructure/adapters/paths.adapter.ts";
-import type { Schema } from "../factory/engineering.ts";
-import { schema as repositoryschema } from "../factory/engineering.ts";
+} from "../factory/shared/infrastructure/adapters/process.adapter.ts";
+import type { Schema } from "../factory/plant.ts";
+import { schema as repositoryschema } from "../factory/plant.ts";
 const { definitionFiles, loadSchema, misplaced, SCHEMAS, SHARED } =
   repositoryschema;
-import { schemaYaml as repositoryschemaYaml } from "../factory/engineering.ts";
+import { schemaYaml as repositoryschemaYaml } from "../factory/plant.ts";
 const { schemaFiles } = repositoryschemaYaml;
 import type {
   Installed,
@@ -235,6 +235,7 @@ export const build = async (
     ),
   ];
 
+  const references = new Map(schemas.flatMap((schema) => Object.entries(schema.workstreams).map(([id, workstream]) => [id, workstream.examples ?? []] as const)));
   const resources: Record<string, string> = {};
   const used = (path: string): string => {
     resources[relative(root, path)] = sha256(path);
@@ -270,7 +271,7 @@ export const build = async (
         `the package needs ${shared("skills")}/setup/SKILL.md: the setup skill carries the command`,
       );
     for (const [id, dir] of workstreamDirs)
-      for (const file of files(dir, "{SKILL.md,*.examples.md,*.scores.json}"))
+      for (const file of [...files(dir, "{SKILL.md,*.examples.md,*.scores.json}"), ...(references.get(id) ?? []).map((file) => relative(root, file))])
         copy(
           file,
           join(skills, "implement/references/workstreams", id, basename(file)),
@@ -310,6 +311,8 @@ export const build = async (
       );
     chmodSync(join(command, "factory/main.js"), 0o755);
     for (const file of [
+      ...files("factory", "**/framework/layout.json"),
+      ...new Set([...references.values()].flat().map((file) => relative(root, file))),
       ...found(["question policy", "template"]),
       ...new Set(
         schemas.flatMap((s) => s.rubrics.map((r) => relative(root, r))),

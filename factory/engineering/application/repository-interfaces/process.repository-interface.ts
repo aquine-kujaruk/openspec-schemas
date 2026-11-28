@@ -3,5 +3,5 @@ import type { ProcessRecord } from "../../domain/schemas/process.schema.ts";
 
 export interface ProcessRepositoryInterface {
   findProcess(name: ProcessName): Promise<ProcessRecord | null>;
-  listProcesses(): Promise<ProcessRecord[]>;
+  listProcesses(active?: string[]): Promise<ProcessRecord[]>;
 }

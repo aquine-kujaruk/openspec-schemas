@@ -1,4 +1,4 @@
-import type { Command } from "../factory/shared/infrastructure/adapters/cli-contract.adapter.ts";
+import type { Command } from "../factory/shared/infrastructure/adapter-interfaces/terminal.adapter-interface.ts";
 export const commands: Record<string, Command> = {
   build: {
     usage: "build <package> [--check]: builds the package",
@@ -15,7 +15,7 @@ export const commands: Record<string, Command> = {
   expect: {
     usage: "expect [layer…] [--case Snn/name] [--changed] [--once]: records deterministic findings or refreshes rubric evidence. --changed reuses matching evidence. --once attempts one judgement per case.",
     run: async (args) => {
-      await (await import("../factory/engineering.ts")).project.initialize();
+      await (await import("../factory/plant.ts")).project.initialize();
       return (await import("./expect.ts")).expect(args);
     },
   },

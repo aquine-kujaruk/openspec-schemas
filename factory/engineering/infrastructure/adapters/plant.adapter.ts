@@ -1,6 +1,8 @@
-import { existsSync, mkdirSync } from "node:fs";
+import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
 import { PlantRecordSchema, type PlantAdapterInterface, type PlantRecord, type Product, type RootRecord } from "../adapter-interfaces/plant.adapter-interface.ts";
+
+const { existsSync, mkdirSync } = fileSystem;
 
 export class PlantAdapter implements PlantAdapterInterface {
   private readonly root: string;

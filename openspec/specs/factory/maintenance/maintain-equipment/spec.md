@@ -45,9 +45,9 @@ After setup with repair, the project SHALL resolve every schema the installed pa
 
   | schemas                        | defaultBefore | schema          | defaultAfter  |
   | ------------------------------ | ------------- | --------------- | ------------- |
-  | clean-backend                  | none          | clean-backend   | clean-backend |
-  | clean-backend, legacy-to-specs | none          | legacy-to-specs | clean-backend |
-  | clean-backend, legacy-to-specs | spec-driven   | legacy-to-specs | spec-driven   |
+  | clean-cli                  | none          | clean-cli   | clean-cli |
+  | clean-cli, legacy-to-specs | none          | legacy-to-specs | clean-cli |
+  | clean-cli, legacy-to-specs | spec-driven   | legacy-to-specs | spec-driven   |
 
 ### Requirement: Setup without repair reports and changes nothing
 

@@ -4,7 +4,7 @@ import { createSteps } from './integration.feature.steps.js'
 
 describe('Feature: Write the integration tests', () => {
   describe('Rule: integration-test-targets-repository-implementation · integration tests target an existing repository implementation', () => {
-    // Line 15
+    // Line 11
     test('`test-without-implementation` breaks integration-test-targets-repository-implementation', async () => {
       const steps = createSteps()
 
@@ -16,7 +16,7 @@ describe('Feature: Write the integration tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 15
+    // Line 11
     test('`test-outside-module-folder` breaks integration-test-targets-repository-implementation', async () => {
       const steps = createSteps()
 
@@ -28,7 +28,7 @@ describe('Feature: Write the integration tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 15
+    // Line 11
     test('`test-without-repository-suffix` breaks integration-test-targets-repository-implementation', async () => {
       const steps = createSteps()
 
@@ -42,7 +42,7 @@ describe('Feature: Write the integration tests', () => {
   })
 
   describe('Rule: A reference module satisfies the integration rules', () => {
-    // Line 30
+    // Line 26
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 

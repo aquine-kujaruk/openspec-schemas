@@ -3,8 +3,8 @@ import type { PackageManifest } from "factory/sdk";
 /** Clean Architecture for a backend, for Claude and Codex. */
 export default {
   name: "backend",
-  description: "The factory's phases over the clean-backend and spec-plan schemas",
-  schemas: ["clean-backend", "spec-plan"],
+  description: "The factory's phases over the clean-cli, clean-lambda and spec-plan schemas",
+  schemas: ["clean-cli", "clean-lambda", "spec-plan"],
   agents: ["claude", "codex"],
   tools: {
     "@cucumber/gherkin": "42.0.1",
@@ -15,6 +15,7 @@ export default {
     "opsx-gherkin": "1.0.1",
     oxlint: "1.93.0",
     typescript: "6.0.3",
+    xstate: "5.33.4",
     yaml: "2.9.1",
     zod: "4.6.7",
   },

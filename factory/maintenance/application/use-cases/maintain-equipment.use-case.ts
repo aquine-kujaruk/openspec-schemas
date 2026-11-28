@@ -15,9 +15,9 @@ export class MaintainEquipmentUseCase {
   private readonly inspection = new EquipmentInspectionService();
   private readonly suspectProcedures: FindSuspectProceduresUseCase;
 
-  constructor(equipment: EquipmentRepositoryInterface) {
+  constructor(equipment: EquipmentRepositoryInterface, suspectProcedures: FindSuspectProceduresUseCase = new FindSuspectProceduresUseCase(equipment)) {
     this.equipment = equipment;
-    this.suspectProcedures = new FindSuspectProceduresUseCase(equipment);
+    this.suspectProcedures = suspectProcedures;
   }
 
   async execute(root: string, { fix, env, node }: MaintenanceOptions = {}): Promise<MaintenanceReportAggregate | null> {

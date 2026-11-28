@@ -20,7 +20,7 @@ const line = (name: string, folder: string) =>
   new LineEntity({
     name: name,
     folder,
-    process: "clean-backend",
+    process: "clean-cli",
     roots,
   });
 

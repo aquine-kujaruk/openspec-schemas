@@ -16,29 +16,29 @@ export type Layer = {
   archunit?: Archunit;
 };
 
-export const VetoedSchema = z.object({ packages: z.array(z.string()), patterns: z.array(z.string()) });
+const VetoedSchema = z.object({ packages: z.array(z.string()), patterns: z.array(z.string()) });
 export type Vetoed = z.infer<typeof VetoedSchema>;
 
-export const ZoneSchema = z.object({ name: z.string(), patterns: z.array(z.string()) });
-export type Zone = z.infer<typeof ZoneSchema>;
+const ZoneSchema = z.object({ name: z.string(), patterns: z.array(z.string()) });
+type Zone = z.infer<typeof ZoneSchema>;
 
-export const BoundarySchema = z.object({
+const BoundarySchema = z.object({
   id: z.string().optional(),
   from: z.string(),
   allow: z.union([z.array(z.string()), z.literal("*")]),
 });
 
-export type Boundary = z.infer<typeof BoundarySchema>;
+type Boundary = z.infer<typeof BoundarySchema>;
 
-export const ForbiddenCallsSchema = z.object({
+const ForbiddenCallsSchema = z.object({
   id: z.string(),
   from: z.string(),
   what: z.enum(["all", "persistence"]),
 });
 
-export type ForbiddenCalls = z.infer<typeof ForbiddenCallsSchema>;
+type ForbiddenCalls = z.infer<typeof ForbiddenCallsSchema>;
 
-export const FallowSchema = z.object({
+const FallowSchema = z.object({
   zones: z.array(ZoneSchema),
   boundaries: z.array(BoundarySchema),
   forbiddenCalls: z.array(ForbiddenCallsSchema),
@@ -69,6 +69,7 @@ export type Check = {
 };
 
 export type WorkstreamDeclaration = {
+  examples?: string[];
   layers: (o: Options) => Layer[];
   checks?: Check[];
   tests?: Array<"acceptance" | "integration" | "unit">;
@@ -95,7 +96,7 @@ export type Options = {
   emergent?: Record<string, string>;
 };
 
-export const TopologySchema = z.record(z.string(), z.object({ dependsOn: z.array(z.string()) }));
+const TopologySchema = z.record(z.string(), z.object({ dependsOn: z.array(z.string()) }));
 export type Topology = z.infer<typeof TopologySchema>;
 
 export type FactoryConfig = Options & {
@@ -153,7 +154,7 @@ export type SchemaVariant = { name: string; extends: string } & Partial<
   Omit<SchemaDefinition, "name">
 >;
 
-export const LanguageServerSchema = z.object({
+const LanguageServerSchema = z.object({
   name: z.string(),
   command: z.string(),
   args: z.array(z.string()),

@@ -623,5 +623,77 @@ describe('Feature: Build the domain layer', () => {
       // Then its verdict is `no`
       await steps.rubricVerdict('no')
     })
+
+    // Line 245
+    test('rubric S26 / undocumented-identity is yes', async () => {
+      const steps = createSteps()
+
+      // Given the example `undocumented-identity`
+      await steps.exampleFolder('undocumented-identity')
+      // When rubric row `S26` is judged
+      await steps.rubricJudged('S26')
+      // Then its verdict is `yes`
+      await steps.rubricVerdict('yes')
+    })
+
+    // Line 245
+    test('rubric S26 / reference is no', async () => {
+      const steps = createSteps()
+
+      // Given the example `reference`
+      await steps.exampleFolder('reference')
+      // When rubric row `S26` is judged
+      await steps.rubricJudged('S26')
+      // Then its verdict is `no`
+      await steps.rubricVerdict('no')
+    })
+
+    // Line 245
+    test('rubric S27 / process-without-owner is yes', async () => {
+      const steps = createSteps()
+
+      // Given the example `process-without-owner`
+      await steps.exampleFolder('process-without-owner')
+      // When rubric row `S27` is judged
+      await steps.rubricJudged('S27')
+      // Then its verdict is `yes`
+      await steps.rubricVerdict('yes')
+    })
+
+    // Line 245
+    test('rubric S27 / reference is no', async () => {
+      const steps = createSteps()
+
+      // Given the example `reference`
+      await steps.exampleFolder('reference')
+      // When rubric row `S27` is judged
+      await steps.rubricJudged('S27')
+      // Then its verdict is `no`
+      await steps.rubricVerdict('no')
+    })
+
+    // Line 245
+    test('rubric S28 / unowned-process is yes', async () => {
+      const steps = createSteps()
+
+      // Given the example `unowned-process`
+      await steps.exampleFolder('unowned-process')
+      // When rubric row `S28` is judged
+      await steps.rubricJudged('S28')
+      // Then its verdict is `yes`
+      await steps.rubricVerdict('yes')
+    })
+
+    // Line 245
+    test('rubric S28 / reference is no', async () => {
+      const steps = createSteps()
+
+      // Given the example `reference`
+      await steps.exampleFolder('reference')
+      // When rubric row `S28` is judged
+      await steps.rubricJudged('S28')
+      // Then its verdict is `no`
+      await steps.rubricVerdict('no')
+    })
   })
 })

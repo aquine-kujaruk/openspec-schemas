@@ -7,11 +7,11 @@ Every rule is verified against the cases in `schemas/<schema>/workstreams/<works
 
 ## Requirements
 
-### Requirement: controllers-vocabulary · a module's framework holds only controllers
+### Requirement: controllers-vocabulary · a module's framework holds controllers and sagas
 
 `@by:person`
 
-Every file under a module's `framework` folder SHALL sit in `framework/controllers` and be named `<name>.controller.ts`.
+Every file under a module's `framework` folder SHALL sit in `framework/controllers` and be named `<name>.controller.ts`, or sit in `framework/sagas` and be named `<name>.saga.ts`.
 
 #### Scenario Outline: `<example>` breaks controllers-vocabulary
 
@@ -21,17 +21,18 @@ Every file under a module's `framework` folder SHALL sit in `framework/controlle
 
 ##### Examples:
 
-  | example                   | rule                 |
-  | ------------------------- | -------------------- |
-  | file-outside-controllers  | controllers-vocabulary |
+  | example | rule |
+  | ------- | ---- |
+  | file-outside-controllers | controllers-vocabulary |
+  | saga-outside-sagas | controllers-vocabulary |
 
-### Requirement: controller-reaches-core-through-use-cases · controllers import only application and domain
+### Requirement: cli-commands-are-noun-verb · a CLI command names its resource, then the verb
 
 `@by:person`
 
-A controller SHALL import only use cases, their exceptions and the domain types they return; it SHALL NOT import infrastructure, since the composition root hands it the use cases already built.
+Every command in a CLI framework's route table SHALL be a resource followed by a verb (`work-order validate`, `write authorize`), the order the Command Line Interface Guidelines recommend for subcommands; a flat verb (`validate`) SHALL NOT be a command.
 
-#### Scenario Outline: `<example>` breaks controller-reaches-core-through-use-cases
+#### Scenario Outline: `<example>` breaks cli-commands-are-noun-verb
 
 - **GIVEN** the example `<example>` <!-- exampleFolder -->
 - **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
@@ -39,6 +40,63 @@ A controller SHALL import only use cases, their exceptions and the domain types 
 
 ##### Examples:
 
-  | example                    | rule                                     |
-  | -------------------------- | ---------------------------------------- |
-  | controller-imports-adapter | controller-reaches-core-through-use-cases |
+  | example | rule |
+  | ------- | ---- |
+  | flat-verb-command | cli-commands-are-noun-verb |
+
+### Requirement: controller-composes-its-module · a controller builds its module and reaches no other module
+
+`@by:person`
+
+A controller SHALL build its module's adapters, repository implementations and use cases, and SHALL reach the core only through those use cases or a saga of its module. It SHALL import nothing from another module: what another module gives arrives through a saga.
+
+#### Scenario Outline: `<example>` breaks controller-composes-its-module
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example | rule |
+  | ------- | ---- |
+  | controller-imports-other-module | controller-composes-its-module |
+  | controller-delegates-composition | controller-composes-its-module |
+
+### Requirement: controller-method-per-use-case · a controller exposes one public method per use case
+
+`@by:person`
+
+Every public method of a controller SHALL call exactly one use case or saga, and every use case of the module SHALL be called by one public method of its controller. Reading a hook payload, routing a command and mounting a route live once in shared, not in each controller.
+
+#### Scenario Outline: `<example>` breaks controller-method-per-use-case
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example | rule |
+  | ------- | ---- |
+  | two-methods-one-use-case | controller-method-per-use-case |
+  | use-case-without-method | controller-method-per-use-case |
+
+### Requirement: saga-orchestrates-use-cases · a saga orchestrates use cases and touches no resource
+
+`@by:person`
+
+Every file in a module's `framework/sagas` SHALL be named `<name>.saga.ts` and export a class `<Name>Saga`. A saga SHALL call use cases, those of its module and those of other modules it receives through its constructor, and SHALL import no adapter, repository implementation or file of another module. A saga belongs to the backend framework; its engine is the one the project chose when it started.
+
+#### Scenario Outline: `<example>` breaks saga-orchestrates-use-cases
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example | rule |
+  | ------- | ---- |
+  | saga-imports-adapter | saga-orchestrates-use-cases |
+  | saga-imports-other-module | saga-orchestrates-use-cases |

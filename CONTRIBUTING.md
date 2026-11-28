@@ -7,28 +7,34 @@ This repository holds the OpenSpec schemas, the resources they are built from an
 ```
 schemas/
   spec-plan/       a plan and delta specs, with no architecture: templates, validator, question policy
-  clean-backend/   extends spec-plan: Clean Architecture for a backend, the clean core with no framework
-  clean-react/     extends spec-plan: a React frontend, the clean core plus one react workstream, and its rubric
+  clean-cli/       Clean Architecture with the CLI framework
+  clean-lambda/    Clean Architecture with the AWS Lambda framework
+  clean-react/     Clean Architecture with the React framework and its rubric
   shared/          what every package carries: the phase skills, setup, the flow instruction, the guards
     cores/         the cores schemas build through, each with its workstreams and its rubric
+    frameworks/    resources shared by framework workstreams
 packages/          one manifest per package: the schemas it carries, the agents, the pinned tools
 factory/           the command and its engine
   main.ts          composes the CLI host and the modules' commands
-  <module>.ts      composes the module's resource capabilities, use cases and commands
+  plant.ts         assembles the contexts for the CLI and SDK
   engineering/     plant, lines, processes and work centers
-  production/      work orders, stage starts, handoffs, andon pulls and closing
-  quality/         standards, gauges, audits, final inspection and stage holds
+  planning/        validation, assessment, reading copies and feedback
+  floor/           dispatch, stage starts and released work orders
+  standardization/ standard work and work-order archival
+  inspection/      gauges, quality control, stage holds and final inspection
+  audit/           architecture rubric review
   change-control/  authorization for agent writes
   maintenance/     equipment, installation and runbook checks
-  shared/          configuration and resources used by the departments
+  shared/          configuration and resources used by multiple contexts
   sdk.ts           public contract used by schemas and packages
-  # Each department keeps its domain model, use cases and resource implementations in:
+  # Each bounded context keeps its model, use cases and resource implementations in:
     domain/
     application/   use cases and repository interfaces
     infrastructure/
       adapters/    filesystem, processes, environment and network resources
       adapter-interfaces/         translations between resources and the domain
       repository-implementations/
+    framework/     composition, controllers, handlers, routes and sagas
 test/
   acceptance/      generated scenarios and in-memory repositories by department
   unit/            domain and application tests
@@ -38,25 +44,15 @@ tools/             build, release, proof and expect; never shipped in a package
 openspec/          this repository's own specs and changes
 ```
 
-A department's use cases declare the repository interfaces they need. The entry files wire those interfaces to the resources or other departments that provide them. `factory check` enforces the clean-backend layout and department boundaries from `factory.config.ts`.
+A context's use cases declare the repository interfaces they need. Its controller composes them with repositories and adapters, and its handler routes CLI commands to the controller's static methods. Sagas coordinate operations across contexts. `factory line check` enforces the `clean-cli` layout and context boundaries from `factory.config.ts`.
 
-Open a schema's folder and you see what only that schema is made of. A schema that builds product code names one core, a folder of `schemas/shared/cores/` that holds the workstreams of an architecture and says which waits for which, and adds the workstreams of its framework, if it has one. `clean-core` is Clean Architecture: `app-domain`, `infrastructure`, `adapters` and `modules` (the rules across modules and the entry). Its workstreams stay decoupled: no workstream owns the checks that need the whole product joined (no file left unused, duplication under 4 %); `factory check` and the verify phase run them, and verify sends each failure back to the workstream that owns the file. A schema's name is its core's short name and what it adds: `clean-backend`, `clean-react`. A resource lives with the definition that names it; one that extends another finds its base's resources in the base's folder; a resource named by two unrelated definitions lives in `schemas/shared/`. The build fails, naming the resource and where it belongs, when one is held anywhere else.
+A schema that builds product code names one core under `schemas/shared/cores/` and adds the workstreams of its framework. `clean-core` supplies `app-domain`, `infrastructure`, `adapters` and `modules`. Whole-product checks run at `factory line check` and during verification. Keep each resource with the definition that names it. If two unrelated definitions name the same resource, it belongs in `schemas/shared/`.
 
-`spec-plan` is for a change no architecture covers: a procedure, a decision, tooling, documents. `clean-backend` builds a backend through the clean core. `clean-react` builds a React frontend through the same core and adds one workstream, `react`: pages, components, bridges and the entry `src/main.tsx`, built first against a stub controller per page, and the controllers, queries, mutations, view-models and stores that later replace each stub; each query or mutation composes its use case over its repository and adapter once. Its rubric adds rows S01–S04, S21 and S22 to the core's.
+`spec-plan` covers changes to procedures, decisions, tooling and docs. `clean-cli` adds `cli-framework` for noun-verb commands. `clean-lambda` adds `lambda-framework` for AWS Lambda events. The two backend frameworks include the shared handler and router resources. `clean-react` adds `react-framework` for pages and their controllers, queries, mutations, view models and stores. It builds each page against a stub controller first, then replaces the stub over the core's seams. Its rubric adds S01–S04, S21, S22 and S23.
 
-Three packages carry them, for Claude and Codex: `backend` (`clean-backend`, `spec-plan`), `frontend` (`clean-react`, `spec-plan`) and `fullstack` (`clean-backend`, `clean-react`, `spec-plan`), for a repository that declares a backend and a frontend as products. `frontend` and `fullstack` also declare the skills `composition-patterns` and `web-design-guidelines` of `vercel-labs/agent-skills` at a pinned commit; installing them reaches GitHub.
+The `backend` package ships `clean-cli`, `clean-lambda` and `spec-plan`. The `frontend` package ships `clean-react` and `spec-plan`. `fullstack` ships all four for repositories with separate backend and frontend products. `frontend` and `fullstack` also install the two pinned skills from `vercel-labs/agent-skills`.
 
-Why each thing is the way it is lives in `openspec/`: the specs under `openspec/specs`, the change in progress under `openspec/changes`.
-
-Open a schema's folder and you see what only that schema is made of. A schema that builds product code names one core, a folder of `schemas/shared/cores/` that holds the workstreams of an architecture and says which waits for which, and adds the workstreams of its framework, if it has one. `clean-core` is Clean Architecture: `app-domain`, `infrastructure`, `adapters` and `modules` (the rules across modules and the entry). Its workstreams stay decoupled: no workstream owns the checks that need the whole product joined (no file left unused, duplication under 4 %); `factory check` and the verify phase run them, and verify sends each failure back to the workstream that owns the file. A schema's name is its core's short name and what it adds: `clean-backend`, `clean-react`. A resource lives with the definition that names it; one that extends another finds its base's resources in the base's folder; a resource named by two unrelated definitions lives in `schemas/shared/`. The build fails, naming the resource and where it belongs, when one is held anywhere else.
-
-`spec-plan` is for a change no architecture covers: a procedure, a decision, tooling, documents. `clean-backend` builds a backend through the clean core. `clean-react` builds a React frontend through the same core and adds one workstream, `react`: pages, components, bridges and the entry `src/main.tsx`, built first against a stub controller per page, and the controllers, queries, mutations, view-models and stores that later replace each stub; each query or mutation composes its use case over its repository and adapter once. Its rubric adds rows S01–S04, S21 and S22 to the core's.
-
-Three packages carry them, for Claude and Codex: `backend` (`clean-backend`, `spec-plan`), `frontend` (`clean-react`, `spec-plan`) and `fullstack` (`clean-backend`, `clean-react`, `spec-plan`), for a repository that declares a backend and a frontend as products. `frontend` and `fullstack` also declare the skills `composition-patterns` and `web-design-guidelines` of `vercel-labs/agent-skills` at a pinned commit; installing them reaches GitHub.
-
-Why each thing is the way it is lives in `openspec/`: the specs under `openspec/specs`, the change in progress under `openspec/changes`.
-
-Why each thing is the way it is lives in `openspec/`: the specs under `openspec/specs`, the decisions under `openspec/adr`, the changes under `openspec/changes`.
+The standing specs live under `openspec/specs`, decisions under `openspec/adr`, and work orders under `openspec/changes`.
 
 ## Build a package
 
@@ -82,8 +78,8 @@ After checks pass, the workflow updates `package.json` in a release commit, tags
 pnpm run check
 ```
 
-It type-checks, verifies that the generated tests and the schemas under `openspec/schemas` are as fresh as what they come from, and runs the tests. The tests run as one project per holder of workstreams (every core, and every schema with workstreams of its own), each with that holder's defaults (`FACTORY_HOLDER`), so a layer's examples are verified with the defaults of whoever holds its workstream; every other test runs once. `pnpm exec factory generate` writes both; run it once after cloning, since `openspec/schemas` is not in git and the specification tool reads this repository's schemas from there. The repository's own changes are opened with `spec-plan`.
+It type-checks, verifies that the generated tests and the schemas under `openspec/schemas` are as fresh as what they come from, and runs the tests. The tests run as one project per holder of workstreams (every core, and every schema with workstreams of its own), each with that holder's defaults (`FACTORY_HOLDER`), so a layer's examples are verified with the defaults of whoever holds its workstream; every other test runs once. `pnpm exec factory gauge make` writes both; run it once after cloning, since `openspec/schemas` is not in git and the specification tool reads this repository's schemas from there. The repository's own changes are opened with `spec-plan`.
 
 To exercise one semantic rule, put a counterexample and a matching reference under the row in the layer's `.examples.md`. Declare `yes` or `no` in each case's `expect` block. Select the model in `review.model`. For example, `pnpm exec factory expect domain --case S17/wrapper-id --changed` refreshes `domain.scores.json` for that case, reusing the latest matching measurement for the selected model, question and files. Switching models uses the same acceptance declarations. Run `pnpm exec vitest run schemas/shared/cores/clean-core/workstreams/app-domain/domain.feature.test.ts` to replay that layer offline. The report shows confidence in the expected answer (p for yes, 1−p for no). It passes at 95% or higher, passes with a warning from 90% to below 95%, and fails below 90%. A shift of at least 20 points from the mean of all earlier scores adds a separate warning.
 
-A change of this repository goes through the same commands as a change of a project: `factory validate`, `factory implement`, `factory verify` and `factory archive`. While a change is ready, the tests of its delta specs are generated straight from the change, each next to the step adapter of its spec; no delta is copied into `openspec/specs` by hand, the archive merges it. For a repository spec without a generated adapter, `factory verify` runs its checked-in `test/schemas/<spec>.test.ts` when present. The suite names each requirement and each concrete scenario compiled from the delta. A missing, skipped or failed example prevents verification. `architecture/linting` uses this route. For `implementer`, `flow/plan` and `flow/implement`, which have neither suite nor adapter, say the spec is proved with `factory verify <change> --proved <spec>`, and the evidence records it as proved by your word. The repository's own commands are `pnpm exec factory <command>`; `pnpm exec factory` with no command lists them.
+A change of this repository goes through the same commands as a change of a project: `factory work-order validate`, `factory stage start`, `factory work-order inspect` and `factory work-order standardize`. While a change is ready, the tests of its delta specs are generated straight from the change, each next to the step adapter of its spec; no delta is copied into `openspec/specs` by hand, the archive merges it. For a repository spec without a generated adapter, `factory work-order inspect` runs its checked-in `test/schemas/<spec>.test.ts` when present. The suite names each requirement and each concrete scenario compiled from the delta. A missing, skipped or failed example prevents verification. `architecture/linting`, `implementer` and `flow/plan` use this route. For a spec with neither a suite nor an adapter, `factory work-order inspect <change> --proved <spec>` records the person’s confirmation. The repository's own commands are `pnpm exec factory <command>`; `pnpm exec factory` with no command lists them.

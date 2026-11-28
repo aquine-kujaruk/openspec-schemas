@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { Recorded } from "../../factory/quality/infrastructure/adapters/sample-file-contract.adapter.ts";
-import { exampleFile as architectureexampleFile } from "../../factory/quality.ts";
+import type { Recorded } from "../../factory/inspection/infrastructure/adapter-interfaces/architecture-samples.adapter-interface.ts";
+import { exampleFile as architectureexampleFile } from "../../factory/plant.ts";
 const { parseExampleText, recordFindings } = architectureexampleFile;
-import { project as architectureproject } from "../../factory/engineering.ts";
+import { project as architectureproject } from "../../factory/plant.ts";
 const { EXAMPLE_FILES } = architectureproject;
 
 /** The text without deterministic `expect` blocks and their leading blank lines. */

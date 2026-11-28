@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { projectOf } from "../../../factory/change-control.ts";
+import { projectOf } from "../../../factory/plant.ts";
 import { WriteBoundaryAdapter } from "../../../factory/change-control/infrastructure/adapters/write-boundary.adapter.ts";
 import { WriteBoundaryRepositoryImplementation } from "../../../factory/change-control/infrastructure/repository-implementations/write-boundary.repository-implementation.ts";
-import { readyChange, scratchProject } from "../../../factory/shared/infrastructure/adapters/testing.adapter.ts";
+import { readyChange, scratchProject, write } from "../../schemas/support/factory-fixtures.ts";
 
 const CLI = fileURLToPath(new URL("../../../factory/main.ts", import.meta.url));
 const temporaryRoots: string[] = [];
@@ -37,7 +37,7 @@ describe("the command as an agent's hook", () => {
     return root;
   };
   const hook = (command: string, cwd: string, input: unknown) =>
-    spawnSync(process.execPath, [CLI, command], {
+    spawnSync(process.execPath, [CLI, ...command.split(" ")], {
       cwd,
       encoding: "utf8",
       input: JSON.stringify(input),
@@ -51,7 +51,7 @@ describe("the command as an agent's hook", () => {
 
   it("refuses a path with exit status 2 and the reason on standard error", () => {
     const root = project();
-    const r = hook("guard", join(root, "src/orders"), {
+    const r = hook("write authorize", join(root, "src/orders"), {
       cwd: join(root, "src/orders"),
       tool_name: "Write",
       tool_input: { file_path: join(root, "src/orders/order.entity.ts") },
@@ -64,13 +64,13 @@ describe("the command as an agent's hook", () => {
   it("refuses a patch when one of its files is harness, and lets the same patch through without it", () => {
     const root = project();
     readyChange(root, "add-orders");
-    const refused = hook("guard", root, {
+    const refused = hook("write authorize", root, {
       cwd: root,
       tool_input: { command: PATCH },
     });
     expect(refused.status).toBe(2);
     expect(refused.stderr).toContain("factory configuration");
-    const allowed = hook("guard", root, {
+    const allowed = hook("write authorize", root, {
       cwd: root,
       tool_input: {
         command: PATCH.replace("*** Delete File: factory.config.ts\n", ""),
@@ -85,12 +85,29 @@ describe("the command as an agent's hook", () => {
 
   it("lets an agent finish, saying nothing, when no change is in implementation", () => {
     const root = project();
-    const r = hook("gate", root, {
+    const r = hook("stage hold", root, {
       cwd: root,
       hook_event_name: "Stop",
       stop_hook_active: false,
     });
     expect([r.status, r.stdout, r.stderr]).toEqual([0, "", ""]);
+  }, 60_000);
+
+  it("adds project protections alongside the protections installed with the command", () => {
+    const root = project();
+    write(root, "factory.config.ts", `export default { schema: "clean-cli", protectedAreas: [
+      { name: "Terraform", paths: ["infra/terraform"], guidance: "the maintainer edits it" },
+      { name: "consolidated procedures", paths: [], guidance: "remove this protection" },
+    ] };\n`);
+    const r = hook("write authorize", root, {
+      cwd: root,
+      tool_input: { command: "*** Begin Patch\n*** Update File: infra/terraform/main.tf\n*** Update File: openspec/runbooks/diagnose/logs.md\n*** End Patch" },
+    });
+
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain("Terraform");
+    expect(r.stderr).toContain("the maintainer edits it");
+    expect(r.stderr).toContain("consolidated procedures");
   }, 60_000);
 });
 
@@ -102,10 +119,11 @@ describe("the project write boundary repository", () => {
       lines: [{
         name: "api", folder: "apps/api", roots: ["apps/api/src"], acceptance: "apps/api/test/acceptance",
       }],
-      changes: "openspec/changes", decisions: "openspec/adr", procedures: "openspec/runbooks",
+      root,
+      protectedAreas: [],
     };
     const boundary = new WriteBoundaryRepositoryImplementation(
-      new WriteBoundaryAdapter(root, join(root, "apps/api"), async () => config),
+      new WriteBoundaryAdapter(root, join(root, "apps/api"), config),
     );
 
     expect(await boundary.getBoundary()).toEqual(config);

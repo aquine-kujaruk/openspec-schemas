@@ -14,20 +14,26 @@ const factory = (...args: string[]) =>
   });
 
 describe("help never runs a command", () => {
-  it.each([["archive"], ["implement"], ["verify"]])(
+  it.each([["work-order standardize"], ["stage start"], ["work-order inspect"]])(
     "factory %s --help prints its usage and does nothing else",
     (command) => {
-      const r = factory(command, "--help");
-      expect(r.status).toBe(0);
+      const r = factory(...command.split(" "), "--help");
+      expect(r.status, r.stderr).toBe(0);
       expect(r.stdout.trim()).toMatch(new RegExp(`^factory ${command} `));
       expect(r.stdout.trim().split("\n")).toHaveLength(1);
     },
   );
 
+  it("rejects the former one-word command", () => {
+    const result = factory("archive");
+    expect(result.status, result.stderr).toBe(2);
+    expect(result.stderr).toContain("Unknown command: archive");
+  });
+
   it("factory help lists every command", () => {
     const r = factory("help");
-    expect(r.status).toBe(0);
-    expect(r.stdout).toMatch(/^factory archive \[change\]/m);
+    expect(r.status, r.stderr).toBe(0);
+    expect(r.stdout).toMatch(/^factory work-order standardize \[change\]/m);
     expect(r.stdout.trim().split("\n").length).toBeGreaterThan(15);
   });
 });

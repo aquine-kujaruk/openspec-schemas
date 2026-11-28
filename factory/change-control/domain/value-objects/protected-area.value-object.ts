@@ -2,6 +2,7 @@ import { validateSchema } from "../../../shared/domain/schemas/validation.schema
 import { ProtectedAreaSchema, type ProtectedAreaProps } from "../schemas/protected-area.schema.ts";
 
 export class ProtectedAreaValueObject {
+  readonly kind!: ProtectedAreaProps["kind"];
   readonly name!: string;
   readonly patterns!: string[];
   readonly guidance!: string;

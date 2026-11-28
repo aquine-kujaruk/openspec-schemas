@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Acceptance tests: a black box against the use cases, with fake in-memory repositories behind the repository interfaces. There are no layers inside: only the contexts (modules) and the use cases they have. Each test is generated from the product spec of its use case (`openspec/specs/<module>/<use-case>/spec.md`); the implementer writes the step adapter next to it, and the in-memory repository of the module in `repositories/`. They run with `factory test acceptance`, outside `factory check`.
+Acceptance tests: a black box against the use cases, with fake in-memory repositories behind the repository interfaces. There are no layers inside: only the contexts (modules) and the use cases they have. Each test is generated from the product spec of its use case (`openspec/specs/<module>/<use-case>/spec.md`); the implementer writes the step adapter next to it, and the in-memory repository of the module in `repositories/`. They run with `factory gauge run acceptance`, outside `factory line check`.
 
-It receives from the product spec the expected behavior of the use case, and from application `XUseCase.execute(args)`, its exceptions and the `XRepositoryInterface` contract it fakes. It never imports infrastructure. It delivers `test/acceptance/<module>/<use-case>.feature.steps.ts` for every use case; the generated `<use-case>.feature.test.ts` comes from `factory generate`.
+It receives from the product spec the expected behavior of the use case, and from application `XUseCase.execute(args)`, its exceptions and the `XRepositoryInterface` contract it fakes. It never imports infrastructure. It delivers `test/acceptance/<module>/<use-case>.feature.steps.ts` for every use case; the generated `<use-case>.feature.test.ts` comes from `factory gauge make`.
 
 Every rule is verified against the cases in `schemas/<schema>/workstreams/<workstream>/<layer>.examples.md`: under each rule, one case per way of breaking it, and a `reference` section. What the tools report on each case, file by file with the tools that reported it, is recorded in the case's `expect` block by `factory expect`, and every case is compared with that record. A case prefixed `todo.` is a known gap that the rule does not catch yet. The reference sections of the workstream and of the workstreams it depends on together form a correct module that breaks no rule of that workstream.
 
@@ -32,7 +32,9 @@ Every file under `test/acceptance` SHALL be `<module>/<x>.feature.steps.ts`, `<m
 
 ### Requirement: acceptance-repository-is-a-repository · acceptance repositories are repositories of their module
 
-Every file in `test/acceptance/<module>/repositories` SHALL be `in-memory-<name>.repository.ts` and SHALL declare `InMemory<Name>Repository` implementing `<Name>RepositoryInterface` imported from `src/<module>/application/repository-interfaces/<name>.repository-interface`, with a constructor that declares no parameter: the double is a repository like the one that will be generated, and it builds no anti-corruption layer.
+`@by:person`
+
+Every file in `test/acceptance/<module>/repositories` SHALL be `in-memory-<name>.repository.ts` and SHALL declare `InMemory<Name>Repository` implementing `<Name>RepositoryInterface` imported from `src/<module>/application/repository-interfaces/<name>.repository-interface`, with a constructor that declares no parameter: the double is a repository like the one that will be generated, and it builds no adapter interface.
 
 #### Scenario Outline: `<example>` breaks acceptance-repository-is-a-repository
 
@@ -42,11 +44,11 @@ Every file in `test/acceptance/<module>/repositories` SHALL be `in-memory-<name>
 
 ##### Examples:
 
-  | example                          | rule                                  |
-  | -------------------------------- | ------------------------------------- |
-  | repository-without-interface     | acceptance-repository-is-a-repository |
+  | example | rule |
+  | ------- | ---- |
+  | repository-without-interface | acceptance-repository-is-a-repository |
   | repository-with-constructor-args | acceptance-repository-is-a-repository |
-  | repository-misnamed              | acceptance-repository-is-a-repository |
+  | repository-misnamed | acceptance-repository-is-a-repository |
 
 ### Requirement: acceptance-throws-domain-exceptions · acceptance throws no raw error
 

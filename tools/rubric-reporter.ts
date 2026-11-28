@@ -1,4 +1,4 @@
-import { rubricWarnings } from "../factory/quality/infrastructure/adapters/rubric-case.adapter.ts";
+import { rubricWarnings } from "../factory/inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
 import type { Reporter, TestCase } from "vitest/node";
 import type { ReportedScore } from "./rubric-steps.ts";
 

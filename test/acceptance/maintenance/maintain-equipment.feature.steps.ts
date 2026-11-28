@@ -22,9 +22,9 @@ export function createSteps() {
   const env: Record<string, string | undefined> = {};
   let version = "1.2.0";
   let pin: string | undefined;
-  let installedSchemas = ["clean-backend"];
+  let installedSchemas = ["clean-cli"];
   let alreadyLinked = true;
-  let initialDefault = "clean-backend";
+  let initialDefault = "clean-cli";
   let targets = ["claude", "codex"];
   let lackForAgent: { piece: string; agent: string } | undefined;
   let own: number | undefined;
@@ -86,7 +86,7 @@ export function createSteps() {
                 ? ownLines
                 : new EquipmentInstallationService().withSection(undefined, [FLOW]),
             }),
-        unwiredGuards: lacks("the guards", name) ? ["factory guard"] : [],
+        unwiredGuards: lacks("the guards", name) ? ["factory write authorize"] : [],
         hooks: `.${name}/hooks.json`,
       })),
     };

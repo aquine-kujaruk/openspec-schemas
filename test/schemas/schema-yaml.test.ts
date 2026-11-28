@@ -2,18 +2,18 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { runTool } from "../../factory/shared/infrastructure/adapters/paths.adapter.ts";
-import { schema, schemaYaml } from "../../factory/engineering.ts";
+import { runTool } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { schema, schemaYaml } from "../../factory/plant.ts";
 const { loadSchema } = schema;
 const { emitSchema, schemaFiles } = schemaYaml;
 
-/** A project whose only schema is the emitted `clean-backend`, set as its default. */
+/** A project whose only schema is the emitted `clean-cli`, set as its default. */
 const project = async () => {
   const root = mkdtempSync(join(tmpdir(), "schema-"));
-  const schema = await loadSchema("clean-backend");
-  emitSchema(schema, join(root, "openspec/schemas/clean-backend"));
+  const schema = await loadSchema("clean-cli");
+  emitSchema(schema, join(root, "openspec/schemas/clean-cli"));
   mkdirSync(join(root, "openspec/specs"), { recursive: true });
-  writeFileSync(join(root, "openspec/config.yaml"), "schema: clean-backend\n");
+  writeFileSync(join(root, "openspec/config.yaml"), "schema: clean-cli\n");
   return { root, schema };
 };
 
@@ -29,13 +29,13 @@ const openspec = (cwd: string, ...args: string[]) => {
 describe("the schema the specification tool sees", () => {
   it("is valid and resolves from the project", async () => {
     const { root } = await project();
-    expect(openspec(root, "schema", "validate", "clean-backend")).toMatchObject(
+    expect(openspec(root, "schema", "validate", "clean-cli")).toMatchObject(
       {
         valid: true,
         issues: [],
       },
     );
-    expect(openspec(root, "schema", "which", "clean-backend")).toMatchObject({
+    expect(openspec(root, "schema", "which", "clean-cli")).toMatchObject({
       source: "project",
     });
   });
@@ -43,7 +43,7 @@ describe("the schema the specification tool sees", () => {
   it("hands a new change the plan's template and an instruction that ends with the question policy", async () => {
     const { root, schema } = await project();
     expect(openspec(root, "new", "change", "add-orders")).toMatchObject({
-      change: { schema: "clean-backend" },
+      change: { schema: "clean-cli" },
     });
     const plan = openspec(
       root,
@@ -54,7 +54,7 @@ describe("the schema the specification tool sees", () => {
     );
     expect(plan.template).toBe(schema.templates["plan.md"]);
     expect(plan.instruction).toContain(
-      "Workstreams a task may name: `app-domain`, `infrastructure`, `adapters`, `modules`, `controllers`.",
+      "Workstreams a task may name: `app-domain`, `infrastructure`, `adapters`, `modules`, `cli-framework`.",
     );
     expect(plan.instruction.trim().endsWith(schema.questions.trim())).toBe(
       true,
@@ -85,10 +85,10 @@ describe("the schema the specification tool sees", () => {
     for (const [path, text] of Object.entries(files))
       expect(
         readFileSync(
-          join(root, "openspec/schemas/clean-backend", path),
+          join(root, "openspec/schemas/clean-cli", path),
           "utf8",
         ),
       ).toBe(text);
-    expect(schemaFiles(await loadSchema("clean-backend"))).toEqual(files);
+    expect(schemaFiles(await loadSchema("clean-cli"))).toEqual(files);
   });
 });

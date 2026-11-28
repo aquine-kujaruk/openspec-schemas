@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { expectFile as architectureexpectFile } from "../../factory/quality.ts";
+import { expectFile as architectureexpectFile } from "../../factory/plant.ts";
 const { findingLines, parseFindingLines } = architectureexpectFile;
 
 const LINES = [

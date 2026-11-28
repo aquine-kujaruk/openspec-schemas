@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Anti-corruption layer (ACL) and repository implementation. Infrastructure implements the application interfaces against the real world (network, storage, clock, third-party services). A resource adapter talks to one backend of a resource and is the only place where the environment lives; adapters are a layer of their own (`openspec/specs/architecture/adapters`), built apart, and this layer's rules stop at `infrastructure/adapters`. The ACL (`acl/x.acl.ts`: `interface XAcl` plus the schemas of its payloads) states what the system needs from that resource, in the system's own types, and every adapter of the resource implements it; the repository implementation (`repository-implementations/x.repository-implementation.ts`: `XRepositoryImplementation`, one per interface) receives its adapters typed by their ACL and never constructs one. A session or storage reader is a repository. It imports application and domain.
+A repository implementation adapts an application repository interface to the external systems the bounded context uses. The adapter interface, under `infrastructure/adapter-interfaces`, defines the external record schemas and the operations available to the repository. The adapter implements that contract and parses what it returns. The repository maps those records to the props its application expects.
 
-It receives from application `XRepositoryInterface` (the exact signature of each method) and from domain the `XProps` it must return and the exceptions it throws. It delivers to the adapters layer the ACLs they implement, and to the entry, which composes, `XRepositoryImplementation`, built against the ACL so the adapter can be faked; it exports no repository instance.
+The framework composes the class with its adapters. Each repository implementation can be exercised over an in-memory adapter implementing the same adapter interface.
 
 Every rule is verified against the cases in `schemas/<schema>/workstreams/<workstream>/<layer>.examples.md`: under each rule, one case per way of breaking it, and a `reference` section. What the tools report on each case, file by file with the tools that reported it, is recorded in the case's `expect` block by `factory expect`, and every case is compared with that record. A case prefixed `todo.` is a known gap that the rule does not catch yet. The reference sections of the workstream and of the workstreams it depends on together form a correct module that breaks no rule of that workstream.
 
@@ -12,7 +12,9 @@ Every rule is verified against the cases in `schemas/<schema>/workstreams/<works
 
 ### Requirement: infrastructure-vocabulary · infrastructure folders form a closed vocabulary
 
-Infrastructure SHALL contain only the folders `adapters`, `acl` and `repository-implementations`, plus the emergent folders the architecture configuration declares. Files in `acl` SHALL be named `*.acl.ts`, files in `repository-implementations` `*.repository-implementation.ts`, and files in an emergent folder with the suffix it declares; the adapters layer names the files of `adapters`.
+`@by:person`
+
+Infrastructure SHALL contain only the folders `adapters`, `adapter-interfaces` and `repository-implementations`, plus the emergent folders the architecture configuration declares. Files in `adapter-interfaces` SHALL be named `*.adapter-interface.ts`, files in `repository-implementations` `*.repository-implementation.ts`, and files in an emergent folder with the suffix it declares; the adapters layer names the files of `adapters`.
 
 #### Scenario Outline: `<example>` breaks infrastructure-vocabulary
 
@@ -22,11 +24,11 @@ Infrastructure SHALL contain only the folders `adapters`, `acl` and `repository-
 
 ##### Examples:
 
-  | example                   | rule                      |
-  | ------------------------- | ------------------------- |
+  | example | rule |
+  | ------- | ---- |
   | folder-outside-vocabulary | infrastructure-vocabulary |
-  | wrong-suffix              | infrastructure-vocabulary |
-  | emergent-wrong-suffix     | infrastructure-vocabulary |
+  | wrong-suffix | infrastructure-vocabulary |
+  | emergent-wrong-suffix | infrastructure-vocabulary |
 
 ### Requirement: repository-implements-interface · infrastructure repositories implement their interface
 
@@ -48,7 +50,9 @@ Every class in `infrastructure/repository-implementations`, abstract or concrete
 
 ### Requirement: infrastructure-imports-only-core · infrastructure imports only application and domain
 
-A file in infrastructure outside `adapters` SHALL import only infrastructure files outside `adapters`, application and domain files: never the adapters or the entry. The adapter is injected through its ACL.
+`@by:person`
+
+A file in infrastructure outside `adapters` SHALL import only infrastructure files outside `adapters`, application and domain files: never the adapters or the entry. The adapter is injected through its adapter interface.
 
 #### Scenario Outline: `<example>` breaks infrastructure-imports-only-core
 
@@ -81,7 +85,9 @@ A file in infrastructure outside `adapters` SHALL NOT import a framework package
 
 ### Requirement: only-adapters-touch-environment · infrastructure adapters alone talk to the environment
 
-A file in `infrastructure/repository-implementations` or `infrastructure/acl` SHALL NOT use any global the configured platform provides: a repository composes adapters through their ACL, and the adapter is where the environment lives.
+`@by:person`
+
+A file in `infrastructure/repository-implementations` or `infrastructure/adapter-interfaces` SHALL NOT use any global the configured platform provides: a repository composes adapters through their adapter interface, and the adapter is where the environment lives.
 
 #### Scenario Outline: `<example>` breaks only-adapters-touch-environment
 
@@ -91,8 +97,8 @@ A file in `infrastructure/repository-implementations` or `infrastructure/acl` SH
 
 ##### Examples:
 
-  | example              | rule                            |
-  | -------------------- | ------------------------------- |
+  | example | rule |
+  | ------- | ---- |
   | uses-platform-global | only-adapters-touch-environment |
 
 ### Requirement: repository-never-news-adapter · infrastructure repositories construct no adapter
@@ -162,7 +168,7 @@ The reference module of the workstream that owns this layer, assembled from the 
 
 `@by:person`
 
-A repository implementation SHALL return the records its anti-corruption layer validated and SHALL NOT construct or import an entity, aggregate or value object; the use case hydrates them through the domain.
+A repository implementation SHALL return the records its adapter validated and SHALL NOT construct or import an entity, aggregate or value object; the use case hydrates them through the domain.
 
 #### Scenario Outline: `<example>` breaks repository-returns-records
 
@@ -172,16 +178,16 @@ A repository implementation SHALL return the records its anti-corruption layer v
 
 ##### Examples:
 
-  | example                   | rule                       |
-  | ------------------------- | -------------------------- |
-  | repository-builds-entity  | repository-returns-records |
+  | example | rule |
+  | ------- | ---- |
+  | repository-builds-entity | repository-returns-records |
   | repository-imports-entity | repository-returns-records |
 
 ### Requirement: repository-depends-on-adapter-interface · infrastructure repositories receive their adapters typed by the adapter interface
 
 `@by:person`
 
-Every constructor parameter of a class in `infrastructure/repository-implementations` SHALL be typed by an `<Name>AdapterInterface` interface, and the file SHALL import nothing from `infrastructure/adapters`: a repository is a pure function of its adapter interfaces, so a test replaces them with fakes.
+Every constructor parameter of a class in `infrastructure/repository-implementations` SHALL be typed by an `<Name>AdapterInterface` interface, never by another module's operation, and the file SHALL import nothing from `infrastructure/adapters`: a repository is a pure function of its adapter interfaces, so a test replaces them with fakes.
 
 #### Scenario Outline: `<example>` breaks repository-depends-on-adapter-interface
 
@@ -191,19 +197,20 @@ Every constructor parameter of a class in `infrastructure/repository-implementat
 
 ##### Examples:
 
-  | example                | rule                      |
-  | ---------------------- | ------------------------- |
+  | example | rule |
+  | ------- | ---- |
   | typed-by-adapter-class | repository-depends-on-adapter-interface |
-  | imports-adapter-file   | repository-depends-on-adapter-interface |
+  | imports-adapter-file | repository-depends-on-adapter-interface |
   | imports-adapter-with-extension | repository-depends-on-adapter-interface |
+  | typed-by-port | repository-depends-on-adapter-interface |
 
-### Requirement: repository-parses-only-ports · an adapter parses what it returns
+### Requirement: repository-parses-nothing · an adapter parses what it returns
 
 `@by:person`
 
-A class in `infrastructure/repository-implementations` SHALL call a record schema's `parse` only on what a `<Name>Port` it receives returns: an adapter returns records already parsed with the record schema of its adapter interface, so the repository maps validated records.
+A class in `infrastructure/repository-implementations` SHALL call no record schema's `parse`: its adapters return records already parsed with the record schemas of their adapter interfaces, and what another module gives arrives through a saga as the use case's input.
 
-#### Scenario Outline: `<example>` breaks repository-parses-only-ports
+#### Scenario Outline: `<example>` breaks repository-parses-nothing
 
 - **GIVEN** the example `<example>` <!-- exampleFolder -->
 - **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
@@ -211,6 +218,6 @@ A class in `infrastructure/repository-implementations` SHALL call a record schem
 
 ##### Examples:
 
-  | example                          | rule                         |
-  | -------------------------------- | ---------------------------- |
-  | repository-parses-adapter-output | repository-parses-only-ports |
+  | example | rule |
+  | ------- | ---- |
+  | repository-parses-adapter-output | repository-parses-nothing |

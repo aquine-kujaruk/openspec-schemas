@@ -1,0 +1,10 @@
+import type { ChangeControlController } from "../controllers/change-control.controller.ts";
+import type { CliSource, Route } from "../../../shared/framework/router/index.ts";
+
+export const sources = {
+  authorizeWrite: { command: "write authorize", usage: "write authorize [path…]: judges a write the operator is about to make" },
+} satisfies Record<string, CliSource>;
+
+export const routes = (controller: typeof ChangeControlController) => [
+  { source: sources.authorizeWrite, controller, method: controller.authorizeWrite.name },
+] satisfies readonly Route<CliSource>[];

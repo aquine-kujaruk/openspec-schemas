@@ -1,24 +1,21 @@
 import type { ProcessName } from "../../../shared/domain/schemas/process-name.schema.ts";
 import type { ProcessRepositoryInterface } from "../../application/repository-interfaces/process.repository-interface.ts";
-import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
-import { ProcessRecordSchema, type ProcessPort, type ProcessRecord } from "../adapter-interfaces/process.adapter-interface.ts";
+import type { CatalogAdapterInterface, ProcessRecord } from "../adapter-interfaces/catalog.adapter-interface.ts";
+
+type ProcessCatalogAdapterInterface = Pick<CatalogAdapterInterface, "listProcesses">;
 
 export class ProcessRepositoryImplementation implements ProcessRepositoryInterface {
-  private readonly load: ProcessPort;
+  private readonly catalog: ProcessCatalogAdapterInterface;
 
-  constructor(load: ProcessPort) {
-    this.load = load;
+  constructor(catalog: ProcessCatalogAdapterInterface) {
+    this.catalog = catalog;
   }
 
-  async listProcesses(): Promise<ProcessRecord[]> {
-    try {
-      return ProcessRecordSchema.array().parse(await this.load());
-    } catch (cause) {
-      throw new EngineeringException("The process definitions could not be loaded", { cause });
-    }
+  listProcesses(active?: string[]): Promise<ProcessRecord[]> {
+    return this.catalog.listProcesses(active);
   }
 
   async findProcess(name: ProcessName): Promise<ProcessRecord | null> {
-    return (await this.listProcesses()).find((process) => process.name === name) ?? null;
+    return (await this.listProcesses([name]))[0] ?? null;
   }
 }

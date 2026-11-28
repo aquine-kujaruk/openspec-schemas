@@ -85,31 +85,6 @@ export class B2cClientRepositoryImplementation extends ClientRepositoryBase {
 }
 ```
 
-```ts src/module/application/repository-interfaces/released-invoice.repository-interface.ts
-export interface ReleasedInvoiceRepositoryInterface {
-  listReleasedInvoices(): Promise<string[]>;
-}
-```
-
-```ts src/module/infrastructure/adapter-interfaces/released-invoice.adapter-interface.ts
-import { z } from "zod";
-export const ReleasedInvoiceRecordSchema = z.array(z.string());
-export type ReleasedInvoicePort = () => Promise<unknown>;
-```
-
-```ts src/module/infrastructure/repository-implementations/released-invoice.repository-implementation.ts
-import type { ReleasedInvoiceRepositoryInterface } from "../../application/repository-interfaces/released-invoice.repository-interface";
-import { ReleasedInvoiceRecordSchema, type ReleasedInvoicePort } from "../adapter-interfaces/released-invoice.adapter-interface";
-
-export class ReleasedInvoiceRepositoryImplementation implements ReleasedInvoiceRepositoryInterface {
-  constructor(private readonly released: ReleasedInvoicePort) {}
-
-  async listReleasedInvoices() {
-    return ReleasedInvoiceRecordSchema.parse(await this.released());
-  }
-}
-```
-
 ## scaffolds
 
 ```ejs src/<module>/infrastructure/adapter-interfaces/<name>.adapter-interface.ts
@@ -208,6 +183,37 @@ export class HttpInvoiceRepository implements InvoiceRepositoryInterface {
 ```
 
 ## repository-depends-on-adapter-interface
+
+### typed-by-port
+
+```ts src/module/application/repository-interfaces/released-invoice.repository-interface.ts
+export interface ReleasedInvoiceRepositoryInterface {
+  listReleasedInvoices(): Promise<string[]>;
+}
+```
+
+```ts src/module/infrastructure/adapter-interfaces/released-invoice.adapter-interface.ts
+import { z } from "zod";
+export const ReleasedInvoiceRecordSchema = z.array(z.string());
+export type ReleasedInvoicePort = () => Promise<unknown>;
+```
+
+```ts src/module/infrastructure/repository-implementations/released-invoice.repository-implementation.ts
+import type { ReleasedInvoiceRepositoryInterface } from "../../application/repository-interfaces/released-invoice.repository-interface";
+import { ReleasedInvoiceRecordSchema, type ReleasedInvoicePort } from "../adapter-interfaces/released-invoice.adapter-interface";
+
+export class ReleasedInvoiceRepositoryImplementation implements ReleasedInvoiceRepositoryInterface {
+  constructor(private readonly released: ReleasedInvoicePort) {}
+
+  async listReleasedInvoices() {
+    return ReleasedInvoiceRecordSchema.parse(await this.released());
+  }
+}
+```
+
+```expect
+- src/module/infrastructure/repository-implementations/released-invoice.repository-implementation.ts (archunit)
+```
 
 ### typed-by-adapter-class
 
@@ -355,7 +361,7 @@ export class InvoiceRepositoryImplementation {
 - src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts (archunit)
 ```
 
-## repository-parses-only-ports
+## repository-parses-nothing
 
 ### repository-parses-adapter-output
 

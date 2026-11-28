@@ -1,20 +1,18 @@
 import { z } from "zod";
 import { ProtectedAreaValueObject } from "../value-objects/protected-area.value-object.ts";
 
-const WritableLineSchema = z.object({
-  name: z.string(),
-  folder: z.string(),
-  roots: z.array(z.string()),
-  acceptance: z.string(),
-});
+import { LineSchema } from "./line.schema.ts";
+import { WorkOrderSchema } from "./work-order.schema.ts";
+import { ProtectedAreaSchema } from "./protected-area.schema.ts";
+import { PlantEntity } from "../entities/plant.entity.ts";
+import { LineEntity } from "../entities/line.entity.ts";
 
-export type WritableLine = z.infer<typeof WritableLineSchema>;
+export type WritableLine = z.infer<typeof LineSchema>;
 
 const WriteBoundarySchema = z.object({
-  lines: z.array(WritableLineSchema),
-  changes: z.string(),
-  decisions: z.string(),
-  procedures: z.string(),
+  root: z.string().min(1),
+  lines: z.array(LineSchema).min(1),
+  protectedAreas: z.array(ProtectedAreaSchema),
 });
 
 export type WriteBoundary = z.infer<typeof WriteBoundarySchema>;
@@ -26,23 +24,16 @@ const PathKindSchema = z.enum(PathKind);
 const PathResolutionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: PathKindSchema.extract(["Harness"]), area: z.instanceof(ProtectedAreaValueObject) }),
   z.object({ kind: PathKindSchema.extract(["Outside"]) }),
-  z.object({ kind: PathKindSchema.extract(["Product"]), line: WritableLineSchema.optional() }),
+  z.object({ kind: PathKindSchema.extract(["Product"]), line: z.instanceof(LineEntity).optional() }),
 ]);
 
 export type PathResolution = z.infer<typeof PathResolutionSchema>;
 
 export const WriteBoundaryAggregateSchema = z.object({
-  lines: z.array(WritableLineSchema),
+  plant: z.instanceof(PlantEntity),
   protectedAreas: z.array(z.instanceof(ProtectedAreaValueObject)),
 });
 
 export type WriteBoundaryAggregateProps = z.infer<typeof WriteBoundaryAggregateSchema>;
 
-const ReleasedWorkOrderSchema = z.object({
-  name: z.string(),
-  process: z.string(),
-  builds: z.boolean(),
-  line: z.string().optional(),
-});
-
-export type ReleasedWorkOrder = z.infer<typeof ReleasedWorkOrderSchema>;
+export type ReleasedWorkOrder = z.infer<typeof WorkOrderSchema>;

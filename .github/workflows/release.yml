@@ -48,7 +48,7 @@ jobs:
           node-version: 22.22.3
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec factory generate
+      - run: pnpm exec factory gauge make
       - run: pnpm run check
 
       - name: Configure Git identity

@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Resource adapters, in `infrastructure/adapters`. An adapter talks to one backend of a resource (network, storage, a third-party service) and is the only place where the environment lives. Every adapter of a resource implements that resource's anti-corruption layer (ACL, `acl/x.acl.ts`: `interface XAcl` plus the schemas of its payloads), and `adapters/x.adapter.ts` picks the backend by environment and exports one ACL-typed instance (`export const xAdapter: XAcl`). `shared/infrastructure/adapters` holds the base adapters every module composes. A repository implementation never sees an adapter: it receives one typed by the ACL. So adapters are built and checked apart from repositories, with the ACL as their seam.
+A resource adapter wraps an external system such as a filesystem, database or remote service. It implements an adapter interface and returns records validated at that boundary. Use a class per external system with operations named for its resources. Keep an adapter in the context that uses it, or put it in `shared/infrastructure/adapters` when used across contexts.
 
-It receives from infrastructure the ACLs it implements, fixed before it starts, and from domain the exceptions it throws. It delivers to the entry, which composes, one ACL-typed adapter instance per resource.
+The framework composes the adapter with the repository. The adapter interface is their common contract.
 
 Every rule is verified against the cases in `schemas/<schema>/workstreams/<workstream>/<layer>.examples.md`: under each rule, one case per way of breaking it, and a `reference` section. What the tools report on each case, file by file with the tools that reported it, is recorded in the case's `expect` block by `factory expect`, and every case is compared with that record. A case prefixed `todo.` is a known gap that the rule does not catch yet. The reference sections of the workstream and of the workstreams it depends on together form a correct module that breaks no rule of that workstream.
 
@@ -28,7 +28,9 @@ Every file in `infrastructure/adapters` SHALL be named `*.adapter.ts`.
 
 ### Requirement: adapter-imports-no-domain-schema · adapters import no domain schema
 
-A file in `infrastructure/adapters` SHALL NOT import a file of `domain/schemas`: the adapter speaks the resource's shape, and the ACL accommodates it to the system's shape, importing the domain schemas when both coincide.
+`@by:person`
+
+A file in `infrastructure/adapters` SHALL NOT import a file of `domain/schemas`: the adapter speaks the resource's shape, and the adapter interface describes the external record, importing the domain schemas when both coincide.
 
 #### Scenario Outline: `<example>` breaks adapter-imports-no-domain-schema
 
@@ -44,7 +46,9 @@ A file in `infrastructure/adapters` SHALL NOT import a file of `domain/schemas`:
 
 ### Requirement: infrastructure-imports-only-core · adapters import only infrastructure, application and domain
 
-A file in `infrastructure/adapters` SHALL import only infrastructure (its ACLs, the shared base adapters), application and domain files: never the entry.
+`@by:person`
+
+A file in `infrastructure/adapters` SHALL import only infrastructure (adapter interfaces and shared adapters), application and domain files: never the entry.
 
 #### Scenario Outline: `<example>` breaks infrastructure-imports-only-core
 
@@ -142,7 +146,7 @@ An adapter SHALL wrap an external system (a package, a platform module or global
 
 `@by:person`
 
-Every file `infrastructure/adapter-interfaces/<name>.adapter-interface.ts` SHALL export `interface <Name>AdapterInterface`, and at least one file of the same module's `infrastructure/adapters` whose name ends with `<name>.adapter.ts` SHALL implement it: the adapter interface states the methods the system needs from a resource, in the system's own types, and each backend of that resource is an adapter behind it.
+Every file `infrastructure/adapter-interfaces/<name>.adapter-interface.ts` SHALL export `interface <Name>AdapterInterface`, and at least one file of the same module's `infrastructure/adapters` whose name ends with `<name>.adapter.ts` SHALL implement it: the adapter interface states the methods the system needs from a resource, in the system's own types, and each backend of that resource is an adapter behind it. An adapter interface that declares only another module's operation is not one: that operation reaches the module through a saga.
 
 #### Scenario Outline: `<example>` breaks adapter-interface-paired
 
@@ -152,10 +156,11 @@ Every file `infrastructure/adapter-interfaces/<name>.adapter-interface.ts` SHALL
 
 ##### Examples:
 
-  | example             | rule               |
-  | ------------------- | ------------------ |
+  | example | rule |
+  | ------- | ---- |
   | adapter-interface-without-adapter | adapter-interface-paired |
-  | adapter-interface-exports-class   | adapter-interface-paired |
+  | adapter-interface-exports-class | adapter-interface-paired |
+  | adapter-interface-declares-port | adapter-interface-paired |
 
 ### Requirement: adapter-implements-interface · resource adapters implement an adapter interface
 
@@ -175,3 +180,21 @@ Every class exported by a file in a module's `infrastructure/adapters` SHALL dec
   | --------------------------- | ---------------------- |
   | adapter-without-interface         | adapter-implements-interface |
   | implements-other-module-interface | adapter-implements-interface |
+
+### Requirement: adapter-is-a-class · an adapter is a class
+
+`@by:person`
+
+Every file in `infrastructure/adapters` SHALL export its adapter as a class, never as a function or an object of functions.
+
+#### Scenario Outline: `<example>` breaks adapter-is-a-class
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example | rule |
+  | ------- | ---- |
+  | adapter-as-function | adapter-is-a-class |

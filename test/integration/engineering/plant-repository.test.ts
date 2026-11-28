@@ -7,7 +7,7 @@ import { EngineeringException } from "../../../factory/engineering/domain/except
 const record: PlantRecord = {
   root: "/factory",
   lines: [{
-    name: "", folder: ".", process: "clean-backend",
+    name: "", folder: ".", process: "clean-cli",
     roots: {
       modules: "factory/*", productSpecs: "openspec/specs/*/*/spec.md",
       entry: ["factory/main.ts"], acceptance: "test/acceptance", integration: "test/integration",
@@ -28,7 +28,7 @@ describe("plant repository", () => {
     expect(plant.root).toBe(record.root);
     const [line] = plant.lines;
     expect(line?.name).toBe("");
-    expect(line?.process).toBe("clean-backend");
+    expect(line?.process).toBe("clean-cli");
     expect(await plants.prepareRoots(plant, line!)).toEqual(["/factory", "test/unit"]);
   });
 

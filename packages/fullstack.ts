@@ -5,8 +5,8 @@ const VERCEL = "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62";
 /** A backend and a React frontend on the clean core, one product each, for Claude and Codex. */
 export default {
   name: "fullstack",
-  description: "The factory's phases over the clean-backend, clean-react and spec-plan schemas",
-  schemas: ["clean-backend", "clean-react", "spec-plan"],
+  description: "The factory's phases over the clean-cli, clean-lambda, clean-react and spec-plan schemas",
+  schemas: ["clean-cli", "clean-lambda", "clean-react", "spec-plan"],
   agents: ["claude", "codex"],
   tools: {
     "@cucumber/gherkin": "42.0.1",
@@ -17,6 +17,7 @@ export default {
     "opsx-gherkin": "1.0.1",
     oxlint: "1.93.0",
     typescript: "6.0.3",
+    xstate: "5.33.4",
     yaml: "2.9.1",
     zod: "4.6.7",
   },

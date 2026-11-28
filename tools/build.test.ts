@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import manifest from "../packages/backend.ts";
 import { build } from "./build.ts";
-import { PACKAGE_ROOT } from "../factory/shared/infrastructure/adapters/paths.adapter.ts";
+import { PACKAGE_ROOT } from "../factory/shared/infrastructure/adapters/process.adapter.ts";
 
 /** Every file under `dir` with the hash of its content. */
 const tree = (dir: string): Record<string, string> =>
@@ -43,7 +43,9 @@ describe("the backend package", () => {
     );
     expect(files).toContain(`.apm/skills/setup/assets/${record.command}`);
     expect(files).toContain(".apm/instructions/flow.instructions.md");
-    for (const workstream of record.schemas["clean-backend"]!.workstreams)
+    expect(record.schemas["clean-lambda"]?.workstreams).toContain("lambda-framework");
+    expect(files).toContain(".apm/skills/implement/references/workstreams/lambda-framework/handlers.examples.md");
+    for (const workstream of record.schemas["clean-cli"]!.workstreams)
       expect(files).toContain(
         `.apm/skills/implement/references/workstreams/${workstream}/SKILL.md`,
       );

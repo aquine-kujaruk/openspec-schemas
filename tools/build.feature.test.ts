@@ -5,15 +5,15 @@ import { createSteps } from './build.feature.steps.js'
 describe('Feature: repository/build Specification', () => {
   describe('Rule: A package carries the schemas its manifest lists', () => {
     // Line 9
-    test('the built `backend` holds the schema `clean-backend` as `present`', async () => {
+    test('the built `backend` holds the schema `clean-cli` as `present`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
       // When the package `backend` is built
       await steps.buildPackage('backend')
-      // Then the built package holds the schema `clean-backend` as `present`
-      await steps.builtSchemaPresence('clean-backend', 'present')
+      // Then the built package holds the schema `clean-cli` as `present`
+      await steps.builtSchemaPresence('clean-cli', 'present')
       // And it holds each phase skill `1` time(s)
       await steps.phaseSkillCopies('1')
     })
@@ -22,8 +22,8 @@ describe('Feature: repository/build Specification', () => {
     test('the built `backend` holds the schema `legacy-to-specs` as `absent`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
       // When the package `backend` is built
       await steps.buildPackage('backend')
       // Then the built package holds the schema `legacy-to-specs` as `absent`
@@ -36,8 +36,8 @@ describe('Feature: repository/build Specification', () => {
     test('the built `both` holds the schema `legacy-to-specs` as `present`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `both` listing the schemas `clean-backend, legacy-to-specs`
-      await steps.manifestListingSchemas('both', 'clean-backend, legacy-to-specs')
+      // Given a package manifest `both` listing the schemas `clean-cli, legacy-to-specs`
+      await steps.manifestListingSchemas('both', 'clean-cli, legacy-to-specs')
       // When the package `both` is built
       await steps.buildPackage('both')
       // Then the built package holds the schema `legacy-to-specs` as `present`
@@ -52,10 +52,10 @@ describe('Feature: repository/build Specification', () => {
     test('a definition naming the missing `workstream` `billing` stops the build', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
-      // And the definition of `clean-backend` names the `workstream` `billing`
-      await steps.definitionNamesResource('clean-backend', 'workstream', 'billing')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
+      // And the definition of `clean-cli` names the `workstream` `billing`
+      await steps.definitionNamesResource('clean-cli', 'workstream', 'billing')
       // And no `workstream` called `billing` exists
       await steps.resourceDoesNotExist('workstream', 'billing')
       // When the package `backend` is built
@@ -70,10 +70,10 @@ describe('Feature: repository/build Specification', () => {
     test('a definition naming the missing `validator` `strictest` stops the build', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
-      // And the definition of `clean-backend` names the `validator` `strictest`
-      await steps.definitionNamesResource('clean-backend', 'validator', 'strictest')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
+      // And the definition of `clean-cli` names the `validator` `strictest`
+      await steps.definitionNamesResource('clean-cli', 'validator', 'strictest')
       // And no `validator` called `strictest` exists
       await steps.resourceDoesNotExist('validator', 'strictest')
       // When the package `backend` is built
@@ -88,10 +88,10 @@ describe('Feature: repository/build Specification', () => {
     test('a definition naming the missing `question policy` `never-ask` stops the build', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
-      // And the definition of `clean-backend` names the `question policy` `never-ask`
-      await steps.definitionNamesResource('clean-backend', 'question policy', 'never-ask')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
+      // And the definition of `clean-cli` names the `question policy` `never-ask`
+      await steps.definitionNamesResource('clean-cli', 'question policy', 'never-ask')
       // And no `question policy` called `never-ask` exists
       await steps.resourceDoesNotExist('question policy', 'never-ask')
       // When the package `backend` is built
@@ -106,10 +106,10 @@ describe('Feature: repository/build Specification', () => {
     test('a definition naming the missing `core` `onion` stops the build', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
-      // And the definition of `clean-backend` names the `core` `onion`
-      await steps.definitionNamesResource('clean-backend', 'core', 'onion')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
+      // And the definition of `clean-cli` names the `core` `onion`
+      await steps.definitionNamesResource('clean-cli', 'core', 'onion')
       // And no `core` called `onion` exists
       await steps.resourceDoesNotExist('core', 'onion')
       // When the package `backend` is built
@@ -123,47 +123,47 @@ describe('Feature: repository/build Specification', () => {
 
   describe('Rule: A variant differs only in what it overrides', () => {
     // Line 44
-    test('`clean-backend-strict` overrides the `validator` of `clean-backend` and keeps its `question policy`', async () => {
+    test('`clean-cli-strict` overrides the `validator` of `clean-cli` and keeps its `question policy`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `variants` listing the schemas `clean-backend, clean-backend-strict`
-      await steps.manifestListingSchemas('variants', 'clean-backend, clean-backend-strict')
-      // And the definition `clean-backend-strict` extends `clean-backend` overriding its `validator` with `strict`
-      await steps.variantOverrides('clean-backend-strict', 'clean-backend', 'validator', 'strict')
+      // Given a package manifest `variants` listing the schemas `clean-cli, clean-cli-strict`
+      await steps.manifestListingSchemas('variants', 'clean-cli, clean-cli-strict')
+      // And the definition `clean-cli-strict` extends `clean-cli` overriding its `validator` with `strict`
+      await steps.variantOverrides('clean-cli-strict', 'clean-cli', 'validator', 'strict')
       // When the package `variants` is built
       await steps.buildPackage('variants')
-      // Then the built schema `clean-backend-strict` uses the `validator` `strict`
-      await steps.builtSchemaUses('clean-backend-strict', 'validator', 'strict')
-      // And the built schema `clean-backend-strict` uses the `question policy` of `clean-backend`
-      await steps.builtSchemaKeeps('clean-backend-strict', 'question policy', 'clean-backend')
+      // Then the built schema `clean-cli-strict` uses the `validator` `strict`
+      await steps.builtSchemaUses('clean-cli-strict', 'validator', 'strict')
+      // And the built schema `clean-cli-strict` uses the `question policy` of `clean-cli`
+      await steps.builtSchemaKeeps('clean-cli-strict', 'question policy', 'clean-cli')
     })
 
     // Line 44
-    test('`clean-backend-quiet` overrides the `question policy` of `clean-backend` and keeps its `validator`', async () => {
+    test('`clean-cli-quiet` overrides the `question policy` of `clean-cli` and keeps its `validator`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `variants` listing the schemas `clean-backend, clean-backend-quiet`
-      await steps.manifestListingSchemas('variants', 'clean-backend, clean-backend-quiet')
-      // And the definition `clean-backend-quiet` extends `clean-backend` overriding its `question policy` with `ask-less`
-      await steps.variantOverrides('clean-backend-quiet', 'clean-backend', 'question policy', 'ask-less')
+      // Given a package manifest `variants` listing the schemas `clean-cli, clean-cli-quiet`
+      await steps.manifestListingSchemas('variants', 'clean-cli, clean-cli-quiet')
+      // And the definition `clean-cli-quiet` extends `clean-cli` overriding its `question policy` with `ask-less`
+      await steps.variantOverrides('clean-cli-quiet', 'clean-cli', 'question policy', 'ask-less')
       // When the package `variants` is built
       await steps.buildPackage('variants')
-      // Then the built schema `clean-backend-quiet` uses the `question policy` `ask-less`
-      await steps.builtSchemaUses('clean-backend-quiet', 'question policy', 'ask-less')
-      // And the built schema `clean-backend-quiet` uses the `validator` of `clean-backend`
-      await steps.builtSchemaKeeps('clean-backend-quiet', 'validator', 'clean-backend')
+      // Then the built schema `clean-cli-quiet` uses the `question policy` `ask-less`
+      await steps.builtSchemaUses('clean-cli-quiet', 'question policy', 'ask-less')
+      // And the built schema `clean-cli-quiet` uses the `validator` of `clean-cli`
+      await steps.builtSchemaKeeps('clean-cli-quiet', 'validator', 'clean-cli')
     })
   })
 
   describe('Rule: A built package is known to be fresh or stale', () => {
     // Line 60
-    test('`backend` is reported `fresh` when `schemas/clean-backend/workstreams/app-domain/SKILL.md` is `unchanged`', async () => {
+    test('`backend` is reported `fresh` when `schemas/clean-cli/workstreams/app-domain/SKILL.md` is `unchanged`', async () => {
       const steps = createSteps()
 
       // Given the package `backend` was built
       await steps.packageWasBuilt('backend')
-      // And the resource `schemas/clean-backend/workstreams/app-domain/SKILL.md` is `unchanged` since that build
-      await steps.resourceStateSinceBuild('schemas/clean-backend/workstreams/app-domain/SKILL.md', 'unchanged')
+      // And the resource `schemas/clean-cli/workstreams/app-domain/SKILL.md` is `unchanged` since that build
+      await steps.resourceStateSinceBuild('schemas/clean-cli/workstreams/app-domain/SKILL.md', 'unchanged')
       // When the freshness of `backend` is checked
       await steps.checkFreshness('backend')
       // Then the package is reported `fresh`
@@ -171,13 +171,13 @@ describe('Feature: repository/build Specification', () => {
     })
 
     // Line 60
-    test('`backend` is reported `stale` when `schemas/clean-backend/workstreams/app-domain/SKILL.md` is `edited`', async () => {
+    test('`backend` is reported `stale` when `schemas/clean-cli/workstreams/app-domain/SKILL.md` is `edited`', async () => {
       const steps = createSteps()
 
       // Given the package `backend` was built
       await steps.packageWasBuilt('backend')
-      // And the resource `schemas/clean-backend/workstreams/app-domain/SKILL.md` is `edited` since that build
-      await steps.resourceStateSinceBuild('schemas/clean-backend/workstreams/app-domain/SKILL.md', 'edited')
+      // And the resource `schemas/clean-cli/workstreams/app-domain/SKILL.md` is `edited` since that build
+      await steps.resourceStateSinceBuild('schemas/clean-cli/workstreams/app-domain/SKILL.md', 'edited')
       // When the freshness of `backend` is checked
       await steps.checkFreshness('backend')
       // Then the package is reported `stale`
@@ -218,8 +218,8 @@ describe('Feature: repository/build Specification', () => {
     test('the built `backend` runs `specification tool` at exactly `2.0.0`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
       // And the manifest pins `specification tool` at `2.0.0`
       await steps.manifestPinsTool('specification tool', '2.0.0')
       // When the package `backend` is built
@@ -232,8 +232,8 @@ describe('Feature: repository/build Specification', () => {
     test('the built `backend` runs `linter` at exactly `1.93.0`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
       // And the manifest pins `linter` at `1.93.0`
       await steps.manifestPinsTool('linter', '1.93.0')
       // When the package `backend` is built
@@ -245,13 +245,13 @@ describe('Feature: repository/build Specification', () => {
 
   describe('Rule: A resource is held where the definitions naming it put it', () => {
     // Line 92
-    test('the `validator` `standard` held in `spec-plan` is accepted when `clean-backend extends spec-plan`', async () => {
+    test('the `validator` `standard` held in `spec-plan` is accepted when `clean-cli extends spec-plan`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `spec-plan, clean-backend`
-      await steps.manifestListingSchemas('backend', 'spec-plan, clean-backend')
-      // And the definitions `spec-plan, clean-backend` name the `validator` `standard`, and `clean-backend extends spec-plan`
-      await steps.definitionsNameResourceAnd('spec-plan, clean-backend', 'validator', 'standard', 'clean-backend extends spec-plan')
+      // Given a package manifest `backend` listing the schemas `spec-plan, clean-cli`
+      await steps.manifestListingSchemas('backend', 'spec-plan, clean-cli')
+      // And the definitions `spec-plan, clean-cli` name the `validator` `standard`, and `clean-cli extends spec-plan`
+      await steps.definitionsNameResourceAnd('spec-plan, clean-cli', 'validator', 'standard', 'clean-cli extends spec-plan')
       // And the `validator` `standard` is held in the folder `spec-plan`
       await steps.resourceHeldIn('validator', 'standard', 'spec-plan')
       // When the package `backend` is built
@@ -261,15 +261,15 @@ describe('Feature: repository/build Specification', () => {
     })
 
     // Line 92
-    test('the `workstream` `delivery` held in `clean-backend` is accepted when `no other definition names it`', async () => {
+    test('the `workstream` `delivery` held in `clean-cli` is accepted when `no other definition names it`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
-      // And the definitions `clean-backend` name the `workstream` `delivery`, and `no other definition names it`
-      await steps.definitionsNameResourceAnd('clean-backend', 'workstream', 'delivery', 'no other definition names it')
-      // And the `workstream` `delivery` is held in the folder `clean-backend`
-      await steps.resourceHeldIn('workstream', 'delivery', 'clean-backend')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
+      // And the definitions `clean-cli` name the `workstream` `delivery`, and `no other definition names it`
+      await steps.definitionsNameResourceAnd('clean-cli', 'workstream', 'delivery', 'no other definition names it')
+      // And the `workstream` `delivery` is held in the folder `clean-cli`
+      await steps.resourceHeldIn('workstream', 'delivery', 'clean-cli')
       // When the package `backend` is built
       await steps.buildPackage('backend')
       // Then `1` built package(s) called `backend` exist
@@ -280,10 +280,10 @@ describe('Feature: repository/build Specification', () => {
     test('the `workstream` `reporting` held in `shared` is accepted when `neither extends the other`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `both` listing the schemas `clean-backend, clean-react`
-      await steps.manifestListingSchemas('both', 'clean-backend, clean-react')
-      // And the definitions `clean-backend, clean-react` name the `workstream` `reporting`, and `neither extends the other`
-      await steps.definitionsNameResourceAnd('clean-backend, clean-react', 'workstream', 'reporting', 'neither extends the other')
+      // Given a package manifest `both` listing the schemas `clean-cli, clean-react`
+      await steps.manifestListingSchemas('both', 'clean-cli, clean-react')
+      // And the definitions `clean-cli, clean-react` name the `workstream` `reporting`, and `neither extends the other`
+      await steps.definitionsNameResourceAnd('clean-cli, clean-react', 'workstream', 'reporting', 'neither extends the other')
       // And the `workstream` `reporting` is held in the folder `shared`
       await steps.resourceHeldIn('workstream', 'reporting', 'shared')
       // When the package `both` is built
@@ -296,10 +296,10 @@ describe('Feature: repository/build Specification', () => {
     test('the `workstream` `app-domain` held in `shared/cores/clean-core` is accepted when `the core they both name lists it`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `both` listing the schemas `clean-backend, clean-react`
-      await steps.manifestListingSchemas('both', 'clean-backend, clean-react')
-      // And the definitions `clean-backend, clean-react` name the `workstream` `app-domain`, and `the core they both name lists it`
-      await steps.definitionsNameResourceAnd('clean-backend, clean-react', 'workstream', 'app-domain', 'the core they both name lists it')
+      // Given a package manifest `both` listing the schemas `clean-cli, clean-react`
+      await steps.manifestListingSchemas('both', 'clean-cli, clean-react')
+      // And the definitions `clean-cli, clean-react` name the `workstream` `app-domain`, and `the core they both name lists it`
+      await steps.definitionsNameResourceAnd('clean-cli, clean-react', 'workstream', 'app-domain', 'the core they both name lists it')
       // And the `workstream` `app-domain` is held in the folder `shared/cores/clean-core`
       await steps.resourceHeldIn('workstream', 'app-domain', 'shared/cores/clean-core')
       // When the package `both` is built
@@ -309,13 +309,13 @@ describe('Feature: repository/build Specification', () => {
     })
 
     // Line 106
-    test('the `validator` `standard` held in `shared` is refused when `clean-backend extends spec-plan`', async () => {
+    test('the `validator` `standard` held in `shared` is refused when `clean-cli extends spec-plan`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `spec-plan, clean-backend`
-      await steps.manifestListingSchemas('backend', 'spec-plan, clean-backend')
-      // And the definitions `spec-plan, clean-backend` name the `validator` `standard`, and `clean-backend extends spec-plan`
-      await steps.definitionsNameResourceAnd('spec-plan, clean-backend', 'validator', 'standard', 'clean-backend extends spec-plan')
+      // Given a package manifest `backend` listing the schemas `spec-plan, clean-cli`
+      await steps.manifestListingSchemas('backend', 'spec-plan, clean-cli')
+      // And the definitions `spec-plan, clean-cli` name the `validator` `standard`, and `clean-cli extends spec-plan`
+      await steps.definitionsNameResourceAnd('spec-plan, clean-cli', 'validator', 'standard', 'clean-cli extends spec-plan')
       // And the `validator` `standard` is held in the folder `shared`
       await steps.resourceHeldIn('validator', 'standard', 'shared')
       // When the package `backend` is built
@@ -327,15 +327,15 @@ describe('Feature: repository/build Specification', () => {
     })
 
     // Line 106
-    test('the `workstream` `reporting` held in `clean-backend` is refused when `neither extends the other`', async () => {
+    test('the `workstream` `reporting` held in `clean-cli` is refused when `neither extends the other`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `both` listing the schemas `clean-backend, clean-react`
-      await steps.manifestListingSchemas('both', 'clean-backend, clean-react')
-      // And the definitions `clean-backend, clean-react` name the `workstream` `reporting`, and `neither extends the other`
-      await steps.definitionsNameResourceAnd('clean-backend, clean-react', 'workstream', 'reporting', 'neither extends the other')
-      // And the `workstream` `reporting` is held in the folder `clean-backend`
-      await steps.resourceHeldIn('workstream', 'reporting', 'clean-backend')
+      // Given a package manifest `both` listing the schemas `clean-cli, clean-react`
+      await steps.manifestListingSchemas('both', 'clean-cli, clean-react')
+      // And the definitions `clean-cli, clean-react` name the `workstream` `reporting`, and `neither extends the other`
+      await steps.definitionsNameResourceAnd('clean-cli, clean-react', 'workstream', 'reporting', 'neither extends the other')
+      // And the `workstream` `reporting` is held in the folder `clean-cli`
+      await steps.resourceHeldIn('workstream', 'reporting', 'clean-cli')
       // When the package `both` is built
       await steps.buildPackage('both')
       // Then the build fails naming `reporting`
@@ -345,15 +345,15 @@ describe('Feature: repository/build Specification', () => {
     })
 
     // Line 106
-    test('the `workstream` `app-domain` held in `clean-backend` is refused when `the core they both name lists it`', async () => {
+    test('the `workstream` `app-domain` held in `clean-cli` is refused when `the core they both name lists it`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `both` listing the schemas `clean-backend, clean-react`
-      await steps.manifestListingSchemas('both', 'clean-backend, clean-react')
-      // And the definitions `clean-backend, clean-react` name the `workstream` `app-domain`, and `the core they both name lists it`
-      await steps.definitionsNameResourceAnd('clean-backend, clean-react', 'workstream', 'app-domain', 'the core they both name lists it')
-      // And the `workstream` `app-domain` is held in the folder `clean-backend`
-      await steps.resourceHeldIn('workstream', 'app-domain', 'clean-backend')
+      // Given a package manifest `both` listing the schemas `clean-cli, clean-react`
+      await steps.manifestListingSchemas('both', 'clean-cli, clean-react')
+      // And the definitions `clean-cli, clean-react` name the `workstream` `app-domain`, and `the core they both name lists it`
+      await steps.definitionsNameResourceAnd('clean-cli, clean-react', 'workstream', 'app-domain', 'the core they both name lists it')
+      // And the `workstream` `app-domain` is held in the folder `clean-cli`
+      await steps.resourceHeldIn('workstream', 'app-domain', 'clean-cli')
       // When the package `both` is built
       await steps.buildPackage('both')
       // Then the build fails naming `app-domain`
@@ -366,10 +366,10 @@ describe('Feature: repository/build Specification', () => {
     test('the `workstream` `app-domain` held in `shared` is refused when `the core they both name lists it`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `both` listing the schemas `clean-backend, clean-react`
-      await steps.manifestListingSchemas('both', 'clean-backend, clean-react')
-      // And the definitions `clean-backend, clean-react` name the `workstream` `app-domain`, and `the core they both name lists it`
-      await steps.definitionsNameResourceAnd('clean-backend, clean-react', 'workstream', 'app-domain', 'the core they both name lists it')
+      // Given a package manifest `both` listing the schemas `clean-cli, clean-react`
+      await steps.manifestListingSchemas('both', 'clean-cli, clean-react')
+      // And the definitions `clean-cli, clean-react` name the `workstream` `app-domain`, and `the core they both name lists it`
+      await steps.definitionsNameResourceAnd('clean-cli, clean-react', 'workstream', 'app-domain', 'the core they both name lists it')
       // And the `workstream` `app-domain` is held in the folder `shared`
       await steps.resourceHeldIn('workstream', 'app-domain', 'shared')
       // When the package `both` is built
@@ -386,8 +386,8 @@ describe('Feature: repository/build Specification', () => {
     test('the skill `spec-writing` of `specification tool` at `2.0.0` is declared as `acme/specification/skills/spec-writing#v2.0.0`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
       // And the manifest pins `specification tool` at `2.0.0`
       await steps.manifestPinsTool('specification tool', '2.0.0')
       // And the manifest takes the skill `spec-writing` from `specification tool`, whose repository is `acme/specification`
@@ -404,8 +404,8 @@ describe('Feature: repository/build Specification', () => {
     test('the skill `lint-reading` of `linter` at `1.93.0` is declared as `acme/linter/skills/lint-reading#v1.93.0`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
       // And the manifest pins `linter` at `1.93.0`
       await steps.manifestPinsTool('linter', '1.93.0')
       // And the manifest takes the skill `lint-reading` from `linter`, whose repository is `acme/linter`
@@ -422,8 +422,8 @@ describe('Feature: repository/build Specification', () => {
     test('a skill taken from `linter`, which names no repository, stops the build', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
       // And the manifest pins `linter` at `1.93.0`
       await steps.manifestPinsTool('linter', '1.93.0')
       // And the manifest takes the skill `lint-reading` from `linter`, whose repository is `none`
@@ -439,19 +439,19 @@ describe('Feature: repository/build Specification', () => {
 
   describe('Rule: A schema builds through the workstreams of its core and its own', () => {
     // Line 156
-    test('`clean-backend` naming the core `clean-core` and its own `none` builds through `app-domain, infrastructure, adapters, modules`', async () => {
+    test('`clean-cli` naming the core `clean-core` and its own `none` builds through `app-domain, infrastructure, adapters, modules`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
       // And the core `clean-core` lists the workstreams `app-domain, infrastructure, adapters, modules`
       await steps.coreListsWorkstreams('clean-core', 'app-domain, infrastructure, adapters, modules')
-      // And the definition of `clean-backend` names the core `clean-core` and the workstreams `none`
-      await steps.definitionNamesCoreAndWorkstreams('clean-backend', 'clean-core', 'none')
+      // And the definition of `clean-cli` names the core `clean-core` and the workstreams `none`
+      await steps.definitionNamesCoreAndWorkstreams('clean-cli', 'clean-core', 'none')
       // When the package `backend` is built
       await steps.buildPackage('backend')
-      // Then the built schema `clean-backend` lets a task name `app-domain, infrastructure, adapters, modules`
-      await steps.builtSchemaLetsTaskName('clean-backend', 'app-domain, infrastructure, adapters, modules')
+      // Then the built schema `clean-cli` lets a task name `app-domain, infrastructure, adapters, modules`
+      await steps.builtSchemaLetsTaskName('clean-cli', 'app-domain, infrastructure, adapters, modules')
     })
 
     // Line 156
@@ -471,15 +471,15 @@ describe('Feature: repository/build Specification', () => {
     })
 
     // Line 168
-    test('`clean-backend` naming `modules`, which its core `clean-core` already lists, stops the build', async () => {
+    test('`clean-cli` naming `modules`, which its core `clean-core` already lists, stops the build', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend`
-      await steps.manifestListingSchemas('backend', 'clean-backend')
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
       // And the core `clean-core` lists the workstreams `app-domain, infrastructure, adapters, modules`
       await steps.coreListsWorkstreams('clean-core', 'app-domain, infrastructure, adapters, modules')
-      // And the definition of `clean-backend` names the core `clean-core` and the workstreams `modules`
-      await steps.definitionNamesCoreAndWorkstreams('clean-backend', 'clean-core', 'modules')
+      // And the definition of `clean-cli` names the core `clean-core` and the workstreams `modules`
+      await steps.definitionNamesCoreAndWorkstreams('clean-cli', 'clean-core', 'modules')
       // When the package `backend` is built
       await steps.buildPackage('backend')
       // Then the build fails naming `modules`
@@ -541,47 +541,47 @@ describe('Feature: repository/build Specification', () => {
 
   describe('Rule: A built package\'s command offers only what a project runs', () => {
     // Line 213
-    test('the command built into `backend` offers `verify` as `present`', async () => {
+    test('the command built into `backend` offers `work-order inspect` as `present`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
-      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // Given a package manifest `backend` listing the schemas `clean-cli, clean-lambda, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-cli, clean-lambda, spec-plan')
       // When the package `backend` is built
       await steps.buildPackage('backend')
-      // Then the built command offers `verify` as `present`
-      await steps.builtCommandOffers('verify', 'present')
+      // Then the built command offers `work-order inspect` as `present`
+      await steps.builtCommandOffers('work-order inspect', 'present')
     })
 
     // Line 213
-    test('the command built into `backend` offers `check` as `present`', async () => {
+    test('the command built into `backend` offers `line check` as `present`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
-      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // Given a package manifest `backend` listing the schemas `clean-cli, clean-lambda, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-cli, clean-lambda, spec-plan')
       // When the package `backend` is built
       await steps.buildPackage('backend')
-      // Then the built command offers `check` as `present`
-      await steps.builtCommandOffers('check', 'present')
+      // Then the built command offers `line check` as `present`
+      await steps.builtCommandOffers('line check', 'present')
     })
 
     // Line 213
-    test('the command built into `backend` offers `guard` as `present`', async () => {
+    test('the command built into `backend` offers `write authorize` as `present`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
-      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // Given a package manifest `backend` listing the schemas `clean-cli, clean-lambda, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-cli, clean-lambda, spec-plan')
       // When the package `backend` is built
       await steps.buildPackage('backend')
-      // Then the built command offers `guard` as `present`
-      await steps.builtCommandOffers('guard', 'present')
+      // Then the built command offers `write authorize` as `present`
+      await steps.builtCommandOffers('write authorize', 'present')
     })
 
     // Line 213
     test('the command built into `backend` offers `build` as `absent`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
-      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // Given a package manifest `backend` listing the schemas `clean-cli, clean-lambda, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-cli, clean-lambda, spec-plan')
       // When the package `backend` is built
       await steps.buildPackage('backend')
       // Then the built command offers `build` as `absent`
@@ -592,8 +592,8 @@ describe('Feature: repository/build Specification', () => {
     test('the command built into `backend` offers `release` as `absent`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
-      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // Given a package manifest `backend` listing the schemas `clean-cli, clean-lambda, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-cli, clean-lambda, spec-plan')
       // When the package `backend` is built
       await steps.buildPackage('backend')
       // Then the built command offers `release` as `absent`
@@ -604,8 +604,8 @@ describe('Feature: repository/build Specification', () => {
     test('the command built into `backend` offers `proof` as `absent`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
-      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // Given a package manifest `backend` listing the schemas `clean-cli, clean-lambda, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-cli, clean-lambda, spec-plan')
       // When the package `backend` is built
       await steps.buildPackage('backend')
       // Then the built command offers `proof` as `absent`
@@ -616,8 +616,8 @@ describe('Feature: repository/build Specification', () => {
     test('the command built into `backend` offers `expect` as `absent`', async () => {
       const steps = createSteps()
 
-      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
-      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // Given a package manifest `backend` listing the schemas `clean-cli, clean-lambda, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-cli, clean-lambda, spec-plan')
       // When the package `backend` is built
       await steps.buildPackage('backend')
       // Then the built command offers `expect` as `absent`
