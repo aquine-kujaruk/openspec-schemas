@@ -342,6 +342,23 @@ export const defaultItem = new ItemEntity();
 - src/module/domain/entities/item.entity.ts (archunit)
 ```
 
+### members-glued
+
+```ts src/module/application/use-cases/read.use-case.ts
+export class ReadUseCase {
+  private readonly prefix = "item";
+  private readonly suffix = "!";
+  constructor(private readonly separator: string) {}
+  execute(value: string): string {
+    return `${this.prefix}${this.separator}${value}${this.suffix}`;
+  }
+}
+```
+
+```expect
+- src/module/application/use-cases/read.use-case.ts (archunit)
+```
+
 ### multiline-block-glued
 
 ```ts src/module/application/use-cases/read.use-case.ts

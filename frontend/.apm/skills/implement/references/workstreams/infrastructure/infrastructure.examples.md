@@ -2,13 +2,13 @@
 
 ## reference
 
-```ts src/module/infrastructure/acl/invoice.acl.ts
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
 import type { z } from "zod";
 import { InvoiceSchema } from "../../domain/schemas/invoice.schema";
 export const InvoiceRecordSchema = InvoiceSchema;
 export type InvoiceRecord = z.infer<typeof InvoiceRecordSchema>;
 
-export interface InvoiceAcl {
+export interface InvoiceAdapterInterface {
   listInvoices(): Promise<InvoiceRecord[]>;
   findInvoice(invoiceId: string): Promise<InvoiceRecord | null>;
   saveInvoice(invoice: InvoiceRecord): Promise<void>;
@@ -18,11 +18,12 @@ export interface InvoiceAcl {
 ```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
 import type { InvoiceRepositoryInterface } from "../../application/repository-interfaces/invoice.repository-interface";
 import type { InvoiceProps } from "../../domain/schemas/invoice.schema";
-import type { InvoiceAcl } from "../acl/invoice.acl";
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions.ts";
 
 export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterface {
-  constructor(private readonly invoices: InvoiceAcl) {}
+  constructor(private readonly invoices: InvoiceAdapterInterface) {}
+
   async listInvoices(): Promise<InvoiceProps[]> {
     try {
       return await this.invoices.listInvoices();
@@ -30,9 +31,11 @@ export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterfa
       throw new InvoiceUnavailableException({ cause });
     }
   }
+
   findInvoice(invoiceId: string): Promise<InvoiceProps | null> {
     return this.invoices.findInvoice(invoiceId);
   }
+
   saveInvoice(invoice: InvoiceProps): Promise<void> {
     return this.invoices.saveInvoice(invoice);
   }
@@ -45,19 +48,21 @@ export interface ClientRepositoryInterface {
 }
 ```
 
-```ts src/module/infrastructure/acl/client.acl.ts
-export interface ClientAcl {
+```ts src/module/infrastructure/adapter-interfaces/client.adapter-interface.ts
+export interface ClientAdapterInterface {
   listClients(segment: string): Promise<string[]>;
 }
 ```
 
 ```ts src/module/infrastructure/repository-implementations/client.repository-implementation.ts
 import type { ClientRepositoryInterface } from "../../application/repository-interfaces/client.repository-interface";
-import type { ClientAcl } from "../acl/client.acl";
+import type { ClientAdapterInterface } from "../adapter-interfaces/client.adapter-interface";
 
 export abstract class ClientRepositoryBase implements ClientRepositoryInterface {
-  constructor(private readonly clients: ClientAcl) {}
+  constructor(private readonly clients: ClientAdapterInterface) {}
+
   protected abstract readonly segment: string;
+
   listClients() {
     return this.clients.listClients(this.segment);
   }
@@ -80,34 +85,10 @@ export class B2cClientRepositoryImplementation extends ClientRepositoryBase {
 }
 ```
 
-```ts src/module/application/repository-interfaces/released-invoice.repository-interface.ts
-export interface ReleasedInvoiceRepositoryInterface {
-  listReleasedInvoices(): Promise<string[]>;
-}
-```
-
-```ts src/module/infrastructure/acl/released-invoice.acl.ts
-import { z } from "zod";
-export const ReleasedInvoiceRecordSchema = z.array(z.string());
-export type ReleasedInvoicePort = () => Promise<unknown>;
-```
-
-```ts src/module/infrastructure/repository-implementations/released-invoice.repository-implementation.ts
-import type { ReleasedInvoiceRepositoryInterface } from "../../application/repository-interfaces/released-invoice.repository-interface";
-import { ReleasedInvoiceRecordSchema, type ReleasedInvoicePort } from "../acl/released-invoice.acl";
-
-export class ReleasedInvoiceRepositoryImplementation implements ReleasedInvoiceRepositoryInterface {
-  constructor(private readonly released: ReleasedInvoicePort) {}
-  async listReleasedInvoices() {
-    return ReleasedInvoiceRecordSchema.parse(await this.released());
-  }
-}
-```
-
 ## scaffolds
 
-```ejs src/<module>/infrastructure/acl/<name>.acl.ts
-export interface <%= Name %>Acl {}
+```ejs src/<module>/infrastructure/adapter-interfaces/<name>.adapter-interface.ts
+export interface <%= Name %>AdapterInterface {}
 ```
 
 ## infrastructure-vocabulary
@@ -124,14 +105,14 @@ export const headers = () => ({});
 
 ### wrong-suffix
 
-```ts src/module/infrastructure/acl/invoice.ts
-export interface InvoiceAcl {
+```ts src/module/infrastructure/adapter-interfaces/invoice.ts
+export interface InvoiceAdapterInterface {
   listInvoices(): Promise<string[]>;
 }
 ```
 
 ```expect
-- src/module/infrastructure/acl/invoice.ts (archunit)
+- src/module/infrastructure/adapter-interfaces/invoice.ts (archunit)
 ```
 
 ### emergent-wrong-suffix
@@ -201,7 +182,38 @@ export class HttpInvoiceRepository implements InvoiceRepositoryInterface {
 - src/module/infrastructure/repository-implementations/http-invoice.repository-implementation.ts (archunit)
 ```
 
-## repository-depends-on-acl
+## repository-depends-on-adapter-interface
+
+### typed-by-port
+
+```ts src/module/application/repository-interfaces/released-invoice.repository-interface.ts
+export interface ReleasedInvoiceRepositoryInterface {
+  listReleasedInvoices(): Promise<string[]>;
+}
+```
+
+```ts src/module/infrastructure/adapter-interfaces/released-invoice.adapter-interface.ts
+import { z } from "zod";
+export const ReleasedInvoiceRecordSchema = z.array(z.string());
+export type ReleasedInvoicePort = () => Promise<unknown>;
+```
+
+```ts src/module/infrastructure/repository-implementations/released-invoice.repository-implementation.ts
+import type { ReleasedInvoiceRepositoryInterface } from "../../application/repository-interfaces/released-invoice.repository-interface";
+import { ReleasedInvoiceRecordSchema, type ReleasedInvoicePort } from "../adapter-interfaces/released-invoice.adapter-interface";
+
+export class ReleasedInvoiceRepositoryImplementation implements ReleasedInvoiceRepositoryInterface {
+  constructor(private readonly released: ReleasedInvoicePort) {}
+
+  async listReleasedInvoices() {
+    return ReleasedInvoiceRecordSchema.parse(await this.released());
+  }
+}
+```
+
+```expect
+- src/module/infrastructure/repository-implementations/released-invoice.repository-implementation.ts (archunit)
+```
 
 ### typed-by-adapter-class
 
@@ -229,22 +241,22 @@ export class InvoiceRepositoryImplementation {
 
 ### imports-adapter-file
 
-```ts src/module/infrastructure/acl/invoice.acl.ts
-export interface InvoiceAcl {
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
+export interface InvoiceAdapterInterface {
   listInvoices(): Promise<string[]>;
 }
 ```
 
 ```ts src/module/infrastructure/adapters/invoice.adapter.ts
-import type { InvoiceAcl } from "../acl/invoice.acl";
-export const invoiceAdapter: InvoiceAcl = { listInvoices: async () => [] };
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
+export const invoiceAdapter: InvoiceAdapterInterface = { listInvoices: async () => [] };
 ```
 
 ```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
-import type { InvoiceAcl } from "../acl/invoice.acl";
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 import { invoiceAdapter } from "../adapters/invoice.adapter";
 export class InvoiceRepositoryImplementation {
-  constructor(private readonly invoices: InvoiceAcl = invoiceAdapter) {}
+  constructor(private readonly invoices: InvoiceAdapterInterface = invoiceAdapter) {}
   listInvoices() {
     return this.invoices.listInvoices();
   }
@@ -257,22 +269,22 @@ export class InvoiceRepositoryImplementation {
 
 ### imports-adapter-with-extension
 
-```ts src/module/infrastructure/acl/invoice.acl.ts
-export interface InvoiceAcl {
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
+export interface InvoiceAdapterInterface {
   listInvoices(): Promise<string[]>;
 }
 ```
 
 ```ts src/module/infrastructure/adapters/invoice.adapter.ts
-import type { InvoiceAcl } from "../acl/invoice.acl";
-export const invoiceAdapter: InvoiceAcl = { listInvoices: async () => [] };
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
+export const invoiceAdapter: InvoiceAdapterInterface = { listInvoices: async () => [] };
 ```
 
 ```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
-import type { InvoiceAcl } from "../acl/invoice.acl";
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 import { invoiceAdapter } from "../adapters/invoice.adapter.ts";
 export class InvoiceRepositoryImplementation {
-  constructor(private readonly invoices: InvoiceAcl = invoiceAdapter) {}
+  constructor(private readonly invoices: InvoiceAdapterInterface = invoiceAdapter) {}
   listInvoices() {
     return this.invoices.listInvoices();
   }
@@ -293,17 +305,17 @@ export class InvoiceEntity {
 }
 ```
 
-```ts src/module/infrastructure/acl/invoice.acl.ts
-export interface InvoiceAcl {
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
+export interface InvoiceAdapterInterface {
   findInvoice(invoiceId: string): Promise<{ id: string } | null>;
 }
 ```
 
 ```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
-import type { InvoiceAcl } from "../acl/invoice.acl";
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 import { InvoiceEntity } from "../../domain/entities/invoice.entity";
 export class InvoiceRepositoryImplementation {
-  constructor(private readonly invoices: InvoiceAcl) {}
+  constructor(private readonly invoices: InvoiceAdapterInterface) {}
   async findInvoice(invoiceId: string) {
     const record = await this.invoices.findInvoice(invoiceId);
 
@@ -328,19 +340,60 @@ export class InvoiceEntity {
 }
 ```
 
-```ts src/module/infrastructure/acl/invoice.acl.ts
-export interface InvoiceAcl {
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
+export interface InvoiceAdapterInterface {
   listInvoices(): Promise<Array<{ id: string }>>;
 }
 ```
 
 ```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
-import type { InvoiceAcl } from "../acl/invoice.acl";
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 import { InvoiceEntity } from "../../domain/entities/invoice.entity";
 export class InvoiceRepositoryImplementation {
-  constructor(private readonly invoices: InvoiceAcl) {}
+  constructor(private readonly invoices: InvoiceAdapterInterface) {}
   async listInvoices() {
     return (await this.invoices.listInvoices()).map((record) => InvoiceEntity.from(record));
+  }
+}
+```
+
+```expect
+- src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts (archunit)
+```
+
+## repository-parses-nothing
+
+### repository-parses-adapter-output
+
+```ts src/module/application/repository-interfaces/invoice.repository-interface.ts
+import type { InvoiceProps } from "../../domain/schemas/invoice.schema";
+
+export interface InvoiceRepositoryInterface {
+  getInvoice(id: string): Promise<InvoiceProps>;
+}
+```
+
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
+import { z } from "zod";
+
+export const InvoiceRecordSchema = z.object({ id: z.string(), total: z.number() });
+
+export type InvoiceRecord = z.infer<typeof InvoiceRecordSchema>;
+
+export interface InvoiceAdapterInterface {
+  readInvoice(id: string): Promise<unknown>;
+}
+```
+
+```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
+import type { InvoiceRepositoryInterface } from "../../application/repository-interfaces/invoice.repository-interface";
+import { InvoiceRecordSchema, type InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
+
+export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterface {
+  constructor(private readonly invoices: InvoiceAdapterInterface) {}
+
+  async getInvoice(id: string) {
+    return InvoiceRecordSchema.parse(await this.invoices.readInvoice(id));
   }
 }
 ```
@@ -353,15 +406,15 @@ export class InvoiceRepositoryImplementation {
 
 ### news-adapter-in-default
 
-```ts src/module/infrastructure/acl/invoice.acl.ts
-export interface InvoiceAcl {
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
+export interface InvoiceAdapterInterface {
   listInvoices(): Promise<string[]>;
 }
 ```
 
 ```ts src/module/infrastructure/adapters/http-invoice.adapter.ts
-import type { InvoiceAcl } from "../acl/invoice.acl";
-export class HttpInvoiceAdapter implements InvoiceAcl {
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
+export class HttpInvoiceAdapter implements InvoiceAdapterInterface {
   async listInvoices() {
     return [];
   }
@@ -369,10 +422,10 @@ export class HttpInvoiceAdapter implements InvoiceAcl {
 ```
 
 ```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
-import type { InvoiceAcl } from "../acl/invoice.acl";
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 import { HttpInvoiceAdapter } from "../adapters/http-invoice.adapter";
 export class InvoiceRepositoryImplementation {
-  constructor(private readonly invoices: InvoiceAcl = new HttpInvoiceAdapter()) {}
+  constructor(private readonly invoices: InvoiceAdapterInterface = new HttpInvoiceAdapter()) {}
   listInvoices() {
     return this.invoices.listInvoices();
   }
@@ -410,7 +463,7 @@ export class InvoiceRepositoryImplementation {
 
 ### class-named-helper
 
-```ts src/module/infrastructure/acl/invoice-headers.acl.ts
+```ts src/module/infrastructure/adapter-interfaces/invoice-headers.adapter-interface.ts
 export class InvoiceHeadersHelper {
   headers() {
     return {};
@@ -419,17 +472,17 @@ export class InvoiceHeadersHelper {
 ```
 
 ```expect
-- src/module/infrastructure/acl/invoice-headers.acl.ts (archunit)
+- src/module/infrastructure/adapter-interfaces/invoice-headers.adapter-interface.ts (archunit)
 ```
 
 ### file-named-util
 
-```ts src/module/infrastructure/acl/http-util.acl.ts
+```ts src/module/infrastructure/adapter-interfaces/http-util.adapter-interface.ts
 export const join = (base: string, path: string) => `${base}${path}`;
 ```
 
 ```expect
-- src/module/infrastructure/acl/http-util.acl.ts (archunit)
+- src/module/infrastructure/adapter-interfaces/http-util.adapter-interface.ts (archunit)
 ```
 
 ## infrastructure-throws-domain-exceptions
@@ -522,26 +575,26 @@ export class InvoiceRepositoryImplementation {
 export const invoicesPath = "/invoices";
 ```
 
-```ts src/module/infrastructure/acl/invoice.acl.ts
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
 import { invoicesPath } from "../adapters/http-invoice.adapter";
 export const INVOICES = invoicesPath;
 ```
 
 ```expect
-- src/module/infrastructure/acl/invoice.acl.ts (fallow)
+- src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts (fallow)
 ```
 
 ## no-framework-import
 
 ### imports-framework-package
 
-```ts src/module/infrastructure/acl/session.acl.ts
+```ts src/module/infrastructure/adapter-interfaces/session.adapter-interface.ts
 import express from "express";
 export const session = express();
 ```
 
 ```expect
-- src/module/infrastructure/acl/session.acl.ts (oxlint)
+- src/module/infrastructure/adapter-interfaces/session.adapter-interface.ts (oxlint)
 ```
 
 ## only-adapters-touch-environment
@@ -586,7 +639,7 @@ no
 
 ### unparsed-record
 
-```ts src/catalog/infrastructure/acl/contact.ts
+```ts src/catalog/infrastructure/adapter-interfaces/contact.ts
 export async function readContact() { return (await response.json()) as ContactRecord; }
 ```
 
@@ -596,7 +649,7 @@ yes
 
 ### reference
 
-```ts src/catalog/infrastructure/acl/contact.ts
+```ts src/catalog/infrastructure/adapter-interfaces/contact.ts
 export async function readContact() { const raw: unknown = await response.json(); return ContactRecordSchema.parse(raw); }
 ```
 

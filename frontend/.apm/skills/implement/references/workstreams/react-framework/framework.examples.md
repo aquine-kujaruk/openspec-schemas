@@ -57,6 +57,7 @@ import type { InvoiceRepositoryInterface } from "../repository-interfaces/invoic
 
 export class ListInvoicesUseCase {
   constructor(private readonly invoices: InvoiceRepositoryInterface) {}
+
   async execute() {
     return (await this.invoices.listInvoices()).map((props) => new InvoiceEntity(props));
   }
@@ -72,12 +73,15 @@ export class InvoiceEntity {
   public readonly id!: string;
   public readonly total!: number;
   public readonly status!: InvoiceStatus;
+
   constructor(props: InvoiceProps) {
     validateSchema(this, InvoiceSchema, props);
   }
+
   get isPaid() {
     return this.status === InvoiceStatus.PAID;
   }
+
   pay() {
     if (this.isPaid) throw new InvoiceAlreadyPaidException(this.id);
 
@@ -165,13 +169,13 @@ export const invoiceRowViewModel = (invoice: InvoiceEntity) => ({
 });
 ```
 
-```ts src/module/infrastructure/acl/invoice.acl.ts
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
 import type { z } from "zod";
 import { InvoiceSchema } from "../../domain/schemas/invoice.schema";
 export const InvoiceRecordSchema = InvoiceSchema;
 export type InvoiceRecord = z.infer<typeof InvoiceRecordSchema>;
 
-export interface InvoiceAcl {
+export interface InvoiceAdapterInterface {
   listInvoices(): Promise<InvoiceRecord[]>;
   findInvoice(invoiceId: string): Promise<InvoiceRecord | null>;
   saveInvoice(invoice: InvoiceRecord): Promise<void>;
@@ -181,17 +185,20 @@ export interface InvoiceAcl {
 ```ts src/module/infrastructure/adapters/http-invoice.adapter.ts
 import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions";
 import { HttpApiAdapter } from "../../../shared/infrastructure/adapters/http-api.adapter";
-import { InvoiceRecordSchema, type InvoiceAcl, type InvoiceRecord } from "../acl/invoice.acl";
+import { InvoiceRecordSchema, type InvoiceAdapterInterface, type InvoiceRecord } from "../adapter-interfaces/invoice.adapter-interface";
 const unavailable = (response: Response) => new InvoiceUnavailableException({ cause: response });
 
-export class HttpInvoiceAdapter implements InvoiceAcl {
+export class HttpInvoiceAdapter implements InvoiceAdapterInterface {
   constructor(private readonly api = new HttpApiAdapter("/api")) {}
+
   listInvoices(): Promise<InvoiceRecord[]> {
     return this.api.get("/invoices", InvoiceRecordSchema.array(), unavailable);
   }
+
   findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
     return this.api.find(`/invoices/${invoiceId}`, InvoiceRecordSchema, unavailable);
   }
+
   saveInvoice(invoice: InvoiceRecord): Promise<void> {
     return this.api.put(`/invoices/${invoice.id}`, invoice, unavailable);
   }
@@ -199,21 +206,24 @@ export class HttpInvoiceAdapter implements InvoiceAcl {
 ```
 
 ```ts src/module/infrastructure/adapters/in-memory-invoice.adapter.ts
-import { InvoiceRecordSchema, type InvoiceAcl, type InvoiceRecord } from "../acl/invoice.acl";
+import { InvoiceRecordSchema, type InvoiceAdapterInterface, type InvoiceRecord } from "../adapter-interfaces/invoice.adapter-interface";
 
 const SEED: InvoiceRecord[] = InvoiceRecordSchema.array().parse([
   { id: "1", total: 10, status: "paid" },
   { id: "2", total: 25, status: "pending" },
 ]);
 
-export class InMemoryInvoiceAdapter implements InvoiceAcl {
+export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
   private readonly rows = SEED.map((row) => ({ ...row }));
+
   async listInvoices(): Promise<InvoiceRecord[]> {
     return [...this.rows];
   }
+
   async findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
     return this.rows.find((row) => row.id === invoiceId) ?? null;
   }
+
   async saveInvoice(invoice: InvoiceRecord): Promise<void> {
     const at = this.rows.findIndex((row) => row.id === invoice.id);
 
@@ -224,11 +234,11 @@ export class InMemoryInvoiceAdapter implements InvoiceAcl {
 ```
 
 ```ts src/module/infrastructure/adapters/invoice.adapter.ts
-import type { InvoiceAcl } from "../acl/invoice.acl";
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 import { HttpInvoiceAdapter } from "./http-invoice.adapter";
 import { InMemoryInvoiceAdapter } from "./in-memory-invoice.adapter";
 
-export const invoiceAdapter: InvoiceAcl = import.meta.env.DEV
+export const invoiceAdapter: InvoiceAdapterInterface = import.meta.env.DEV
   ? new InMemoryInvoiceAdapter()
   : new HttpInvoiceAdapter();
 ```
@@ -236,16 +246,19 @@ export const invoiceAdapter: InvoiceAcl = import.meta.env.DEV
 ```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
 import type { InvoiceRepositoryInterface } from "../../application/repository-interfaces/invoice.repository-interface";
 import type { InvoiceProps } from "../../domain/schemas/invoice.schema";
-import type { InvoiceAcl } from "../acl/invoice.acl";
+import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 
 export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterface {
-  constructor(private readonly invoices: InvoiceAcl) {}
+  constructor(private readonly invoices: InvoiceAdapterInterface) {}
+
   listInvoices(): Promise<InvoiceProps[]> {
     return this.invoices.listInvoices();
   }
+
   findInvoice(invoiceId: string): Promise<InvoiceProps | null> {
     return this.invoices.findInvoice(invoiceId);
   }
+
   saveInvoice(invoice: InvoiceProps): Promise<void> {
     return this.invoices.saveInvoice(invoice);
   }

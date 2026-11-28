@@ -18,6 +18,7 @@ import type { InvoiceRepositoryInterface } from "../repository-interfaces/invoic
 
 export class ListInvoicesUseCase {
   constructor(private readonly invoices: InvoiceRepositoryInterface) {}
+
   async execute() {
     return (await this.invoices.listInvoices()).map((props) => new InvoiceEntity(props));
   }
@@ -31,6 +32,7 @@ import type { InvoiceRepositoryInterface } from "../repository-interfaces/invoic
 
 export class GetInvoiceUseCase {
   constructor(private readonly invoices: InvoiceRepositoryInterface) {}
+
   async execute(invoiceId: string) {
     const props = await this.invoices.findInvoice(invoiceId);
     if (!props) throw new InvoiceNotFoundException(invoiceId);
@@ -47,6 +49,7 @@ import type { InvoiceRepositoryInterface } from "../repository-interfaces/invoic
 
 export class PayInvoiceUseCase {
   constructor(private readonly invoices: InvoiceRepositoryInterface) {}
+
   async execute(invoiceId: string) {
     const props = await this.invoices.findInvoice(invoiceId);
     if (!props) throw new InvoiceNotFoundException(invoiceId);
@@ -269,6 +272,50 @@ export class OpenInvoiceUseCase {
 
 ```expect
 - src/module/application/use-cases/open-invoice.use-case.ts (archunit)
+```
+
+## use-case-branches-on-no-closed-set
+
+### use-case-branches-on-enum
+
+```ts src/module/domain/schemas/invoice.schema.ts
+import { z } from "zod";
+
+export const InvoiceStatus = { Due: "due", Paid: "paid" } as const;
+
+export const InvoiceSchema = z.object({ id: z.string(), status: z.enum(InvoiceStatus) });
+
+export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+```
+
+```ts src/module/application/repository-interfaces/invoice.repository-interface.ts
+import type { InvoiceProps } from "../../domain/schemas/invoice.schema";
+
+export interface InvoiceRepositoryInterface {
+  getInvoice(id: string): Promise<InvoiceProps>;
+  saveInvoice(invoice: InvoiceProps): Promise<void>;
+}
+```
+
+```ts src/module/application/use-cases/pay-invoice.use-case.ts
+import { InvoiceStatus } from "../../domain/schemas/invoice.schema";
+import type { InvoiceRepositoryInterface } from "../repository-interfaces/invoice.repository-interface";
+
+export class PayInvoiceUseCase {
+  constructor(private readonly invoices: InvoiceRepositoryInterface) {}
+
+  async execute(id: string): Promise<void> {
+    const invoice = await this.invoices.getInvoice(id);
+
+    if (invoice.status === InvoiceStatus.Paid) return;
+
+    await this.invoices.saveInvoice({ ...invoice, status: InvoiceStatus.Paid });
+  }
+}
+```
+
+```expect
+- src/module/application/use-cases/pay-invoice.use-case.ts (archunit)
 ```
 
 ## application-imports-only-domain

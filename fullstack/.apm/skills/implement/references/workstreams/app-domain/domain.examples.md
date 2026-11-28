@@ -79,12 +79,15 @@ export class InvoiceEntity {
   public readonly id!: string;
   public readonly total!: number;
   public readonly status!: InvoiceStatus;
+
   constructor(props: InvoiceProps) {
     validateSchema(this, InvoiceSchema, props);
   }
+
   get isPaid() {
     return this.status === InvoiceStatus.PAID;
   }
+
   pay() {
     if (this.isPaid) throw new InvoiceAlreadyPaidException(this.id);
 
@@ -101,10 +104,12 @@ import { InvoiceBookSchema, type InvoiceBookProps } from "../schemas/invoice-boo
 export class InvoiceBookAggregate {
   public readonly year!: number;
   public readonly invoices: InvoiceEntity[];
+
   constructor(props: InvoiceBookProps) {
     const valid = validateSchema(this, InvoiceBookSchema, props);
     this.invoices = valid.invoices.map((invoice) => new InvoiceEntity(invoice));
   }
+
   get unpaid() {
     return this.invoices.filter((invoice) => !invoice.isPaid);
   }
@@ -845,6 +850,103 @@ export function credentials(rawUser: string, rawToken: string) {
 no
 ```
 
+## domain-helpers-are-private
+
+### helper-function-in-aggregate
+
+```ts src/module/domain/aggregates/invoice-book.aggregate.ts
+import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
+import { InvoiceBookSchema, type InvoiceBookProps } from "../schemas/invoice-book.schema";
+
+const overdue = (dueOn: string, today: string): boolean => dueOn < today;
+
+export class InvoiceBookAggregate {
+  public readonly dueOn!: string[];
+
+  constructor(props: InvoiceBookProps) {
+    validateSchema(this, InvoiceBookSchema, props);
+  }
+
+  overdueOn(today: string): string[] {
+    return this.dueOn.filter((day) => overdue(day, today));
+  }
+}
+```
+
+```ts src/module/domain/schemas/invoice-book.schema.ts
+import { z } from "zod";
+
+export const InvoiceBookSchema = z.object({ dueOn: z.array(z.string()) });
+
+export type InvoiceBookProps = z.infer<typeof InvoiceBookSchema>;
+```
+
+```ts src/shared/domain/schemas/validation.schema.ts
+export const validateSchema = (target: object, schema: { parse(p: unknown): object }, props: unknown) =>
+  Object.assign(target, schema.parse(props));
+```
+
+```expect
+- src/module/domain/aggregates/invoice-book.aggregate.ts (archunit)
+```
+
+### type-exported-from-entity
+
+```ts src/module/domain/entities/invoice.entity.ts
+import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
+import { InvoiceSchema, type InvoiceProps } from "../schemas/invoice.schema";
+
+export type InvoiceSummary = { id: string; total: number };
+
+export class InvoiceEntity {
+  public readonly id!: string;
+  public readonly total!: number;
+
+  constructor(props: InvoiceProps) {
+    validateSchema(this, InvoiceSchema, props);
+  }
+
+  get summary(): InvoiceSummary {
+    return { id: this.id, total: this.total };
+  }
+}
+```
+
+```ts src/module/domain/schemas/invoice.schema.ts
+import { z } from "zod";
+
+export const InvoiceSchema = z.object({ id: z.string(), total: z.number() });
+
+export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+```
+
+```ts src/shared/domain/schemas/validation.schema.ts
+export const validateSchema = (target: object, schema: { parse(p: unknown): object }, props: unknown) =>
+  Object.assign(target, schema.parse(props));
+```
+
+```expect
+- src/module/domain/entities/invoice.entity.ts (archunit)
+```
+
+## closed-set-validated-by-schema
+
+### closed-set-without-enum-schema
+
+```ts src/module/domain/schemas/invoice.schema.ts
+import { z } from "zod";
+
+export const InvoiceStatus = { Paid: "paid", Pending: "pending" } as const;
+
+export const InvoiceSchema = z.object({ id: z.string(), status: z.string() });
+
+export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+```
+
+```expect
+- src/module/domain/schemas/invoice.schema.ts (archunit)
+```
+
 ## class-name-carries-role
 
 ### entity-without-role
@@ -969,4 +1071,97 @@ export type InvoiceIdProps = z.infer<typeof InvoiceIdSchema>;
 
 ```expect
 - src/module/domain/value-objects/invoice-id.value-object.ts (archunit)
+```
+
+## S26 · entity-identity
+
+### undocumented-identity
+
+```ts src/catalog/domain/schemas/edition.schema.ts
+export const EditionSchema = z.object({ title: z.string(), isbn: z.string() });
+```
+
+```ts src/catalog/domain/entities/edition.entity.ts
+export class EditionEntity {
+  constructor(readonly isbn: string, readonly title: string) {}
+  sameEdition(other: EditionEntity) { return this.isbn === other.isbn; }
+}
+```
+
+```expect
+yes
+```
+
+### reference
+
+```ts src/catalog/domain/schemas/edition.schema.ts
+export const EditionSchema = z.object({
+  // The ISBN identifies this edition across catalogues.
+  isbn: z.string(),
+  title: z.string(),
+});
+```
+
+```ts src/catalog/domain/entities/edition.entity.ts
+export class EditionEntity {
+  constructor(readonly isbn: string, readonly title: string) {}
+  sameEdition(other: EditionEntity) { return this.isbn === other.isbn; }
+}
+```
+
+```expect
+no
+```
+
+## S27 · module-without-entity
+
+### process-without-owner
+
+```ts src/catalog/domain/services/shelf.service.ts
+export class ShelfService {
+  canShelve(used: number, capacity: number) { return used < capacity; }
+}
+```
+
+```expect
+yes
+```
+
+### reference
+
+```ts src/catalog/domain/entities/shelf.entity.ts
+export class ShelfEntity {
+  constructor(readonly code: string, readonly used: number, readonly capacity: number) {}
+  canShelve() { return this.used < this.capacity; }
+}
+```
+
+```expect
+no
+```
+
+## S28 · domain-service-ownership
+
+### unowned-process
+
+```ts src/catalog/domain/services/shelf.service.ts
+export class ShelfService {
+  canShelve(used: number, capacity: number) { return used < capacity; }
+}
+```
+
+```expect
+yes
+```
+
+### reference
+
+```ts src/shared/domain/services/calendar.service.ts
+export class CalendarService {
+  daysBetween(start: Date, end: Date) { return (end.valueOf() - start.valueOf()) / 86400000; }
+}
+```
+
+```expect
+no
 ```

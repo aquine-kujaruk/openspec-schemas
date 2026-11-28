@@ -8,6 +8,7 @@ import { InvoiceSchema, type InvoiceProps } from "../schemas/invoice.schema";
 
 export class InvoiceValueObject {
   public readonly total!: number;
+
   constructor(props: InvoiceProps) {
     validateSchema(this, InvoiceSchema, props);
   }
@@ -18,6 +19,7 @@ export class InvoiceValueObject {
 import { expect, test } from "vitest";
 import { InvoiceValueObject } from "../../../../../src/module/domain/value-objects/invoice.value-object";
 import { InvoiceStatus } from "../../../../../src/module/domain/schemas/invoice.schema";
+
 test("an invoice retains its total", () => {
   const invoice = new InvoiceValueObject({ id: "1", total: 10, status: InvoiceStatus.PAID });
   expect(invoice.total).toBe(10);

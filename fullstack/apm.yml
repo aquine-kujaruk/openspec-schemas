@@ -1,6 +1,7 @@
 name: fullstack
-version: 0.18.0
-description: The factory's phases over the clean-backend, clean-react and spec-plan schemas
+version: 1.0.0
+description: The factory's phases over the clean-cli, clean-lambda, clean-react
+  and spec-plan schemas
 targets:
   - claude
   - codex

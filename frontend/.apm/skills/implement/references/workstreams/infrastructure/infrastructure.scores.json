@@ -66,6 +66,13 @@
       "question": "7b6378f3ac21c444490e6b14494d5a8c8e5a8b9794df8d7a928720ce9f114283",
       "case": "0824db3a7af4e4cc804222612b736cca7cdfbf8e0f095e6406e368d09d082ba7",
       "date": "2026-11-28T09:54:32.287Z"
+    },
+    {
+      "score": 0.99,
+      "model": "gpt-6-luna",
+      "question": "5e0ade62e74597e253c91178f040c6da5172939c68a8a0b052ff6a07ac5d3d01",
+      "case": "a5b7de6e177a28c25154774bdaa2b6b1b0940035e0b7533f218c6e932b5ad37e",
+      "date": "2026-11-28T20:48:48.259Z"
     }
   ],
   "S10/reference": [
@@ -89,6 +96,13 @@
       "question": "7b6378f3ac21c444490e6b14494d5a8c8e5a8b9794df8d7a928720ce9f114283",
       "case": "abdaec604a1ea81e1f1dd7c8f9da2df00bfd2e8f2930d0ef2a7c24bef9f6fc89",
       "date": "2026-11-28T09:54:32.574Z"
+    },
+    {
+      "model": "gpt-6-luna",
+      "question": "5e0ade62e74597e253c91178f040c6da5172939c68a8a0b052ff6a07ac5d3d01",
+      "case": "d6e88ee68171a9e5b6aec7f7c6cd1991e6be8bc572897ca548e0a08d57c48b3b",
+      "score": 0,
+      "date": "2026-11-28T20:48:48.809Z"
     }
   ],
   "S14/three-resource-clients": [
@@ -211,10 +225,10 @@
       "date": "2026-11-28T09:37:33.063Z"
     },
     {
+      "score": 0,
       "model": "gpt-6-luna",
       "question": "095038815ee5cb8299b69f5e5ec2aecc81f71fd598e7591ec68a5656ca1f8fe3",
       "case": "f02ab3e9980798f4799d282b8aa4b88d38acb4e43e246d8a941039962dd8cb5c",
-      "score": 0,
       "date": "2026-11-28T09:54:33.128Z"
     }
   ]

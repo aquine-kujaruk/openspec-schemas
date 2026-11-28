@@ -1,13 +1,13 @@
 ---
-name: react
-description: Build the react workstream of the implementer: the React framework, both its JSX (pages and components in framework/ui, the bridges and the entry) and the layer without it (controllers, queries, mutations, view-models, stores). It builds the screens against a stub controller per page first, and later replaces each stub with the real controller over the core's seams. Read from the implement skill.
+name: react-framework
+description: Build the react-framework workstream of the implementer: the React framework, both its JSX (pages and components in framework/ui, the bridges and the entry) and the layer without it (controllers, queries, mutations, view-models, stores). It builds the screens against a stub controller per page first, and later replaces each stub with the real controller over the core's seams. Read from the implement skill.
 ---
 
-# react
+# react-framework
 
 **Owns:** `src/<module>/framework/ui/` (pages and components, `.tsx` only), `src/<module>/framework/bridges/` and the entry (`src/main.tsx`: providers, bridges and routing); and `src/<module>/framework/controllers/`, `queries/`, `mutations/`, `view-models/` and `stores/`. Navigation lives in `ui`, the bridges and the entry: they may read and change the location, and they neither persist nor talk to the network.
 
-**Paths:** every path here is written at the defaults. In a project with products, it sits in the folder of the change's product and under that product's configured roots (`pnpm exec factory schemas` lists each product's folder): `src` stands for the module root, and `src/main.tsx` for the configured entry. A scaffold's info string stays as written; only `mkdir -p` and `-o` take the product's path.
+**Paths:** every path here is written at the defaults. In a project with products, it sits in the folder of the change's product and under that product's configured roots (`pnpm exec factory process list` lists each product's folder): `src` stands for the module root, and `src/main.tsx` for the configured entry. A scaffold's info string stays as written; only `mkdir -p` and `-o` take the product's path.
 
 **Receives:** first, the screens of the change, each with its approved spike (`@spike`, a throwaway HTML page under `openspec/changes/<change>/spikes/`) and its journeys in plain words, and the domain entities and value objects they paint. Later, in the phase that replaces the stubs, the use-case signatures of `app-domain` and the adapter instances `adapters` exports, signed as seams of that phase before any workstream starts. What a page needs from its controller is not a seam: it is discovered by writing the page, and it stays inside this workstream.
 
@@ -50,7 +50,7 @@ The page infers its props from the stub (`ReturnType<typeof useX>` when a compon
 3. Per screen, open its spike and build what it shows: the page, its components, its stub controller with the literal data the spike paints. The spike is a mockup: take its layout, controls, states, texts and data, and write the markup and styles the way the reference and the product write them. The JSX neither compares nor counts: the controller exposes `isEmpty`, `isSelected`, `count`.
 4. Routing and anything that must read the location go in a bridge (`x.bridge.tsx`), which the entry mounts.
 5. Mount the app with the product's `local-run` procedure and look at each screen against its spike.
-6. Per journey the screen lists, write its end-to-end test under `test/e2e/<module>/<journey>.e2e.ts`: the actions as `agent.act` in natural language, taken from the journey's steps, and the checks as locators and `expect` on what the page shows, never `agent.waitFor` or `agent.extract`. The first web change of a product also writes `e2e.config.ts` at the product's root: the target's `app.command` and `app.url` from the `local-run` procedure, and the agent you are as executor (`claudeCode()` or `codex()` of `@e2e-dev/acp`). Run `pnpm exec factory test e2e` until they pass against the stubs, and commit `.e2e/cache` with them.
+6. Per journey the screen lists, write its end-to-end test under `test/e2e/<module>/<journey>.e2e.ts`: the actions as `agent.act` in natural language, taken from the journey's steps, and the checks as locators and `expect` on what the page shows, never `agent.waitFor` or `agent.extract`. The first web change of a product also writes `e2e.config.ts` at the product's root: the target's `app.command` and `app.url` from the `local-run` procedure, and the agent you are as executor (`claudeCode()` or `codex()` of `@e2e-dev/acp`). Run `pnpm exec factory gauge run e2e` until they pass against the stubs, and commit `.e2e/cache` with them.
 
 ## Controllers, over the core
 
@@ -70,9 +70,9 @@ The body of each stub is replaced by queries, mutations, stores and view-models,
 
 ## End to end
 
-The end-to-end tests written against the stubs are the proof of both parts. In the environment `e2e` the adapters are the in-memory ones, seeded with the literal data the stubs painted, so the same rows, totals and messages show once the real controllers are behind the screens. Keep the roles, labels and texts the tests check. `pnpm exec factory test e2e` runs them: at the close of each phase that touches the screens, and at verify.
+The end-to-end tests written against the stubs are the proof of both parts. In the environment `e2e` the adapters are the in-memory ones, seeded with the literal data the stubs painted, so the same rows, totals and messages show once the real controllers are behind the screens. Keep the roles, labels and texts the tests check. `pnpm exec factory gauge run e2e` runs them: at the close of each phase that touches the screens, and at verify.
 
-**Spike:** `react` is `clean-react`'s spike workstream: the plan spikes the screens as throwaway HTML and the person approves them; `react` builds them first, from those spikes, against its stubs.
+**Spike:** `react-framework` is `clean-react`'s spike workstream: the plan spikes the screens as throwaway HTML and the person approves them; `react-framework` builds them first, from those spikes, against its stubs.
 
 **Declared skills** (installed with the package, at the commit its manifest pins; never edit them):
 
@@ -80,4 +80,4 @@ The end-to-end tests written against the stubs are the proof of both parts. In t
 - `web-design-guidelines`: after the pages exist, review `framework/ui` with it. It fetches the current guidelines at run time, so it needs the network; offline, skip it and say so.
 - Where they disagree with this factory, the factory's rules win. Comparisons and counts stay in the controller (`jsx-neither-compares-nor-counts`). A controller's `isEmpty` or `isSelected` is a value the JSX reads, not a "boolean prop" of a component API.
 
-**Check:** `pnpm exec factory check --workstream react [--module <module>]` and the project's type check, then the web-design review. The end-to-end tests are not part of this check: halfway through a phase the core may not be built yet. `renderHook` tests over an in-memory adapter are a later decision.
+**Check:** `pnpm exec factory line check --workstream react [--module <module>]` and the project's type check, then the web-design review. The end-to-end tests are not part of this check: halfway through a phase the core may not be built yet. `renderHook` tests over an in-memory adapter are a later decision.
