@@ -47,6 +47,19 @@ const reachesInterface = (
 /** The subfolder of infrastructure the adapters layer owns; this layer's rules stop there. */
 const ADAPTERS = "infrastructure/adapters";
 
+/** A record schema's parse: `XSchema.parse(…)`, `XSchema.array().parse(…)`, `safeParse`. */
+const PARSE_CALL = /\b\w+Schema(?:\.array\(\))?\.(?:safeParse|parse)(?:Async)?\(([^;]*)/g;
+
+/** A field holding another module's operation: `private readonly released: ReleasedInvoicePort`. */
+const PORT_FIELD = /\breadonly\s+(\w+)\s*:\s*\w+Port\b/g;
+
+const parsesOnlyPorts = (content: string): boolean => {
+  const code = codeOnly(content);
+  const ports = [...code.matchAll(PORT_FIELD)].map(([, name]) => name!);
+
+  return [...code.matchAll(PARSE_CALL)].every(([, argument]) => ports.some((port) => argument!.includes(`this.${port}`)));
+};
+
 /** Infrastructure: adapter interface | repository implementation, plus the emergent folders the configuration declares. Implements the application interfaces against the real world through the adapter interfaces; the adapters behind them are a layer of their own. Spec: `openspec/specs/architecture/infrastructure`. */
 export const infrastructure = (o: Options): Layer => {
   /** Folder → file suffix (infrastructure-vocabulary); `adapters` is admitted, and the adapters layer names its files. */
@@ -176,6 +189,20 @@ export const infrastructure = (o: Options): Layer => {
             .adhereTo(
               (f) => !DOMAIN_OBJECT.test(codeOnly(f.content)) && !DOMAIN_OBJECT_IMPORT.test(f.content),
               "[repository-returns-records] return the record the adapter interface validated (`InvoiceProps`) and let the use case hydrate it through the domain (`InvoiceEntity.from(record)`); a repository builds no entity, aggregate or value object",
+            )
+            .check(ctx.opts),
+      },
+      {
+        id: "repository-parses-only-ports",
+        title: "a repository implementation parses only what a <Name>Port returns: an adapter parses its own output",
+        check: () =>
+          ctx
+            .files()
+            .inFolder(`${o.modules}/infrastructure/repository-implementations/**`)
+            .should()
+            .adhereTo(
+              (f) => parsesOnlyPorts(f.content),
+              "[repository-parses-only-ports] parse the record in the adapter, with the schema of its adapter interface (`return InvoiceRecordSchema.parse(raw)`); a repository parses only what another module's `<Name>Port` returns",
             )
             .check(ctx.opts),
       },

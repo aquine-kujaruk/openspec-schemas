@@ -2,7 +2,7 @@ import type { FinalInspectionRepositoryInterface } from "../../application/repos
 import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import type { Finding, GaugeReport } from "../../domain/schemas/inspect-work-order.schema.ts";
-import { FinalInspectionRecordSchema, type FinalInspectionAdapterInterface } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
+import type { FinalInspectionAdapterInterface } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 
 export class FinalInspectionRepositoryImplementation implements FinalInspectionRepositoryInterface {
   private readonly records: FinalInspectionAdapterInterface;
@@ -13,7 +13,7 @@ export class FinalInspectionRepositoryImplementation implements FinalInspectionR
 
   async loadInspection(name: string) {
     try {
-      return FinalInspectionRecordSchema.parse(await this.records.load(name));
+      return await this.records.load(name);
     } catch (cause) {
       if (cause instanceof QualityException) throw cause;
 

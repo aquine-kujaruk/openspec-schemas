@@ -1,7 +1,7 @@
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import type { BuildingStage, StageRecord } from "../../domain/schemas/stage-hold.schema.ts";
-import { GateRecordSchema, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
+import type { StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
 export class StageHoldRepositoryImplementation implements StageHoldRepositoryInterface {
   private readonly records: StageHoldAdapterInterface;
@@ -28,9 +28,9 @@ export class StageHoldRepositoryImplementation implements StageHoldRepositoryInt
 
   async readRecord(name: string) {
     try {
-      return GateRecordSchema.parse(await this.records.readRecord(name) ?? {
-        failures: 0, waitingFor: "the agent", findings: [],
-      });
+      return await this.records.readRecord(name) ?? {
+        failures: 0, waitingFor: "the agent" as const, findings: [],
+      };
     } catch (cause) {
       throw new QualityException(`Unable to read the stage hold for ${name}`, { cause });
     }

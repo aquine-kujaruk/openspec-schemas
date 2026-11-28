@@ -255,9 +255,9 @@ id: "repository-parses-only-ports"
 - The tests generated from `architecture/infrastructure`: `repository-parses-adapter-output` breaks the rule; a repository that parses a Port's result does not.
 - The integration tests of the six repositories keep passing; a malformed record now fails in the adapter with the module's exception.
 
-- [ ] Write `repository-parses-only-ports` with its cases, record it and generate the tests
-- [ ] Move the parse of the `work-order`, `equipment`, `plant`, `write-boundary`, `final-inspection` and `stage-hold` records into their adapters
-- [ ] Verify the phase: `pnpm run check`
+- [x] Write `repository-parses-only-ports` with its cases, record it and generate the tests
+- [x] Move the parse of the `work-order`, `equipment`, `plant`, `write-boundary`, `final-inspection` and `stage-hold` records into their adapters
+- [x] Verify the phase: `pnpm run check`
 
 ## Feedback
 

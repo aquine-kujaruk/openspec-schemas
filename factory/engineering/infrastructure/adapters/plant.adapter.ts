@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import type { PlantAdapterInterface, PlantRecord, Product, RootRecord } from "../adapter-interfaces/plant.adapter-interface.ts";
+import { PlantRecordSchema, type PlantAdapterInterface, type PlantRecord, type Product, type RootRecord } from "../adapter-interfaces/plant.adapter-interface.ts";
 
 export class PlantAdapter implements PlantAdapterInterface {
   private readonly root: string;
@@ -14,7 +14,7 @@ export class PlantAdapter implements PlantAdapterInterface {
   async readPlant(): Promise<PlantRecord> {
     const products = await this.readProducts(this.root);
 
-    return {
+    return PlantRecordSchema.parse({
       root: this.root,
       lines: products.map(({ name, root, schema, config }) => ({
         name,
@@ -22,7 +22,7 @@ export class PlantAdapter implements PlantAdapterInterface {
         process: schema,
         roots: config,
       })),
-    };
+    });
   }
 
   async prepareRoots(root: string, inputs: RootRecord): Promise<string[]> {

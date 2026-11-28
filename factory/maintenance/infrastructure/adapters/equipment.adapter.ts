@@ -2,7 +2,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, s
 import { dirname, join, relative } from "node:path";
 import { parse, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
-import { PLACES, RepairKind, SECTION, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallation } from "../adapter-interfaces/equipment.adapter-interface.ts";
+import { PLACES, RepairKind, RuleConformanceRecordSchema, SECTION, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallation, type RuleConformanceRecord } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 const COMMAND = "factory";
 const SETUP_ASSETS = "setup/assets";
@@ -216,8 +216,8 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     return this.holdingsOf(root, folders);
   }
 
-  readRuleConformance(root: string): Promise<unknown[]> {
-    return this.authority.readRules(root);
+  async readRuleConformance(root: string): Promise<RuleConformanceRecord[]> {
+    return (await this.authority.readRules(root)).map((record) => RuleConformanceRecordSchema.parse(record));
   }
 
   holdingsOf(root: string, roots: string[]): Awaited<ReturnType<EquipmentAdapterInterface["readHoldings"]>> {

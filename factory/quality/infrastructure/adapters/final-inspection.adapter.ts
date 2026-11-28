@@ -4,7 +4,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { cacheDir, capture, runTool, self } from "../../../shared/infrastructure/adapters/paths.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
-import { FileGaugeReportSchema } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
+import { FileGaugeReportSchema, FinalInspectionRecordSchema } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 
 import type {
   EndToEndRecord, FileGaugeRecord, FinalInspectionAdapterInterface, FinalInspectionRecord,
@@ -52,8 +52,8 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     this.certificates = certificates;
   }
 
-  load(): Promise<FinalInspectionRecord> {
-    return Promise.resolve(this.resources.snapshot);
+  async load(): Promise<FinalInspectionRecord> {
+    return FinalInspectionRecordSchema.parse(this.resources.snapshot);
   }
 
   private get selection(): string[] {

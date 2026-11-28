@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { WorkOrderAdapterInterface, WorkOrderRecord } from "../adapter-interfaces/work-order.adapter-interface.ts";
+import { WorkOrderRecordSchema, type WorkOrderAdapterInterface, type WorkOrderRecord } from "../adapter-interfaces/work-order.adapter-interface.ts";
 
 export class WorkOrderAdapter implements WorkOrderAdapterInterface {
   private readonly directory: string;
@@ -15,7 +15,11 @@ export class WorkOrderAdapter implements WorkOrderAdapterInterface {
 
   listOrders() { return this.inventory(); }
 
-  readOrder(name: string): Promise<WorkOrderRecord | null> { return this.read(name); }
+  async readOrder(name: string): Promise<WorkOrderRecord | null> {
+    const source = await this.read(name);
+
+    return source ? WorkOrderRecordSchema.parse(source) : null;
+  }
 
   async writeRelease(name: string, day: string | undefined): Promise<void> {
     const file = join(this.directory, name, "plan.md");

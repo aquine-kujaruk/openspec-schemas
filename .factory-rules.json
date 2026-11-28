@@ -46,6 +46,7 @@
     "repository-implements-interface": "700c748da4b9187a",
     "repository-method-naming": "e7355acfd9627a63",
     "repository-never-news-adapter": "fe8de0590a2554b8",
+    "repository-parses-only-ports": "9d53f040cae111fe",
     "repository-returns-records": "d31ed36b5f940e87",
     "required-part-throws-in-domain": "19dc4f1162d37ff6",
     "S05": "907894772780edc2",

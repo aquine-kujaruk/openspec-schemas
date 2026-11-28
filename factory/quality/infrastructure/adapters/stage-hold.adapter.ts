@@ -3,7 +3,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "yaml";
 import { capture, self } from "../../../shared/infrastructure/adapters/paths.adapter.ts";
-import type { BuildingRecord, GateRecord, StageHoldAdapterInterface, WorkstreamRecord } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
+import { GateRecordSchema, type BuildingRecord, type GateRecord, type StageHoldAdapterInterface, type WorkstreamRecord } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
 export type StageHoldResources = {
   active(): Promise<BuildingRecord[]>;
@@ -107,10 +107,10 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
     return join(this.root, this.orders, name, this.gateFile);
   }
 
-  async readRecord(name: string): Promise<unknown> {
+  async readRecord(name: string): Promise<GateRecord | undefined> {
     const path = this.path(name);
 
-    return existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : null;
+    return existsSync(path) ? GateRecordSchema.parse(JSON.parse(readFileSync(path, "utf8"))) : undefined;
   }
 
   async writeRecord(name: string, record: GateRecord): Promise<void> {

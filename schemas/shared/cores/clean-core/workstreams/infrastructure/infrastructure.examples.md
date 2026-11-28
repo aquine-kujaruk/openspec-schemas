@@ -355,6 +355,47 @@ export class InvoiceRepositoryImplementation {
 - src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts (archunit)
 ```
 
+## repository-parses-only-ports
+
+### repository-parses-adapter-output
+
+```ts src/module/application/repository-interfaces/invoice.repository-interface.ts
+import type { InvoiceProps } from "../../domain/schemas/invoice.schema";
+
+export interface InvoiceRepositoryInterface {
+  getInvoice(id: string): Promise<InvoiceProps>;
+}
+```
+
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
+import { z } from "zod";
+
+export const InvoiceRecordSchema = z.object({ id: z.string(), total: z.number() });
+
+export type InvoiceRecord = z.infer<typeof InvoiceRecordSchema>;
+
+export interface InvoiceAdapterInterface {
+  readInvoice(id: string): Promise<unknown>;
+}
+```
+
+```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
+import type { InvoiceRepositoryInterface } from "../../application/repository-interfaces/invoice.repository-interface";
+import { InvoiceRecordSchema, type InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
+
+export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterface {
+  constructor(private readonly invoices: InvoiceAdapterInterface) {}
+
+  async getInvoice(id: string) {
+    return InvoiceRecordSchema.parse(await this.invoices.readInvoice(id));
+  }
+}
+```
+
+```expect
+- src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts (archunit)
+```
+
 ## repository-never-news-adapter
 
 ### news-adapter-in-default

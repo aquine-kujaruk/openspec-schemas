@@ -28,7 +28,7 @@ export interface StageHoldAdapterInterface {
   hasCurrentVerification(name: string): Promise<boolean>;
   harnessFindings(): Promise<string[]>;
   workstreams(stage: BuildingRecord): Promise<WorkstreamRecord[]>;
-  readRecord(name: string): Promise<unknown>;
+  readRecord(name: string): Promise<GateRecord | undefined>;
   writeRecord(name: string, record: GateRecord): Promise<void>;
   removeRecord(name: string): Promise<void>;
   run(stage: BuildingRecord, args: string[]): Promise<{ status: number | null; output: string }>;

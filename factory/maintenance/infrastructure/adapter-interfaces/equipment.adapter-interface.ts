@@ -1,6 +1,11 @@
 import type { Installed } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { MaintenanceOptions } from "../../application/repository-interfaces/equipment.repository-interface.ts";
 import type { EquipmentEntity } from "../../domain/entities/equipment.entity.ts";
+import { RuleConformanceSchema, type RuleConformance } from "../../domain/schemas/rule-conformance.schema.ts";
+
+export const RuleConformanceRecordSchema = RuleConformanceSchema;
+
+export type RuleConformanceRecord = RuleConformance;
 
 import type {
   EquipmentNotes,
@@ -48,5 +53,5 @@ export interface EquipmentAdapterInterface {
   readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]): EquipmentNotes;
   listProcedures(root: string): Map<string, EquipmentProcedure>;
   readHoldings(root: string): Promise<EquipmentHoldings>;
-  readRuleConformance(root: string): Promise<unknown[]>;
+  readRuleConformance(root: string): Promise<RuleConformanceRecord[]>;
 }
