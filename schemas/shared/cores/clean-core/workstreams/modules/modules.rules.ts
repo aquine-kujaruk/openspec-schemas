@@ -88,7 +88,7 @@ export const modules = (o: Options): Layer => ({
             .should()
             .adhereTo(
               (file) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file.name) || glued(file.content, file.path).length === 0,
-              "[code-breathes] leave a blank line between statements when either takes multiple lines or the latter is a return or throw",
+              "[code-breathes] leave a blank line between statements when either takes multiple lines or the latter is a return or throw, and between class members other than consecutive fields",
             )
             .check(ctx.opts),
       },

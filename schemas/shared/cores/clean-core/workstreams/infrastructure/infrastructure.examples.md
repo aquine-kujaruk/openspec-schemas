@@ -23,6 +23,7 @@ import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exc
 
 export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterface {
   constructor(private readonly invoices: InvoiceAcl) {}
+
   async listInvoices(): Promise<InvoiceProps[]> {
     try {
       return await this.invoices.listInvoices();
@@ -30,9 +31,11 @@ export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterfa
       throw new InvoiceUnavailableException({ cause });
     }
   }
+
   findInvoice(invoiceId: string): Promise<InvoiceProps | null> {
     return this.invoices.findInvoice(invoiceId);
   }
+
   saveInvoice(invoice: InvoiceProps): Promise<void> {
     return this.invoices.saveInvoice(invoice);
   }
@@ -57,7 +60,9 @@ import type { ClientAcl } from "../acl/client.acl";
 
 export abstract class ClientRepositoryBase implements ClientRepositoryInterface {
   constructor(private readonly clients: ClientAcl) {}
+
   protected abstract readonly segment: string;
+
   listClients() {
     return this.clients.listClients(this.segment);
   }
@@ -98,6 +103,7 @@ import { ReleasedInvoiceRecordSchema, type ReleasedInvoicePort } from "../acl/re
 
 export class ReleasedInvoiceRepositoryImplementation implements ReleasedInvoiceRepositoryInterface {
   constructor(private readonly released: ReleasedInvoicePort) {}
+
   async listReleasedInvoices() {
     return ReleasedInvoiceRecordSchema.parse(await this.released());
   }

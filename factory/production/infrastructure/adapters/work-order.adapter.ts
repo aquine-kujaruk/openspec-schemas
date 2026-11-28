@@ -14,6 +14,7 @@ export class WorkOrderAdapter implements WorkOrderAcl {
   }
 
   listOrders() { return this.inventory(); }
+
   readOrder(name: string): Promise<WorkOrderRecord | null> { return this.read(name); }
 
   async writeRelease(name: string, day: string | undefined): Promise<void> {

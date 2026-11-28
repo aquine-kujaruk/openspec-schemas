@@ -57,6 +57,7 @@ import type { InvoiceRepositoryInterface } from "../repository-interfaces/invoic
 
 export class ListInvoicesUseCase {
   constructor(private readonly invoices: InvoiceRepositoryInterface) {}
+
   async execute() {
     return (await this.invoices.listInvoices()).map((props) => new InvoiceEntity(props));
   }
@@ -72,12 +73,15 @@ export class InvoiceEntity {
   public readonly id!: string;
   public readonly total!: number;
   public readonly status!: InvoiceStatus;
+
   constructor(props: InvoiceProps) {
     validateSchema(this, InvoiceSchema, props);
   }
+
   get isPaid() {
     return this.status === InvoiceStatus.PAID;
   }
+
   pay() {
     if (this.isPaid) throw new InvoiceAlreadyPaidException(this.id);
 
@@ -186,12 +190,15 @@ const unavailable = (response: Response) => new InvoiceUnavailableException({ ca
 
 export class HttpInvoiceAdapter implements InvoiceAcl {
   constructor(private readonly api = new HttpApiAdapter("/api")) {}
+
   listInvoices(): Promise<InvoiceRecord[]> {
     return this.api.get("/invoices", InvoiceRecordSchema.array(), unavailable);
   }
+
   findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
     return this.api.find(`/invoices/${invoiceId}`, InvoiceRecordSchema, unavailable);
   }
+
   saveInvoice(invoice: InvoiceRecord): Promise<void> {
     return this.api.put(`/invoices/${invoice.id}`, invoice, unavailable);
   }
@@ -208,12 +215,15 @@ const SEED: InvoiceRecord[] = InvoiceRecordSchema.array().parse([
 
 export class InMemoryInvoiceAdapter implements InvoiceAcl {
   private readonly rows = SEED.map((row) => ({ ...row }));
+
   async listInvoices(): Promise<InvoiceRecord[]> {
     return [...this.rows];
   }
+
   async findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
     return this.rows.find((row) => row.id === invoiceId) ?? null;
   }
+
   async saveInvoice(invoice: InvoiceRecord): Promise<void> {
     const at = this.rows.findIndex((row) => row.id === invoice.id);
 
@@ -240,12 +250,15 @@ import type { InvoiceAcl } from "../acl/invoice.acl";
 
 export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterface {
   constructor(private readonly invoices: InvoiceAcl) {}
+
   listInvoices(): Promise<InvoiceProps[]> {
     return this.invoices.listInvoices();
   }
+
   findInvoice(invoiceId: string): Promise<InvoiceProps | null> {
     return this.invoices.findInvoice(invoiceId);
   }
+
   saveInvoice(invoice: InvoiceProps): Promise<void> {
     return this.invoices.saveInvoice(invoice);
   }

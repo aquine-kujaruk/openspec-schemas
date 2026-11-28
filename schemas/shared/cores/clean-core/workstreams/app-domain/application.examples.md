@@ -18,6 +18,7 @@ import type { InvoiceRepositoryInterface } from "../repository-interfaces/invoic
 
 export class ListInvoicesUseCase {
   constructor(private readonly invoices: InvoiceRepositoryInterface) {}
+
   async execute() {
     return (await this.invoices.listInvoices()).map((props) => new InvoiceEntity(props));
   }
@@ -31,6 +32,7 @@ import type { InvoiceRepositoryInterface } from "../repository-interfaces/invoic
 
 export class GetInvoiceUseCase {
   constructor(private readonly invoices: InvoiceRepositoryInterface) {}
+
   async execute(invoiceId: string) {
     const props = await this.invoices.findInvoice(invoiceId);
     if (!props) throw new InvoiceNotFoundException(invoiceId);
@@ -47,6 +49,7 @@ import type { InvoiceRepositoryInterface } from "../repository-interfaces/invoic
 
 export class PayInvoiceUseCase {
   constructor(private readonly invoices: InvoiceRepositoryInterface) {}
+
   async execute(invoiceId: string) {
     const props = await this.invoices.findInvoice(invoiceId);
     if (!props) throw new InvoiceNotFoundException(invoiceId);

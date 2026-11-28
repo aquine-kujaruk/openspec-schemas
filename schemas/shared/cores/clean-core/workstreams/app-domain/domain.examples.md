@@ -79,12 +79,15 @@ export class InvoiceEntity {
   public readonly id!: string;
   public readonly total!: number;
   public readonly status!: InvoiceStatus;
+
   constructor(props: InvoiceProps) {
     validateSchema(this, InvoiceSchema, props);
   }
+
   get isPaid() {
     return this.status === InvoiceStatus.PAID;
   }
+
   pay() {
     if (this.isPaid) throw new InvoiceAlreadyPaidException(this.id);
 
@@ -101,10 +104,12 @@ import { InvoiceBookSchema, type InvoiceBookProps } from "../schemas/invoice-boo
 export class InvoiceBookAggregate {
   public readonly year!: number;
   public readonly invoices: InvoiceEntity[];
+
   constructor(props: InvoiceBookProps) {
     const valid = validateSchema(this, InvoiceBookSchema, props);
     this.invoices = valid.invoices.map((invoice) => new InvoiceEntity(invoice));
   }
+
   get unpaid() {
     return this.invoices.filter((invoice) => !invoice.isPaid);
   }

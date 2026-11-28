@@ -27,6 +27,7 @@ import type { DomainException } from "../../domain/exceptions/domain.exceptions"
 
 export class HttpApiAdapter {
   constructor(private readonly baseUrl: string) {}
+
   async get<S extends z.ZodType>(
     path: string,
     schema: S,
@@ -37,6 +38,7 @@ export class HttpApiAdapter {
 
     return schema.parse(await response.json());
   }
+
   async find<S extends z.ZodType>(
     path: string,
     schema: S,
@@ -48,6 +50,7 @@ export class HttpApiAdapter {
 
     return schema.parse(await response.json());
   }
+
   async put(
     path: string,
     body: unknown,
@@ -72,12 +75,15 @@ const unavailable = (response: Response) => new InvoiceUnavailableException({ ca
 
 export class HttpInvoiceAdapter implements InvoiceAcl {
   constructor(private readonly api = new HttpApiAdapter("/api")) {}
+
   listInvoices(): Promise<InvoiceRecord[]> {
     return this.api.get("/invoices", InvoiceRecordSchema.array(), unavailable);
   }
+
   findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
     return this.api.find(`/invoices/${invoiceId}`, InvoiceRecordSchema, unavailable);
   }
+
   saveInvoice(invoice: InvoiceRecord): Promise<void> {
     return this.api.put(`/invoices/${invoice.id}`, invoice, unavailable);
   }
@@ -94,12 +100,15 @@ const SEED: InvoiceRecord[] = InvoiceRecordSchema.array().parse([
 
 export class InMemoryInvoiceAdapter implements InvoiceAcl {
   private readonly rows = SEED.map((row) => ({ ...row }));
+
   async listInvoices(): Promise<InvoiceRecord[]> {
     return [...this.rows];
   }
+
   async findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
     return this.rows.find((row) => row.id === invoiceId) ?? null;
   }
+
   async saveInvoice(invoice: InvoiceRecord): Promise<void> {
     const at = this.rows.findIndex((row) => row.id === invoice.id);
 
@@ -126,6 +135,7 @@ import type { ClientAcl } from "../acl/client.acl";
 
 export class HttpClientAdapter implements ClientAcl {
   constructor(private readonly api = new HttpApiAdapter("/api")) {}
+
   listClients(segment: string): Promise<string[]> {
     return this.api.get(
       `/clients/${segment}`,
@@ -150,6 +160,7 @@ import type { DomainException } from "../../domain/exceptions/domain.exceptions"
 
 export class HttpApiAdapter {
   constructor(private readonly baseUrl: string) {}
+
   async get<S extends z.ZodType>(
     path: string,
     schema: S,
@@ -160,6 +171,7 @@ export class HttpApiAdapter {
 
     return schema.parse(await response.json());
   }
+
   async find<S extends z.ZodType>(
     path: string,
     schema: S,
@@ -171,6 +183,7 @@ export class HttpApiAdapter {
 
     return schema.parse(await response.json());
   }
+
   async put(
     path: string,
     body: unknown,

@@ -331,6 +331,20 @@ export class ArchitectureStandardsService {
         }
       }
 
+      if (ts.isClassLike(node)) {
+        const members = node.members.filter((member) => !ts.isSemicolonClassElement(member));
+
+        for (let i = 1; i < members.length; i++) {
+          const previous = members[i - 1]!;
+          const member = members[i]!;
+          const start = member.getStart(source);
+
+          if (ts.isPropertyDeclaration(previous) && ts.isPropertyDeclaration(member)) continue;
+
+          if (!blankLine.test(content.slice(previous.end, start))) lines.add(lineAt(start) + 1);
+        }
+      }
+
       ts.forEachChild(node, visit);
     };
 

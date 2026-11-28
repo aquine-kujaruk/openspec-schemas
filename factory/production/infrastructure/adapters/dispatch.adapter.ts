@@ -14,8 +14,11 @@ export class DispatchAdapter implements DispatchAcl {
   }
 
   validateWorkOrder(name: string) { return this.assess(name); }
+
   checkout(path = this.root) { return realpathSync(path); }
+
   getRunner() { return this.runner(); }
+
   async runCommand(command: string) {
     return spawnSync("sh", ["-c", command], { cwd: this.root, stdio: "inherit" }).status;
   }

@@ -20,22 +20,32 @@ export class WorkOrderAssessmentRepositoryImplementation implements WorkOrderAss
   }
 
   findWorkOrder(root: string, name: string) { return this.orders.readChange(root, name); }
+
   findArchivedWorkOrder(root: string, name: string) { return this.orders.readArchivedChange(root, name); }
+
   listWorkOrders(root: string) { return this.orders.activeChanges(root); }
+
   isWorkOrderStarted(root: string, name: string) { return this.orders.isStarted(root, name); }
+
   listStanding(root: string) {
     return {
       decisions: StandingRecordsService.indexStanding(this.standing.readDocuments(root, DECISIONS), "Decision"),
       procedures: StandingRecordsService.indexStanding(this.standing.readDocuments(root, PROCEDURES), "Procedure"),
     };
   }
+
   listProcesses() { return this.processes.listProcesses(); }
+
   loadProcess(name: string) { return this.processes.loadProcess(name); }
+
   listProducts(root: string) { return this.processes.listProducts(root); }
+
   findJudge(root: string, product?: string) { return this.judges.judgeOf(root, product); }
+
   findJudgement(root: string, name: string, model: string, request: JudgementRequest) {
     return this.judges.recorded(root, name, model, request);
   }
+
   recordJudgement(root: string, name: string, model: string, request: JudgementRequest, probability: number) {
     this.judges.record(root, name, model, request, probability);
   }

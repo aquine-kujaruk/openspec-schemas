@@ -195,9 +195,9 @@ id: "closed-set-validated-by-schema"
 
 - The tests generated from `architecture/modules`: `members-glued` breaks `code-breathes`; consecutive fields in the reference break nothing.
 
-- [ ] Extend `code-breathes` to class members, add `members-glued` to `modules.examples.md`, record it and generate the tests
-- [ ] Separate the 36 glued members in factory
-- [ ] Verify the phase: `pnpm run check`
+- [x] Extend `code-breathes` to class members, add `members-glued` to `modules.examples.md`, record it and generate the tests
+- [x] Separate the glued members in factory (6 files once phase 2 had rewritten the rest) and in the reference and scaffold blocks of the examples
+- [x] Verify the phase: `pnpm run check`
 
 ### Phase 4: Every export has a caller
 

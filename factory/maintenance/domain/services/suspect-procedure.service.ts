@@ -105,6 +105,7 @@ export class SuspectProcedureService {
         }),
     );
   }
+
   private lacks(need: ProcedureNeed, has: EquipmentHoldings): string | undefined {
     if (need.kind === NeedKind.Script)
       return has.scripts.has(need.name)

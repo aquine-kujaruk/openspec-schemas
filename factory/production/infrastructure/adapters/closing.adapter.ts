@@ -33,15 +33,23 @@ export class ClosingAdapter implements ClosingAcl {
   }
 
   today() { return day(); }
+
   listOrders() { return this.projections.listOrders(); }
+
   findCertificate(name: string) { return this.projections.findCertificate(name); }
+
   currentDigest(name: string) { return this.projections.currentDigest(name); }
+
   validateWorkOrder(name: string) { return this.projections.validateWorkOrder(name); }
+
   listStanding() { return this.projections.listStanding(); }
+
   recordFinding(name: string, block: string, message: string) { return this.projections.recordFinding(name, block, message); }
+
   makeGauges() { return this.projections.makeGauges(); }
 
   async readPlan(name: string) { return readFileSync(join(this.directory, name, "plan.md"), "utf8"); }
+
   async readStandingFile(path: string) { return read(join(this.root, path)); }
 
   async closeArchive(

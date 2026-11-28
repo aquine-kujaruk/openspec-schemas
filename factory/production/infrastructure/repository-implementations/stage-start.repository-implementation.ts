@@ -9,5 +9,6 @@ export class StageStartRepositoryImplementation implements StageStartRepositoryI
   }
 
   validateWorkOrder(name: string) { return this.control.validateWorkOrder(name); }
+
   prepareStage(name: string, title: string) { return this.control.prepareStage(name, title); }
 }
