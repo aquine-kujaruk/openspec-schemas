@@ -36,6 +36,16 @@ Factory's modules are the bounded contexts the person approves on a domain map, 
 - The paths of the protected areas leave the domain: a layout JSON in the framework, inferred from the configurations above it, which the framework hands to the core; the domain knows the kinds of area in the plant's language. A project may add areas in `factory.config.ts` and may not remove the standard ones. @by:person
 - One adapter class wraps one external system with generic methods, like an internal SDK (for OpenSpec: read, write, update and list artifacts); it lives in shared when several modules use it, in the module otherwise. Every adapter is a class. @by:person
 - The bounded contexts are drawn again in this change, over every module: the agent proposes a domain map (contexts, ubiquitous language, sagas) from the code, the standing decisions and these answers, and the person corrects it on Easel. Archiving becomes standardizing (the standardizer fits a change into the standards, adding, removing or renaming pieces), andon gets a name the person understands, production may split into several contexts, and a folder never overrules a context. @by:person
+- Standardization's model is the standardizer: `StandardizationAggregate` composes the standing records (`StandingRecordEntity`, identified by its slug) and the work order's revisions, and `standardize` returns the files that change; it replaces `StandingRecordsService` and `WorkOrderClosingService`. @by:agent
+- Change Control's domain names the kinds of protected area in the plant's language (plant configuration, gauges, installed processes, work instructions, controls, installed command, standard work, closed work orders); the paths of each come from the layout JSON. @by:agent
+- Factory's bounded contexts are eight, each found by asking who would do its use cases if they were a person: planning (validate, assess, reading copies, raising feedback), floor (dispatch, start a stage, list released work orders), standardization (standardizing a closed work order), inspection (quality control, stage hold, gauges, final inspection, projecting drawings), audit (the rubric review), engineering (processes, preparing a line), change-control (write authorization) and maintenance (equipment, suspect procedures). Production splits into planning, floor and standardization; quality into inspection and audit. @by:person
+- Each bounded context is a top-level module of factory (`factory/planning`, `factory/floor`, `factory/standardization`, `factory/inspection`, `factory/audit`), so `factory.config.ts` keeps `modules: "factory/*"` and the module rules hold as they are. Discarded: contexts nested inside a department folder. @by:person
+- Andon becomes Feedback in the code and in the glossary, the same word as the `factory feedback` command, the `feedback` skill and the Feedback section of the plan (`RaiseFeedbackUseCase`, `FeedbackValueObject`); feedback leaves the glossary's words to avoid. Discarded: Rework, which would give one thing two names. @by:person
+- Closing a work order is standardizing it, and what it leaves is standard work, the Toyota Production System's term for the documented way in force: standardized specifications (`openspec/specs`), standardized decisions (`openspec/adr`) and standardized procedures (`openspec/runbooks`). *Standard* keeps meaning a rule a part meets. Discarded: renaming the rule Tolerance. @by:person
+- The use cases that move take the new language: `pull-andon` becomes `raise-feedback` in planning and `close-work-order` becomes `standardize-work-order` in standardization; their product specs move with them, unchanged but for that wording. @by:agent
+- Factory has five sagas, drawn from today's calls between modules (the entry files' cross imports and the six internal ports): `authorize-write` in change-control (floor lists released work orders, engineering lists lines, change-control authorizes), `standardize` in standardization (inspection reads the quality certificate, standardization standardizes, floor archives the work order, compensated by undoing the standardized files when archiving fails), `hold-stage` in inspection (quality control, then planning raises feedback on failure), `inspect` in inspection (engineering loads the process, inspection inspects, planning raises feedback on failure) and `validate` in planning (engineering loads the process, planning validates); maintenance reads standard work through the first step of `validate`. @by:person
+- What these sessions settled is the core's, not this project's: clean-core and clean-backend teach it to every product through their skills, decisions and rules, and the corrections the person made in recent archived changes are read as patterns to carry over. @by:person
+- The decisions, skills and specs are written in the established vocabulary of Domain-Driven Design (Evans: ubiquitous language, bounded context, context map, entity identity, aggregate as a consistency boundary, domain service only for a process no entity or value object owns, module) and of process coordination (saga, process manager), naming the source; the person's analogies are the input, not the wording. The standardized specifications, decisions and procedures that state these ideas are revised to the same vocabulary. @by:person
 - Every rule this change adds applies to all modules at once. @by:person
 - The ACL wording left in consolidated specs and the 58 audit warnings of the previous change are fixed here. @by:agent
 - The rules of these decisions are written now as delta specs, independent of the domain map: `controller-composes-its-module`, `controller-method-per-use-case`, `saga-orchestrates-use-cases`, `controllers-vocabulary` with sagas, `repository-parses-nothing`, `repository-depends-on-adapter-interface` without ports, `adapter-interface-paired` without ports, `adapter-is-a-class`, the protected areas a project adds, and the Mermaid drawing of a saga in the plan. @by:person
@@ -43,10 +53,128 @@ Factory's modules are the bounded contexts the person approves on a domain map, 
 
 ## Open questions
 
-- The domain map: which bounded contexts, ubiquitous language and sagas does factory have? I will publish my proposal on Easel for you to correct; the architecture decisions, delta specs and phases of this plan are written from the map you approve.
-- Approval of this plan, once the map is folded in: [plan.md](plan.md), [architecture/controllers](specs/architecture/controllers/spec.md), [architecture/infrastructure](specs/architecture/infrastructure/spec.md), [architecture/adapters](specs/architecture/adapters/spec.md), [architecture/acceptance](specs/architecture/acceptance/spec.md), [factory/change-control/authorize-write](specs/factory/change-control/authorize-write/spec.md), [flow/plan](specs/flow/plan/spec.md).
+- Approval of this plan: [plan.md](plan.md), [architecture/controllers](specs/architecture/controllers/spec.md), [architecture/infrastructure](specs/architecture/infrastructure/spec.md), [architecture/adapters](specs/architecture/adapters/spec.md), [architecture/acceptance](specs/architecture/acceptance/spec.md), [flow/plan](specs/flow/plan/spec.md), [factory/change-control/authorize-write](specs/factory/change-control/authorize-write/spec.md), [factory/planning/raise-feedback](specs/factory/planning/raise-feedback/spec.md), [factory/planning/make-reading-copies](specs/factory/planning/make-reading-copies/spec.md), [factory/floor/dispatch-work-order](specs/factory/floor/dispatch-work-order/spec.md), [factory/standardization/standardize-work-order](specs/factory/standardization/standardize-work-order/spec.md), [factory/inspection/hold-stage](specs/factory/inspection/hold-stage/spec.md), [factory/inspection/inspect-work-order](specs/factory/inspection/inspect-work-order/spec.md), [factory/audit/audit](specs/factory/audit/audit/spec.md), [factory/production/close-work-order](specs/factory/production/close-work-order/spec.md), [factory/production/dispatch-work-order](specs/factory/production/dispatch-work-order/spec.md), [factory/production/make-reading-copies](specs/factory/production/make-reading-copies/spec.md), [factory/production/pull-andon](specs/factory/production/pull-andon/spec.md), [factory/quality/audit](specs/factory/quality/audit/spec.md), [factory/quality/hold-stage](specs/factory/quality/hold-stage/spec.md), [factory/quality/inspect-work-order](specs/factory/quality/inspect-work-order/spec.md).
 
 ## Architecture decisions
+
+### Decision: factory-departments · The factory's modules are its bounded contexts
+
+@modifies:factory-departments @base:2026-11-17-factory-as-clean-backend @area:product @topic:modules @applies:factory @enforced:modules-are-isolated @by:person
+
+The factory's modules SHALL be its bounded contexts, each a model with its own ubiquitous language and its own clean architecture: `planning` (validates and assesses work orders, makes reading copies, raises feedback), `floor` (dispatches work orders, starts stages, lists the released ones), `standardization` (standardizes a closed work order into standard work), `inspection` (gauges, quality control, stage hold, final inspection), `audit` (the rubric review), `engineering` (processes, work centers, parts, standards, samples; prepares a line), `change-control` (what an operator may write) and `maintenance` (the plant's equipment), with `shared` holding only what every context names. No module SHALL import another: contexts meet only in sagas.
+
+**Why** A bounded context is where a model applies and its language holds (Evans, *Domain-Driven Design*, ch. 14); production held four people's work and four services with no owner, the sign of models drawn by folder instead of by context.
+
+**Alternatives** Keeping the five departments; nesting contexts inside a department folder.
+
+**Consequences** Production and quality disappear as modules, and seven product specs move with their use cases.
+
+### Decision: factory-speaks-the-plant-language · The factory's code speaks the language of a plant
+
+@modifies:factory-speaks-the-plant-language @base:2026-11-17-factory-as-clean-backend @area:product @topic:language @applies:factory @enforced:review @by:person
+
+The factory's code, its plans and its decisions SHALL name its concepts with these terms, taken from *The Goal*, *The Phoenix Project* and the Toyota Production System and, where they are silent, from a plant's vocabulary, and SHALL NOT use the words each term avoids. The commands a person or an agent types keep their names.
+
+| Term | What it is | Avoid |
+| --- | --- | --- |
+| Work order | A unit of work a person asks for, from its opening to its closing; OpenSpec stores it as a change | change, ticket |
+| Release | The constraint approving a work order's plan, which lets it into production | approval |
+| Stage · Operation | A part of a work order worth having on its own · one step of a stage | phase · task |
+| Feedback | What anyone raises when work misses its drawing or a decision is missing; the work order goes back to planning | andon, non-conformance |
+| Inventory · Throughput | The work orders open · the work orders closed | backlog · velocity |
+| Constraint | The person who releases work orders and reviews what comes out, the resource that sets the plant's pace | user, reviewer |
+| Operator | The agent that does the operations of a stage | agent, implementer |
+| Process · Base process | How a line manufactures: work centers, parts, standards · a process others extend | schema · core |
+| Work center | A part of a process that makes some parts and is checked on its own | workstream, station |
+| Part · Standard | A kind of file a work center makes · a rule a part meets | layer · rule |
+| Sample · Golden sample | Parts showing one way of breaking a standard · the parts that break none | example · reference module |
+| Drawing · Drawing revision | The behaviour a use case must show · how a work order changes it | spec · delta spec |
+| Standardize · Standard work | Fitting a closed work order's revisions, decisions and procedures into what is in force · the documented way in force: standardized specifications, decisions and procedures | archive · consolidated spec, current drawing |
+| Gauge · Fixture | A test made from a drawing · the code that connects it to the use case | generated test · step adapter |
+| Quality control · Defect | Measuring the work against standards and gauges in front of the constraint, holding the operator until it passes · one place that breaks a standard | check, gate · finding |
+| Final inspection · Quality certificate | Proving a whole work order · the record it leaves | verify · evidence |
+| Audit | A review against a rubric by a decision model, whose warnings fail nothing | rubric review |
+| Plant · Line · Module | The project · a folder one process manufactures · a bounded context of what a line makes | project · product · feature |
+| Equipment · Work instruction | What a plant installs: command, processes, work instructions, controls · a written procedure an operator follows | installed package · skill |
+| Change control · Maintenance | Letting an operator write only what a released work order allows · checking and repairing the equipment | write guard · setup, doctor |
+
+**Why** The person reads a plant better than a pipeline. *Standard work* is the Toyota Production System's name for the documented way in force from which every improvement starts; *feedback* is the word the command, the skill and the plan already use.
+
+**Alternatives** Andon and rework for feedback; standard, with the rule renamed tolerance, for standard work.
+
+**Consequences** `PullAndonUseCase`, `AndonAdapter` and `AndonPullValueObject` are renamed, and closing a work order is standardizing it.
+
+### Decision: cli-composition-in-framework · A controller composes its module
+
+@modifies:cli-composition-in-framework @base:2026-11-28-factory-cli-through-controllers @area:product @topic:clean-core @applies:schemas,factory @enforced:controller-composes-its-module,controller-method-per-use-case @by:person
+
+Each module's controller SHALL be the composition root of its module: it builds the module's adapters, repository implementations and use cases, exposes one public method per use case or saga, and translates what a transport brings into a call and its result into output and an exit status through an `Io` port. The transport's glue (reading a hook payload, routing a command, mounting a route) SHALL live once in shared, and an outer entry SHALL only hand each controller what another context gives through a saga.
+
+**Why** A controller that only received a bag of functions hid where its module is built; reading a controller should show every use case of the module.
+
+**Alternatives** The entry composing the module and the controller receiving built use cases.
+
+**Consequences** `ChangeControlPorts` and the other bags of functions go away, and the entry files shrink to the wiring of sagas.
+
+### Decision: internal-ports-composed-directly · An adapter wraps an external system; contexts meet in sagas
+
+@modifies:internal-ports-composed-directly @base:2026-11-28-adapters-wrap-external-systems @area:product @topic:clean-core @applies:schemas,factory @enforced:adapter-wraps-external-system,repository-depends-on-adapter-interface,repository-parses-nothing,saga-orchestrates-use-cases @by:person
+
+An adapter SHALL wrap an external system (a package, an API, the disk, the environment) or an in-memory stand-in for one. A backend whose bounded contexts need each other SHALL coordinate them in a saga in the framework of the context that owns the entry: a process manager that calls the use cases in order, passes each one what the previous returned (records or only identifiers), and declares the compensation of every step that writes. No repository SHALL call another context.
+
+**Why** A saga coordinates a long-running process as a sequence of local steps, each with a compensating action (Garcia-Molina and Salem, *Sagas*, 1987); a process manager keeps that sequence in one place (Hohpe and Woolf, *Enterprise Integration Patterns*). The internal ports hid that coordination inside repositories.
+
+**Alternatives** Keeping internal ports with their parse in the repository.
+
+**Consequences** The six `<Name>Port`s go away, and factory gets five sagas: `authorize-write`, `standardize`, `hold-stage`, `inspect` and `validate`.
+
+### Decision: saga-engine-chosen-at-start · A project picks its saga engine when it starts
+
+@adds @area:product @topic:clean-core @applies:schemas,factory @enforced:review @by:person
+
+Whether a backend uses sagas, and the engine that runs them, SHALL be chosen by the person when the project starts, and the first saga of a product SHALL ask it; the plan SHALL draw each saga in Mermaid. Factory's sagas SHALL run in process on XState, declared as state machines, with no saga library of its own.
+
+**Why** The engine depends on where the product runs (a cloud orchestrator, an event bus, a single process); factory is a command that runs before every write of an agent, so a workflow server is out of reach.
+
+**Alternatives** Temporal, which needs a Temporal Service running wherever factory runs; Effect, whose style takes over the error handling of the whole codebase.
+
+**Consequences** Factory depends on `xstate`; a frontend state machine stays outside this decision.
+
+### Decision: adapter-per-external-system · One adapter wraps one external system
+
+@adds @area:product @topic:clean-core @applies:schemas,factory @enforced:adapter-is-a-class,review @by:person
+
+An adapter SHALL be a class that wraps one external system with generic operations, as an internal SDK does (for OpenSpec: read, write, update and list artifacts), and SHALL live in shared when several contexts use it; a repository states which artifact or query it needs.
+
+**Why** One adapter per need gave factory 53 adapters, nine of them over the same OpenSpec folder; an adapter is the boundary with one system, not with one use case.
+
+**Alternatives** One class per system with methods shaped per need; keeping the adapters per module.
+
+**Consequences** Around a dozen adapters remain, all classes.
+
+### Decision: protected-areas-in-the-layout · The paths of the harness come from the layout
+
+@adds @area:product @topic:change-control @applies:factory @enforced:authorize-write-acceptance @by:person
+
+Change control's domain SHALL name the kinds of protected area in the plant's language, and the paths of each SHALL come from a layout the framework reads from the installed equipment and hands to the core. A project MAY add protected areas in its factory configuration and SHALL NOT remove one of the harness.
+
+**Why** The domain listed OpenSpec, Claude, Codex and npm paths, and maintenance kept the agents' paths a second time.
+
+**Alternatives** A JSON of paths inside the domain; areas fixed until a release.
+
+**Consequences** Another specification tool or agent changes the layout, not the guard.
+
+### Decision: model-the-domain · The domain is modelled from the process it serves
+
+@adds @area:product @topic:clean-core @applies:schemas,factory @enforced:domain-helpers-are-private,review @by:person
+
+A product's model SHALL come from the process it serves, named in its ubiquitous language. An entity SHALL be identified by an attribute of its own that tells it apart, placed first in its schema with a comment that says so; a module with a domain and no entity, and a domain service outside shared, SHALL be flagged by the audit with the object the logic belongs to; an aggregate SHALL compose entities and value objects only when it guards a rule over the group.
+
+**Why** An entity is defined by a thread of continuity and identity, a domain service is for a significant process that is not the natural responsibility of an entity or value object, and an aggregate marks a consistency boundary (Evans, *Domain-Driven Design*, chs. 5 and 6). A service with no owner is usually a missing object, as `StandingRecordsService` was the missing standardizer.
+
+**Alternatives** Failing `factory check` on a module with no entity or a service outside shared.
+
+**Consequences** Three audit rows join the core's rubric: entity identity, module without entity and domain service outside shared.
 
 ## Procedures
 
@@ -54,10 +182,107 @@ Factory's modules are the bounded contexts the person approves on a domain map, 
 
 ## Phases
 
+### Phase 1: The core teaches contexts, sagas and one adapter per system
+
+**Seams**
+
+```ts
+// schemas/clean-backend/workstreams/controllers/controllers.rules.ts
+id: "controller-composes-its-module"; id: "controller-method-per-use-case"; id: "saga-orchestrates-use-cases"
+// schemas/shared/cores/clean-core/workstreams/adapters/adapters.rules.ts
+id: "adapter-is-a-class" // adapter-interface-paired no longer exempts a Port
+// schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.rules.ts
+id: "repository-parses-nothing" // replaces repository-parses-only-ports; a Port is no longer accepted
+// schemas/shared/cores/clean-core/review/RUBRIC.md: rows for entity identity, module without entity, domain service outside shared
+```
+
+**Tests**
+
+- The tests generated from `architecture/controllers`, `architecture/infrastructure`, `architecture/adapters` and `architecture/acceptance`, with a counterexample and the reference for each rule; the rubric cases of the three new rows.
+
+- [ ] Write the rules, their cases and the rubric rows; record them with `pnpm exec factory expect`, refreshing only changed rubric cases, and generate the tests
+- [ ] Rewrite the `controllers`, `app-domain`, `infrastructure`, `adapters` and `modules` skills and the plan instruction in the vocabulary of Domain-Driven Design and process coordination, naming the sources, and teach the Mermaid drawing of a saga and the first-saga question
+- [ ] Revise the standardized specifications, decisions and procedures that still say ACL or anti-corruption layer, and their purposes
+- [ ] Verify the phase: `pnpm run check`
+
+### Phase 2: Factory's modules are its eight bounded contexts
+
+**Seams**
+
+```ts
+// factory/{planning,floor,standardization,inspection,audit}/{domain,application,infrastructure,framework}
+// factory/planning/application/use-cases/raise-feedback.use-case.ts            (was production/pull-andon)
+// factory/standardization/application/use-cases/standardize-work-order.use-case.ts  (was production/close-work-order)
+```
+
+**Tests**
+
+- The gauges of the seven moved product specs, generated at their new paths; every factory test passes.
+
+- [ ] Move production's and quality's use cases, domain and infrastructure into planning, floor, standardization, inspection and audit, with `git mv`
+- [ ] Rename andon to feedback and closing to standardizing in code, gauges and fixtures
+- [ ] Verify the phase: `pnpm run check`
+
+### Phase 3: One adapter class per external system
+
+**Seams**
+
+```ts
+// factory/shared/infrastructure/adapters/openspec.adapter.ts
+export class OpenSpecAdapter { readArtifact(ref); writeArtifact(ref, text); updateArtifact(ref, edit); listArtifacts(kind) }
+// likewise agents, file-system, process, decision-model, terminal, environment; typescript, gherkin, lint where one context uses them
+```
+
+**Tests**
+
+- Integration tests of the shared adapters over a temporary plant; every repository's integration test passes over them.
+
+- [ ] Replace the 53 adapters with one class per external system, in shared when several contexts use it, and make the remaining adapters classes
+- [ ] Verify the phase: `pnpm run check`
+
+### Phase 4: Contexts meet in sagas and controllers compose their module
+
+**Seams**
+
+```ts
+// factory/change-control/framework/sagas/authorize-write.saga.ts  (an XState machine)
+// factory/standardization/framework/sagas/standardize.saga.ts      (compensates the standardized files)
+// factory/inspection/framework/sagas/{hold-stage,inspect}.saga.ts; factory/planning/framework/sagas/validate.saga.ts
+// factory/<context>/framework/controllers/<context>.controller.ts builds its module; transport glue in factory/shared/framework
+```
+
+**Tests**
+
+- One unit test per saga walks its happy path and each failure edge; the compensation of `standardize` leaves standard work as it was when archiving fails.
+
+- [ ] Add `xstate` and write the five sagas, each drawn in Mermaid
+- [ ] Remove the six internal ports and their parse; repositories take only adapter interfaces
+- [ ] Make each controller compose its module, one public method per use case or saga, and move the transport glue to shared
+- [ ] Verify the phase: `pnpm run check`
+
+### Phase 5: Change control and standardization model their process
+
+**Seams**
+
+```ts
+// factory/change-control/domain/entities/{plant,line,work-order}.entity.ts; WriteBoundaryAggregate composes them
+// factory/change-control/framework/layout.json; factory.config.ts → protectedAreas: [{ name, paths, guidance }]
+// factory/standardization/domain/aggregates/standardization.aggregate.ts; entities/standing-record.entity.ts
+```
+
+**Tests**
+
+- The gauges of `factory/change-control/authorize-write` (protected areas a project adds and removes none); unit tests of `WriteBoundaryAggregate` and `StandardizationAggregate`.
+
+- [ ] Model Plant, Line and WorkOrder, and read the protected areas from the layout and the project's additions
+- [ ] Model the standardizer and the standing record, replacing `StandingRecordsService` and `WorkOrderClosingService`
+- [ ] Settle the audit warnings `change-control-review-fixes` left, and every warning the new rows raise, by a correction or a written justification
+- [ ] Verify the phase: `pnpm run check`
+
 ## Feedback
 
 - **the person**: the plan holds no delta spec although several decisions are rules: controllers that compose their module, sagas in the framework, no internal ports, adapters as classes, protected areas a project extends, Mermaid for sagas in the plan; write them now, independent of the domain map
 
 ## Next step
 
-Publish the domain map on Easel, fold the person's corrections into the architecture decisions, the delta specs (controllers, sagas, adapters, domain, the plant language) and the phases, then ask for approval.
+The person approves the plan; the implementation then builds every phase in order.
