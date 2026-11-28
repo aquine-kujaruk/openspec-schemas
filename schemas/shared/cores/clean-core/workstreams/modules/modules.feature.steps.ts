@@ -45,7 +45,7 @@ export function createSteps() {
       fixture = mkdtempSync(join(tmpdir(), "module-scope-"));
       write("package.json", '{"name":"module-scope","type":"module"}');
       write("tsconfig.json", '{"compilerOptions":{"module":"nodenext"},"include":["factory"]}');
-      write("factory.config.ts", 'export default { schema: "clean-backend", modules: "factory/*", entry: ["factory/main.ts"] };');
+      write("factory.config.ts", 'export default { schema: "clean-cli", modules: "factory/*", entry: ["factory/main.ts"] };');
       write("factory/main.ts", 'import { isReady } from "./production/domain/schemas/work-order.schema.ts"; console.log(isReady({ status: "ready" }));');
       write("factory/shared/domain/schemas/status.schema.ts", 'export type Status = { status: string };\nexport const StatusSchema = { keys: ["status"] };');
       write("factory/production/domain/schemas/work-order.schema.ts", `
@@ -68,7 +68,7 @@ export const isReady = (value: Status) => value.status === "ready";
     },
     moduleScopeChecked(scope: string): void {
       const args = scope === "whole line" ? [] : ["--module", scope];
-      const result = spawnSync(process.execPath, [CLI, "check", ...args], {
+      const result = spawnSync(process.execPath, [CLI, "line", "check", ...args], {
         cwd: fixture, encoding: "utf8",
       });
       scopeStatus = result.status;

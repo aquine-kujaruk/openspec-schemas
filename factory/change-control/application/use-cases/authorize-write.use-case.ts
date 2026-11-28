@@ -1,24 +1,28 @@
 import { WriteBoundaryAggregate } from "../../domain/aggregates/write-boundary.aggregate.ts";
 import type { AuthorizationValueObject } from "../../domain/value-objects/authorization.value-object.ts";
 import type { WriteRequest } from "../../domain/schemas/write-request.schema.ts";
-import type { ReleasedWorkOrderRepositoryInterface } from "../repository-interfaces/released-work-order.repository-interface.ts";
+import type { ReleasedWorkOrder } from "../../domain/schemas/write-boundary.schema.ts";
 import type { WriteBoundaryRepositoryInterface } from "../repository-interfaces/write-boundary.repository-interface.ts";
 
 export class AuthorizeWriteUseCase {
   private readonly boundary: WriteBoundaryRepositoryInterface;
-  private readonly orders: ReleasedWorkOrderRepositoryInterface;
 
-  constructor(boundary: WriteBoundaryRepositoryInterface, orders: ReleasedWorkOrderRepositoryInterface) {
+  constructor(boundary: WriteBoundaryRepositoryInterface) {
     this.boundary = boundary;
-    this.orders = orders;
   }
 
-  async execute(request: WriteRequest): Promise<AuthorizationValueObject> {
+  async execute(request: WriteRequest, orders: ReleasedWorkOrder[] = []): Promise<AuthorizationValueObject> {
+    return (await this.prepare(request)).authorize(orders);
+  }
+
+  async prepare(request: WriteRequest) {
     const boundary = WriteBoundaryAggregate.from(await this.boundary.getBoundary());
     const paths = this.projectPaths(request);
-    const started = boundary.needsReleasedWorkOrders(paths) ? await this.orders.listReleasedWorkOrders() : [];
 
-    return boundary.authorize(paths, started);
+    return {
+      needsReleasedWorkOrders: boundary.needsReleasedWorkOrders(paths),
+      authorize: (orders: ReleasedWorkOrder[]) => boundary.authorize(paths, orders),
+    };
   }
 
   private projectPaths(request: WriteRequest): string[] {

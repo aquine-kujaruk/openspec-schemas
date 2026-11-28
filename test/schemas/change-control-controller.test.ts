@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { AuthorizeWriteUseCase } from "../../factory/change-control/application/use-cases/authorize-write.use-case.ts";
-import { ChangeControlController } from "../../factory/change-control/framework/controllers/change-control.controller.ts";
+import { configureChangeControlController } from "../../factory/change-control/framework/controllers/change-control.controller.ts";
 import type { Io } from "../../factory/shared/domain/schemas/io.schema.ts";
 
 const boundary = {
   getBoundary: async () => ({
     lines: [{ name: "", folder: ".", roots: ["src"], acceptance: "test/acceptance" }],
-    changes: "openspec/changes",
-    decisions: "openspec/adr",
-    procedures: "openspec/runbooks",
+    root: "/project",
+    protectedAreas: [],
   }),
   findProjectPath: (file: string) => file,
 };
@@ -20,8 +19,9 @@ const memory = () => {
   return { said, io };
 };
 
-const controllerWith = (io: Io) => new ChangeControlController({
-  authorizeWriteAt: () => new AuthorizeWriteUseCase(boundary, { listReleasedWorkOrders: async () => [] }),
+const controllerWith = (io: Io) => configureChangeControlController({
+  configuration: boundary.getBoundary,
+  released: async () => [],
   hookInput: () => ({}),
   filesOf: () => [],
   projectOf: (directory) => directory,
@@ -35,7 +35,7 @@ describe("the change-control controller", () => {
     ["README.md", 0],
   ])("keeps the use case's decision on %s through an in-memory transport", async (path, status) => {
     const { said, io } = memory();
-    const direct = await new AuthorizeWriteUseCase(boundary, { listReleasedWorkOrders: async () => [] }).execute([path]);
+    const direct = await new AuthorizeWriteUseCase(boundary).execute([path]);
 
     expect(await controllerWith(io).authorizeWrite([path])).toBe(status);
     expect(said).toEqual(direct.refusals.map(({ reason }) => reason));

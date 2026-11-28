@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { expect, onTestFinished } from "vitest";
 import { parse } from "yaml";
 import { repository } from "./build.feature.steps.ts";
-import { PACKAGE_ROOT } from "../factory/shared/infrastructure/adapters/paths.adapter.ts";
+import { PACKAGE_ROOT } from "../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { release } from "./release.ts";
 
 /**

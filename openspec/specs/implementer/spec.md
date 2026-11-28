@@ -159,12 +159,12 @@ For every layer a workstream owns, the workstream's folder (`workstreams/<workst
 
 `@by:person`
 
-`factory check --workstream <workstream> [--module <module>]` SHALL evaluate the rules of the layers that workstream owns, its own whole-product rules and the checks of every workstream it depends on, transitively, and no other rule. When a module is given, it SHALL report only files of that module. When the workstream is unknown, it SHALL exit with status 2 and list the declared workstreams.
+`factory line check --workstream <workstream> [--module <module>]` SHALL evaluate the rules of the layers that workstream owns, its own whole-product rules and the checks of every workstream it depends on, transitively, and no other rule. When a module is given, it SHALL report only files of that module. When the workstream is unknown, it SHALL exit with status 2 and list the declared workstreams.
 
 #### Scenario Outline: `<workstream>` evaluates `<rule>`
 
 - **GIVEN** the default workstreams of the implementer <!-- defaultWorkstreams -->
-- **WHEN** `factory check --workstream <workstream>` runs <!-- workstreamCheckRuns -->
+- **WHEN** `factory line check --workstream <workstream>` runs <!-- workstreamCheckRuns -->
 - **THEN** rule `<rule>` is evaluated <!-- ruleEvaluated -->
 
 ##### Examples:
@@ -180,7 +180,7 @@ For every layer a workstream owns, the workstream's folder (`workstreams/<workst
 #### Scenario Outline: `<workstream>` leaves `<rule>` out
 
 - **GIVEN** the default workstreams of the implementer <!-- defaultWorkstreams -->
-- **WHEN** `factory check --workstream <workstream>` runs <!-- workstreamCheckRuns -->
+- **WHEN** `factory line check --workstream <workstream>` runs <!-- workstreamCheckRuns -->
 - **THEN** rule `<rule>` is not evaluated <!-- ruleNotEvaluated -->
 
 ##### Examples:
@@ -194,7 +194,7 @@ For every layer a workstream owns, the workstream's folder (`workstreams/<workst
 
 #### Scenario Outline: `<workstream>` checked on module `<module>`
 
-- **WHEN** `factory check --workstream <workstream> --module <module>` runs <!-- workstreamCheckRunsOnModule -->
+- **WHEN** `factory line check --workstream <workstream> --module <module>` runs <!-- workstreamCheckRunsOnModule -->
 - **THEN** only files of module `<module>` are reported <!-- filesReportedOfModule -->
 
 ##### Examples:
@@ -205,7 +205,7 @@ For every layer a workstream owns, the workstream's folder (`workstreams/<workst
 
 #### Scenario Outline: the unknown workstream `<workstream>`
 
-- **WHEN** `factory check --workstream <workstream>` runs <!-- workstreamCheckRuns -->
+- **WHEN** `factory line check --workstream <workstream>` runs <!-- workstreamCheckRuns -->
 - **THEN** it exits with status `<status>` listing `<declared>` <!-- exitsListing -->
 
 ##### Examples:
@@ -264,13 +264,15 @@ The implementer SHALL read its defaults from the definition of the schema (`sche
 
 ### Requirement: Acceptance tests are generated from the product specs
 
-For every product spec under the configured product specs root (`productSpecs`, by default `openspec/specs/<module>/<use-case>/spec.md`), `factory generate` SHALL do three things. It SHALL convert the spec to plain Gherkin, run feat2test into the configured acceptance root writing `<module>/<use-case>.feature.test.ts`, and keep `<module>/<use-case>.feature.steps.ts`. `factory generate --check` SHALL fail when a generated acceptance test is older than its spec.
+`@by:person`
+
+For every product spec under the configured product specs root (`productSpecs`, by default `openspec/specs/<module>/<use-case>/spec.md`), `factory gauge make` SHALL do three things. It SHALL convert the spec to plain Gherkin, run feat2test into the configured acceptance root writing `<module>/<use-case>.feature.test.ts`, and keep `<module>/<use-case>.feature.steps.ts`. `factory gauge make --check` SHALL fail when a generated acceptance test is older than its spec.
 
 #### Scenario Outline: the product spec `<spec>` generates `<tests>` tests
 
 - **GIVEN** the product specs root `<root>` <!-- productSpecsRoot -->
 - **AND** the product spec `<spec>` with `<tests>` Examples rows <!-- productSpecWithRows -->
-- **WHEN** `factory generate` runs <!-- generateRuns -->
+- **WHEN** `factory gauge make` runs <!-- generateRuns -->
 - **THEN** `<test>` holds `<tests>` tests <!-- generatedTestHolds -->
 - **AND** the step adapter `<steps>` exists <!-- stepAdapterExists -->
 
@@ -285,20 +287,20 @@ For every product spec under the configured product specs root (`productSpecs`, 
 
 - **GIVEN** the product spec `openspec/specs/demo/do-thing/spec.md` was generated <!-- productSpecGenerated -->
 - **AND** an Examples row is added to it <!-- examplesRowAdded -->
-- **WHEN** `factory generate --check` runs <!-- generateCheckRuns -->
+- **WHEN** `factory gauge make --check` runs <!-- generateCheckRuns -->
 - **THEN** it exits non-zero <!-- exitsNonZero -->
 
 ### Requirement: The implementer prepares the configured roots before any workstream
 
 `@by:agent`
 
-The configuration SHALL name the roots the product lives in (`modules`, `acceptance`, `integration`, `unit`, `entry`), and `factory prepare` SHALL create every configured root that does not exist. The implementer skill SHALL make prepare its first step, before seams and workstreams.
+The configuration SHALL name the roots the product lives in (`modules`, `acceptance`, `integration`, `unit`, `entry`), and `factory line prepare` SHALL create every configured root that does not exist. The implementer skill SHALL make prepare its first step, before seams and workstreams.
 
 #### Scenario Outline: the missing root `<root>` is created from `<setting>`
 
 - **GIVEN** the configuration sets `<setting>` to `<value>` <!-- configurationSets -->
 - **AND** the directory `<root>` does not exist <!-- directoryMissing -->
-- **WHEN** `factory prepare` runs <!-- prepareRuns -->
+- **WHEN** `factory line prepare` runs <!-- prepareRuns -->
 - **THEN** the directory `<root>` exists <!-- directoryExists -->
 
 ##### Examples:
@@ -313,13 +315,15 @@ The configuration SHALL name the roots the product lives in (`modules`, `accepta
 
 ### Requirement: Prepare lays the agreed base and touches nothing that exists
 
-When it creates the module root, `factory prepare` SHALL lay the base the configuration declares (`base`, directories under the module root) or, without one, a `shared` module with `domain`, `application` and `infrastructure`. It SHALL touch no directory that exists, so running it twice changes nothing.
+`@by:person`
+
+When it creates the module root, `factory line prepare` SHALL lay the base the configuration declares (`base`, directories under the module root) or, without one, a `shared` module with `domain`, `application` and `infrastructure`. It SHALL touch no directory that exists, so running it twice changes nothing.
 
 #### Scenario Outline: the module root `<root>` gets the base `<base>`
 
 - **GIVEN** the configuration sets `modules` to `<value>` and `base` to `<base>` <!-- configurationSetsBase -->
 - **AND** the directory `<root>` does not exist <!-- directoryMissing -->
-- **WHEN** `factory prepare` runs <!-- prepareRuns -->
+- **WHEN** `factory line prepare` runs <!-- prepareRuns -->
 - **THEN** the directories `<created>` exist under `<root>` <!-- directoriesExistUnder -->
 
 ##### Examples:
@@ -332,7 +336,7 @@ When it creates the module root, `factory prepare` SHALL lay the base the config
 #### Scenario Outline: an existing root `<root>` is left as it is
 
 - **GIVEN** the directory `<root>` exists with the file `<file>` <!-- directoryExistsWith -->
-- **WHEN** `factory prepare` runs <!-- prepareRuns -->
+- **WHEN** `factory line prepare` runs <!-- prepareRuns -->
 - **THEN** `<root>` holds exactly `<file>` <!-- directoryHoldsExactly -->
 
 ##### Examples:
@@ -343,7 +347,9 @@ When it creates the module root, `factory prepare` SHALL lay the base the config
 
 ### Requirement: Module rules hold whatever the module root contains
 
-The rules that relate modules to one another (`modules-are-isolated`, `shared-imports-no-module`) SHALL be defined over the configured module root as patterns, not by enumerating the directories present when the implementer loads, so that `factory check` reports the same rule ids with an empty root, with one module and with many.
+`@by:person`
+
+The rules that relate modules to one another (`modules-are-isolated`, `shared-imports-no-module`) SHALL be defined over the configured module root as patterns, not by enumerating the directories present when the implementer loads, so that `factory line check` reports the same rule ids with an empty root, with one module and with many.
 
 #### Scenario Outline: the module rules exist with `<modules>` modules
 
@@ -426,9 +432,9 @@ Each entry of `products` in `factory.config.ts` SHALL declare one product with i
 
   | product | root        | schema        | setting    | override        | resolved                     |
   | ------- | ----------- | ------------- | ---------- | --------------- | ---------------------------- |
-  | api     | apps/api    | clean-backend | modules    | src/*           | apps/api/src/*               |
-  | worker  | apps/worker | clean-backend | modules    | lib/*           | apps/worker/lib/*            |
-  | api     | apps/api    | clean-backend | acceptance | test/acceptance | apps/api/test/acceptance     |
+  | api     | apps/api    | clean-cli | modules    | src/*           | apps/api/src/*               |
+  | worker  | apps/worker | clean-cli | modules    | lib/*           | apps/worker/lib/*            |
+  | api     | apps/api    | clean-cli | acceptance | test/acceptance | apps/api/test/acceptance     |
 
 #### Scenario Outline: without products the project has the one product `<root>`
 
@@ -444,31 +450,35 @@ Each entry of `products` in `factory.config.ts` SHALL declare one product with i
 
 ### Requirement: Each product's specs and acceptance tests live under that product
 
-In a project with products, the product specs root of a product SHALL default to `openspec/specs/<product>/<module>/<use-case>/spec.md`, and `factory generate` SHALL write the acceptance tests of a product's specs into that product's acceptance root, never into another product's.
+`@by:person`
+
+In a project with products, the product specs root of a product SHALL default to `openspec/specs/<product>/<module>/<use-case>/spec.md`, and `factory gauge make` SHALL write the acceptance tests of a product's specs into that product's acceptance root, never into another product's.
 
 #### Scenario Outline: the spec `<spec>` of `<product>` generates `<test>`
 
 - **GIVEN** the project declares the product `<product>` at `<root>` with the schema `<schema>` <!-- projectDeclaresProduct -->
 - **AND** the product spec `<spec>` with `<tests>` Examples rows <!-- productSpecWithRows -->
-- **WHEN** `factory generate` runs <!-- generateRuns -->
+- **WHEN** `factory gauge make` runs <!-- generateRuns -->
 - **THEN** `<test>` holds `<tests>` tests <!-- generatedTestHolds -->
 
 ##### Examples:
 
   | product | root        | schema        | spec                                         | tests | test                                                      |
   | ------- | ----------- | ------------- | -------------------------------------------- | ----- | --------------------------------------------------------- |
-  | api     | apps/api    | clean-backend | openspec/specs/api/orders/list/spec.md       | 2     | apps/api/test/acceptance/orders/list.feature.test.ts      |
-  | worker  | apps/worker | clean-backend | openspec/specs/worker/billing/charge/spec.md | 1     | apps/worker/test/acceptance/billing/charge.feature.test.ts |
+  | api     | apps/api    | clean-cli | openspec/specs/api/orders/list/spec.md       | 2     | apps/api/test/acceptance/orders/list.feature.test.ts      |
+  | worker  | apps/worker | clean-cli | openspec/specs/worker/billing/charge/spec.md | 1     | apps/worker/test/acceptance/billing/charge.feature.test.ts |
 
 ### Requirement: Checks run over each product alone
 
-`factory check` SHALL run each product's rules over that product's folder with that product's schema, and a rule broken in one product SHALL fail only that product.
+`@by:person`
+
+`factory line check` SHALL run each product's rules over that product's folder with that product's schema, and a rule broken in one product SHALL fail only that product.
 
 #### Scenario Outline: a rule broken in `<broken>` fails `<failing>`
 
 - **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
 - **AND** a file in the product `<broken>` breaks one of its rules <!-- productBreaksRule -->
-- **WHEN** `factory check` runs <!-- checkRuns -->
+- **WHEN** `factory line check` runs <!-- checkRuns -->
 - **THEN** the products that fail are `<failing>` <!-- failingProducts -->
 
 ##### Examples:
@@ -549,7 +559,7 @@ The workstreams a schema adds SHALL be ordered together with the workstreams of 
 
 `@by:person`
 
-The checks that only make sense once every workstream's work is joined (`no-unused-files`, `no-unused-exports`, `duplication-below-threshold`) SHALL belong to no workstream: `factory check --workstream <workstream>` SHALL NOT evaluate them, whatever the workstream, and `factory check` with no workstream SHALL evaluate them after every workstream's rules. A core SHALL NOT list a workstream that owns no layer.
+The checks that only make sense once every workstream's work is joined (`no-unused-files`, `no-unused-exports`, `duplication-below-threshold`) SHALL belong to no workstream: `factory line check --workstream <workstream>` SHALL NOT evaluate them, whatever the workstream, and `factory line check` with no workstream SHALL evaluate them after every workstream's rules. A core SHALL NOT list a workstream that owns no layer.
 
 #### Scenario Outline: `<command>` evaluates `<rule>` `<evaluated>`
 
@@ -561,22 +571,24 @@ The checks that only make sense once every workstream's work is joined (`no-unus
 
   | command                               | rule                        | evaluated |
   | ------------------------------------- | --------------------------- | --------- |
-  | factory check --workstream modules    | no-unused-files             | no        |
-  | factory check --workstream modules    | no-unused-exports           | no        |
-  | factory check --workstream modules    | duplication-below-threshold | no        |
-  | factory check                         | no-unused-files             | yes       |
-  | factory check                         | no-unused-exports           | yes       |
-  | factory check                         | duplication-below-threshold | yes       |
+  | factory line check --workstream modules    | no-unused-files             | no        |
+  | factory line check --workstream modules    | no-unused-exports           | no        |
+  | factory line check --workstream modules    | duplication-below-threshold | no        |
+  | factory line check                         | no-unused-files             | yes       |
+  | factory line check                         | no-unused-exports           | yes       |
+  | factory line check                         | duplication-below-threshold | yes       |
 
 ### Requirement: The end-to-end tests of a web product run through the command
 
-`factory test e2e [--report <file>]` SHALL run the product's end-to-end tests (`test/e2e/**/*.e2e.ts` by default, the configured `e2e` root otherwise) with the pinned end-to-end tool, its telemetry off, and SHALL exit with the tool's status: 0 when every test passes, 1 when a test fails, and 2 when the run could not start (configuration, infrastructure or an internal error), naming the cause. A product whose platform is not `web` SHALL have no end-to-end tests: the command SHALL exit 2 saying so.
+`@by:person`
 
-#### Scenario Outline: on a `<platform>` product, the tool exiting `<tool>` makes `factory test e2e` exit `<status>`
+For a `web` product, `factory gauge run e2e [--report <file>]` SHALL run the pinned test tool with telemetry off. It uses the configured `e2e` root, with `test/e2e/**/*.e2e.ts` as the default. It SHALL exit 0 on success, 1 on test failure, or 2 with the cause when the run cannot start. For other platforms it SHALL report that they have no end-to-end tests and exit 2.
+
+#### Scenario Outline: on a `<platform>` product, the tool exiting `<tool>` makes `factory gauge run e2e` exit `<status>`
 
 - **GIVEN** a product of platform `<platform>` with end-to-end tests <!-- productOfPlatformWithE2e -->
 - **AND** the end-to-end tool exits with `<tool>` <!-- e2eToolExits -->
-- **WHEN** `factory test e2e` runs <!-- e2eCommandRuns -->
+- **WHEN** `factory gauge run e2e` runs <!-- e2eCommandRuns -->
 - **THEN** it exits with status `<status>` <!-- e2eCommandExit -->
 
 ##### Examples:
@@ -599,7 +611,7 @@ The checks that only make sense once every workstream's work is joined (`no-unus
 
 - **GIVEN** the configuration ignores `<ignore>` <!-- configurationIgnores -->
 - **AND** the unreached or duplicated file `<path>` <!-- unreachedFile -->
-- **WHEN** `factory check` runs <!-- checkRuns -->
+- **WHEN** `factory line check` runs <!-- checkRuns -->
 - **THEN** rule `<rule>` reports `<path>` as `<reported>` <!-- ruleReports -->
 
 ##### Examples:

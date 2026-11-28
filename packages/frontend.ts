@@ -17,6 +17,7 @@ export default {
     "opsx-gherkin": "1.0.1",
     oxlint: "1.93.0",
     typescript: "6.0.3",
+    xstate: "5.33.4",
     yaml: "2.9.1",
     zod: "4.6.7",
   },

@@ -113,10 +113,10 @@ for dir in .claude/skills .agents/skills .codex/skills .github/skills; do
 done
 [ -n "$found" ] || fail "the package installed no setup skill holding $tarball"
 pnpm add -D "./$found"
-pnpm exec factory doctor --fix || true
+pnpm exec factory equipment inspect --fix || true
 
 say ""
 say "$package $version is installed. What setup still reports:"
-pnpm exec factory doctor || true
+pnpm exec factory equipment inspect || true
 say ""
 say "Next: open your agent in this folder and say what you want to change."

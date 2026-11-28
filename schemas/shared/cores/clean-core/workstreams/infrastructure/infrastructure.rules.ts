@@ -48,17 +48,7 @@ const reachesInterface = (
 const ADAPTERS = "infrastructure/adapters";
 
 /** A record schema's parse: `XSchema.parse(…)`, `XSchema.array().parse(…)`, `safeParse`. */
-const PARSE_CALL = /\b\w+Schema(?:\.array\(\))?\.(?:safeParse|parse)(?:Async)?\(([^;]*)/g;
-
-/** A field holding another module's operation: `private readonly released: ReleasedInvoicePort`. */
-const PORT_FIELD = /\breadonly\s+(\w+)\s*:\s*\w+Port\b/g;
-
-const parsesOnlyPorts = (content: string): boolean => {
-  const code = codeOnly(content);
-  const ports = [...code.matchAll(PORT_FIELD)].map(([, name]) => name!);
-
-  return [...code.matchAll(PARSE_CALL)].every(([, argument]) => ports.some((port) => argument!.includes(`this.${port}`)));
-};
+const PARSE_CALL = /\b\w+Schema(?:\.array\(\))?\.(?:safeParse|parse)(?:Async)?\s*\(/;
 
 /** Infrastructure: adapter interface | repository implementation, plus the emergent folders the configuration declares. Implements the application interfaces against the real world through the adapter interfaces; the adapters behind them are a layer of their own. Spec: `openspec/specs/architecture/infrastructure`. */
 export const infrastructure = (o: Options): Layer => {
@@ -148,7 +138,7 @@ export const infrastructure = (o: Options): Layer => {
       {
         id: "repository-depends-on-adapter-interface",
         title:
-          "repository implementation constructor parameters are typed by <Name>AdapterInterface or <Name>Port and the file imports nothing from adapters",
+          "repository implementation constructor parameters are typed by <Name>AdapterInterface and the file imports nothing from adapters",
         check: () =>
           ctx
             .files()
@@ -158,9 +148,9 @@ export const infrastructure = (o: Options): Layer => {
               (f) =>
                 importsOf(f).every((i) => !/\/adapters\/[\w-]+\.adapter$/.test(sourceStem(i.resolved))) &&
                 constructorParams(f.content).every((params) =>
-                  params.every((p) => /^\w+(?:AdapterInterface|Port)$/.test(p.type ?? "")),
+                  params.every((p) => /^\w+AdapterInterface$/.test(p.type ?? "")),
                 ),
-              "[repository-depends-on-adapter-interface] type every constructor parameter as <Name>AdapterInterface, or <Name>Port for another module's operation, and import no adapter: the composition root injects them",
+              "[repository-depends-on-adapter-interface] type every constructor parameter as <Name>AdapterInterface and import no adapter: the composition root injects them",
             )
             .check(ctx.opts),
       },
@@ -193,16 +183,16 @@ export const infrastructure = (o: Options): Layer => {
             .check(ctx.opts),
       },
       {
-        id: "repository-parses-only-ports",
-        title: "a repository implementation parses only what a <Name>Port returns: an adapter parses its own output",
+        id: "repository-parses-nothing",
+        title: "an adapter parses its own output before returning records",
         check: () =>
           ctx
             .files()
             .inFolder(`${o.modules}/infrastructure/repository-implementations/**`)
             .should()
             .adhereTo(
-              (f) => parsesOnlyPorts(f.content),
-              "[repository-parses-only-ports] parse the record in the adapter, with the schema of its adapter interface (`return InvoiceRecordSchema.parse(raw)`); a repository parses only what another module's `<Name>Port` returns",
+              (f) => !PARSE_CALL.test(codeOnly(f.content)),
+              "[repository-parses-nothing] parse the record in the adapter, with the schema of its adapter interface (`return InvoiceRecordSchema.parse(raw)`)",
             )
             .check(ctx.opts),
       },

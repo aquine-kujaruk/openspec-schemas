@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { ProtectedAreaKind } from "../../../../../factory/change-control/domain/schemas/protected-area.schema.ts";
 import { WriteBoundaryAggregate } from "../../../../../factory/change-control/domain/aggregates/write-boundary.aggregate.ts";
 
 const boundary = WriteBoundaryAggregate.from({
   lines: [{ name: "", folder: ".", roots: ["src"], acceptance: "test/acceptance" }],
-  changes: "openspec/changes",
-  decisions: "openspec/adr",
-  procedures: "openspec/runbooks",
+  root: "/plant",
+  protectedAreas: [
+    { kind: ProtectedAreaKind.StandardWork, name: "consolidated specs", patterns: ["openspec/specs"], guidance: "send a drawing revision" },
+    { kind: ProtectedAreaKind.InstalledCommand, name: "installed command", patterns: ["node_modules"], guidance: "install the command" },
+  ],
 });
 
-const started = [{ name: "add-orders", process: "clean-backend", builds: true }];
+const started = [{ name: "add-orders", process: "clean-cli", builds: true }];
 
 describe("the write boundary", () => {
   it("asks for the released work orders only when a path is product code", () => {

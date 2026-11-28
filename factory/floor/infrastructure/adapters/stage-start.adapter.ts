@@ -1,0 +1,36 @@
+import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { join } from "node:path";
+import type { StagePreparation } from "../../application/repository-interfaces/stage-start.repository-interface.ts";
+import type { StageStartAdapterInterface } from "../adapter-interfaces/stage-start.adapter-interface.ts";
+
+const { writeFileSync } = fileSystem;
+
+export class StageStartAdapter implements StageStartAdapterInterface {
+  private readonly directory: string;
+  private readonly gate: string;
+  private readonly run: (args: string[]) => { status: number; output: string };
+
+  constructor(
+    directory: string,
+    gate: string,
+    run: (args: string[]) => { status: number; output: string },
+  ) {
+    this.directory = directory;
+    this.gate = gate;
+    this.run = run;
+  }
+
+  async prepareStage(name: string, phase: string, { code, line }: StagePreparation): Promise<{ success: boolean; output: string }> {
+    const prep = line ? ["line", "prepare", "--product", line] : ["line", "prepare"];
+
+    for (const step of code ? [prep, ["gauge", "make"]] : [["gauge", "make"]]) {
+      const { status, output } = this.run(step);
+      if (status !== 0) return { success: false, output };
+    }
+
+    writeFileSync(join(this.directory, name, this.gate),
+      `${JSON.stringify({ phase, failures: 0, waitingFor: "the agent", findings: [] }, null, 2)}\n`);
+
+    return { success: true, output: "" };
+  }
+}

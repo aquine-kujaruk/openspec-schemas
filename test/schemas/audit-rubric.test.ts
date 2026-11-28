@@ -1,12 +1,12 @@
 import { globSync } from "node:fs";
 import { join } from "node:path";
-import { exampleFile } from "../../factory/quality.ts";
+import { exampleFile } from "../../factory/plant.ts";
 import { expect, it } from "vitest";
 import { loadSchema } from "../../factory/sdk.ts";
-import { AuditRubricService } from "../../factory/quality/domain/services/audit-rubric.service.ts";
-import { AuditAdapter } from "../../factory/quality/infrastructure/adapters/audit.adapter.ts";
-import { AuditRepositoryImplementation } from "../../factory/quality/infrastructure/repository-implementations/audit.repository-implementation.ts";
-import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/paths.adapter.ts";
+import { AuditRubricService } from "../../factory/audit/domain/services/audit-rubric.service.ts";
+import { AuditAdapter } from "../../factory/audit/infrastructure/adapters/audit.adapter.ts";
+import { AuditRepositoryImplementation } from "../../factory/audit/infrastructure/repository-implementations/audit.repository-implementation.ts";
+import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
 
 it("loads the actual clean-react rubric after the core's rubric", async () => {
     const { rubrics, workstreamDirs } = await loadSchema("clean-react");

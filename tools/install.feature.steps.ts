@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect } from "vitest";
-import { PACKAGE_ROOT } from "../factory/shared/infrastructure/adapters/paths.adapter.ts";
+import { PACKAGE_ROOT } from "../factory/shared/infrastructure/adapters/process.adapter.ts";
 
 /**
  * Each scenario runs this repository's `install.sh` in an empty project, against a local
@@ -230,7 +230,7 @@ export function createSteps() {
       expect(readFileSync(pinned, "utf8").trim()).toMatch(
         new RegExp(`/setup/assets/factory-${installed}\\.tgz$`),
       );
-      expect(logged()).toContain("pnpm exec factory doctor --fix");
+      expect(logged()).toContain("pnpm exec factory equipment inspect --fix");
     },
     async installerExitStatus(status: string): Promise<void> {
       expect(ran?.status, ran?.stderr).toBe(Number(status));

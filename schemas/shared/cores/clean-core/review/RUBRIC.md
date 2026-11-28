@@ -1,10 +1,10 @@
 # Architecture review
 
-What no linter can decide about the architecture: the judgement rules. `factory review` asks them to a decision model, apart from the verdict of `factory check`.
+What no linter can decide about the architecture: the judgement rules. `factory line audit` asks them to a decision model, apart from the verdict of `factory line check`.
 
-### Reviewer rubric (not lintable; judged by `factory review`)
+### Reviewer rubric (not lintable; judged by `factory line audit`)
 
-Each row carries the yes/no question `factory review` asks the decision model and the layers (a folder or subfolder, `domain/value-objects`) it is asked over; a row marked `across files` needs more than one file to be judged and is left to the human reviewer. A question is generic: it names no package of the project's `package.json` and no word of the product vocabulary. The pass record keeps the hash of these rows (id, question and layers): changing a question judges every file again on the next pass.
+Each row carries a yes/no question and its scope. The model reviews changed source in the listed folders. The auditor checks S27 against the current module inventory on every pass. Other rows marked `across files` are left to the human reviewer. Questions name neither a dependency nor a term of one product. Changing a model question or its scope invalidates the recorded pass.
 
 Product vocabulary (each word is matched at the start of a word; a question that names one is rejected): `payment`, `cart`, `order`, `invoice`, `coupon`, `refund`, `report`, `notification`, `profile`, `auth`, `session`.
 
@@ -28,3 +28,6 @@ Product vocabulary (each word is matched at the start of a word; a question that
 | S20 | Keep a comment only when it gives the next agent useful context they cannot infer from the code and the available artifacts | Does this file contain a source-code comment that a future maintainer could remove without losing useful context they cannot infer from the code and any supplied artifacts? Answer no for code without comments and for a comment explaining a non-obvious external constraint, tool quirk or reason for surprising behavior. Judge the actual comments, ignoring comment-like text inside literals. If reviewing a line range, include a comment immediately above the code it describes. | domain, application, infrastructure, framework |
 | S24 | Separate distinct logical steps with a blank line | Is there a place where one logical step ends on a line and a distinct logical step begins on the very next line without an empty line between them? Constructing a command and executing it are distinct steps. A series of imports, declarations that prepare the same input, and statements that carry out the same step may stay together. Answer no if a blank line separates each transition. | domain, application, infrastructure, framework |
 | S25 | A branch that decides a business rule lives in the domain; a use case branches only on whether to read or write (`branch-by-responsibility`) | Does this use case decide a business rule in a branch (which case applies, which value wins, what a result means) instead of asking a domain object, beyond deciding whether to read, write or stop? | application/use-cases |
+| S26 | An entity's schema starts with its identifying attribute, documented as its identity | For a schema that defines an entity, is its identifying attribute missing, placed after another field or missing its identity comment? Read the fields from first to last. The first field must identify the entity and a source comment must explain that identity. | domain/schemas |
+| S27 | A bounded context with a domain has no entity | Consider only the supplied files. Do their paths contain a domain directory and zero entity files? An entity file sits under domain/entities and has the .entity.ts suffix. | across files |
+| S28 | A domain service outside shared calls for a review of ownership | Does the supplied path declare a domain service in a product module's domain/services directory? The shared module's domain/services directory is exempt. | domain/services |

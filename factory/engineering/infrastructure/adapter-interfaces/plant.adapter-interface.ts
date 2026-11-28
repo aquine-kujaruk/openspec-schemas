@@ -1,9 +1,9 @@
 import type { LineRootsProps } from "../../../shared/domain/schemas/line-roots.schema.ts";
 import type { Architecture, FactoryConfig, SchemaDefinition } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { ProductEntry, ProjectConfig, resolveConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
-import type { CatalogSchema } from "./process.adapter-interface.ts";
+import type { CatalogSchema } from "./catalog.adapter-interface.ts";
 
-export type { ProductEntry, ProjectConfig };
+export type { ProductEntry };
 
 export type Product = {
   name: string;

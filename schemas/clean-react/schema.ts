@@ -11,11 +11,11 @@ const infrastructure: Vetoed = {
   patterns: ["react/*", "react-dom/*", "zustand/react*", "@tanstack/*"],
 };
 
-const PHASES = `A phase is a part of the change worth having on its own. It declares its seams (the public signatures its workstreams build against, as code), its tests, and its tasks. A phase that replaces the stub controllers signs, as seams, the use cases and the adapter instances the real controllers compose, and lists the react task after the core's; the controller a page destructures is never a seam, since react writes both sides of it. Only tasks are checkboxes, each one \`<workstream>: <task>\`, and the last task of a phase verifies it. A change that builds nothing has no phase.`;
+const PHASES = `A phase is a part of the change worth having on its own. It declares its seams (the public signatures its workstreams build against, as code), its tests, and its tasks. A phase that replaces the stub controllers signs, as seams, the use cases and the adapter instances the real controllers compose, and lists the react-framework task after the core's; the controller a page destructures is never a seam, since react-framework writes both sides of it. Only tasks are checkboxes, each one \`<workstream>: <task>\`, and the last task of a phase verifies it. A change that builds nothing has no phase.`;
 
 /**
  * A React frontend on the clean core: the core's workstreams, then one framework workstream
- * (react) that builds the screens against stub controllers and later replaces them with the
+ * (`react-framework`) that builds the screens against stub controllers and later replaces them with the
  * real ones, the glue between what is shown and the API behind the core.
  * A project changes the defaults in its root \`factory.config.ts\`. Nothing here names a product.
  */
@@ -29,9 +29,9 @@ export default {
     "Goal, decisions, tagged architecture decisions and procedures, and phases with seams, tests and tasks",
   ),
   core: "clean-core",
-  workstreams: ["react"],
+  workstreams: ["react-framework"],
   // react builds the approved spikes first, against the stub controllers it writes.
-  spike: { workstream: "react" },
+  spike: { workstream: "react-framework" },
   defaults: {
     ...defaults,
     platform: web,
@@ -41,7 +41,7 @@ export default {
     // react runs beside the core's map workstreams and replaces its stubs over the core's seams.
     // Nothing joins the two sides: verify proves they work together.
     workstreams: {
-      react: { dependsOn: [] },
+      "react-framework": { dependsOn: [] },
     },
   },
 } satisfies SchemaVariant;

@@ -125,15 +125,15 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
     })
 
     // Line 47
-    test('writing `openspec/schemas/clean-backend/schema.yaml` is refused as `installed schemas`', async () => {
+    test('writing `openspec/schemas/clean-cli/schema.yaml` is refused as `installed schemas`', async () => {
       const steps = createSteps()
 
       // Given the product roots `src/*`
       await steps.productRoots('src/*')
       // And `1` change(s) in implementation
       await steps.changesInImplementation('1')
-      // When an agent is about to write `openspec/schemas/clean-backend/schema.yaml`
-      await steps.aboutToWrite('openspec/schemas/clean-backend/schema.yaml')
+      // When an agent is about to write `openspec/schemas/clean-cli/schema.yaml`
+      await steps.aboutToWrite('openspec/schemas/clean-cli/schema.yaml')
       // Then the write is `refused`
       await steps.writeVerdict('refused')
       // And the refusal names the harness part `installed schemas`
@@ -343,13 +343,13 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
 
   describe('Rule: Product code opens only to a change whose schema builds it', () => {
     // Line 109
-    test('with a `clean-backend` change in implementation, writing `src/orders/domain/order.entity.ts` is `allowed`', async () => {
+    test('with a `clean-cli` change in implementation, writing `src/orders/domain/order.entity.ts` is `allowed`', async () => {
       const steps = createSteps()
 
       // Given the product roots `src/*`
       await steps.productRoots('src/*')
-      // And a change in implementation made with the schema `clean-backend`
-      await steps.changeInImplementationWithSchema('clean-backend')
+      // And a change in implementation made with the schema `clean-cli`
+      await steps.changeInImplementationWithSchema('clean-cli')
       // When an agent is about to write `src/orders/domain/order.entity.ts`
       await steps.aboutToWrite('src/orders/domain/order.entity.ts')
       // Then the write is `allowed`
@@ -490,6 +490,56 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
       // And the work orders are read `1` time(s)
       await steps.workOrdersRead('1')
+    })
+  })
+
+  describe('Rule: A project protects more of its tree and unprotects none', () => {
+    // Line 165
+    test('with `infra/terraform` added, writing `infra/terraform/main.tf` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `src/*`
+      await steps.productRoots('src/*')
+      // And the project adds the protected area `infra/terraform`
+      await steps.projectAddsProtectedArea('infra/terraform')
+      // And `1` change(s) in implementation
+      await steps.changesInImplementation('1')
+      // When an agent is about to write `infra/terraform/main.tf`
+      await steps.aboutToWrite('infra/terraform/main.tf')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 165
+    test('with `nothing` added, writing `infra/terraform/main.tf` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `src/*`
+      await steps.productRoots('src/*')
+      // And the project adds the protected area `nothing`
+      await steps.projectAddsProtectedArea('nothing')
+      // And `1` change(s) in implementation
+      await steps.changesInImplementation('1')
+      // When an agent is about to write `infra/terraform/main.tf`
+      await steps.aboutToWrite('infra/terraform/main.tf')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 177
+    test('removing `consolidated procedures` leaves `openspec/runbooks/diagnose/logs.md` `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `src/*`
+      await steps.productRoots('src/*')
+      // And the project removes the harness part `consolidated procedures`
+      await steps.projectRemovesHarnessPart('consolidated procedures')
+      // And `1` change(s) in implementation
+      await steps.changesInImplementation('1')
+      // When an agent is about to write `openspec/runbooks/diagnose/logs.md`
+      await steps.aboutToWrite('openspec/runbooks/diagnose/logs.md')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
     })
   })
 })

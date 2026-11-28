@@ -1,0 +1,33 @@
+import type { StandardizationRepositoryInterface } from "../../application/repository-interfaces/standardization.repository-interface.ts";
+import { indexStanding } from "../../../shared/domain/schemas/standing-record.schema.ts";
+import { DECISIONS, PROCEDURES, type OpenSpecAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+
+export class StandardizationRepositoryImplementation implements StandardizationRepositoryInterface {
+  private readonly resource: OpenSpecAdapterInterface;
+
+  constructor(resource: OpenSpecAdapterInterface) {
+    this.resource = resource;
+  }
+
+  readPlan(name: string): Promise<string> {
+    return this.resource.readPlan(name);
+  }
+
+  async listStanding() {
+    return {
+      standing: {
+        decisions: indexStanding(this.resource.documents(DECISIONS), "Decision"),
+        procedures: indexStanding(this.resource.documents(PROCEDURES), "Procedure"),
+      },
+      folders: { Decision: DECISIONS, Procedure: PROCEDURES },
+    };
+  }
+
+  async readStandingFile(path: string): Promise<string | null> {
+    return this.resource.readFromProject(path) ?? null;
+  }
+
+  async writeStandingFile(path: string, text: string | null): Promise<void> {
+    this.resource.writeToProject(path, text);
+  }
+}

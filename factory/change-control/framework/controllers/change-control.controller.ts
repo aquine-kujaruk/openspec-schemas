@@ -1,8 +1,15 @@
-import type { AuthorizeWriteUseCase } from "../../application/use-cases/authorize-write.use-case.ts";
+import { BaseController } from "../../../shared/framework/router/index.ts";
+import { AuthorizeWriteUseCase } from "../../application/use-cases/authorize-write.use-case.ts";
 import type { Io } from "../../../shared/domain/schemas/io.schema.ts";
 
+import { WriteBoundaryAdapter } from "../../infrastructure/adapters/write-boundary.adapter.ts";
+import { WriteBoundaryRepositoryImplementation } from "../../infrastructure/repository-implementations/write-boundary.repository-implementation.ts";
+import type { ReleasedWorkOrder, WriteBoundary } from "../../domain/schemas/write-boundary.schema.ts";
+import { AuthorizeWriteSaga } from "../sagas/authorize-write.saga.ts";
+
 export type ChangeControlPorts = {
-  authorizeWriteAt(root: string, cwd: string): AuthorizeWriteUseCase;
+  configuration(root: string): Promise<WriteBoundary>;
+  released(root: string): Promise<ReleasedWorkOrder[]>;
   hookInput(): { cwd?: string } & Record<string, unknown>;
   filesOf(input: unknown): string[];
   projectOf(directory: string): string;
@@ -10,27 +17,41 @@ export type ChangeControlPorts = {
   projectDirectory(): string | undefined;
 };
 
-export class ChangeControlController {
-  private readonly ports: ChangeControlPorts;
-  private readonly io: Io;
+let wiring: {
+  ports: ChangeControlPorts;
+  io: Io;
+};
 
-  constructor(ports: ChangeControlPorts, io: Io) {
-    this.ports = ports;
-    this.io = io;
-  }
+export function configureChangeControlController(ports: ChangeControlPorts, io: Io): typeof ChangeControlController {
 
-  private async guard(root: string, paths: string[], cwd = root): Promise<string[]> {
-    const check = await this.ports.authorizeWriteAt(root, cwd).execute(paths);
 
-    return check.refusals.map(({ reason }) => reason);
-  }
+  wiring = { ports, io };
 
-  async authorizeWrite(args: string[]): Promise<number> {
-    const input = args.length ? {} : this.ports.hookInput();
-    const cwd = input.cwd ?? this.ports.workingDirectory();
-    const root = this.ports.projectOf(this.ports.projectDirectory() || cwd);
-    const refusals = await this.guard(root, args.length ? args : this.ports.filesOf(input), cwd);
-    for (const reason of refusals) this.io.warn(reason);
+  return ChangeControlController;
+}
+
+export class ChangeControlController extends BaseController {
+  static async authorizeWrite(args: string[]): Promise<number> {
+    const input = args.length ? {} : wiring.ports.hookInput();
+    const cwd = input.cwd ?? wiring.ports.workingDirectory();
+    const root = wiring.ports.projectOf(wiring.ports.projectDirectory() || cwd);
+    const paths = args.length ? args : wiring.ports.filesOf(input);
+
+    const saga = new AuthorizeWriteSaga({
+      prepare: async () => {
+        const configuration = await wiring.ports.configuration(root);
+        const boundary = new WriteBoundaryRepositoryImplementation(new WriteBoundaryAdapter(root, cwd, configuration));
+
+        return new AuthorizeWriteUseCase(boundary).prepare(paths);
+      },
+      listReleased: () => wiring.ports.released(root),
+    });
+
+    const result = await saga.execute();
+    const refusals = result.refusals.map(({ reason }) => reason);
+
+
+    for (const reason of refusals) wiring.io.warn(reason);
 
     return refusals.length ? 2 : 0;
   }

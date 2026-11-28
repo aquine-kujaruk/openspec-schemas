@@ -4,7 +4,7 @@ import { createSteps } from './infrastructure.feature.steps.js'
 
 describe('Feature: Build the infrastructure layer', () => {
   describe('Rule: infrastructure-vocabulary · infrastructure folders form a closed vocabulary', () => {
-    // Line 13
+    // Line 15
     test('`folder-outside-vocabulary` breaks infrastructure-vocabulary', async () => {
       const steps = createSteps()
 
@@ -16,7 +16,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 13
+    // Line 15
     test('`wrong-suffix` breaks infrastructure-vocabulary', async () => {
       const steps = createSteps()
 
@@ -28,7 +28,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 13
+    // Line 15
     test('`emergent-wrong-suffix` breaks infrastructure-vocabulary', async () => {
       const steps = createSteps()
 
@@ -42,7 +42,7 @@ describe('Feature: Build the infrastructure layer', () => {
   })
 
   describe('Rule: repository-implements-interface · infrastructure repositories implement their interface', () => {
-    // Line 28
+    // Line 30
     test('`no-implements` breaks repository-implements-interface', async () => {
       const steps = createSteps()
 
@@ -54,7 +54,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 28
+    // Line 30
     test('`extends-base-without-interface` breaks repository-implements-interface', async () => {
       const steps = createSteps()
 
@@ -66,7 +66,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 28
+    // Line 30
     test('`named-by-technology` breaks repository-implements-interface', async () => {
       const steps = createSteps()
 
@@ -80,7 +80,7 @@ describe('Feature: Build the infrastructure layer', () => {
   })
 
   describe('Rule: infrastructure-imports-only-core · infrastructure imports only application and domain', () => {
-    // Line 43
+    // Line 47
     test('`imports-entry` breaks infrastructure-imports-only-core', async () => {
       const steps = createSteps()
 
@@ -92,7 +92,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 43
+    // Line 47
     test('`imports-adapter` breaks infrastructure-imports-only-core', async () => {
       const steps = createSteps()
 
@@ -106,7 +106,7 @@ describe('Feature: Build the infrastructure layer', () => {
   })
 
   describe('Rule: no-framework-import · infrastructure files import no framework package', () => {
-    // Line 57
+    // Line 61
     test('`imports-framework-package` breaks no-framework-import', async () => {
       const steps = createSteps()
 
@@ -120,7 +120,7 @@ describe('Feature: Build the infrastructure layer', () => {
   })
 
   describe('Rule: only-adapters-touch-environment · infrastructure adapters alone talk to the environment', () => {
-    // Line 70
+    // Line 76
     test('`uses-platform-global` breaks only-adapters-touch-environment', async () => {
       const steps = createSteps()
 
@@ -134,7 +134,7 @@ describe('Feature: Build the infrastructure layer', () => {
   })
 
   describe('Rule: repository-never-news-adapter · infrastructure repositories construct no adapter', () => {
-    // Line 83
+    // Line 89
     test('`news-adapter-in-default` breaks repository-never-news-adapter', async () => {
       const steps = createSteps()
 
@@ -146,7 +146,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 83
+    // Line 89
     test('`news-adapter-in-method` breaks repository-never-news-adapter', async () => {
       const steps = createSteps()
 
@@ -160,7 +160,7 @@ describe('Feature: Build the infrastructure layer', () => {
   })
 
   describe('Rule: infrastructure-names-the-role · infrastructure names every object by its role', () => {
-    // Line 97
+    // Line 103
     test('`class-named-helper` breaks infrastructure-names-the-role', async () => {
       const steps = createSteps()
 
@@ -172,7 +172,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 97
+    // Line 103
     test('`file-named-util` breaks infrastructure-names-the-role', async () => {
       const steps = createSteps()
 
@@ -186,7 +186,7 @@ describe('Feature: Build the infrastructure layer', () => {
   })
 
   describe('Rule: infrastructure-throws-domain-exceptions · infrastructure throws only domain exceptions', () => {
-    // Line 111
+    // Line 117
     test('`throws-raw-error` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -198,7 +198,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 111
+    // Line 117
     test('`throws-own-exception-class` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -210,7 +210,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 111
+    // Line 117
     test('`throws-without-cause` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -222,7 +222,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 111
+    // Line 117
     test('`throws-shared-exception` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -236,7 +236,7 @@ describe('Feature: Build the infrastructure layer', () => {
   })
 
   describe('Rule: A reference module satisfies the whole layer', () => {
-    // Line 127
+    // Line 133
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -250,7 +250,7 @@ describe('Feature: Build the infrastructure layer', () => {
   })
 
   describe('Rule: repository-returns-records · infrastructure repositories return records, not domain objects', () => {
-    // Line 138
+    // Line 144
     test('`repository-builds-entity` breaks repository-returns-records', async () => {
       const steps = createSteps()
 
@@ -262,7 +262,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 138
+    // Line 144
     test('`repository-imports-entity` breaks repository-returns-records', async () => {
       const steps = createSteps()
 
@@ -276,7 +276,7 @@ describe('Feature: Build the infrastructure layer', () => {
   })
 
   describe('Rule: repository-depends-on-adapter-interface · infrastructure repositories receive their adapters typed by the adapter interface', () => {
-    // Line 154
+    // Line 160
     test('`typed-by-adapter-class` breaks repository-depends-on-adapter-interface', async () => {
       const steps = createSteps()
 
@@ -288,7 +288,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 154
+    // Line 160
     test('`imports-adapter-file` breaks repository-depends-on-adapter-interface', async () => {
       const steps = createSteps()
 
@@ -300,7 +300,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 154
+    // Line 160
     test('`imports-adapter-with-extension` breaks repository-depends-on-adapter-interface', async () => {
       const steps = createSteps()
 
@@ -311,24 +311,36 @@ describe('Feature: Build the infrastructure layer', () => {
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })
+
+    // Line 160
+    test('`typed-by-port` breaks repository-depends-on-adapter-interface', async () => {
+      const steps = createSteps()
+
+      // Given the example `typed-by-port`
+      await steps.exampleFolder('typed-by-port')
+      // When rule `repository-depends-on-adapter-interface` is checked
+      await steps.ruleChecked('repository-depends-on-adapter-interface')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
   })
 
-  describe('Rule: repository-parses-only-ports · an adapter parses what it returns', () => {
-    // Line 171
-    test('`repository-parses-adapter-output` breaks repository-parses-only-ports', async () => {
+  describe('Rule: repository-parses-nothing · an adapter parses what it returns', () => {
+    // Line 178
+    test('`repository-parses-adapter-output` breaks repository-parses-nothing', async () => {
       const steps = createSteps()
 
       // Given the example `repository-parses-adapter-output`
       await steps.exampleFolder('repository-parses-adapter-output')
-      // When rule `repository-parses-only-ports` is checked
-      await steps.ruleChecked('repository-parses-only-ports')
+      // When rule `repository-parses-nothing` is checked
+      await steps.ruleChecked('repository-parses-nothing')
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })
   })
 
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 182
+    // Line 189
     test('rubric S05 / domain-return is yes', async () => {
       const steps = createSteps()
 
@@ -340,7 +352,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 182
+    // Line 189
     test('rubric S05 / reference is no', async () => {
       const steps = createSteps()
 
@@ -352,7 +364,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 182
+    // Line 189
     test('rubric S10 / unparsed-record is yes', async () => {
       const steps = createSteps()
 
@@ -364,7 +376,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 182
+    // Line 189
     test('rubric S10 / reference is no', async () => {
       const steps = createSteps()
 
@@ -376,7 +388,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 182
+    // Line 189
     test('rubric S14 / three-resource-clients is yes', async () => {
       const steps = createSteps()
 
@@ -388,7 +400,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 182
+    // Line 189
     test('rubric S14 / reference is no', async () => {
       const steps = createSteps()
 

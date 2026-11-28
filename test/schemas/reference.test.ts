@@ -2,9 +2,9 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { project as architectureproject } from "../../factory/engineering.ts";
+import { project as architectureproject } from "../../factory/plant.ts";
 const { DEFAULTS } = architectureproject;
-import { examples as architectureexamples } from "../../factory/quality.ts";
+import { examples as architectureexamples } from "../../factory/plant.ts";
 const { examples } = architectureexamples;
 import type { Architecture } from "../../factory/shared/domain/schemas/line-types.schema.ts";
 

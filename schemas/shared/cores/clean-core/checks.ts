@@ -22,7 +22,7 @@ const OFF = [
 
 /**
  * The checks that only make sense once every workstream's work is joined: no workstream owns them.
- * `factory check` runs them after every workstream's rules, and verify runs them; a workstream's
+ * `factory line check` runs them after every workstream's rules, and verify runs them; a workstream's
  * own check and the completion gate do not.
  */
 /** What the product reaches from: its entries, every test and the configuration. */

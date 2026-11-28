@@ -1,39 +1,44 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
 import { expect } from "vitest";
+import { protectedAreas } from "../../../factory/change-control/framework/layout.ts";
 import { AuthorizeWriteUseCase } from "../../../factory/change-control/application/use-cases/authorize-write.use-case.ts";
+import { AuthorizeWriteSaga } from "../../../factory/change-control/framework/sagas/authorize-write.saga.ts";
 import type { WritableLine } from "../../../factory/change-control/domain/schemas/write-boundary.schema.ts";
 import type { AuthorizationValueObject } from "../../../factory/change-control/domain/value-objects/authorization.value-object.ts";
-import { InMemoryReleasedWorkOrderRepository } from "./repositories/in-memory-released-work-order.repository.ts";
 import { InMemoryWriteBoundaryRepository } from "./repositories/in-memory-write-boundary.repository.ts";
 
 export function createSteps() {
   const boundary = new InMemoryWriteBoundaryRepository();
-  const orders = new InMemoryReleasedWorkOrderRepository();
-  const authorize = new AuthorizeWriteUseCase(boundary, orders);
+  const authorize = new AuthorizeWriteUseCase(boundary);
   const configuredRoots = ["src", "test/acceptance", "test/integration", "test/unit"];
   let building = 0;
-  let made = "clean-backend";
+  let releasedOrderReads = 0;
+  let made = "clean-cli";
   let active: string | undefined;
   let line: string | undefined;
   let declared: Array<WritableLine & { process: string }> = [];
   let implicitRoots = configuredRoots;
+  const additions: unknown[] = [];
   let authorization: AuthorizationValueObject;
 
   const judge = async (files: string[]): Promise<void> => {
-    boundary.seed({
-      lines: declared.length ? declared : [{ name: "", folder: ".", roots: implicitRoots, acceptance: "test/acceptance" }],
-      changes: "openspec/changes",
-      decisions: "openspec/adr",
-      procedures: "openspec/runbooks",
-    });
-    orders.seed(Array.from({ length: building }, (_, i) => ({
+    const lines = declared.length ? declared : [{ name: "", folder: ".", roots: implicitRoots, acceptance: "test/acceptance" }];
+    boundary.seed({ root: "/plant", lines, protectedAreas: protectedAreas(lines.map(({ acceptance }) => acceptance), additions) });
+    const orders = Array.from({ length: building }, (_, i) => ({
       name: i === 0 && active ? active : `change-${i + 1}`,
       process: made,
       builds: made !== "spec-plan",
       line,
-    })));
-    authorization = await authorize.execute(files);
+    }));
+    authorization = await new AuthorizeWriteSaga({
+      prepare: () => authorize.prepare(files),
+      async listReleased() {
+        releasedOrderReads++;
+
+        return orders;
+      },
+    }).execute();
   };
 
   return {
@@ -56,7 +61,7 @@ export function createSteps() {
       declared = products.split(", ").map((product) => {
         const declaration = /^(\S+) at (\S+)(?: with the schema (\S+))?$/.exec(product);
         expect(declaration, product).not.toBeNull();
-        const [, name, folder, process = "clean-backend"] = declaration!;
+        const [, name, folder, process = "clean-cli"] = declaration!;
         return {
           name: name!,
           folder: folder!,
@@ -72,6 +77,12 @@ export function createSteps() {
       building = 1;
       line = changeProduct;
       made = product!.process;
+    },
+    projectAddsProtectedArea(added: string): void {
+      if (added !== "nothing") additions.push({ name: added, paths: [added], guidance: "the person handles infrastructure" });
+    },
+    projectRemovesHarnessPart(removed: string): void {
+      additions.push({ name: removed, paths: [], guidance: "remove this protection", remove: true });
     },
 
     // Action
@@ -95,7 +106,7 @@ export function createSteps() {
       expect(authorization.refusals.map(({ reason }) => reason).join("\n")).toContain(part);
     },
     workOrdersRead(reads: string): void {
-      expect(orders.reads).toBe(Number(reads));
+      expect(releasedOrderReads).toBe(Number(reads));
     },
   };
 }

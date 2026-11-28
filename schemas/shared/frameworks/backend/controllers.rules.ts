@@ -1,0 +1,163 @@
+import { globSync } from "node:fs";
+import { basename } from "node:path";
+import { classesOf, pascal, type Layer, type Options } from "factory/sdk";
+import ts from "typescript";
+
+const CONTROLLER = /\/framework\/controllers\/[\w-]+\.controller\.ts$/;
+const SAGA = /\/framework\/sagas\/([\w-]+)\.saga\.ts$/;
+const DELIVERY = /\/framework\/(?:handlers\/[\w-]+\.(?:handler|routes)\.ts|[\w-]+\.composition\.ts|layout\.(?:json|ts))$/;
+const SHARED_FRAMEWORK = /\/shared\/framework\//;
+const COMMAND = /^[a-z]+(?:-[a-z]+)* [a-z]+(?:-[a-z]+)*$/;
+
+function commandsAreResourceFirst(path: string, content: string): boolean {
+  const source = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true);
+  const valid = (node: ts.Node): boolean => {
+    if (ts.isPropertyAssignment(node) && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) && node.name.text === "command" &&
+      ts.isStringLiteralLike(node.initializer) && !COMMAND.test(node.initializer.text)) return false;
+
+    return ts.forEachChild(node, (child) => valid(child) ? undefined : true) !== true;
+  };
+
+  return valid(source);
+}
+
+function constructsUseCases(path: string, content: string): boolean {
+  const source = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true);
+  const useCases = new Set<string>();
+
+  for (const declaration of source.statements) {
+    if (!ts.isImportDeclaration(declaration) || !ts.isStringLiteral(declaration.moduleSpecifier) ||
+      !declaration.moduleSpecifier.text.includes("/application/use-cases/")) continue;
+
+    const clause = declaration.importClause;
+    if (clause?.name) useCases.add(clause.name.text);
+    if (clause?.namedBindings && ts.isNamedImports(clause.namedBindings)) {
+      for (const binding of clause.namedBindings.elements) {
+        if ((binding.propertyName ?? binding.name).text.endsWith("UseCase")) useCases.add(binding.name.text);
+      }
+    }
+  }
+
+  const visit = (node: ts.Node): void => {
+    if (ts.isNewExpression(node) && ts.isIdentifier(node.expression)) useCases.delete(node.expression.text);
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(source);
+
+  return useCases.size === 0;
+}
+
+function publicCalls(path: string, content: string): string[][] {
+  const source = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true);
+  const calls: string[][] = [];
+
+  for (const declaration of source.statements) {
+    if (!ts.isClassDeclaration(declaration) || !declaration.name?.text.endsWith("Controller")) continue;
+
+    for (const member of declaration.members) {
+      if (!ts.isMethodDeclaration(member) || !member.body) continue;
+      if (ts.isPrivateIdentifier(member.name) || member.modifiers?.some((modifier) =>
+        modifier.kind === ts.SyntaxKind.PrivateKeyword || modifier.kind === ts.SyntaxKind.ProtectedKeyword,
+      )) continue;
+
+      const targets: string[] = [];
+      const collect = (node: ts.Node): void => {
+        if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
+          node.expression.name.text === "execute") targets.push(node.expression.expression.getText(source));
+
+        ts.forEachChild(node, collect);
+      };
+
+      collect(member.body);
+      calls.push(targets);
+    }
+  }
+
+  return calls;
+}
+
+/** A bounded context's backend framework composes its use cases and coordinates with other contexts through sagas. */
+export const controllers = (o: Options): Layer => {
+  const root = o.modules.replace(/\/\*$/, "");
+  const controllersAt = `${o.modules}/framework/controllers/**`;
+  const sagasAt = `${o.modules}/framework/sagas/**`;
+
+  return {
+    name: "controllers",
+    fallow: {
+      zones: [{ name: "controllers", patterns: [controllersAt, `${root}/shared/framework/**`, `${o.modules}/framework/*.composition.ts`, `${o.modules}/framework/layout.ts`] }, { name: "sagas", patterns: [sagasAt] }],
+      boundaries: [],
+      forbiddenCalls: [],
+    },
+    archunit: (ctx) => {
+      const foreignImports = (folder: string) => {
+        const names = globSync(o.modules, { withFileTypes: true })
+          .filter((entry) => entry.isDirectory() && entry.name !== "shared")
+          .map((entry) => entry.name);
+
+        return names.flatMap((source) => names.filter((target) => target !== source).map((target) =>
+          ctx.files().inFolder(`${root}/${source}/framework/${folder}/**`)
+            .shouldNot().dependOnFiles().inFolder(`${root}/${target}/**`).check(ctx.opts),
+        ));
+      };
+
+      return [
+        {
+          id: "cli-commands-are-noun-verb",
+          title: "a CLI command names its resource, then the verb",
+          check: () => ctx.files().inFolder(`${o.modules}/framework/handlers/**`).should().adhereTo(
+            (file) => !file.path.endsWith(".routes.ts") || commandsAreResourceFirst(file.path, file.content),
+            "[cli-commands-are-noun-verb] declare commands as resource followed by verb, for example work-order validate",
+          ).check(ctx.opts),
+        },
+        {
+          id: "controllers-vocabulary",
+          title: "a module's framework holds controllers, sagas and its transport bindings",
+          check: () => ctx.files().inFolder(`${o.modules}/framework/**`).should().adhereTo(
+            (file) => CONTROLLER.test(file.path) || SAGA.test(file.path) || DELIVERY.test(file.path) || SHARED_FRAMEWORK.test(file.path),
+            "[controllers-vocabulary] place controllers, sagas and transport bindings in their framework locations",
+          ).check(ctx.opts),
+        },
+        {
+          id: "controller-composes-its-module",
+          title: "a controller builds its module and reaches no other module",
+          check: async () => (await Promise.all([
+            ctx.files().inFolder(controllersAt).should().adhereTo(
+              (file) => constructsUseCases(file.path, file.content),
+              "[controller-composes-its-module] construct the imported use cases in the controller file",
+            ).check(ctx.opts),
+            ...foreignImports("controllers"),
+          ])).flat(),
+        },
+        {
+          id: "controller-method-per-use-case",
+          title: "each public controller method calls one distinct use case or saga",
+          check: () => ctx.files().inFolder(controllersAt).should().adhereTo((file) => {
+            const calls = publicCalls(file.path, file.content);
+            const module = file.path.split("/framework/")[0];
+            const useCases = globSync(`${module}/application/use-cases/**/*.use-case.ts`);
+
+            return calls.length >= useCases.length && calls.every((targets) => targets.length === 1) &&
+              new Set(calls.flat()).size === calls.length;
+          }, "[controller-method-per-use-case] each use case has one public method and each method executes one use case or saga").check(ctx.opts),
+        },
+        {
+          id: "saga-orchestrates-use-cases",
+          title: "a saga is a class that orchestrates use cases and touches no resource",
+          check: async () => (await Promise.all([
+            ctx.files().inFolder(sagasAt).should().adhereTo((file) => {
+              const name = pascal(basename(file.path, ".saga.ts"));
+
+              return SAGA.test(file.path) && classesOf(file.content).some((entry) => entry.exported && entry.name === `${name}Saga`);
+            }, "[saga-orchestrates-use-cases] export the <Name>Saga class from <name>.saga.ts").check(ctx.opts),
+            ctx.files().inFolder(sagasAt).shouldNot().dependOnFiles()
+              .inFolder(`${o.modules}/infrastructure/{adapters,repository-implementations}/**`).check(ctx.opts),
+            ...foreignImports("sagas"),
+          ])).flat(),
+        },
+      ];
+    },
+  };
+};

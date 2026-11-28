@@ -23,14 +23,26 @@ const forwardsAFunction = (content: string): boolean =>
 /** The folder this layer owns, inside each module's infrastructure. */
 const FOLDER = "infrastructure/adapters";
 
-/** The adapter interface interfaces a module declares (`adapter-interfaces/<name>.adapter-interface.ts` → `<Name>AdapterInterface`), from the path of any of its infrastructure files. */
+const declaredAdapterInterface = (name: string, source: string): string | undefined => {
+  const expected = `${pascal(name)}AdapterInterface`.toLowerCase();
+
+  return [...codeOnly(source).matchAll(/\bexport interface (\w+AdapterInterface)\b/g)]
+    .find((match) => match[1].toLowerCase() === expected)?.[1];
+};
+
+/** The adapter interfaces a module declares, from the path of any of its infrastructure files. */
 const adapterInterfacesOf = (path: string): Set<string> => {
   const dir = `${path.replace(/\/infrastructure\/.*$/, "")}/infrastructure/adapter-interfaces`;
   return new Set(
     existsSync(dir)
       ? readdirSync(dir)
           .filter((f) => f.endsWith(".adapter-interface.ts"))
-          .map((f) => `${pascal(f.replace(/\.adapter-interface\.ts$/, ""))}AdapterInterface`)
+          .flatMap((file) => {
+            const name = file.replace(/\.adapter-interface\.ts$/, "");
+            const declared = declaredAdapterInterface(name, readFileSync(`${dir}/${file}`, "utf8"));
+
+            return declared ? [declared] : [];
+          })
       : [],
   );
 };
@@ -77,6 +89,15 @@ export const adapters = (o: Options): Layer => {
             .check(ctx.opts),
       },
       {
+        id: "adapter-is-a-class",
+        title: "every adapter file exports an adapter class",
+        check: () =>
+          ctx.files().inFolder(at).should().adhereTo(
+            (file) => classesOf(file.content).some((c) => c.exported && c.name.endsWith("Adapter")),
+            "[adapter-is-a-class] export the resource adapter as a class",
+          ).check(ctx.opts),
+      },
+      {
         id: "adapter-interface-paired",
         title:
           "every adapter-interfaces/<name>.adapter-interface.ts exports interface <Name>AdapterInterface and an adapter *<name>.adapter.ts of the module implements it",
@@ -87,10 +108,8 @@ export const adapters = (o: Options): Layer => {
             .should()
             .adhereTo((f) => {
               const name = f.name.replace(/\.adapter-interface$/, "");
-              const contract = `${pascal(name)}AdapterInterface`;
-              const declaresContract = new RegExp(`export interface ${contract}\\b`).test(f.content);
-              if (!declaresContract && new RegExp(`export type ${pascal(name)}Port\\b`).test(f.content)) return true;
-              if (!declaresContract) return false;
+              const contract = declaredAdapterInterface(name, f.content);
+              if (!contract) return false;
               const dir = `${f.path.replace(/\/infrastructure\/adapter-interfaces\/.*$/, "")}/${FOLDER}`;
               return (
                 existsSync(dir) &&
@@ -115,7 +134,7 @@ export const adapters = (o: Options): Layer => {
             .should()
             .adhereTo(
               (f) => !forwardsAFunction(f.content),
-              "[adapter-wraps-external-system] an adapter wraps something outside the code (a package, `node:fs`, `fetch`) or holds an in-memory stand-in; another module's operation reaches the consumer as a `<Name>Port` its repository implementation receives",
+              "[adapter-wraps-external-system] an adapter wraps something outside the code (a package, `node:fs`, `fetch`) or holds an in-memory stand-in; a saga coordinates operations of different modules",
             )
             .check(ctx.opts),
       },

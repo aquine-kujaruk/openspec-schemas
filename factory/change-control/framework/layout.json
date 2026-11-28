@@ -1,0 +1,64 @@
+[
+  {
+    "kind": "plant configuration",
+    "name": "factory configuration",
+    "paths": ["^factory\\.config\\.[cm]?[jt]s$"],
+    "regularExpression": true,
+    "guidance": "the person edits it"
+  },
+  {
+    "kind": "gauges",
+    "name": "generated tests",
+    "paths": ["{acceptance}"],
+    "suffix": ".feature.test.ts",
+    "guidance": "change the spec they come from and run `pnpm exec factory gauge make`"
+  },
+  {
+    "kind": "installed processes",
+    "name": "installed schemas",
+    "paths": ["openspec/schemas"],
+    "guidance": "they change when the package is installed again"
+  },
+  {
+    "kind": "standard work",
+    "name": "consolidated specs",
+    "paths": ["openspec/specs"],
+    "guidance": "write a delta spec in a change; archiving merges it"
+  },
+  {
+    "kind": "standard work",
+    "name": "consolidated decisions",
+    "paths": ["openspec/adr"],
+    "guidance": "write an architecture decision in a plan; archiving consolidates it"
+  },
+  {
+    "kind": "standard work",
+    "name": "consolidated procedures",
+    "paths": ["openspec/runbooks"],
+    "guidance": "write a procedure in a plan; archiving consolidates it"
+  },
+  {
+    "kind": "closed work orders",
+    "name": "archived changes",
+    "paths": ["openspec/changes/archive"],
+    "guidance": "an archived change is history; open a new change"
+  },
+  {
+    "kind": "work instructions",
+    "name": "agent skills",
+    "paths": [".claude/skills", ".agents/skills"],
+    "guidance": "they change when the package is installed again"
+  },
+  {
+    "kind": "controls",
+    "name": "agent guards",
+    "paths": [".claude/settings.json", ".claude/settings.local.json", ".codex"],
+    "guidance": "they change when the package is installed again"
+  },
+  {
+    "kind": "installed command",
+    "name": "installed command",
+    "paths": ["node_modules"],
+    "guidance": "it changes when the command is pinned again"
+  }
+]

@@ -1,9 +1,10 @@
+import "./linting-command.ts";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { exampleFile } from "../../../factory/quality.ts";
-import { assertRubricCase, createRubricCases, rubricWarnings, type ScoreResult } from "../../../factory/quality/infrastructure/adapters/rubric-case.adapter.ts";
+import { exampleFile } from "../../../factory/plant.ts";
+import { assertRubricCase, RubricEvidenceAdapter, rubricWarnings, type ScoreResult } from "../../../factory/inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
 
 const row = "S17";
 const name = "wrapper-id";
@@ -18,7 +19,7 @@ beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "factory-rubric-")); });
 afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
 
 function samples(source = text, ask?: (state: string, question: string) => Promise<number>, question = "Is this a wrapper?", model = "fixture") {
-  return createRubricCases({ layer: "domain", dir, model, cases: exampleFile.parseExampleText(source, "sample").rubric, questions: new Map([[row, question]]), ask });
+  return RubricEvidenceAdapter.cases({ layer: "domain", dir, model, cases: exampleFile.parseExampleText(source, "sample").rubric, questions: new Map([[row, question]]), ask });
 }
 function declaration(source: string, sample: string) {
   return exampleFile.parseExampleText(source, "sample").rubric.get(row)?.get(sample)?.expectedVerdict;

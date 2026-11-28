@@ -15,10 +15,14 @@ export type Overrides = Omit<DeepPartial<FactoryConfig>, "platform"> & {
 
 export type ProductEntry = Overrides & { root: string; schema: string };
 
+export type ProtectedAreaAddition = { name: string; paths: string[]; guidance: string };
+
 export type ProjectConfig = Overrides & {
   schema?: string;
   products?: Record<string, ProductEntry>;
   implement?: { runner?: Runner };
+  /** Project-specific write protections are added to the installed layout. */
+  protectedAreas?: ProtectedAreaAddition[];
   /** The language the agent shows the artifacts of `openspec/` in; `FACTORY_LANGUAGE` overrides it. */
   language?: string;
 };
@@ -49,6 +53,7 @@ export const resolveConfig = (
     products: _products,
     implement: _implement,
     language: _language,
+    protectedAreas: _protectedAreas,
     platform,
     ...over
   } = project ?? {};

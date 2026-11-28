@@ -169,15 +169,15 @@ Every checkbox in a plan is a task, and every task SHALL sit inside a phase. Whe
 
 ##### Examples:
 
-  | workstreams                                                | workstream | placement       | readiness |
-  | ---------------------------------------------------------- | ---------- | --------------- | --------- |
-  | app-domain, infrastructure, adapters, modules, controllers | app-domain | inside a phase  | ready     |
-  | app-domain, infrastructure, adapters, modules, controllers | react-ui   | inside a phase  | not ready |
-  | app-domain, infrastructure, adapters, modules, controllers | app-domain | outside a phase | not ready |
-  | app-domain, infrastructure, adapters, modules, controllers | none       | inside a phase  | not ready |
-  | none                                                       | none       | inside a phase  | ready     |
-  | none                                                       | app-domain | inside a phase  | not ready |
-  | none                                                       | none       | outside a phase | not ready |
+  | workstreams                                                  | workstream | placement       | readiness |
+  | ------------------------------------------------------------ | ---------- | --------------- | --------- |
+  | app-domain, infrastructure, adapters, modules, cli-framework | app-domain | inside a phase  | ready     |
+  | app-domain, infrastructure, adapters, modules, cli-framework | react-ui   | inside a phase  | not ready |
+  | app-domain, infrastructure, adapters, modules, cli-framework | app-domain | outside a phase | not ready |
+  | app-domain, infrastructure, adapters, modules, cli-framework | none       | inside a phase  | not ready |
+  | none                                                         | none       | inside a phase  | ready     |
+  | none                                                         | app-domain | inside a phase  | not ready |
+  | none                                                         | none       | outside a phase | not ready |
 
 ### Requirement: A change without delta specs says so
 
@@ -213,11 +213,11 @@ In a project with products, validation SHALL report a change not ready when it n
 
   | products                                                 | schema        | named     | readiness |
   | -------------------------------------------------------- | ------------- | --------- | --------- |
-  | api with clean-backend, contracts with spec-plan         | clean-backend | api       | ready     |
-  | api with clean-backend, contracts with spec-plan         | spec-plan     | contracts | ready     |
-  | api with clean-backend, contracts with spec-plan         | spec-plan     | api       | not ready |
-  | api with clean-backend, contracts with spec-plan         | clean-backend | web       | not ready |
-  | api with clean-backend, contracts with spec-plan         | clean-backend | none      | not ready |
+  | api with clean-cli, contracts with spec-plan         | clean-cli | api       | ready     |
+  | api with clean-cli, contracts with spec-plan         | spec-plan     | contracts | ready     |
+  | api with clean-cli, contracts with spec-plan         | spec-plan     | api       | not ready |
+  | api with clean-cli, contracts with spec-plan         | clean-cli | web       | not ready |
+  | api with clean-cli, contracts with spec-plan         | clean-cli | none      | not ready |
 
 ### Requirement: Linked changes name each other
 
@@ -284,7 +284,7 @@ In a change whose schema declares a spike workstream, each block under `## Scree
   | clean-react   | orders-list | 2026-11-16 | lies outside the change | 1     | not ready |
   | clean-react   | no screen   | none       | is not named            | 1     | not ready |
   | clean-react   | no screen   | none       | is not named            | 0     | ready     |
-  | clean-backend | no screen   | none       | is not named            | 0     | ready     |
+  | clean-cli | no screen   | none       | is not named            | 0     | ready     |
 
 ### Requirement: Every decision names who took it
 

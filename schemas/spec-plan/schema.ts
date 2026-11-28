@@ -38,13 +38,15 @@ Before approval, exercise each unproven tool assumption that could block startin
 
 What the probes observed (what a log says, what is deployed, what the repository holds) goes under Findings, one fact per line with its source and the date it was seen.
 
+When a backend change adds or changes a saga, draw the affected sequence in Mermaid. Use \`flowchart\` for the happy path and dashed error edges, with a table of compensations beside it. Use \`stateDiagram-v2\` for a state machine. The first saga of a product opens a question naming the proposed saga engine. Later changes use the engine the project already chose.
+
 When the schema has a spike workstream, each screen the change adds or changes is a block under Screens: \`### Screen: <slug> · <title>\`, tagged \`@approved\` (the date it was approved, or \`declined\` when the person chose not to see it), \`@page\` (the page the implementation will build) and \`@spike\` (its spike, a throwaway HTML file under the change's \`spikes/\` folder), followed by the journeys through it, one numbered list of plain-language steps each. A screen is a visual decision: the agent approves one a convention or a standing screen settles, and says so under Decisions; the person approves the others, as open questions, with the spike open. Validation reports the change not ready while a screen lacks \`@approved\` or names no spike the change holds, or while the plan has tasks of the spike workstream and lists no screen.
 
 ${phases}
 
 A change that changes no behaviour a user notices has no delta spec and says so with \`skip_specs: true\` in its \`.openspec.yaml\`.
 
-The plan is done when \`pnpm exec factory validate <change>\` reports the change ready.
+The plan is done when \`pnpm exec factory work-order validate <change>\` reports the change ready.
 `;
 
 const specs = `

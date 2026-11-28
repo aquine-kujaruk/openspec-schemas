@@ -27,45 +27,51 @@ Every finding the architecture linting reports on the product SHALL carry the sl
 
 ### Requirement: The architecture pipeline fails on any violation
 
-`factory check` SHALL run every architecture rule over the product and exit non-zero when any rule is broken, and zero when none is.
+`@by:person`
+
+`factory line check` SHALL run every architecture rule over the product and exit non-zero when any rule is broken, and zero when none is.
 
 #### Scenario: A clean product
 
 - **WHEN** no file in `src` or `test/acceptance` breaks a rule
-- **THEN** `factory check` exits with status 0
+- **THEN** `factory line check` exits with status 0
 
 #### Scenario: One violation anywhere
 
 - **WHEN** one file in `src` breaks one rule
-- **THEN** `factory check` exits with a non-zero status and the output names the file and the rule
+- **THEN** `factory line check` exits with a non-zero status and the output names the file and the rule
 
 ### Requirement: A layer can be checked alone
 
-`factory check --layer <layer> [--module <module>]` SHALL run only the rules of that layer, optionally restricted to one module, so a layer builder verifies their work without the rest of the product.
+`@by:person`
+
+`factory line check --layer <layer> [--module <module>]` SHALL run only the rules of that layer, optionally restricted to one module, so a layer builder verifies their work without the rest of the product.
 
 #### Scenario: Checking one layer of one module
 
-- **WHEN** `factory check --layer domain --module billing` runs
+- **WHEN** `factory line check --layer domain --module billing` runs
 - **THEN** only domain rules are evaluated and only files under `src/billing` are reported
 
 #### Scenario: Unknown layer
 
-- **WHEN** `factory check --layer nothing` runs
+- **WHEN** `factory line check --layer nothing` runs
 - **THEN** the command exits with status 2 and lists the known layers
 
 ### Requirement: Linter tests are generated from the layer specs
 
-The tests that verify each rule SHALL be generated from `openspec/specs/architecture/<layer>/spec.md`. Every requirement's scenarios become test cases over the cases of the layer's example file, and each case is checked against the findings recorded inside it. `factory generate --check` SHALL fail when the generated tests are older than the specs. In a project, which holds no layer specs, `factory generate` SHALL generate only the acceptance tests of its product specs.
+`@by:person`
+
+The tests that verify each rule SHALL be generated from `openspec/specs/architecture/<layer>/spec.md`. Every requirement's scenarios become test cases over the cases of the layer's example file, and each case is checked against the findings recorded inside it. `factory gauge make --check` SHALL fail when the generated tests are older than the specs. In a project, which holds no layer specs, `factory gauge make` SHALL generate only the acceptance tests of its product specs.
 
 #### Scenario: A rule gains a counterexample in its spec
 
-- **WHEN** a new Examples row `<case> | <rule-slug>` is added to a layer spec and `factory generate` runs
+- **WHEN** a new Examples row `<case> | <rule-slug>` is added to a layer spec and `factory gauge make` runs
 - **THEN** a test case named after that row exists and fails until the case `### <case>` under `## <rule-slug>` exists in `<layer>.examples.md` and its `expect` block records at least one file
 
 #### Scenario: Stale generated tests
 
 - **WHEN** a layer spec changes and the tests are not regenerated
-- **THEN** `factory generate --check` exits non-zero naming the stale file
+- **THEN** `factory gauge make --check` exits non-zero naming the stale file
 
 ### Requirement: A rule is verified by counterexample and by reference
 
@@ -239,12 +245,14 @@ The generated test of a case SHALL compare the files the rule reports now with t
 
 ### Requirement: Files that carry markup are checked like any other source file
 
-`factory check` SHALL run the rules over every source file of the product, the ones that carry markup included, and SHALL report a rule broken in one of them as it reports any other.
+`@by:person`
+
+`factory line check` SHALL run the rules over every source file of the product, the ones that carry markup included, and SHALL report a rule broken in one of them as it reports any other.
 
 #### Scenario Outline: the rule `<rule>` broken in `<file>` is reported
 
 - **GIVEN** a product whose file `<file>` breaks the rule `<rule>` <!-- productFileBreaksRule -->
-- **WHEN** `factory check` runs <!-- checkRuns -->
+- **WHEN** `factory line check` runs <!-- checkRuns -->
 - **THEN** the output names `<file>` and `<rule>` <!-- outputNamesFileAndRule -->
 
 ##### Examples:
@@ -269,8 +277,8 @@ In the repository, the tests of a layer's examples SHALL run with the defaults o
 
   | schemas                    | core       | layer  | holder                 |
   | -------------------------- | ---------- | ------ | ---------------------- |
-  | clean-backend, clean-react | clean-core | domain | the core clean-core    |
-  | clean-backend, clean-react | clean-core | ui     | the schema clean-react |
+  | clean-cli, clean-react | clean-core | domain | the core clean-core    |
+  | clean-cli, clean-react | clean-core | ui     | the schema clean-react |
 
 ### Requirement: A rubric row is verified by counterexample and by reference
 

@@ -58,7 +58,7 @@ export function createSteps() {
   const decisions: string[] = [];
   const procedures: string[] = [];
   const screens: Array<{ name: string; tags: string[] }> = [];
-  let made = "clean-backend";
+  let made = "clean-cli";
   let phaseTasks = ["app-domain: write the use case", "modules: verify the phase"];
   let strayTasks: string[] = [];
   let specCount = 1;
@@ -233,7 +233,7 @@ export function createSteps() {
       } else throw new Error(`unknown spike: ${spike}`);
     },
     async planSpikeTasks(tasks: string): Promise<void> {
-      if (Number(tasks)) phaseTasks = ["react: build the orders list page", ...phaseTasks];
+      if (Number(tasks)) phaseTasks = ["react-framework: build the orders list page", ...phaseTasks];
     },
     async decisionOfKindTaggedBy(kind: string, name: string, by: string): Promise<void> {
       const tags = by === "none" ? [] : by.split(" ");

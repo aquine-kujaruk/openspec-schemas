@@ -22,12 +22,12 @@ import {
   freshness as checkFresh,
   type Freshness,
 } from "./build.ts";
-import { PACKAGE_ROOT } from "../factory/shared/infrastructure/adapters/paths.adapter.ts";
+import { PACKAGE_ROOT } from "../factory/shared/infrastructure/adapters/process.adapter.ts";
 
 /**
  * Each scenario builds from a repository of its own: this repository's command over a handful of
  * resources written for the scenario, laid out as this repository is. Three schemas are defined:
- * `spec-plan`, and `clean-backend` and `legacy-to-specs` extending it; a manifest lists what the
+ * `spec-plan`, and `clean-cli` and `legacy-to-specs` extending it; a manifest lists what the
  * scenario says. A core, when a scenario writes one, sits in `schemas/shared/cores/<core>`.
  */
 const CORE_RELATION = "the core they both name lists it";
@@ -100,17 +100,17 @@ export const repository = (): string => {
     "schemas/spec-plan/questions/ask-on-commitment.md": "Ask on commitment.\n",
     "schemas/spec-plan/templates/plan.md": "# <title>\n",
     "schemas/spec-plan/templates/spec.md": "## ADDED Requirements\n",
-    "schemas/clean-backend/schema.ts": module({
-      name: "clean-backend",
+    "schemas/clean-cli/schema.ts": module({
+      name: "clean-cli",
       extends: "spec-plan",
-      description: "The clean-backend schema",
+      description: "The clean-cli schema",
       workstreams: ["app-domain"],
     }),
-    "schemas/clean-backend/workstreams/app-domain/workstream.ts":
+    "schemas/clean-cli/workstreams/app-domain/workstream.ts":
       "export default { layers: () => [] };\n",
-    "schemas/clean-backend/workstreams/app-domain/SKILL.md":
+    "schemas/clean-cli/workstreams/app-domain/SKILL.md":
       skillText("app-domain"),
-    "schemas/clean-backend/workstreams/app-domain/domain.examples.md":
+    "schemas/clean-cli/workstreams/app-domain/domain.examples.md":
       "# domain\n\n## reference\n",
     "schemas/legacy-to-specs/schema.ts": module({
       name: "legacy-to-specs",
@@ -118,9 +118,9 @@ export const repository = (): string => {
       description: "The legacy-to-specs schema",
     }),
     // Held where the variant that will name each one looks first; no definition names them yet.
-    "schemas/clean-backend-strict/validators/strict/validator.ts":
+    "schemas/clean-cli-strict/validators/strict/validator.ts":
       "export default { ready: () => [] };\n",
-    "schemas/clean-backend-quiet/questions/ask-less.md": "Ask less.\n",
+    "schemas/clean-cli-quiet/questions/ask-less.md": "Ask less.\n",
     "schemas/shared/skills/setup/SKILL.md": skillText("setup"),
     "schemas/shared/instructions/flow.md":
       "---\ndescription: The flow\n---\n\nEnter through plan.\n",
@@ -139,7 +139,7 @@ export const repository = (): string => {
 export function createSteps() {
   const root = repository();
   const out = join(root, "dist");
-  let schemas = ["clean-backend"];
+  let schemas = ["clean-cli"];
   const tools: Record<string, string> = {};
   const skills: Array<
     | { tool: string; path: string }
@@ -295,7 +295,7 @@ export function createSteps() {
       const throughCore = relation === CORE_RELATION;
       if (throughCore) writeCore("clean-core", [name]);
       if (kind === "workstream" && !heldNow(name))
-        holdWorkstream(name, "clean-backend");
+        holdWorkstream(name, "clean-cli");
       const naming = throughCore
         ? { core: "clean-core" }
         : { [FIELD[kind]!]: kind === "workstream" ? [name] : name };
@@ -378,10 +378,10 @@ export function createSteps() {
       for (const workstream of listed)
         holdWorkstream(workstream, `shared/cores/${core}`);
       // The fixture's backend now builds through the core instead of naming its workstream.
-      writeDefinition("clean-backend", {
-        name: "clean-backend",
+      writeDefinition("clean-cli", {
+        name: "clean-cli",
         extends: "spec-plan",
-        description: "The clean-backend schema",
+        description: "The clean-cli schema",
         core,
       });
     },

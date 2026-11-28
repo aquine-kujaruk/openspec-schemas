@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exampleFile as architectureexampleFile } from "../../factory/quality.ts";
+import { exampleFile as architectureexampleFile } from "../../factory/plant.ts";
 const { parseExampleText } = architectureexampleFile;
 
 const SAMPLE = `# domain

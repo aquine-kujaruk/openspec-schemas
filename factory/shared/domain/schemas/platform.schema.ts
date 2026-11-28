@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const PlatformSchema = z.object({ name: z.string(), all: z.array(z.string()), persistence: z.array(z.string()) });
+const PlatformSchema = z.object({ name: z.string(), all: z.array(z.string()), persistence: z.array(z.string()) });
 export type Platform = z.infer<typeof PlatformSchema>;
 
 

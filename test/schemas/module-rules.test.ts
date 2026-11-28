@@ -2,9 +2,9 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { project as architectureproject } from "../../factory/engineering.ts";
+import { project as architectureproject } from "../../factory/plant.ts";
 const { architecture } = architectureproject;
-import { rules as architecturerules } from "../../factory/quality.ts";
+import { rules as architecturerules } from "../../factory/plant.ts";
 const { ownRuleIds } = architecturerules;
 
 /** Spec: `implementer`, "Module rules hold whatever the module root contains". */

@@ -1072,3 +1072,96 @@ export type InvoiceIdProps = z.infer<typeof InvoiceIdSchema>;
 ```expect
 - src/module/domain/value-objects/invoice-id.value-object.ts (archunit)
 ```
+
+## S26 · entity-identity
+
+### undocumented-identity
+
+```ts src/catalog/domain/schemas/edition.schema.ts
+export const EditionSchema = z.object({ title: z.string(), isbn: z.string() });
+```
+
+```ts src/catalog/domain/entities/edition.entity.ts
+export class EditionEntity {
+  constructor(readonly isbn: string, readonly title: string) {}
+  sameEdition(other: EditionEntity) { return this.isbn === other.isbn; }
+}
+```
+
+```expect
+yes
+```
+
+### reference
+
+```ts src/catalog/domain/schemas/edition.schema.ts
+export const EditionSchema = z.object({
+  // The ISBN identifies this edition across catalogues.
+  isbn: z.string(),
+  title: z.string(),
+});
+```
+
+```ts src/catalog/domain/entities/edition.entity.ts
+export class EditionEntity {
+  constructor(readonly isbn: string, readonly title: string) {}
+  sameEdition(other: EditionEntity) { return this.isbn === other.isbn; }
+}
+```
+
+```expect
+no
+```
+
+## S27 · module-without-entity
+
+### process-without-owner
+
+```ts src/catalog/domain/services/shelf.service.ts
+export class ShelfService {
+  canShelve(used: number, capacity: number) { return used < capacity; }
+}
+```
+
+```expect
+yes
+```
+
+### reference
+
+```ts src/catalog/domain/entities/shelf.entity.ts
+export class ShelfEntity {
+  constructor(readonly code: string, readonly used: number, readonly capacity: number) {}
+  canShelve() { return this.used < this.capacity; }
+}
+```
+
+```expect
+no
+```
+
+## S28 · domain-service-ownership
+
+### unowned-process
+
+```ts src/catalog/domain/services/shelf.service.ts
+export class ShelfService {
+  canShelve(used: number, capacity: number) { return used < capacity; }
+}
+```
+
+```expect
+yes
+```
+
+### reference
+
+```ts src/shared/domain/services/calendar.service.ts
+export class CalendarService {
+  daysBetween(start: Date, end: Date) { return (end.valueOf() - start.valueOf()) / 86400000; }
+}
+```
+
+```expect
+no
+```

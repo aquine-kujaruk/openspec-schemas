@@ -66,7 +66,7 @@ describe('Feature: Write the acceptance tests', () => {
   })
 
   describe('Rule: acceptance-repository-is-a-repository · acceptance repositories are repositories of their module', () => {
-    // Line 30
+    // Line 32
     test('`repository-without-interface` breaks acceptance-repository-is-a-repository', async () => {
       const steps = createSteps()
 
@@ -78,7 +78,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 30
+    // Line 32
     test('`repository-with-constructor-args` breaks acceptance-repository-is-a-repository', async () => {
       const steps = createSteps()
 
@@ -90,7 +90,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 30
+    // Line 32
     test('`repository-misnamed` breaks acceptance-repository-is-a-repository', async () => {
       const steps = createSteps()
 
@@ -104,7 +104,7 @@ describe('Feature: Write the acceptance tests', () => {
   })
 
   describe('Rule: acceptance-throws-domain-exceptions · acceptance throws no raw error', () => {
-    // Line 45
+    // Line 47
     test('`steps-throw-raw-error` breaks acceptance-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -116,7 +116,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 45
+    // Line 47
     test('`repository-throws-foreign-exception` breaks acceptance-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -130,7 +130,7 @@ describe('Feature: Write the acceptance tests', () => {
   })
 
   describe('Rule: A reference module satisfies the acceptance rules', () => {
-    // Line 59
+    // Line 61
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -144,7 +144,7 @@ describe('Feature: Write the acceptance tests', () => {
   })
 
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 66
+    // Line 68
     test('rubric S07 / untested-operation is yes', async () => {
       const steps = createSteps()
 
@@ -156,7 +156,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 66
+    // Line 68
     test('rubric S07 / reference is no', async () => {
       const steps = createSteps()
 

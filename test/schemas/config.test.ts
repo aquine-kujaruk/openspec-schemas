@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { project as architectureproject } from "../../factory/engineering.ts";
+import { project as architectureproject } from "../../factory/plant.ts";
 const { DEFAULTS } = architectureproject;
 import { resolveConfig } from "../../factory/shared/domain/schemas/configuration.schema.ts";
 

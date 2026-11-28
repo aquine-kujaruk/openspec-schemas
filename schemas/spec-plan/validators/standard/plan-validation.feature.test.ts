@@ -386,8 +386,8 @@ describe('Feature: flow/plan-validation Specification', () => {
     test('a task naming `app-domain` placed `inside a phase` makes the change `ready`', async () => {
       const steps = createSteps()
 
-      // Given a change whose schema has the workstreams `app-domain, infrastructure, adapters, modules, controllers`
-      await steps.schemaWorkstreams('app-domain, infrastructure, adapters, modules, controllers')
+      // Given a change whose schema has the workstreams `app-domain, infrastructure, adapters, modules, cli-framework`
+      await steps.schemaWorkstreams('app-domain, infrastructure, adapters, modules, cli-framework')
       // And its plan has a task naming the workstream `app-domain` placed `inside a phase`
       await steps.taskNamingWorkstreamPlaced('app-domain', 'inside a phase')
       // When the change is validated
@@ -400,8 +400,8 @@ describe('Feature: flow/plan-validation Specification', () => {
     test('a task naming `react-ui` placed `inside a phase` makes the change `not ready`', async () => {
       const steps = createSteps()
 
-      // Given a change whose schema has the workstreams `app-domain, infrastructure, adapters, modules, controllers`
-      await steps.schemaWorkstreams('app-domain, infrastructure, adapters, modules, controllers')
+      // Given a change whose schema has the workstreams `app-domain, infrastructure, adapters, modules, cli-framework`
+      await steps.schemaWorkstreams('app-domain, infrastructure, adapters, modules, cli-framework')
       // And its plan has a task naming the workstream `react-ui` placed `inside a phase`
       await steps.taskNamingWorkstreamPlaced('react-ui', 'inside a phase')
       // When the change is validated
@@ -414,8 +414,8 @@ describe('Feature: flow/plan-validation Specification', () => {
     test('a task naming `app-domain` placed `outside a phase` makes the change `not ready`', async () => {
       const steps = createSteps()
 
-      // Given a change whose schema has the workstreams `app-domain, infrastructure, adapters, modules, controllers`
-      await steps.schemaWorkstreams('app-domain, infrastructure, adapters, modules, controllers')
+      // Given a change whose schema has the workstreams `app-domain, infrastructure, adapters, modules, cli-framework`
+      await steps.schemaWorkstreams('app-domain, infrastructure, adapters, modules, cli-framework')
       // And its plan has a task naming the workstream `app-domain` placed `outside a phase`
       await steps.taskNamingWorkstreamPlaced('app-domain', 'outside a phase')
       // When the change is validated
@@ -428,8 +428,8 @@ describe('Feature: flow/plan-validation Specification', () => {
     test('a task naming `none` placed `inside a phase` makes the change `not ready`', async () => {
       const steps = createSteps()
 
-      // Given a change whose schema has the workstreams `app-domain, infrastructure, adapters, modules, controllers`
-      await steps.schemaWorkstreams('app-domain, infrastructure, adapters, modules, controllers')
+      // Given a change whose schema has the workstreams `app-domain, infrastructure, adapters, modules, cli-framework`
+      await steps.schemaWorkstreams('app-domain, infrastructure, adapters, modules, cli-framework')
       // And its plan has a task naming the workstream `none` placed `inside a phase`
       await steps.taskNamingWorkstreamPlaced('none', 'inside a phase')
       // When the change is validated
@@ -533,13 +533,13 @@ describe('Feature: flow/plan-validation Specification', () => {
 
   describe('Rule: A change names one declared product of its schema', () => {
     // Line 171
-    test('a `clean-backend` change naming `api` is `ready`', async () => {
+    test('a `clean-cli` change naming `api` is `ready`', async () => {
       const steps = createSteps()
 
-      // Given the project declares the products `api with clean-backend, contracts with spec-plan`
-      await steps.projectDeclaresProducts('api with clean-backend, contracts with spec-plan')
-      // And a change made with the schema `clean-backend` that names the product `api`
-      await steps.changeNamesProduct('clean-backend', 'api')
+      // Given the project declares the products `api with clean-cli, contracts with spec-plan`
+      await steps.projectDeclaresProducts('api with clean-cli, contracts with spec-plan')
+      // And a change made with the schema `clean-cli` that names the product `api`
+      await steps.changeNamesProduct('clean-cli', 'api')
       // When the change is validated
       await steps.validateChange()
       // Then the change is reported `ready`
@@ -550,8 +550,8 @@ describe('Feature: flow/plan-validation Specification', () => {
     test('a `spec-plan` change naming `contracts` is `ready`', async () => {
       const steps = createSteps()
 
-      // Given the project declares the products `api with clean-backend, contracts with spec-plan`
-      await steps.projectDeclaresProducts('api with clean-backend, contracts with spec-plan')
+      // Given the project declares the products `api with clean-cli, contracts with spec-plan`
+      await steps.projectDeclaresProducts('api with clean-cli, contracts with spec-plan')
       // And a change made with the schema `spec-plan` that names the product `contracts`
       await steps.changeNamesProduct('spec-plan', 'contracts')
       // When the change is validated
@@ -564,8 +564,8 @@ describe('Feature: flow/plan-validation Specification', () => {
     test('a `spec-plan` change naming `api` is `not ready`', async () => {
       const steps = createSteps()
 
-      // Given the project declares the products `api with clean-backend, contracts with spec-plan`
-      await steps.projectDeclaresProducts('api with clean-backend, contracts with spec-plan')
+      // Given the project declares the products `api with clean-cli, contracts with spec-plan`
+      await steps.projectDeclaresProducts('api with clean-cli, contracts with spec-plan')
       // And a change made with the schema `spec-plan` that names the product `api`
       await steps.changeNamesProduct('spec-plan', 'api')
       // When the change is validated
@@ -575,13 +575,13 @@ describe('Feature: flow/plan-validation Specification', () => {
     })
 
     // Line 171
-    test('a `clean-backend` change naming `web` is `not ready`', async () => {
+    test('a `clean-cli` change naming `web` is `not ready`', async () => {
       const steps = createSteps()
 
-      // Given the project declares the products `api with clean-backend, contracts with spec-plan`
-      await steps.projectDeclaresProducts('api with clean-backend, contracts with spec-plan')
-      // And a change made with the schema `clean-backend` that names the product `web`
-      await steps.changeNamesProduct('clean-backend', 'web')
+      // Given the project declares the products `api with clean-cli, contracts with spec-plan`
+      await steps.projectDeclaresProducts('api with clean-cli, contracts with spec-plan')
+      // And a change made with the schema `clean-cli` that names the product `web`
+      await steps.changeNamesProduct('clean-cli', 'web')
       // When the change is validated
       await steps.validateChange()
       // Then the change is reported `not ready`
@@ -589,13 +589,13 @@ describe('Feature: flow/plan-validation Specification', () => {
     })
 
     // Line 171
-    test('a `clean-backend` change naming `none` is `not ready`', async () => {
+    test('a `clean-cli` change naming `none` is `not ready`', async () => {
       const steps = createSteps()
 
-      // Given the project declares the products `api with clean-backend, contracts with spec-plan`
-      await steps.projectDeclaresProducts('api with clean-backend, contracts with spec-plan')
-      // And a change made with the schema `clean-backend` that names the product `none`
-      await steps.changeNamesProduct('clean-backend', 'none')
+      // Given the project declares the products `api with clean-cli, contracts with spec-plan`
+      await steps.projectDeclaresProducts('api with clean-cli, contracts with spec-plan')
+      // And a change made with the schema `clean-cli` that names the product `none`
+      await steps.changeNamesProduct('clean-cli', 'none')
       // When the change is validated
       await steps.validateChange()
       // Then the change is reported `not ready`
@@ -873,11 +873,11 @@ describe('Feature: flow/plan-validation Specification', () => {
     })
 
     // Line 222
-    test('a `clean-backend` change with a screen approved `none` and `0` spike task(s) is `ready`', async () => {
+    test('a `clean-cli` change with a screen approved `none` and `0` spike task(s) is `ready`', async () => {
       const steps = createSteps()
 
-      // Given a change made with the schema `clean-backend`
-      await steps.changeWithSchema('clean-backend')
+      // Given a change made with the schema `clean-cli`
+      await steps.changeWithSchema('clean-cli')
       // And its plan has the screen `no screen` approved `none`
       await steps.planScreenApproved('no screen', 'none')
       // And the screen's spike `is not named`

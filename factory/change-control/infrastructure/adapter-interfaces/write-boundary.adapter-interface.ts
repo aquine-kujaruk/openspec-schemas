@@ -1,15 +1,11 @@
 import { z } from "zod";
+import { LineSchema } from "../../domain/schemas/line.schema.ts";
+import { ProtectedAreaSchema } from "../../domain/schemas/protected-area.schema.ts";
 
 export const WriteBoundaryRecordSchema = z.object({
-  lines: z.array(z.object({
-    name: z.string(),
-    folder: z.string(),
-    roots: z.array(z.string()),
-    acceptance: z.string(),
-  })).min(1),
-  changes: z.string(),
-  decisions: z.string(),
-  procedures: z.string(),
+  root: z.string().min(1),
+  lines: z.array(LineSchema).min(1),
+  protectedAreas: z.array(ProtectedAreaSchema),
 });
 
 export type WriteBoundaryRecord = z.infer<typeof WriteBoundaryRecordSchema>;

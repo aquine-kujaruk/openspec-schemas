@@ -1,7 +1,39 @@
+import { z } from "zod";
 import type { Installed } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { MaintenanceOptions } from "../../application/repository-interfaces/equipment.repository-interface.ts";
 import type { EquipmentEntity } from "../../domain/entities/equipment.entity.ts";
 import { RuleConformanceSchema, type RuleConformance } from "../../domain/schemas/rule-conformance.schema.ts";
+
+const VersionRecords = z.record(z.string(), z.string());
+const NameAndVersion = z.object({ name: z.string(), version: z.string() });
+
+export const EquipmentManifestSchema = z.object({
+  dependencies: VersionRecords.optional(),
+  devDependencies: VersionRecords.optional(),
+  scripts: VersionRecords.optional(),
+});
+
+export const InstalledRecordSchema: z.ZodType<Installed> = z.object({
+  package: z.string(), version: z.string(), command: z.string(),
+  agents: z.array(z.string()), schemas: z.array(z.string()), phases: z.array(z.string()),
+  guards: z.array(z.string()), instructions: VersionRecords,
+  packageManager: NameAndVersion,
+  project: z.object({
+    testRunner: z.string(), typeChecker: NameAndVersion,
+    e2e: z.object({ packages: VersionRecords, node: z.string() }).optional(),
+  }),
+});
+
+export const VersionLockSchema = z.object({
+  apm_version: z.string().optional(),
+  importers: z.record(z.string(), z.object({
+    devDependencies: z.record(z.string(), z.object({ version: z.string().optional() })).optional(),
+  })).optional(),
+  packages: z.record(z.string(), z.object({ version: z.string().optional() })).optional(),
+});
+
+export const SchemaConfigurationRecordSchema = z.object({ schema: z.string().optional() });
+export const PackageVersionRecordSchema = z.object({ version: z.string() });
 
 export const RuleConformanceRecordSchema = RuleConformanceSchema;
 

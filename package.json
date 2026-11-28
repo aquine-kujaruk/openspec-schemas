@@ -15,7 +15,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "pnpm run typecheck && pnpm exec factory generate --check && pnpm run test"
+    "check": "pnpm run typecheck && pnpm exec factory gauge make --check && pnpm run test"
   },
   "dependencies": {
     "@cucumber/gherkin": "42.0.1",
@@ -26,6 +26,7 @@
     "opsx-gherkin": "1.0.1",
     "oxlint": "1.93.0",
     "typescript": "6.0.3",
+    "xstate": "5.33.4",
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },

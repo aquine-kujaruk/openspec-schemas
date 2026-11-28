@@ -55,43 +55,43 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
 
   describe('Rule: Setup makes every packaged schema resolvable', () => {
     // Line 30
-    test('`clean-backend` resolves and the default goes from `none` to `clean-backend`', async () => {
+    test('`clean-cli` resolves and the default goes from `none` to `clean-cli`', async () => {
       const steps = createSteps()
 
-      // Given a project with an installed package holding the schemas `clean-backend`
-      await steps.installedPackageHolds('clean-backend')
+      // Given a project with an installed package holding the schemas `clean-cli`
+      await steps.installedPackageHolds('clean-cli')
       // And the project's default schema is `none`
       await steps.defaultSchemaBefore('none')
       // When setup runs with repair
       await steps.runSetupWithRepair()
-      // Then the project resolves the schema `clean-backend` to the installed package
-      await steps.projectResolvesSchema('clean-backend')
-      // And the project's default schema is `clean-backend`
-      await steps.defaultSchemaAfter('clean-backend')
+      // Then the project resolves the schema `clean-cli` to the installed package
+      await steps.projectResolvesSchema('clean-cli')
+      // And the project's default schema is `clean-cli`
+      await steps.defaultSchemaAfter('clean-cli')
     })
 
     // Line 30
-    test('`legacy-to-specs` resolves and the default goes from `none` to `clean-backend`', async () => {
+    test('`legacy-to-specs` resolves and the default goes from `none` to `clean-cli`', async () => {
       const steps = createSteps()
 
-      // Given a project with an installed package holding the schemas `clean-backend, legacy-to-specs`
-      await steps.installedPackageHolds('clean-backend, legacy-to-specs')
+      // Given a project with an installed package holding the schemas `clean-cli, legacy-to-specs`
+      await steps.installedPackageHolds('clean-cli, legacy-to-specs')
       // And the project's default schema is `none`
       await steps.defaultSchemaBefore('none')
       // When setup runs with repair
       await steps.runSetupWithRepair()
       // Then the project resolves the schema `legacy-to-specs` to the installed package
       await steps.projectResolvesSchema('legacy-to-specs')
-      // And the project's default schema is `clean-backend`
-      await steps.defaultSchemaAfter('clean-backend')
+      // And the project's default schema is `clean-cli`
+      await steps.defaultSchemaAfter('clean-cli')
     })
 
     // Line 30
     test('`legacy-to-specs` resolves and the default goes from `spec-driven` to `spec-driven`', async () => {
       const steps = createSteps()
 
-      // Given a project with an installed package holding the schemas `clean-backend, legacy-to-specs`
-      await steps.installedPackageHolds('clean-backend, legacy-to-specs')
+      // Given a project with an installed package holding the schemas `clean-cli, legacy-to-specs`
+      await steps.installedPackageHolds('clean-cli, legacy-to-specs')
       // And the project's default schema is `spec-driven`
       await steps.defaultSchemaBefore('spec-driven')
       // When setup runs with repair

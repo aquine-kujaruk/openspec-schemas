@@ -1,8 +1,12 @@
-import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { dirname, join, relative } from "node:path";
 import { parse, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
-import { PLACES, RepairKind, RuleConformanceRecordSchema, SECTION, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallation, type RuleConformanceRecord } from "../adapter-interfaces/equipment.adapter-interface.ts";
+
+import { EquipmentManifestSchema, InstalledRecordSchema, PackageVersionRecordSchema, PLACES, RepairKind,
+  RuleConformanceRecordSchema, SchemaConfigurationRecordSchema, SECTION, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallation, type RuleConformanceRecord } from "../adapter-interfaces/equipment.adapter-interface.ts";
+
+const { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } = fileSystem;
 
 const COMMAND = "factory";
 const SETUP_ASSETS = "setup/assets";
@@ -10,17 +14,13 @@ const INSTALLED = "manifest.json";
 const SCHEMAS = "openspec/schemas";
 const CONFIG = "openspec/config.yaml";
 const ROOTS = ["openspec/specs", "openspec/adr", "openspec/runbooks"];
-const GUARDS = [`${COMMAND} guard`, `${COMMAND} gate`];
+const GUARDS = [`${COMMAND} write authorize`, `${COMMAND} stage hold`];
 
 const text = (path: string): string | undefined => existsSync(path) ? readFileSync(path, "utf8") : undefined;
 
-const manifest = (root: string) => JSON.parse(text(join(root, "package.json")) ?? "{}") as {
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
-  scripts?: Record<string, string>;
-};
+const manifest = (root: string) => EquipmentManifestSchema.parse(JSON.parse(text(join(root, "package.json")) ?? "{}"));
 
-const fromYAML = (path: string): object => (parse(text(path) ?? "") ?? {}) as object;
+const fromYAML = (path: string): unknown => parse(text(path) ?? "") ?? {};
 
 export class EquipmentAdapter implements EquipmentAdapterInterface {
   private readonly authority: EquipmentAuthority;
@@ -33,7 +33,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     for (const place of Object.values(PLACES)) {
       const assets = join(place.skills, SETUP_ASSETS);
       const record = text(join(root, assets, INSTALLED));
-      if (record) return { installed: JSON.parse(record) as EquipmentInstallation["installed"], assets };
+      if (record) return { installed: InstalledRecordSchema.parse(JSON.parse(record)), assets };
     }
 
     return undefined;
@@ -44,7 +44,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     const own = manifest(root);
     if (!own.devDependencies?.[COMMAND] || !existsSync(lock)) return undefined;
 
-    return this.authority.pinnedVersion(COMMAND, own, fromYAML(lock));
+    return this.authority.pinnedVersion(COMMAND, own, VersionLockSchema.parse(fromYAML(lock)));
   }
 
   schemaLinkHolds(root: string, schema: string): boolean {
@@ -82,7 +82,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
           ownFolder: existsSync(link) && !lstatSync(link).isSymbolicLink(),
         };
       }),
-      hasDefault: typeof (fromYAML(at(CONFIG)) as { schema?: unknown }).schema === "string",
+      hasDefault: SchemaConfigurationRecordSchema.safeParse(fromYAML(at(CONFIG))).data?.schema !== undefined,
       missingRoots: ROOTS.filter((path) => !existsSync(at(path))),
       declared: { ...own.dependencies, ...own.devDependencies },
       web: equipment.project.e2e ? await this.authority.hasWebProduct(root) : false,
@@ -194,15 +194,15 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       keys.filter((name) => !held[name]).map((name) => ({ name, slug, file })));
 
     const { name } = equipment.packageManager;
-    const lock = fromYAML(join(root, `${name}.lock.yaml`)) as { apm_version?: string };
+    const lock = VersionLockSchema.safeParse(fromYAML(join(root, `${name}.lock.yaml`))).data;
     const pending = this.authority.run(name, ["approve", "--pending"], root);
     const tool = text(join(root, "node_modules", equipment.project.typeChecker.name, "package.json"));
 
     return {
       missingKeys,
-      packageManagerVersion: lock.apm_version,
+      packageManagerVersion: lock?.apm_version,
       pendingApprovals: pending.status === 0 && /unapproved/.test(pending.stdout),
-      typeCheckerVersion: tool ? (JSON.parse(tool) as { version: string }).version : undefined,
+      typeCheckerVersion: tool ? PackageVersionRecordSchema.parse(JSON.parse(tool)).version : undefined,
     };
   }
 

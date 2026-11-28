@@ -2,15 +2,15 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/paths.adapter.ts";
+import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { web } from "../../factory/shared/domain/schemas/platform.schema.ts";
 import config from "../../vitest.config.ts";
-import { schema as repositoryschema } from "../../factory/engineering.ts";
+import { schema as repositoryschema } from "../../factory/plant.ts";
 const { holderNames, loadHolder, projectSchemaName } = repositoryschema;
 
 /**
  * Spec: `architecture/linting`, "The examples of a layer are verified with the defaults of whoever
- * holds its workstream". A scratch repository laid out as this one, with the clean core, clean-backend
+ * holds its workstream". A scratch repository laid out as this one, with the clean core, clean-cli
  * naming it, and clean-react naming it and adding a workstream of its own on the web platform.
  */
 const repository = (): string => {
@@ -21,7 +21,7 @@ const repository = (): string => {
   };
   [
     "schemas/spec-plan",
-    "schemas/clean-backend",
+    "schemas/clean-cli",
     "schemas/shared/cores/clean-core",
     "factory",
   ].forEach(link);
@@ -58,7 +58,7 @@ describe("the examples of a layer are verified with the defaults of whoever hold
   it("the holders are the core both schemas name and each schema with a workstream of its own", async () => {
     expect(await holderNames(repository())).toEqual([
       "clean-core",
-      "clean-backend",
+      "clean-cli",
       "clean-react",
     ]);
   });
@@ -114,7 +114,7 @@ describe("the examples of a layer are verified with the defaults of whoever hold
 
   it("the repository is not asked which schema its tools are composed from", async () => {
     const root = repository();
-    await expect(projectSchemaName(root, root)).resolves.toBe("clean-backend");
+    await expect(projectSchemaName(root, root)).resolves.toBe("clean-cli");
   });
 
   it("this repository runs each holder's tests with that holder's defaults", () => {

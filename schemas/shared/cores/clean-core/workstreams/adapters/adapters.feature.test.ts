@@ -18,7 +18,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: adapter-imports-no-domain-schema · adapters import no domain schema', () => {
-    // Line 26
+    // Line 28
     test('`imports-domain-schema` breaks adapter-imports-no-domain-schema', async () => {
       const steps = createSteps()
 
@@ -32,7 +32,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: infrastructure-imports-only-core · adapters import only infrastructure, application and domain', () => {
-    // Line 39
+    // Line 43
     test('`imports-entry` breaks infrastructure-imports-only-core', async () => {
       const steps = createSteps()
 
@@ -46,7 +46,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: no-framework-import · adapters import no framework package', () => {
-    // Line 52
+    // Line 56
     test('`imports-framework-package` breaks no-framework-import', async () => {
       const steps = createSteps()
 
@@ -60,7 +60,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: infrastructure-names-the-role · adapters are named by their role', () => {
-    // Line 65
+    // Line 69
     test('`class-named-helper` breaks infrastructure-names-the-role', async () => {
       const steps = createSteps()
 
@@ -72,7 +72,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 65
+    // Line 69
     test('`file-named-util` breaks infrastructure-names-the-role', async () => {
       const steps = createSteps()
 
@@ -86,7 +86,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: infrastructure-throws-domain-exceptions · adapters throw only domain exceptions', () => {
-    // Line 79
+    // Line 83
     test('`throws-raw-error` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -98,7 +98,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 79
+    // Line 83
     test('`throws-own-exception-class` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -110,7 +110,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 79
+    // Line 83
     test('`throws-without-cause` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -122,7 +122,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 79
+    // Line 83
     test('`throws-shared-exception` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -136,7 +136,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: A reference module satisfies the whole layer', () => {
-    // Line 95
+    // Line 99
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -150,7 +150,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: adapter-wraps-external-system · adapters wrap something outside the code', () => {
-    // Line 106
+    // Line 110
     test('`adapter-forwards-callback` breaks adapter-wraps-external-system', async () => {
       const steps = createSteps()
 
@@ -164,7 +164,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: adapter-interface-paired · adapters implement every adapter interface', () => {
-    // Line 121
+    // Line 125
     test('`adapter-interface-without-adapter` breaks adapter-interface-paired', async () => {
       const steps = createSteps()
 
@@ -176,7 +176,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 121
+    // Line 125
     test('`adapter-interface-exports-class` breaks adapter-interface-paired', async () => {
       const steps = createSteps()
 
@@ -187,10 +187,22 @@ describe('Feature: Build the adapters layer', () => {
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })
+
+    // Line 125
+    test('`adapter-interface-declares-port` breaks adapter-interface-paired', async () => {
+      const steps = createSteps()
+
+      // Given the example `adapter-interface-declares-port`
+      await steps.exampleFolder('adapter-interface-declares-port')
+      // When rule `adapter-interface-paired` is checked
+      await steps.ruleChecked('adapter-interface-paired')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
   })
 
   describe('Rule: adapter-implements-interface · resource adapters implement an adapter interface', () => {
-    // Line 137
+    // Line 142
     test('`adapter-without-interface` breaks adapter-implements-interface', async () => {
       const steps = createSteps()
 
@@ -202,7 +214,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 137
+    // Line 142
     test('`implements-other-module-interface` breaks adapter-implements-interface', async () => {
       const steps = createSteps()
 
@@ -210,6 +222,20 @@ describe('Feature: Build the adapters layer', () => {
       await steps.exampleFolder('implements-other-module-interface')
       // When rule `adapter-implements-interface` is checked
       await steps.ruleChecked('adapter-implements-interface')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
+  describe('Rule: adapter-is-a-class · an adapter is a class', () => {
+    // Line 158
+    test('`adapter-as-function` breaks adapter-is-a-class', async () => {
+      const steps = createSteps()
+
+      // Given the example `adapter-as-function`
+      await steps.exampleFolder('adapter-as-function')
+      // When rule `adapter-is-a-class` is checked
+      await steps.ruleChecked('adapter-is-a-class')
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })

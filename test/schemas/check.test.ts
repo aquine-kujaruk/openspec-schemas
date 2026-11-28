@@ -1,6 +1,6 @@
 import { resolve, sep } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { createCheck } from "../../factory/quality/infrastructure/adapters/inspection.adapter.ts";
+import { LintAdapter } from "../../factory/inspection/infrastructure/adapters/lint.adapter.ts";
 import { defaults } from "../../schemas/spec-plan/schema.ts";
 import { wholeProduct } from "../../schemas/shared/cores/clean-core/checks.ts";
 
@@ -12,7 +12,7 @@ describe("whole-product checks", () => {
   ])("scope each check with $ignore and $elsewhere", async ({ ignore, elsewhere }) => {
     const config = { ...defaults, ignore, unit: "tests/core" };
     const writeFileSync = vi.fn();
-    const { check } = createCheck({
+    const { check } = new LintAdapter({
       globSync: () => [],
       writeFileSync,
       join: (...parts) => parts.join("/"),

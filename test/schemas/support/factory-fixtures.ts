@@ -1,0 +1,153 @@
+import { ARCHITECTURE_SPECS, PACKAGE_ROOT } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { fileSystem } from "../../../factory/shared/infrastructure/adapters/file-system.adapter.ts";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+
+const { existsSync, mkdirSync, mkdtempSync, writeFileSync } = fileSystem;
+
+export const write = (root: string, path: string, text: string): void => {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), text);
+};
+
+export const ONE_SCHEMA = 'export default { schema: "clean-cli" };\n';
+
+export const scratchProject = (prefix: string): string => {
+  const root = mkdtempSync(join(tmpdir(), prefix));
+  write(root, "factory.config.ts", ONE_SCHEMA);
+
+  return root;
+};
+
+export const delta = (useCase = "get-order") => `## Purpose
+
+Getting one order by its identifier, so that whoever serves a customer sees what it holds (${useCase}).
+
+## ADDED Requirements
+
+### Requirement: An order is found by its identifier
+
+\`@by:agent\`
+
+The system SHALL return the order that carries the given identifier.
+
+#### Scenario Outline: looking for \`<id>\` finds \`<found>\`
+
+- **GIVEN** an order \`<id>\` <!-- orderExists -->
+- **WHEN** the order \`<id>\` is looked for <!-- getOrder -->
+- **THEN** the order \`<found>\` is found <!-- orderFound -->
+
+##### Examples:
+
+  | id | found |
+  | -- | ----- |
+  | A1 | A1    |
+`;
+
+export const block = (
+  kind: "Decision" | "Procedure",
+  slug: string,
+  tags: string[],
+  body = "The system SHALL keep this rule.\n\n**Why** It was agreed.",
+) =>
+  `### ${kind}: ${slug} · A standing rule\n\n${[...tags, ...(tags.some((t) => t.startsWith("@by:") || t.startsWith("@origin:")) ? [] : ["@by:agent"])].join(" ")}\n\n${body}`;
+
+export type PlanParts = {
+  decisions?: string[];
+  procedures?: string[];
+  phases?: boolean[];
+  feedback?: string[];
+  questions?: string[];
+  bare?: boolean;
+  approved?: string | null;
+};
+
+const planText = (name: string, parts: PlanParts = {}): string =>
+  [
+    `---\nname: ${name}\n${parts.approved === null ? "" : `approved_at: ${parts.approved ?? "2026-11-12"}\n`}---`,
+    `# ${name}`,
+    "## Goal\n\nOrders can be listed.",
+    "## Decisions",
+    ["## Open questions", ...(parts.questions ?? []).map((q) => `- ${q}`)].join(
+      "\n\n",
+    ),
+    ["## Architecture decisions", ...(parts.decisions ?? [])].join("\n\n"),
+    ["## Procedures", ...(parts.procedures ?? [])].join("\n\n"),
+    "## Phases",
+    ...(parts.phases ?? [false]).map((done, i) =>
+      [
+        `### Phase ${i + 1}: Step ${i + 1} works`,
+        `- [${done ? "x" : " "}] ${parts.bare ? "" : "app-domain: "}build step ${i + 1}\n- [${done ? "x" : " "}] ${parts.bare ? "" : "modules: "}verify the phase`,
+      ].join("\n\n"),
+    ),
+    [
+      "## Feedback",
+      (parts.feedback ?? []).map((f) => `- ${f}`).join("\n"),
+    ].join("\n\n"),
+    "## Next step",
+  ].join("\n\n");
+
+export const change = (
+  root: string,
+  name: string,
+  {
+    parts = {},
+    deltas = { "orders/get-order": delta() },
+    created = "2026-11-13",
+    schema = "clean-cli",
+    product,
+  }: {
+    parts?: PlanParts;
+    deltas?: Record<string, string>;
+    created?: string;
+    schema?: string;
+    product?: string;
+  } = {},
+): void => {
+  const folder = `openspec/changes/${name}`;
+  const marked = Object.keys(deltas).length ? "" : "skip_specs: true\n";
+  const builds = product ? `x-product: ${product}\n` : "";
+
+  write(
+    root,
+    `${folder}/.openspec.yaml`,
+    `schema: ${schema}\ncreated: ${created}\n${marked}${builds}`,
+  );
+
+  for (const [spec, text] of Object.entries(deltas))
+    write(root, `${folder}/specs/${spec}/spec.md`, text);
+
+  write(
+    root,
+    `${folder}/plan.md`,
+    planText(name, { bare: schema !== "clean-cli", ...parts }),
+  );
+};
+
+export const readyChange = (
+  root: string,
+  name: string,
+  {
+    done = false,
+    schema = "clean-cli",
+    product,
+  }: { done?: boolean; schema?: string; product?: string } = {},
+): void => {
+  change(root, name, { parts: { phases: [done] }, schema, product });
+
+  if (!done)
+    write(
+      root,
+      `openspec/changes/${name}/gate.json`,
+      JSON.stringify({
+        phase: "Phase 1: Step 1 works",
+        failures: 0,
+        waitingFor: "the agent",
+        findings: [],
+      }),
+    );
+};
+
+export const hasLayerSpecs = (): boolean => existsSync(join(PACKAGE_ROOT, ARCHITECTURE_SPECS));
+
+export const SKIPPED_WITHOUT_SPECS = `skipped: ${ARCHITECTURE_SPECS} is absent`;
