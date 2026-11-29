@@ -12,8 +12,8 @@ const StageRecordSchema = z.object({
   findings: z.array(z.string()),
 });
 
-export type StageHoldProps = z.input<typeof StageHoldSchema>;
-export type StageRecord = z.infer<typeof StageRecordSchema>;
+export type StageHoldParams = z.input<typeof StageHoldSchema>;
+export type StageRecordParams = z.infer<typeof StageRecordSchema>;
 
 export const BuildingStageSchema = z.object({
   name: z.string(),
@@ -26,7 +26,7 @@ export const BuildingStageSchema = z.object({
   })),
 });
 
-export type BuildingStage = z.infer<typeof BuildingStageSchema>;
+export type BuildingStageParams = z.infer<typeof BuildingStageSchema>;
 
 export type StageWorkstream = {
   id: string;

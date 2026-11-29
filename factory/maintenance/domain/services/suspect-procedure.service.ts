@@ -1,4 +1,4 @@
-import { NeedKind, type EquipmentHoldings, type EquipmentProcedure, type ProcedureNeed, type ProcedureRun } from "../schemas/procedure-reading.schema.ts";
+import { NeedKind, type EquipmentHoldings, type EquipmentProcedureParams, type ProcedureNeedParams, type ProcedureRunParams } from "../schemas/procedure-reading.schema.ts";
 
 const PNPM_OWN = new Set(
   "add install i update up upgrade remove rm uninstall un link ln unlink import rebuild rb prune fetch patch patch-commit patch-remove audit list ls outdated why licenses exec run dlx create init publish pack store setup env config get set bin root server deploy doctor approve-builds ignored-builds self-update recursive multi m cat-file cat-index find-hash help".split(
@@ -40,7 +40,7 @@ export class SuspectProcedureService {
     return token.replace(/^["']|["']$/g, "");
   }
 
-  private needOf(words: string[]): ProcedureNeed | undefined {
+  private needOf(words: string[]): ProcedureNeedParams | undefined {
     const tokens = words.map((word) => this.unquote(word));
     while (tokens[0] && /^\w+=/.test(tokens[0])) tokens.shift();
     const [head, first, second] = tokens;
@@ -48,7 +48,7 @@ export class SuspectProcedureService {
     if (!head || tokens.slice(0, 3).some((t) => t && this.unknown(t)))
       return undefined;
 
-    const script = (name?: string): ProcedureNeed | undefined =>
+    const script = (name?: string): ProcedureNeedParams | undefined =>
       name && !name.startsWith("-") ? { kind: NeedKind.Script, name } : undefined;
 
     if (head === "pnpm") {
@@ -92,7 +92,7 @@ export class SuspectProcedureService {
     return undefined;
   }
 
-  runsOf(body: string): ProcedureRun[] {
+  runsOf(body: string): ProcedureRunParams[] {
     return this.codeOf(body).flatMap((code) =>
       code
         .replace(/^\s*\$\s+/, "")
@@ -106,7 +106,7 @@ export class SuspectProcedureService {
     );
   }
 
-  private lacks(need: ProcedureNeed, has: EquipmentHoldings): string | undefined {
+  private lacks(need: ProcedureNeedParams, has: EquipmentHoldings): string | undefined {
     if (need.kind === NeedKind.Script)
       return has.scripts.has(need.name)
         ? undefined
@@ -123,7 +123,7 @@ export class SuspectProcedureService {
   }
 
   suspectsOf(
-    procedures: Map<string, EquipmentProcedure>,
+    procedures: Map<string, EquipmentProcedureParams>,
     has: EquipmentHoldings,
   ): string[] {
     return [...procedures].flatMap(([slug, { file, body }]) =>

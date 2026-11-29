@@ -8,4 +8,4 @@ export const WorkOrderSchema = z.object({
   line: z.string().optional(),
 });
 
-export type WorkOrderProps = z.input<typeof WorkOrderSchema>;
+export type WorkOrderParams = z.input<typeof WorkOrderSchema>;

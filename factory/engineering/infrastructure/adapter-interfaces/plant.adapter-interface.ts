@@ -1,4 +1,4 @@
-import type { LineRootsProps } from "../../../shared/domain/schemas/line-roots.schema.ts";
+import type { LineRootsParams } from "../../../shared/domain/schemas/line-roots.schema.ts";
 import type { Architecture, FactoryConfig, SchemaDefinition } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { ProductEntry, ProjectConfig, resolveConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
 import type { CatalogSchema } from "./catalog.adapter-interface.ts";
@@ -24,7 +24,7 @@ export type ProductConfiguration = typeof resolveConfig;
 export type { Architecture, FactoryConfig };
 
 export type {
-  Folders as WorkCenterFolders,
+  FoldersParams as WorkCenterFolders,
 } from "../../domain/schemas/process.schema.ts";
 
 export type BuildWorkstreams = typeof import("../../domain/aggregates/process.aggregate.ts").ProcessAggregate.loadWorkstreams;
@@ -36,12 +36,12 @@ export type ActiveProjectDefinitions<V> = {
 
 
 export { PlantRecordSchema } from "../../../shared/domain/schemas/plant.schema.ts";
-import type { PlantRecord } from "../../../shared/domain/schemas/plant.schema.ts";
+import type { PlantRecordParams } from "../../../shared/domain/schemas/plant.schema.ts";
 
-export type { PlantRecord };
-export type RootRecord = LineRootsProps;
+export type { PlantRecordParams };
+export type RootRecord = LineRootsParams;
 
 export interface PlantAdapterInterface {
-  readPlant(): Promise<PlantRecord>;
+  readPlant(): Promise<PlantRecordParams>;
   prepareRoots(root: string, inputs: RootRecord): Promise<string[]>;
 }

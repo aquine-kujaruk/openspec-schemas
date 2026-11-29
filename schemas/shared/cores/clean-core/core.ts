@@ -1,8 +1,8 @@
-import type { CoreDefinition, Vetoed } from "factory/sdk";
+import type { CoreDefinition, VetoedParams } from "factory/sdk";
 import { wholeProduct } from "./checks.ts";
 
 /** The framework the core's counterexamples import to break no-framework-import: an HTTP delivery package. */
-const standIn: Vetoed = {
+const standIn: VetoedParams = {
   packages: ["express", "fastify", "koa", "hono", "@nestjs/common", "@nestjs/core"],
   patterns: ["express/*", "fastify/*", "koa/*", "hono/*", "@nestjs/*"],
 };

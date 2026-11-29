@@ -2,7 +2,7 @@
 
 import { expect } from "vitest";
 import { AuditUseCase, type AuditReport } from "../../../factory/audit/application/use-cases/audit.use-case.ts";
-import type { LoadedAuditRow } from "../../../factory/audit/domain/schemas/audit-material.schema.ts";
+import type { LoadedAuditRowParams } from "../../../factory/audit/domain/schemas/audit-material.schema.ts";
 import { DEFAULTS } from "../../../factory/shared/domain/schemas/review.schema.ts";
 import { AuditLedgerEntity } from "../../../factory/audit/domain/entities/audit-ledger.entity.ts";
 import { AuditRubricService } from "../../../factory/audit/domain/services/audit-rubric.service.ts";
@@ -64,7 +64,7 @@ export function createSteps() {
   const audit = new AuditUseCase(repository);
   const files: Record<string, string> = {};
   let credential: string | undefined = "sk-test";
-  let rows: LoadedAuditRow[] = [];
+  let rows: LoadedAuditRowParams[] = [];
   let modulePattern = "src/*";
   let fixtureRows = [S09];
   let config = { ...DEFAULTS };

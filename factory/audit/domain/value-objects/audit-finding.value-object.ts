@@ -1,5 +1,5 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { AuditFindingSchema, type AuditFindingProps } from "../schemas/audit-finding.schema.ts";
+import { AuditFindingSchema, type AuditFindingParams } from "../schemas/audit-finding.schema.ts";
 
 export class AuditFindingValueObject {
   readonly file!: string;
@@ -10,7 +10,7 @@ export class AuditFindingValueObject {
   readonly to?: number;
   readonly title!: string;
 
-  constructor(props: AuditFindingProps) {
+  constructor(props: AuditFindingParams) {
     validateSchema(this, AuditFindingSchema, props);
   }
 

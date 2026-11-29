@@ -1,42 +1,42 @@
-import type { WorkOrderRecord } from "../../../shared/domain/schemas/work-order-record.schema.ts";
+import type { WorkOrderRecordParams } from "../../../shared/domain/schemas/work-order-record.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import type { LineName } from "../../../shared/domain/schemas/line-name.schema.ts";
-import type { ProcessName } from "../../../shared/domain/schemas/process-name.schema.ts";
+import type { LineNameParams } from "../../../shared/domain/schemas/line-name.schema.ts";
+import type { ProcessNameParams } from "../../../shared/domain/schemas/process-name.schema.ts";
 import { PlanEntity } from "../entities/plan.entity.ts";
 import { StageEntity } from "../entities/stage.entity.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
-import type { Day } from "../schemas/day.schema.ts";
-import { WorkOrderSchema, type WorkOrderProps } from "../schemas/work-order.schema.ts";
+import type { DayParams } from "../schemas/day.schema.ts";
+import { WorkOrderSchema, type WorkOrderParams } from "../schemas/work-order.schema.ts";
 import { deltaRequirementsOf, parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { DecisionValueObject } from "../value-objects/decision.value-object.ts";
 import { OperationValueObject } from "../value-objects/operation.value-object.ts";
 import { FeedbackValueObject } from "../value-objects/feedback.value-object.ts";
 import { DrawingRevisionValueObject } from "../value-objects/drawing-revision.value-object.ts";
-import type { WorkOrderName } from "../../../shared/domain/schemas/work-order-name.schema.ts";
+import type { WorkOrderNameParams } from "../../../shared/domain/schemas/work-order-name.schema.ts";
 
 type ClosedWorkOrder = {
-  readonly name: WorkOrderName;
-  readonly process: ProcessName;
-  readonly line?: LineName;
+  readonly name: WorkOrderNameParams;
+  readonly process: ProcessNameParams;
+  readonly line?: LineNameParams;
   readonly plan: PlanEntity;
   readonly revisions: readonly DrawingRevisionValueObject[];
   readonly feedback: readonly FeedbackValueObject[];
-  readonly closedOn: Day;
+  readonly closedOn: DayParams;
 };
 
 export class WorkOrderAggregate {
-  readonly name!: WorkOrderName;
-  readonly process!: ProcessName;
-  readonly line?: LineName;
+  readonly name!: WorkOrderNameParams;
+  readonly process!: ProcessNameParams;
+  readonly line?: LineNameParams;
   readonly revisions!: DrawingRevisionValueObject[];
   readonly feedback!: FeedbackValueObject[];
   private currentPlan!: PlanEntity;
 
-  constructor(props: WorkOrderProps) {
+  constructor(props: WorkOrderParams) {
     validateSchema(this, WorkOrderSchema, props);
   }
 
-  static from({ name, process, line, plan, revisions, feedback }: WorkOrderRecord): WorkOrderAggregate {
+  static from({ name, process, line, plan, revisions, feedback }: WorkOrderRecordParams): WorkOrderAggregate {
     const document = parsePlan(plan);
 
     return new WorkOrderAggregate({
@@ -72,7 +72,7 @@ export class WorkOrderAggregate {
     return this.plan.releasedOn !== undefined && this.plan.openQuestions.length === 0;
   }
 
-  release(on: Day): void {
+  release(on: DayParams): void {
     if (this.plan.openQuestions.length)
       throw new WorkOrderException("the plan has open questions");
 
@@ -87,7 +87,7 @@ export class WorkOrderAggregate {
     return next;
   }
 
-  close(on: Day): ClosedWorkOrder {
+  close(on: DayParams): ClosedWorkOrder {
     this.requireRelease();
 
     return {

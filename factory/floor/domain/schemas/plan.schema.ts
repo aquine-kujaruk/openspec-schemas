@@ -10,4 +10,4 @@ export const PlanSchema = z.object({
   releasedOn: DaySchema.optional(),
 });
 
-export type PlanProps = z.input<typeof PlanSchema>;
+export type PlanParams = z.input<typeof PlanSchema>;

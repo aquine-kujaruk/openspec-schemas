@@ -4,12 +4,12 @@ import type {
   CoreDefinition,
   SchemaDefinition,
   SchemaVariant,
-  Topology,
+  TopologyParams,
   WorkstreamDeclaration,
 } from "../../../shared/domain/schemas/line-types.schema.ts";
 
 import type { ProjectConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
-export type { CoreDefinition, ProjectConfig, SchemaDefinition, SchemaVariant, Topology, WorkstreamDeclaration };
+export type { CoreDefinition, ProjectConfig, SchemaDefinition, SchemaVariant, TopologyParams, WorkstreamDeclaration };
 
 export type CatalogResourceKind = "core" | "workstream" | "validator" | "question policy" | "template";
 
@@ -33,12 +33,12 @@ export type MisplacedResource = {
 
 
 export { ProcessRecordSchema } from "../../domain/schemas/process.schema.ts";
-import type { ProcessRecord } from "../../domain/schemas/process.schema.ts";
+import type { ProcessRecordParams } from "../../domain/schemas/process.schema.ts";
 
-export type { ProcessRecord };
+export type { ProcessRecordParams };
 
 export interface CatalogAdapterInterface {
-  listProcesses(active?: string[]): Promise<ProcessRecord[]>;
+  listProcesses(active?: string[]): Promise<ProcessRecordParams[]>;
   schemaFiles(schema: CatalogSchema): Record<string, string>;
   emitSchema(schema: CatalogSchema, directory: string): string[];
 }

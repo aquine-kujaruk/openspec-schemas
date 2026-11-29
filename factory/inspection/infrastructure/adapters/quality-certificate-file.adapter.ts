@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
 import { parse, stringify } from "yaml";
-import { InspectionAuditState, type InspectionCertificateRecord } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
+import { InspectionAuditState, type InspectionCertificateRecordResponse } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 import type { QualityCertificateFileAdapterInterface } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
 
 const { existsSync, globSync, readFileSync, writeFileSync } = fileSystem;
@@ -52,15 +52,15 @@ export class QualityCertificateFileAdapter implements QualityCertificateFileAdap
     return join(this.root, this.orders, name, "evidence.md");
   }
 
-  readEvidence(name: string): Pick<InspectionCertificateRecord, "verdict" | "digest"> | undefined {
+  readEvidence(name: string): Pick<InspectionCertificateRecordResponse, "verdict" | "digest"> | undefined {
     const path = this.path(name);
     if (!existsSync(path)) return undefined;
     const metadata = /^---\n([\s\S]*?)\n---/.exec(readFileSync(path, "utf8"))?.[1];
 
-    return metadata ? parse(metadata) as Pick<InspectionCertificateRecord, "verdict" | "digest"> : undefined;
+    return metadata ? parse(metadata) as Pick<InspectionCertificateRecordResponse, "verdict" | "digest"> : undefined;
   }
 
-  writeEvidence(record: InspectionCertificateRecord): void {
+  writeEvidence(record: InspectionCertificateRecordResponse): void {
     const { change, verdict, digest, scenarios, failing, review, procedures, e2e = [], tasks = [] } = record;
 
     const body = [

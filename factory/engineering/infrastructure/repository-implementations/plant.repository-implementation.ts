@@ -1,6 +1,6 @@
 import type { LineEntity } from "../../../shared/domain/entities/line.entity.ts";
 import type { PlantEntity } from "../../../shared/domain/entities/plant.entity.ts";
-import type { PlantRecord } from "../../../shared/domain/schemas/plant.schema.ts";
+import type { PlantRecordParams } from "../../../shared/domain/schemas/plant.schema.ts";
 
 import type { PlantRepositoryInterface } from "../../application/repository-interfaces/plant.repository-interface.ts";
 import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
@@ -13,7 +13,7 @@ export class PlantRepositoryImplementation implements PlantRepositoryInterface {
     this.records = records;
   }
 
-  async getPlant(): Promise<PlantRecord> {
+  async getPlant(): Promise<PlantRecordParams> {
     try {
       return await this.records.readPlant();
     } catch (cause) {

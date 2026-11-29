@@ -1,7 +1,7 @@
 import type { FinalInspectionRepositoryInterface } from "../../application/repository-interfaces/final-inspection.repository-interface.ts";
 import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
-import type { GaugeReport } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { GaugeReportParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import type { FinalInspectionAdapterInterface } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 
 export class FinalInspectionRepositoryImplementation implements FinalInspectionRepositoryInterface {
@@ -21,7 +21,7 @@ export class FinalInspectionRepositoryImplementation implements FinalInspectionR
     }
   }
 
-  async runGauges(files: string[]): Promise<GaugeReport> {
+  async runGauges(files: string[]): Promise<GaugeReportParams> {
     return (await this.records.gauges(files)).map(({ name, assertionResults, status }) => {
       const assertions = assertionResults.map(({ ancestorTitles, title, status }) => ({
         requirement: (ancestorTitles.at(-1) ?? "").replace(/^Rule: /, ""),

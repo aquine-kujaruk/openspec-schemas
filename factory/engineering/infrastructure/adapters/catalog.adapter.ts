@@ -3,7 +3,7 @@ import { pathToFileURL } from "node:url";
 import { stringify } from "yaml";
 import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
-import { ProcessRecordSchema, type CatalogAdapterInterface, type ProcessRecord } from "../adapter-interfaces/catalog.adapter-interface.ts";
+import { ProcessRecordSchema, type CatalogAdapterInterface, type ProcessRecordParams } from "../adapter-interfaces/catalog.adapter-interface.ts";
 
 import type {
   ActiveProjectDefinitions, Architecture, BuildWorkstreams, FactoryConfig, Product,
@@ -12,7 +12,7 @@ import type {
 
 import type {
   CatalogResourceKind as Kind, CatalogSchema, CoreDefinition, MisplacedResource as Misplaced,
-  ProjectConfig, SchemaDefinition, SchemaVariant, Topology, WorkstreamDeclaration,
+  ProjectConfig, SchemaDefinition, SchemaVariant, TopologyParams, WorkstreamDeclaration,
 } from "../adapter-interfaces/catalog.adapter-interface.ts";
 
 const { existsSync, globSync, mkdirSync, readdirSync, readFileSync, writeFileSync } = fileSystem;
@@ -115,8 +115,8 @@ function createProcessCatalog<V>(
     return load<CoreDefinition>(corePath(root, id));
   };
 
-  const joinTopology = (core: Topology, own: Topology): Topology => {
-    const joined: Topology = { ...core };
+  const joinTopology = (core: TopologyParams, own: TopologyParams): TopologyParams => {
+    const joined: TopologyParams = { ...core };
 
     for (const [id, { dependsOn }] of Object.entries(own))
       joined[id] = {
@@ -807,7 +807,7 @@ export class CatalogAdapter<V> implements CatalogAdapterInterface {
     writeFileSync(join(root, "factory.config.ts"), `export default ${JSON.stringify({ products: productsOf(declarations) })};\n`);
   }
 
-  async listProcesses(active?: string[]): Promise<ProcessRecord[]> {
+  async listProcesses(active?: string[]): Promise<ProcessRecordParams[]> {
     const available = this.schema.schemaNames();
 
     try {

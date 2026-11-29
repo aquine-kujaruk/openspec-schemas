@@ -3,23 +3,23 @@ import { validateSchema } from "../../../shared/domain/schemas/validation.schema
 import {
   MaintenanceItemSchema,
   MaintenanceKind,
-  type MaintenanceItemProps,
+  type MaintenanceItemParams,
 } from "../schemas/maintenance-item.schema.ts";
 
-import { RuleChange, type RuleConformance } from "../schemas/rule-conformance.schema.ts";
+import { RuleChange, type RuleConformanceParams } from "../schemas/rule-conformance.schema.ts";
 
 export class MaintenanceItemValueObject {
-  readonly kind!: MaintenanceItemProps["kind"];
+  readonly kind!: MaintenanceItemParams["kind"];
   readonly requirement!: string;
   readonly detail!: string;
   readonly agent?: string;
   readonly repaired!: boolean;
 
-  constructor(props: MaintenanceItemProps) {
+  constructor(props: MaintenanceItemParams) {
     validateSchema(this, MaintenanceItemSchema, props);
   }
 
-  static ofRule({ rule, change, files, product }: RuleConformance): MaintenanceItemValueObject | undefined {
+  static ofRule({ rule, change, files, product }: RuleConformanceParams): MaintenanceItemValueObject | undefined {
     if (change === RuleChange.Unchanged) return undefined;
 
     const where = product ? ` in ${product}` : "";
@@ -39,7 +39,7 @@ export class MaintenanceItemValueObject {
     return [MaintenanceKind.Missing, MaintenanceKind.Drift, MaintenanceKind.Outdated].some((kind) => kind === this.kind);
   }
 
-  get report(): MaintenanceItemProps["kind"] | "repaired" {
+  get report(): MaintenanceItemParams["kind"] | "repaired" {
     return this.repaired ? "repaired" : this.kind;
   }
 }

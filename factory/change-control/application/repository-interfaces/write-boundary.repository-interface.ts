@@ -1,6 +1,6 @@
-import type { WriteBoundary } from "../../domain/schemas/write-boundary.schema.ts";
+import type { WriteBoundaryParams } from "../../domain/schemas/write-boundary.schema.ts";
 
 export interface WriteBoundaryRepositoryInterface {
-  getBoundary(): Promise<WriteBoundary>;
+  getBoundary(): Promise<WriteBoundaryParams>;
   findProjectPath(file: string): string | null;
 }

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { PlantException } from "../exceptions/plant.exceptions.ts";
 import { PLATFORMS } from "./platform.schema.ts";
-import type { FactoryConfig, Platform } from "./line-types.schema.ts";
+import type { FactoryConfig, PlatformParams } from "./line-types.schema.ts";
 
 export type DeepPartial<T> = T extends readonly unknown[]
   ? T
@@ -10,7 +10,7 @@ export type DeepPartial<T> = T extends readonly unknown[]
     : T;
 
 export type Overrides = Omit<DeepPartial<FactoryConfig>, "platform"> & {
-  platform?: string | Platform;
+  platform?: string | PlatformParams;
 };
 
 export type ProductEntry = Overrides & { root: string; schema: string };
@@ -21,7 +21,7 @@ export type RestrictedAreaAddition = { name: string; paths: string[]; guidance: 
 export type ProjectConfig = Overrides & {
   schema?: string;
   products?: Record<string, ProductEntry>;
-  implement?: { runner?: Runner };
+  implement?: { runner?: RunnerParams };
   /** Project-specific write protections are added to the installed layout. */
   protectedAreas?: ProtectedAreaAddition[];
   /** Areas writable while a change is in implementation. */
@@ -31,7 +31,7 @@ export type ProjectConfig = Overrides & {
 };
 
 export const RunnerSchema = z.union([z.literal("session"), z.object({ command: z.string() })]);
-export type Runner = z.infer<typeof RunnerSchema>;
+export type RunnerParams = z.infer<typeof RunnerSchema>;
 
 export const defineFactory = (c: ProjectConfig): ProjectConfig => c;
 
@@ -74,7 +74,7 @@ export const resolveConfig = (
     : { ...resolved, platform: platformNamed(platform) };
 };
 
-const platformNamed = (platform: string | Platform): Platform => {
+const platformNamed = (platform: string | PlatformParams): PlatformParams => {
   if (typeof platform !== "string") return platform;
   const found = PLATFORMS[platform];
 

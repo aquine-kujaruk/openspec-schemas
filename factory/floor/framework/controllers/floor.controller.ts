@@ -4,7 +4,7 @@ import { DispatchWorkOrderUseCase } from "../../application/use-cases/dispatch-w
 import { ListBuildingWorkOrdersUseCase } from "../../application/use-cases/list-building-work-orders.use-case.ts";
 import { ListReleasedWorkOrdersUseCase } from "../../application/use-cases/list-released-work-orders.use-case.ts";
 import { StartStageUseCase } from "../../application/use-cases/start-stage.use-case.ts";
-import type { Runner } from "../../../shared/domain/schemas/configuration.schema.ts";
+import type { RunnerParams } from "../../../shared/domain/schemas/configuration.schema.ts";
 import type { ProcessAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/process.adapter-interface.ts";
 import type { FileSystemAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/file-system.adapter-interface.ts";
 import type { StageStartAdapterInterface } from "../../infrastructure/adapter-interfaces/stage-start.adapter-interface.ts";
@@ -19,7 +19,7 @@ type FloorResources = {
   root: string;
   process: ProcessAdapterInterface;
   files: FileSystemAdapterInterface;
-  runner(): Promise<Runner>;
+  runner(): Promise<RunnerParams>;
   starting: StageStartAdapterInterface;
   orders: WorkOrderAdapterInterface;
   validate(root: string, name: string): Promise<{ schema: string; ready: boolean } | null>;

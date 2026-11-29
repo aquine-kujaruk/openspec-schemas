@@ -4,7 +4,7 @@ import { type InspectionOptions, InspectWorkOrderUseCase } from "../../applicati
 import { MakeGaugesUseCase } from "../../application/use-cases/make-gauges.use-case.ts";
 import { RunGaugesUseCase } from "../../application/use-cases/run-gauges.use-case.ts";
 import { RunQualityControlUseCase } from "../../application/use-cases/run-quality-control.use-case.ts";
-import type { RulesLedger } from "../../domain/schemas/rules-ledger.schema.ts";
+import type { RulesLedgerParams } from "../../domain/schemas/rules-ledger.schema.ts";
 import { ReviewRulesUseCase } from "../../application/use-cases/review-rules.use-case.ts";
 import type { Io } from "../../../shared/domain/schemas/io.schema.ts";
 
@@ -17,7 +17,7 @@ import type { LintAdapterInterface } from "../../infrastructure/adapter-interfac
 
 import type { FinalInspectionRepositoryInterface } from "../../application/repository-interfaces/final-inspection.repository-interface.ts";
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
-import type { Finding } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { FindingParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import { InspectSaga } from "../sagas/inspect.saga.ts";
 import { HoldStageSaga } from "../sagas/hold-stage.saga.ts";
 
@@ -36,14 +36,14 @@ export type InspectionPorts = {
   drawings: GherkinAdapterInterface;
   gauges: GaugeRunAdapterInterface;
   lint: LintAdapterInterface;
-  recordedLedger(): RulesLedger | undefined;
-  installedLedger(): RulesLedger;
-  recordRules(ledger: RulesLedger): void;
+  recordedLedger(): RulesLedgerParams | undefined;
+  installedLedger(): RulesLedgerParams;
+  recordRules(ledger: RulesLedgerParams): void;
   deterministicIds(): Set<string>;
   brokenBy(rules: Set<string>): Promise<Map<string, string[]>>;
   activeChanges(): string[];
   loadProcess(name: string): Promise<FinalInspectionRepositoryInterface>;
-  raiseFeedback(name: string, finding: Finding): Promise<void>;
+  raiseFeedback(name: string, finding: FindingParams): Promise<void>;
   evidenceFile: string;
   hold(): {
     repository: StageHoldRepositoryInterface;

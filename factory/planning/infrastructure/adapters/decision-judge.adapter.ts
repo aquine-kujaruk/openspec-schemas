@@ -3,7 +3,7 @@ import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.
 import { join } from "node:path";
 import { z } from "zod";
 import type { Judge } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
-import type { JudgementRequest } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
+import type { JudgementRequestParams } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
 import type { DecisionJudgeAdapterInterface } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
 import { DECISIONS_ENDPOINT, DecisionModelAdapter } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 import { CHANGES } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
@@ -64,14 +64,14 @@ export class DecisionJudgeAdapter implements DecisionJudgeAdapterInterface {
     };
   }
 
-  recorded(root: string, name: string, model: string, request: JudgementRequest) {
+  recorded(root: string, name: string, model: string, request: JudgementRequestParams) {
     const fingerprint = this.fingerprint(request);
 
     return this.read(root, name).find((r) => r.block === request.block && r.model === model && r.fingerprint === fingerprint)
       ?.probability;
   }
 
-  record(root: string, name: string, model: string, request: JudgementRequest, probability: number) {
+  record(root: string, name: string, model: string, request: JudgementRequestParams, probability: number) {
     const fingerprint = this.fingerprint(request);
     const kept = this.read(root, name).filter((r) => !(r.block === request.block && r.model === model));
     kept.push({ block: request.block, model, fingerprint, probability });
@@ -90,7 +90,7 @@ export class DecisionJudgeAdapter implements DecisionJudgeAdapterInterface {
     return parsed.success ? parsed.data : [];
   }
 
-  private fingerprint(request: JudgementRequest) {
+  private fingerprint(request: JudgementRequestParams) {
     return createHash("sha256").update(`${request.instructions}\n${request.state}`).digest("hex");
   }
 }

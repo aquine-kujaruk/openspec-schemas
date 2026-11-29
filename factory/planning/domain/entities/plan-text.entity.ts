@@ -1,12 +1,12 @@
 import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { PlanTextSchema, type PlanFeedback, type PlanTextProps } from "../schemas/plan-text.schema.ts";
+import { PlanTextSchema, type PlanFeedbackParams, type PlanTextParams } from "../schemas/plan-text.schema.ts";
 
 export class PlanTextEntity {
   readonly change!: string;
   readonly text!: string;
 
-  constructor(props: PlanTextProps) {
+  constructor(props: PlanTextParams) {
     validateSchema(this, PlanTextSchema, props);
   }
 
@@ -30,7 +30,7 @@ export class PlanTextEntity {
     return findings;
   }
 
-  withFeedback({ source, says, phase, questions = [] }: PlanFeedback): PlanTextEntity {
+  withFeedback({ source, says, phase, questions = [] }: PlanFeedbackParams): PlanTextEntity {
     const lines = this.text.split("\n");
 
     if (phase !== undefined) {

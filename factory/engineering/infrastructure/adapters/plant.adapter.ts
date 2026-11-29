@@ -1,6 +1,6 @@
 import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
-import { PlantRecordSchema, type PlantAdapterInterface, type PlantRecord, type Product, type RootRecord } from "../adapter-interfaces/plant.adapter-interface.ts";
+import { PlantRecordSchema, type PlantAdapterInterface, type PlantRecordParams, type Product, type RootRecord } from "../adapter-interfaces/plant.adapter-interface.ts";
 
 const { existsSync, mkdirSync } = fileSystem;
 
@@ -13,7 +13,7 @@ export class PlantAdapter implements PlantAdapterInterface {
     this.readProducts = readProducts;
   }
 
-  async readPlant(): Promise<PlantRecord> {
+  async readPlant(): Promise<PlantRecordParams> {
     const products = await this.readProducts(this.root);
 
     return PlantRecordSchema.parse({

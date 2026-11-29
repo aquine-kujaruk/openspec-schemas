@@ -1,9 +1,9 @@
 import { z } from "zod";
 import type { Architecture, Check, FactoryConfig, Layer, OxlintOverride, Rule, Workstream } from "../../../shared/domain/schemas/line-types.schema.ts";
-import type { QualityControlRunRecord } from "../../domain/schemas/quality-control-run.schema.ts";
+import type { QualityControlRunRecordParams } from "../../domain/schemas/quality-control-run.schema.ts";
 
 export { QualityControlRunRecordSchema as InspectionRecordSchema } from "../../domain/schemas/quality-control-run.schema.ts";
-export type InspectionRecord = QualityControlRunRecord;
+export type InspectionRecordResponse = QualityControlRunRecordParams;
 
 
 export type InspectionFinding = { file: string; standard: string; tool: string };
@@ -48,7 +48,7 @@ export type RunInspectionTool = (
   options?: { bin?: string; cwd?: string; env?: NodeJS.ProcessEnv; input?: string; show?: boolean },
 ) => { status: number; stdout: string; stderr: string };
 
-export type { Architecture, Check, FactoryConfig, Layer, LintRules, OxlintOverride, Platform, Rule, Vetoed, Workstream } from "../../../shared/domain/schemas/line-types.schema.ts";
+export type { Architecture, Check, FactoryConfig, Layer, LintRules, OxlintOverride, PlatformParams, Rule, VetoedParams, Workstream } from "../../../shared/domain/schemas/line-types.schema.ts";
 
 export declare const archunitRules: (
   a: Architecture,
@@ -92,6 +92,6 @@ export type RulesPorts = {
 };
 
 export interface LintAdapterInterface {
-  inspectLine(line: string, scope: readonly string[]): Promise<InspectionRecord>;
+  inspectLine(line: string, scope: readonly string[]): Promise<InspectionRecordResponse>;
   check: QualityCheck;
 }

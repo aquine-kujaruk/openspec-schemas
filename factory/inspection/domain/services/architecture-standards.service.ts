@@ -2,7 +2,7 @@ import ts from "typescript";
 type FileInfo = { path: string; name: string; content: string };
 import { dirname, posix } from "node:path";
 import type { Rule, RuleContext } from "../../../shared/domain/schemas/line-types.schema.ts";
-import type { ClassDecl, Import, Param } from "../schemas/source-shape.schema.ts";
+import type { ClassDeclParams, ImportParams, ParamParams } from "../schemas/source-shape.schema.ts";
 
 
 const ROLELESS_CLASS = /(Service|Helper|Utils?|Manager|Common)(?=[A-Z]|$)/;
@@ -87,8 +87,8 @@ export class ArchitectureStandardsService {
     return parts.map((p) => p.trim()).filter(Boolean);
   }
 
-  static constructorParams(content: string): Param[][] {
-    const all: Param[][] = [];
+  static constructorParams(content: string): ParamParams[][] {
+    const all: ParamParams[][] = [];
 
     for (const m of content.matchAll(/\bconstructor\s*\(/g)) {
       const open = m.index + m[0].length - 1;
@@ -142,7 +142,7 @@ export class ArchitectureStandardsService {
     });
   }
 
-  static importsOf(file: Pick<FileInfo, "path" | "content">): Import[] {
+  static importsOf(file: Pick<FileInfo, "path" | "content">): ImportParams[] {
     return [
       ...file.content.matchAll(
         /import\s+(?:type\s+)?\{([^}]*)\}\s*from\s*["']([^"']+)["']/g,
@@ -175,7 +175,7 @@ export class ArchitectureStandardsService {
       .replace(/'(?:\\.|[^'\\\n])*'/g, '""');
   }
 
-  static classesOf(content: string): ClassDecl[] {
+  static classesOf(content: string): ClassDeclParams[] {
     return [
       ...content.matchAll(
         /^[ \t]*(export\s+)?(?:default\s+)?(abstract\s+)?class\s+(\w+)([^{]*)\{/gm,

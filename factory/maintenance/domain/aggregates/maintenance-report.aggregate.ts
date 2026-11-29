@@ -1,11 +1,11 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { MaintenanceReportSchema, type MaintenanceReportProps } from "../schemas/maintenance-report.schema.ts";
+import { MaintenanceReportSchema, type MaintenanceReportParams } from "../schemas/maintenance-report.schema.ts";
 import type { MaintenanceItemValueObject } from "../value-objects/maintenance-item.value-object.ts";
 
 export class MaintenanceReportAggregate {
   readonly items!: MaintenanceItemValueObject[];
 
-  constructor(props: MaintenanceReportProps) {
+  constructor(props: MaintenanceReportParams) {
     validateSchema(this, MaintenanceReportSchema, props);
   }
 

@@ -12,7 +12,7 @@ const PlanFeedbackSchema = z.object({
   questions: z.array(z.string()).optional(),
 });
 
-export type PlanTextProps = z.infer<typeof PlanTextSchema>;
-export type PlanFeedback = z.infer<typeof PlanFeedbackSchema>;
+export type PlanTextParams = z.infer<typeof PlanTextSchema>;
+export type PlanFeedbackParams = z.infer<typeof PlanFeedbackSchema>;
 
 export type PendingFeedback = { source: string; names: string; findings: string[] };

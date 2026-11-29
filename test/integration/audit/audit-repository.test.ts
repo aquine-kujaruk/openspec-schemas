@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { AuditQuestion } from "../../../factory/audit/domain/schemas/audit-material.schema.ts";
+import type { AuditQuestionParams } from "../../../factory/audit/domain/schemas/audit-material.schema.ts";
 import { AuditLedgerEntity } from "../../../factory/audit/domain/entities/audit-ledger.entity.ts";
 import { AuditException } from "../../../factory/audit/domain/exceptions/audit.exceptions.ts";
 import type { AuditAdapterInterface } from "../../../factory/audit/infrastructure/adapter-interfaces/audit.adapter-interface.ts";
@@ -12,7 +12,7 @@ import { AuditAdapter } from "../../../factory/audit/infrastructure/adapters/aud
 import { DecisionModelAdapter, inspect } from "../../../factory/shared/infrastructure/adapters/decision-model.adapter.ts";
 import { AuditRepositoryImplementation } from "../../../factory/audit/infrastructure/repository-implementations/audit.repository-implementation.ts";
 
-const q = (name: string): AuditQuestion => ({
+const q = (name: string): AuditQuestionParams => ({
   name,
   instructions: `Is ${name} present?`,
   excerpt: "",

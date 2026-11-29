@@ -16,7 +16,7 @@ import { WorkOrderValidationRepositoryImplementation } from "../../infrastructur
 import type { ReadingArtifactAdapterInterface } from "../../infrastructure/adapter-interfaces/reading-artifact.adapter-interface.ts";
 import type { DecisionJudgeAdapterInterface } from "../../infrastructure/adapter-interfaces/decision-judge.adapter-interface.ts";
 import { WorkOrderAssessmentRepositoryImplementation } from "../../infrastructure/repository-implementations/work-order-assessment.repository-implementation.ts";
-import type { OpenSpecAdapterInterface, Raised } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import type { OpenSpecAdapterInterface, RaisedResponse } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { NotValidatable } from "../../domain/exceptions/planning.exceptions.ts";
 import { ValidateSaga } from "../sagas/validate.saga.ts";
 
@@ -31,7 +31,7 @@ export type PlanningPorts = {
   activeChanges(): string[];
   schemaOf(name: string): string | undefined;
   localPath(path: string): string;
-  raised(name: string): Raised[];
+  raised(name: string): RaisedResponse[];
 };
 
 let wiring: {
@@ -63,7 +63,7 @@ export function configurePlanningController(ports: PlanningPorts, io: Io): typeo
 }
 
 export class PlanningController extends BaseController {
-  static recordFeedback(root: string, name: string, finding: Raised): void {
+  static recordFeedback(root: string, name: string, finding: RaisedResponse): void {
     wiring.record.execute(root, name, finding);
   }
 

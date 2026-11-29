@@ -1,20 +1,20 @@
 import type {
   AuditAnswers,
-  AuditFile,
-  AuditQuestion,
-  AuditRow,
+  AuditFileParams,
+  AuditQuestionParams,
+  AuditRowParams,
   AuditSpan,
 } from "../schemas/audit-material.schema.ts";
 
 import { AuditFindingValueObject } from "../value-objects/audit-finding.value-object.ts";
 
 type AuditFunnelOptions = {
-  ask: (state: string, questions: AuditQuestion[], locations: string[]) => Promise<AuditAnswers>;
-  outline: (file: AuditFile) => AuditSpan[];
-  warningTitle?: (row: AuditRow, file: AuditFile) => string;
-  applies?: (row: AuditRow, file: AuditFile) => boolean;
-  rows: AuditRow[];
-  files: AuditFile[];
+  ask: (state: string, questions: AuditQuestionParams[], locations: string[]) => Promise<AuditAnswers>;
+  outline: (file: AuditFileParams) => AuditSpan[];
+  warningTitle?: (row: AuditRowParams, file: AuditFileParams) => string;
+  applies?: (row: AuditRowParams, file: AuditFileParams) => boolean;
+  rows: AuditRowParams[];
+  files: AuditFileParams[];
   threshold: number;
   spanLines: number;
   batch: { files: number; chars: number };
@@ -40,7 +40,7 @@ export class AuditFunnelService {
           .map((f) => `=== ${f.path} ===\n${f.content}`)
           .join("\n\n");
 
-        const questions: AuditQuestion[] = [];
+        const questions: AuditQuestionParams[] = [];
         const locations: string[] = [];
 
         for (const row of rowsHere)
@@ -78,7 +78,7 @@ export class AuditFunnelService {
       const units = o.outline(file);
       const rowsHere = rows.filter((r) => byRow.has(r.id));
 
-      const ask = async (row: AuditRow, spans: AuditSpan[]) => {
+      const ask = async (row: AuditRowParams, spans: AuditSpan[]) => {
         const questions = spans.map((s, i) => ({
           name: `${row.id}_s${i}`,
           instructions: `Evaluate ${row.id} at ${path}, lines ${s.from}-${s.to} (${s.label}). Use the surrounding file to interpret this range. The predicate is true when the specified range itself exhibits the violation. Rubric: ${row.question}`,
@@ -95,7 +95,7 @@ export class AuditFunnelService {
         });
       };
 
-      const narrow = async (row: AuditRow, span: AuditSpan, p: number): Promise<void> => {
+      const narrow = async (row: AuditRowParams, span: AuditSpan, p: number): Promise<void> => {
         const parts =
           span.to - span.from + 1 > o.spanLines ? span.parts : [];
 
@@ -147,11 +147,11 @@ export class AuditFunnelService {
   }
 
   private static batches(
-    files: AuditFile[],
+    files: AuditFileParams[],
     cap: { files: number; chars: number },
-  ): AuditFile[][] {
-    const out: AuditFile[][] = [];
-    let current: AuditFile[] = [];
+  ): AuditFileParams[][] {
+    const out: AuditFileParams[][] = [];
+    let current: AuditFileParams[] = [];
     let chars = 0;
 
     for (const f of files) {

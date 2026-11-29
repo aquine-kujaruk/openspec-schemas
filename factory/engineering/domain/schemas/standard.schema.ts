@@ -6,4 +6,4 @@ export const StandardSchema = z.object({
   title: z.string().min(1),
 });
 
-export type StandardProps = z.infer<typeof StandardSchema>;
+export type StandardParams = z.infer<typeof StandardSchema>;

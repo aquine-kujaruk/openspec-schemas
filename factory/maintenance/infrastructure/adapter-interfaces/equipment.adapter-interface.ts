@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { Installed } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { MaintenanceOptions } from "../../application/repository-interfaces/equipment.repository-interface.ts";
 import type { EquipmentEntity } from "../../domain/entities/equipment.entity.ts";
-import { RuleConformanceSchema, type RuleConformance } from "../../domain/schemas/rule-conformance.schema.ts";
+import { RuleConformanceSchema, type RuleConformanceParams } from "../../domain/schemas/rule-conformance.schema.ts";
 
 const VersionRecords = z.record(z.string(), z.string());
 const NameAndVersion = z.object({ name: z.string(), version: z.string() });
@@ -37,23 +37,23 @@ export const PackageVersionRecordSchema = z.object({ version: z.string() });
 
 export const RuleConformanceRecordSchema = RuleConformanceSchema;
 
-export type RuleConformanceRecord = RuleConformance;
+export type RuleConformanceRecordResponse = RuleConformanceParams;
 
 import type {
-  EquipmentNotes,
-  EquipmentPlace,
-  EquipmentReading,
-  EquipmentRepair,
+  EquipmentNotesParams,
+  EquipmentPlaceParams,
+  EquipmentReadingParams,
+  EquipmentRepairParams,
 } from "../../domain/schemas/equipment-reading.schema.ts";
 
-import type { EquipmentHoldings, EquipmentProcedure } from "../../domain/schemas/procedure-reading.schema.ts";
+import type { EquipmentHoldings, EquipmentProcedureParams } from "../../domain/schemas/procedure-reading.schema.ts";
 
 export { RepairKind } from "../../domain/schemas/equipment-reading.schema.ts";
 export { SECTION } from "../../domain/services/equipment-installation.service.ts";
-export type EquipmentInstallation = { installed: Installed; assets: string };
+export type EquipmentInstallationResponse = { installed: Installed; assets: string };
 
 export type EquipmentAuthority = {
-  readProcedures(root: string): Map<string, EquipmentProcedure>;
+  readProcedures(root: string): Map<string, EquipmentProcedureParams>;
   listProductRoots(root: string): Promise<string[]>;
   hasWebProduct(root: string): Promise<boolean>;
   environment(): Record<string, string | undefined>;
@@ -65,7 +65,7 @@ export type EquipmentAuthority = {
   readRules(root: string): Promise<unknown[]>;
 };
 
-export const PLACES: Record<string, EquipmentPlace> = {
+export const PLACES: Record<string, EquipmentPlaceParams> = {
   claude: {
     skills: ".claude/skills",
     instruction: { rules: ".claude/rules" },
@@ -79,11 +79,11 @@ export const PLACES: Record<string, EquipmentPlace> = {
 };
 
 export interface EquipmentAdapterInterface {
-  readInstalled(root: string): EquipmentInstallation | undefined;
-  inspectEquipment(root: string, equipment: EquipmentEntity, node?: string): Promise<EquipmentReading>;
-  repairEquipment(root: string, equipment: EquipmentEntity, repair: EquipmentRepair): void;
-  readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]): EquipmentNotes;
-  listProcedures(root: string): Map<string, EquipmentProcedure>;
+  readInstalled(root: string): EquipmentInstallationResponse | undefined;
+  inspectEquipment(root: string, equipment: EquipmentEntity, node?: string): Promise<EquipmentReadingParams>;
+  repairEquipment(root: string, equipment: EquipmentEntity, repair: EquipmentRepairParams): void;
+  readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]): EquipmentNotesParams;
+  listProcedures(root: string): Map<string, EquipmentProcedureParams>;
   readHoldings(root: string): Promise<EquipmentHoldings>;
-  readRuleConformance(root: string): Promise<RuleConformanceRecord[]>;
+  readRuleConformance(root: string): Promise<RuleConformanceRecordResponse[]>;
 }

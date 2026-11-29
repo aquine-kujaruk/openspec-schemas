@@ -1,10 +1,10 @@
 import type { Judge } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
-import type { JudgementRequest } from "../../domain/schemas/work-order-assessment.schema.ts";
+import type { JudgementRequestParams } from "../../domain/schemas/work-order-assessment.schema.ts";
 
-export type { JudgementRequest };
+export type { JudgementRequestParams };
 
 export interface DecisionJudgeAdapterInterface {
   judgeOf(root: string, product?: string): Promise<Judge | null>;
-  recorded(root: string, name: string, model: string, request: JudgementRequest): number | undefined;
-  record(root: string, name: string, model: string, request: JudgementRequest, probability: number): void;
+  recorded(root: string, name: string, model: string, request: JudgementRequestParams): number | undefined;
+  record(root: string, name: string, model: string, request: JudgementRequestParams, probability: number): void;
 }

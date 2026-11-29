@@ -1,11 +1,11 @@
 import { join } from "node:path";
 import type { Case, RubricVerdict } from "../adapter-interfaces/architecture-samples.adapter-interface.ts";
-import type { RubricObservation as Observation } from "../adapter-interfaces/rubric-evidence.adapter-interface.ts";
+import type { RubricObservationResponse as Observation } from "../adapter-interfaces/rubric-evidence.adapter-interface.ts";
 import { createHash, randomUUID } from "node:crypto";
 import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
-import { RubricHistorySchema, type RubricEvidenceAdapterInterface, type RubricObservation } from "../adapter-interfaces/rubric-evidence.adapter-interface.ts";
+import { RubricHistorySchema, type RubricEvidenceAdapterInterface, type RubricObservationResponse } from "../adapter-interfaces/rubric-evidence.adapter-interface.ts";
 
 const { closeSync, existsSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } = fileSystem;
 
@@ -20,7 +20,7 @@ export class RubricEvidenceAdapter implements RubricEvidenceAdapterInterface {
     this.path = path;
   }
 
-  private load(): Record<string, RubricObservation[]> {
+  private load(): Record<string, RubricObservationResponse[]> {
     if (!existsSync(this.path)) return {};
 
     try {
@@ -32,11 +32,11 @@ export class RubricEvidenceAdapter implements RubricEvidenceAdapterInterface {
     }
   }
 
-  read(id: string): RubricObservation[] {
+  read(id: string): RubricObservationResponse[] {
     return this.load()[id] ?? [];
   }
 
-  async append(id: string, observation: RubricObservation): Promise<RubricObservation[]> {
+  async append(id: string, observation: RubricObservationResponse): Promise<RubricObservationResponse[]> {
     const path = this.path;
     const lock = path + ".lock";
     const deadline = Date.now() + 10_000;

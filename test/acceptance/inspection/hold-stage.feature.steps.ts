@@ -2,7 +2,7 @@
 
 import { expect } from "vitest";
 import { HoldStageUseCase } from "../../../factory/inspection/application/use-cases/hold-stage.use-case.ts";
-import type { StageRecord, StageWorkstream } from "../../../factory/inspection/domain/schemas/stage-hold.schema.ts";
+import type { StageRecordParams, StageWorkstream } from "../../../factory/inspection/domain/schemas/stage-hold.schema.ts";
 import type { StageHoldValueObject } from "../../../factory/inspection/domain/value-objects/stage-hold.value-object.ts";
 import { InMemoryStageHoldRepository } from "./repositories/in-memory-stage-hold.repository.ts";
 
@@ -65,7 +65,7 @@ export function createSteps() {
     // Action
     async aboutToFinish(agentKind: string): Promise<void> {
       expect(["main", "helper"]).toContain(agentKind);
-      const records = new Map<string, StageRecord>();
+      const records = new Map<string, StageRecordParams>();
       if (failed || currentStage !== "task pending in phase one") records.set(CHANGE, { phase: PHASE, failures: failed, waitingFor: "the agent", findings: [] });
       repository.seed({
         stages: Array.from({ length: building }, (_, index) => ({

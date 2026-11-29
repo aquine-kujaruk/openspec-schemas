@@ -2,32 +2,32 @@ import { validateSchema } from "../../../shared/domain/schemas/validation.schema
 
 import type {
   Options,
-  Topology,
+  TopologyParams,
   Workstream,
   WorkstreamDeclaration,
 } from "../../../shared/domain/schemas/line-types.schema.ts";
 
-import type { ProcessName } from "../../../shared/domain/schemas/process-name.schema.ts";
+import type { ProcessNameParams } from "../../../shared/domain/schemas/process-name.schema.ts";
 import { WorkCenterEntity } from "../entities/work-center.entity.ts";
 import { EngineeringException } from "../exceptions/engineering.exceptions.ts";
-import { ProcessRecordSchema, ProcessSchema, type ProcessProps, type ProcessRecord } from "../schemas/process.schema.ts";
+import { ProcessRecordSchema, ProcessSchema, type ProcessParams, type ProcessRecordParams } from "../schemas/process.schema.ts";
 import { PartValueObject } from "../value-objects/part.value-object.ts";
 import { StandardValueObject } from "../value-objects/standard.value-object.ts";
-import type { WorkCenterId } from "../schemas/work-center-id.schema.ts";
-import type { Folders } from "../schemas/process.schema.ts";
+import type { WorkCenterIdParams } from "../schemas/work-center-id.schema.ts";
+import type { FoldersParams } from "../schemas/process.schema.ts";
 
 export class ProcessAggregate {
-  readonly name!: ProcessName;
-  readonly base?: ProcessName;
+  readonly name!: ProcessNameParams;
+  readonly base?: ProcessNameParams;
   readonly description?: string;
-  readonly pilot?: WorkCenterId;
+  readonly pilot?: WorkCenterIdParams;
   readonly workCenters!: WorkCenterEntity[];
 
-  constructor(props: ProcessProps) {
+  constructor(props: ProcessParams) {
     validateSchema(this, ProcessSchema, props);
   }
 
-  static from(record: ProcessRecord): ProcessAggregate {
+  static from(record: ProcessRecordParams): ProcessAggregate {
     const { name, base, description, pilot, workCenters } = ProcessRecordSchema.parse(record);
 
     return new ProcessAggregate({
@@ -46,7 +46,7 @@ export class ProcessAggregate {
     });
   }
 
-  static ofTopology(name: ProcessName, topology: Topology): ProcessAggregate {
+  static ofTopology(name: ProcessNameParams, topology: TopologyParams): ProcessAggregate {
     return new ProcessAggregate({
       name,
       workCenters: Object.entries(topology).map(
@@ -57,8 +57,8 @@ export class ProcessAggregate {
 
   static loadWorkstreams(
     declarations: Record<string, WorkstreamDeclaration>,
-    folders: Folders,
-    topology: Topology,
+    folders: FoldersParams,
+    topology: TopologyParams,
     o: Options,
   ): Workstream[] {
     const errors: string[] = [];
@@ -174,7 +174,7 @@ export class ProcessAggregate {
     return [...ordered];
   }
 
-  prerequisites(id: WorkCenterId): WorkCenterEntity[] {
+  prerequisites(id: WorkCenterIdParams): WorkCenterEntity[] {
     const upstream = new Set<WorkCenterEntity>();
 
     const collect = (center: WorkCenterEntity): void => {
@@ -191,14 +191,14 @@ export class ProcessAggregate {
     return this.executionOrder().filter((center) => upstream.has(center));
   }
 
-  mayRunTogether(left: WorkCenterId, right: WorkCenterId): boolean {
+  mayRunTogether(left: WorkCenterIdParams, right: WorkCenterIdParams): boolean {
     const earlier = this.workCenter(left);
     const later = this.workCenter(right);
 
     return !this.prerequisites(left).includes(later) && !this.prerequisites(right).includes(earlier);
   }
 
-  private workCenter(id: WorkCenterId): WorkCenterEntity {
+  private workCenter(id: WorkCenterIdParams): WorkCenterEntity {
     const center = this.workCenters.find((current) => current.id === id);
     if (!center) throw new EngineeringException(`Unknown work center ${id}`);
 

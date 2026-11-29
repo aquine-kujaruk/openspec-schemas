@@ -2,7 +2,7 @@ import { FallowReportSchema, InspectionRecordSchema } from "../adapter-interface
 
 import type {
   Architecture, Check, InspectionFinding, InspectionTools, Layer, LintRules, OxlintOverride,
-  Platform, QualityCheck, Rule, Vetoed,
+  PlatformParams, QualityCheck, Rule, VetoedParams,
 } from "../adapter-interfaces/lint.adapter-interface.ts";
 
 import type { LintAdapterInterface, RulesPorts } from "../adapter-interfaces/lint.adapter-interface.ts";
@@ -104,8 +104,8 @@ export const restrictedGlobals = (
 });
 
 export const coreRules = (
-  vetoed: Vetoed,
-  platform: Platform,
+  vetoed: VetoedParams,
+  platform: PlatformParams,
   message: string,
   more: ImportVeto[] = [],
 ): LintRules => ({

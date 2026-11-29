@@ -1,5 +1,5 @@
 import { AuditException } from "../exceptions/audit.exceptions.ts";
-import type { AuditFile, AuditRubric, AuditRow as Row, LoadedAuditRow as LoadedRow } from "../schemas/audit-material.schema.ts";
+import type { AuditFileParams, AuditRubricParams, AuditRowParams as Row, LoadedAuditRowParams as LoadedRow } from "../schemas/audit-material.schema.ts";
 import { AuditFindingValueObject } from "../value-objects/audit-finding.value-object.ts";
 
 const CROSS_FILE = "across files";
@@ -44,7 +44,7 @@ export class AuditRubricService {
     return rows.some((row) => row.id === "S28" && !row.crossFile);
   }
 
-  warningTitle(row: Row, file: AuditFile, inventory: AuditFile[]): string {
+  warningTitle(row: Row, file: AuditFileParams, inventory: AuditFileParams[]): string {
     const service = /^(.*\/domain)\/services\/(?:.*\/)?([\w-]+)\.service\.ts$/.exec(file.path);
     if (row.id !== "S28" || !service) return row.title;
 
@@ -159,7 +159,7 @@ export class AuditRubricService {
     });
   }
 
-  loadDocuments(documents: AuditRubric[], packages: string[]): LoadedRow[] {
+  loadDocuments(documents: AuditRubricParams[], packages: string[]): LoadedRow[] {
     const from = new Map<string, string>();
     const rows: LoadedRow[] = [];
 

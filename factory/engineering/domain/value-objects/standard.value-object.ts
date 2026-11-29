@@ -1,12 +1,12 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { StandardSchema, type StandardProps } from "../schemas/standard.schema.ts";
-import type { StandardId } from "../schemas/standard-id.schema.ts";
+import { StandardSchema, type StandardParams } from "../schemas/standard.schema.ts";
+import type { StandardIdParams } from "../schemas/standard-id.schema.ts";
 
 export class StandardValueObject {
-  readonly id!: StandardId;
+  readonly id!: StandardIdParams;
   readonly title!: string;
 
-  constructor(props: StandardProps) {
+  constructor(props: StandardParams) {
     validateSchema(this, StandardSchema, props);
   }
 }

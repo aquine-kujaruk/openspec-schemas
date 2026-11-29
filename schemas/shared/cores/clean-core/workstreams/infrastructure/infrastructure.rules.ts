@@ -4,7 +4,7 @@ const DOMAIN_OBJECT = /\bnew \w+(?:Entity|Aggregate|ValueObject)\(/;
 const DOMAIN_OBJECT_IMPORT = /^import\s+(?!type\b)[^;]*?from\s+["'][^"']*\/domain\/(?:entities|aggregates|value-objects)\//m;
 import { globSync, readFileSync } from "node:fs";
 import {
-  type ClassDecl,
+  type ClassDeclParams,
   classesOf,
   codeOnly,
   constructorParams,
@@ -20,9 +20,9 @@ import type { Options } from "factory/sdk";
 import { schemaPackageVeto } from "factory/sdk";
 
 /** Classes of the module's `infrastructure/repository-implementations` of `path`, by name (the first declaration wins). */
-const repositoryClasses = (path: string): Map<string, ClassDecl> => {
+const repositoryClasses = (path: string): Map<string, ClassDeclParams> => {
   const moduleDir = path.replace(/\/infrastructure\/repository-implementations\/.*$/, "");
-  const classes = new Map<string, ClassDecl>();
+  const classes = new Map<string, ClassDeclParams>();
   for (const file of globSync(
     `${moduleDir}/infrastructure/repository-implementations/**/*.ts`,
   ).sort())
@@ -33,8 +33,8 @@ const repositoryClasses = (path: string): Map<string, ClassDecl> => {
 
 /** A class reaches a repository interface: it implements `XRepositoryInterface`, or extends a class of the set that does. */
 const reachesInterface = (
-  c: ClassDecl,
-  classes: Map<string, ClassDecl>,
+  c: ClassDeclParams,
+  classes: Map<string, ClassDeclParams>,
   seen = new Set<string>(),
 ): boolean => {
   if (c.implements.some((n) => /^\w+RepositoryInterface$/.test(n))) return true;

@@ -1,6 +1,6 @@
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
-import type { BuildingStage, StageRecord } from "../../domain/schemas/stage-hold.schema.ts";
+import type { BuildingStageParams, StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
 import type { StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
 export class StageHoldRepositoryImplementation implements StageHoldRepositoryInterface {
@@ -28,7 +28,7 @@ export class StageHoldRepositoryImplementation implements StageHoldRepositoryInt
     }
   }
 
-  saveRecord(name: string, record: StageRecord) {
+  saveRecord(name: string, record: StageRecordParams) {
     return this.records.writeRecord(name, record);
   }
 
@@ -36,11 +36,11 @@ export class StageHoldRepositoryImplementation implements StageHoldRepositoryInt
     return this.records.removeRecord(name);
   }
 
-  runCheck(stage: BuildingStage, workstream: string) {
+  runCheck(stage: BuildingStageParams, workstream: string) {
     return this.records.run(stage, ["line", "check", "--workstream", workstream]);
   }
 
-  runTests(stage: BuildingStage, kind: "unit" | "integration" | "acceptance") {
+  runTests(stage: BuildingStageParams, kind: "unit" | "integration" | "acceptance") {
     return this.records.run(stage, ["gauge", "run", kind]);
   }
 }

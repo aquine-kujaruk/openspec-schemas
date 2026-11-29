@@ -7,4 +7,4 @@ export const PlantSchema = z.object({
   lines: z.array(z.instanceof(LineEntity)),
 });
 
-export type PlantProps = z.input<typeof PlantSchema>;
+export type PlantParams = z.input<typeof PlantSchema>;

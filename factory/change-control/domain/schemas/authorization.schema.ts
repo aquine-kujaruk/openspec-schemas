@@ -10,5 +10,5 @@ export const AuthorizationSchema = z.object({
   refusals: z.array(RefusalSchema),
 });
 
-export type Refusal = z.infer<typeof RefusalSchema>;
-export type AuthorizationProps = z.input<typeof AuthorizationSchema>;
+export type RefusalParams = z.infer<typeof RefusalSchema>;
+export type AuthorizationParams = z.input<typeof AuthorizationSchema>;

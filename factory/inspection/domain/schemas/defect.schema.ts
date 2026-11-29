@@ -6,4 +6,4 @@ export const DefectSchema = z.object({
   tool: z.string().min(1),
 });
 
-export type DefectProps = z.input<typeof DefectSchema>;
+export type DefectParams = z.input<typeof DefectSchema>;

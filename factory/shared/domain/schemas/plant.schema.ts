@@ -21,5 +21,5 @@ export const PlantRecordSchema = z.object({
   })),
 });
 
-export type PlantProps = z.infer<typeof PlantSchema>;
-export type PlantRecord = z.infer<typeof PlantRecordSchema>;
+export type PlantParams = z.infer<typeof PlantSchema>;
+export type PlantRecordParams = z.infer<typeof PlantRecordSchema>;

@@ -1,15 +1,15 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { ProtectedAreaSchema, type ProtectedAreaProps } from "../schemas/protected-area.schema.ts";
+import { ProtectedAreaSchema, type ProtectedAreaParams } from "../schemas/protected-area.schema.ts";
 
 export class ProtectedAreaValueObject {
-  readonly kind!: ProtectedAreaProps["kind"];
+  readonly kind!: ProtectedAreaParams["kind"];
   readonly name!: string;
   readonly patterns!: string[];
   readonly guidance!: string;
   readonly suffix?: string;
   readonly regularExpression?: boolean;
 
-  constructor(props: ProtectedAreaProps) {
+  constructor(props: ProtectedAreaParams) {
     validateSchema(this, ProtectedAreaSchema, props);
   }
 

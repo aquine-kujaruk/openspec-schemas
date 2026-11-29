@@ -1,11 +1,11 @@
-import type { Review } from "../../../shared/domain/schemas/line-types.schema.ts";
+import type { ReviewParams } from "../../../shared/domain/schemas/line-types.schema.ts";
 import { AuditFunnelService } from "../../domain/services/audit-funnel.service.ts";
 import { AuditLedgerEntity } from "../../domain/entities/audit-ledger.entity.ts";
 import { AuditRubricService } from "../../domain/services/audit-rubric.service.ts";
 import type { AuditFindingValueObject } from "../../domain/value-objects/audit-finding.value-object.ts";
 import type { AuditRepositoryInterface } from "../repository-interfaces/audit.repository-interface.ts";
 
-export type AuditInput = { root: string; modules: string; config: Review; rubrics: string[]; key?: string };
+export type AuditInput = { root: string; modules: string; config: ReviewParams; rubrics: string[]; key?: string };
 
 export type AuditReport =
   | { code: 0; findings: AuditFindingValueObject[]; lines: string[] }

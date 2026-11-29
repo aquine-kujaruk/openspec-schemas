@@ -11,4 +11,4 @@ export const LineSchema = z.object({
   roots: z.instanceof(LineRootsValueObject),
 });
 
-export type LineProps = z.infer<typeof LineSchema>;
+export type LineParams = z.infer<typeof LineSchema>;

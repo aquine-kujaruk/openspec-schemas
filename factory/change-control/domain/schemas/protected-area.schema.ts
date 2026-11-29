@@ -21,4 +21,4 @@ export const ProtectedAreaSchema = z.object({
   regularExpression: z.boolean().optional(),
 });
 
-export type ProtectedAreaProps = z.input<typeof ProtectedAreaSchema>;
+export type ProtectedAreaParams = z.input<typeof ProtectedAreaSchema>;

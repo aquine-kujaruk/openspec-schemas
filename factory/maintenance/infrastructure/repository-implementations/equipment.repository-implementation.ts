@@ -1,10 +1,10 @@
 
 import type { EquipmentRepositoryInterface, MaintenanceOptions } from "../../application/repository-interfaces/equipment.repository-interface.ts";
 import type { EquipmentEntity } from "../../domain/entities/equipment.entity.ts";
-import type { EquipmentRecord } from "../../domain/schemas/equipment.schema.ts";
+import type { EquipmentRecordParams } from "../../domain/schemas/equipment.schema.ts";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
-import type { EquipmentRepair } from "../../domain/schemas/equipment-reading.schema.ts";
-import type { RuleConformance } from "../../domain/schemas/rule-conformance.schema.ts";
+import type { EquipmentRepairParams } from "../../domain/schemas/equipment-reading.schema.ts";
+import type { RuleConformanceParams } from "../../domain/schemas/rule-conformance.schema.ts";
 import type { EquipmentAdapterInterface } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 export class EquipmentRepositoryImplementation implements EquipmentRepositoryInterface {
@@ -14,7 +14,7 @@ export class EquipmentRepositoryImplementation implements EquipmentRepositoryInt
     this.resources = resources;
   }
 
-  findEquipment(root: string): EquipmentRecord | null {
+  findEquipment(root: string): EquipmentRecordParams | null {
     return this.read(() => this.resources.readInstalled(root) ?? null);
   }
 
@@ -22,7 +22,7 @@ export class EquipmentRepositoryImplementation implements EquipmentRepositoryInt
     return await this.resources.inspectEquipment(root, equipment, node);
   }
 
-  repairEquipment(root: string, equipment: EquipmentEntity, repair: EquipmentRepair): void {
+  repairEquipment(root: string, equipment: EquipmentEntity, repair: EquipmentRepairParams): void {
     this.read(() => this.resources.repairEquipment(root, equipment, repair));
   }
 
@@ -38,7 +38,7 @@ export class EquipmentRepositoryImplementation implements EquipmentRepositoryInt
     return this.resources.readHoldings(root);
   }
 
-  async inferRuleConformance(root: string): Promise<RuleConformance[]> {
+  async inferRuleConformance(root: string): Promise<RuleConformanceParams[]> {
     try {
       return await this.resources.readRuleConformance(root);
     } catch (cause) {

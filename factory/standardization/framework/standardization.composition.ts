@@ -1,5 +1,5 @@
 import { configureStandardizationController } from "./controllers/standardization.controller.ts";
-import type { OpenSpecAdapterInterface, Raised } from "../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import type { OpenSpecAdapterInterface, RaisedResponse } from "../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { DEVELOPING, PROJECT_ROOT as root, self } from "../../shared/infrastructure/adapters/process.adapter.ts";
 import { terminal } from "../../shared/infrastructure/adapters/terminal.adapter.ts";
 import type { ArchiveFinding } from "../domain/schemas/standardization.schema.ts";
@@ -13,7 +13,7 @@ export function composeStandardization(
   records: OpenSpecAdapterInterface,
   inspection: Inspection,
   assess: (name: string) => Promise<ArchiveFinding[]>,
-  recordFeedback: (root: string, name: string, finding: Raised) => void,
+  recordFeedback: (root: string, name: string, finding: RaisedResponse) => void,
   archive: (name: string, origin: string) => Promise<{ success: boolean; output: string }>,
 ) {
   return configureStandardizationController({

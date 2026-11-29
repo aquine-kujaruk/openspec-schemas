@@ -1,8 +1,8 @@
-import type { WorkOrderRecord } from "../../../shared/domain/schemas/work-order-record.schema.ts";
+import type { WorkOrderRecordParams } from "../../../shared/domain/schemas/work-order-record.schema.ts";
 import type { WorkOrderRepositoryInterface } from "../../application/repository-interfaces/work-order.repository-interface.ts";
 import type { WorkOrderAggregate } from "../../domain/aggregates/work-order.aggregate.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
-import type { WorkOrderName } from "../../../shared/domain/schemas/work-order-name.schema.ts";
+import type { WorkOrderNameParams } from "../../../shared/domain/schemas/work-order-name.schema.ts";
 import type { WorkOrderAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 
 export class WorkOrderRepositoryImplementation implements WorkOrderRepositoryInterface {
@@ -20,7 +20,7 @@ export class WorkOrderRepositoryImplementation implements WorkOrderRepositoryInt
     return this.files.archive(name, origin);
   }
 
-  async findWorkOrder(name: WorkOrderName): Promise<WorkOrderRecord | null> {
+  async findWorkOrder(name: WorkOrderNameParams): Promise<WorkOrderRecordParams | null> {
     try {
       return await this.files.readOrder(name);
     } catch (cause) {
@@ -28,7 +28,7 @@ export class WorkOrderRepositoryImplementation implements WorkOrderRepositoryInt
     }
   }
 
-  async listWorkOrders(): Promise<WorkOrderRecord[]> {
+  async listWorkOrders(): Promise<WorkOrderRecordParams[]> {
     const names = await this.files.listOrders();
     const orders = await Promise.all(names.map((value) => this.findWorkOrder(value)));
 

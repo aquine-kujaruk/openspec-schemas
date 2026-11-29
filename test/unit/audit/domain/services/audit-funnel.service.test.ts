@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AuditFunnelService } from "../../../../../factory/audit/domain/services/audit-funnel.service.ts";
-import type { AuditFile, AuditQuestion, AuditRow, AuditSpan } from "../../../../../factory/audit/domain/schemas/audit-material.schema.ts";
+import type { AuditFileParams, AuditQuestionParams, AuditRowParams, AuditSpan } from "../../../../../factory/audit/domain/schemas/audit-material.schema.ts";
 
-const S09: AuditRow = {
+const S09: AuditRowParams = {
   id: "S09",
   title: "A domain name says what happens in the business",
   question: "Does this file name a technology?",
@@ -38,7 +38,7 @@ const file = (
   folder,
 });
 
-const outline = (source: AuditFile): AuditSpan[] =>
+const outline = (source: AuditFileParams): AuditSpan[] =>
   source.content.startsWith("import ")
     ? [
       span(3, 16, "class Order", [
@@ -53,11 +53,11 @@ const outline = (source: AuditFile): AuditSpan[] =>
 const span = (from: number, to: number, label: string, parts: AuditSpan[] = []): AuditSpan =>
   ({ from, to, label, parts });
 
-const fakeClient = (judge: (question: AuditQuestion) => number) => {
-  const calls: Array<{ state: string; questions: AuditQuestion[] }> = [];
+const fakeClient = (judge: (question: AuditQuestionParams) => number) => {
+  const calls: Array<{ state: string; questions: AuditQuestionParams[] }> = [];
   return {
     calls,
-    async ask(state: string, questions: AuditQuestion[]): Promise<Map<string, number>> {
+    async ask(state: string, questions: AuditQuestionParams[]): Promise<Map<string, number>> {
       calls.push({ state, questions });
       return new Map(questions.map((question) => [question.name, judge(question)]));
     },

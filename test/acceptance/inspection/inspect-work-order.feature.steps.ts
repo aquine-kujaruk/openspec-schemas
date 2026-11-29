@@ -4,14 +4,14 @@ import { expect } from "vitest";
 import { InspectSaga } from "../../../factory/inspection/framework/sagas/inspect.saga.ts";
 import { InspectWorkOrderUseCase, type InspectionOptions } from "../../../factory/inspection/application/use-cases/inspect-work-order.use-case.ts";
 import type { QualityCertificateAggregate } from "../../../factory/inspection/domain/aggregates/quality-certificate.aggregate.ts";
-import type { GaugeReport, InspectionDrawings, Workstream } from "../../../factory/inspection/domain/schemas/inspect-work-order.schema.ts";
-import type { E2eResult } from "../../../factory/inspection/domain/schemas/quality-certificate.schema.ts";
+import type { GaugeReportParams, InspectionDrawingsParams, WorkstreamParams } from "../../../factory/inspection/domain/schemas/inspect-work-order.schema.ts";
+import type { E2eResultParams } from "../../../factory/inspection/domain/schemas/quality-certificate.schema.ts";
 import { InMemoryFinalInspectionRepository } from "./repositories/in-memory-final-inspection.repository.ts";
 
 const CHANGE = "add-orders";
 const PROCEDURE = "run-orders";
 const DELTA = "## ADDED Requirements\n\n### Requirement: An order is found by its identifier";
-const streams: Workstream[] = [
+const streams: WorkstreamParams[] = [
   { id: "app-domain", upstream: [], tests: ["acceptance", "unit"] },
   { id: "infrastructure", upstream: ["app-domain"], tests: ["integration"] },
   { id: "modules", upstream: ["infrastructure"], tests: [] },
@@ -43,12 +43,12 @@ export function createSteps() {
   let platformName = "node";
   let wholeOutput = "";
   const workstreamOwners = new Map<string, string>();
-  let e2e: E2eResult[] = [];
+  let e2e: E2eResultParams[] = [];
   let failedE2e: string | undefined;
   const product = new Map([["src/orders/domain/order.entity.ts", "export class OrderEntity {}"]]);
   const before = [...product];
 
-  const measurements = (): { drawings: InspectionDrawings; gauges: GaugeReport } => {
+  const measurements = (): { drawings: InspectionDrawingsParams; gauges: GaugeReportParams } => {
     if (suiteAssertion) {
       const spec = "architecture/linting";
       const gauge = "test/schemas/architecture/linting.test.ts";

@@ -15,4 +15,4 @@ export const WorkOrderSchema = z.object({
   feedback: z.array(z.instanceof(FeedbackValueObject)).default([]),
 }).transform(({ plan, ...order }) => ({ ...order, currentPlan: plan }));
 
-export type WorkOrderProps = z.input<typeof WorkOrderSchema>;
+export type WorkOrderParams = z.input<typeof WorkOrderSchema>;

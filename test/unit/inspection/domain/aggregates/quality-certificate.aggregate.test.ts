@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { QualityCertificateAggregate } from "../../../../../factory/inspection/domain/aggregates/quality-certificate.aggregate.ts";
-import type { QualityCertificateProps } from "../../../../../factory/inspection/domain/schemas/quality-certificate.schema.ts";
+import type { QualityCertificateParams } from "../../../../../factory/inspection/domain/schemas/quality-certificate.schema.ts";
 import { ScenarioResultValueObject } from "../../../../../factory/inspection/domain/value-objects/scenario-result.value-object.ts";
 
-const certificate = (overrides: Partial<QualityCertificateProps> = {}) =>
+const certificate = (overrides: Partial<QualityCertificateParams> = {}) =>
   new QualityCertificateAggregate({
     workOrder: "add-orders",
     digest: "digest",

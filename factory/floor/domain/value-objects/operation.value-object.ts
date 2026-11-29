@@ -1,5 +1,5 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { OperationSchema, type OperationProps } from "../schemas/operation.schema.ts";
+import { OperationSchema, type OperationParams } from "../schemas/operation.schema.ts";
 import type { WorkCenterId } from "../schemas/operation.schema.ts";
 
 export class OperationValueObject {
@@ -7,7 +7,7 @@ export class OperationValueObject {
   readonly text!: string;
   readonly done!: boolean;
 
-  constructor(props: OperationProps) {
+  constructor(props: OperationParams) {
     validateSchema(this, OperationSchema, props);
   }
 }

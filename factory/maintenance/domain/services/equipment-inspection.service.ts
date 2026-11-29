@@ -3,14 +3,14 @@ import type { EquipmentEntity } from "../entities/equipment.entity.ts";
 import {
   RepairKind,
   type EquipmentFinding,
-  type EquipmentNotes,
-  type EquipmentReading,
+  type EquipmentNotesParams,
+  type EquipmentReadingParams,
 } from "../schemas/equipment-reading.schema.ts";
 
 import { MaintenanceKind } from "../schemas/maintenance-item.schema.ts";
 
 export class EquipmentInspectionService {
-  findings(equipment: EquipmentEntity, reading: EquipmentReading): EquipmentFinding[] {
+  findings(equipment: EquipmentEntity, reading: EquipmentReadingParams): EquipmentFinding[] {
     const found: EquipmentFinding[] = [];
 
     const missing = (
@@ -104,7 +104,7 @@ export class EquipmentInspectionService {
     return found;
   }
 
-  notes(equipment: EquipmentEntity, reading: EquipmentNotes): string[] {
+  notes(equipment: EquipmentEntity, reading: EquipmentNotesParams): string[] {
     const found = reading.missingKeys.map(({ name, slug, file }) =>
       `the key ${name} that the procedure ${slug} (${file}) needs is in neither the environment nor .env: only the person can add it`,
     );

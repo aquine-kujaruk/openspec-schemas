@@ -1,7 +1,7 @@
-import { operationsOf, tagOf, type Block } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import { operationsOf, tagOf, type BlockParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { StandingRecordEntity } from "../entities/standing-record.entity.ts";
-import { StandardizationSchema, type ArchiveFinding, type Certificate, type StandingChange, type StandardizationProps } from "../schemas/standardization.schema.ts";
+import { StandardizationSchema, type ArchiveFinding, type Certificate, type StandingChange, type StandardizationParams } from "../schemas/standardization.schema.ts";
 
 type Kind = "Decision" | "Procedure";
 type Standing = { decisions: ReadonlyMap<string, { file: string }>; procedures: ReadonlyMap<string, { file: string }> };
@@ -15,11 +15,11 @@ export class StandardizationAggregate {
   readonly workOrder!: string;
   readonly origin!: string;
   readonly line!: string;
-  readonly decisions!: Block[];
-  readonly procedures!: Block[];
+  readonly decisions!: BlockParams[];
+  readonly procedures!: BlockParams[];
   private readonly proposed: Map<Kind, Map<string, StandingRecordEntity>>;
 
-  constructor(props: StandardizationProps) {
+  constructor(props: StandardizationParams) {
     validateSchema(this, StandardizationSchema, props);
 
     this.proposed = new Map([
@@ -112,7 +112,7 @@ export class StandardizationAggregate {
   }
 
   private revisions(work: StandardWork) {
-    const revise = (kind: Kind, blocks: Block[]) => blocks.map((block) => {
+    const revise = (kind: Kind, blocks: BlockParams[]) => blocks.map((block) => {
       const standing = kind === "Decision" ? work.standing.decisions : work.standing.procedures;
 
       const home = () => [

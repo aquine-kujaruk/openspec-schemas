@@ -8,4 +8,4 @@ export const ScenarioResultSchema = z.object({
   by: z.literal("the person").optional(),
 });
 
-export type ScenarioResultProps = z.input<typeof ScenarioResultSchema>;
+export type ScenarioResultParams = z.input<typeof ScenarioResultSchema>;

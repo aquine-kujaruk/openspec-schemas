@@ -13,4 +13,4 @@ export const LineRootsSchema = z.object({
   allowUnmatched: z.array(z.string()).optional(),
 });
 
-export type LineRootsProps = z.infer<typeof LineRootsSchema>;
+export type LineRootsParams = z.infer<typeof LineRootsSchema>;

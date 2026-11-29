@@ -5,4 +5,4 @@ export const GaugeSchema = z.object({
   file: z.string().min(1),
 });
 
-export type GaugeProps = z.input<typeof GaugeSchema>;
+export type GaugeParams = z.input<typeof GaugeSchema>;

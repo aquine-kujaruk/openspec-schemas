@@ -16,4 +16,4 @@ export const MaintenanceItemSchema = z.object({
   repaired: z.boolean().default(false),
 });
 
-export type MaintenanceItemProps = z.input<typeof MaintenanceItemSchema>;
+export type MaintenanceItemParams = z.input<typeof MaintenanceItemSchema>;

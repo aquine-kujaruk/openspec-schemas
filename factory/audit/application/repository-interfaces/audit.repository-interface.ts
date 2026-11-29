@@ -1,21 +1,21 @@
 import type {
   AuditAnswers,
-  AuditFile,
-  AuditPass,
-  AuditQuestion,
-  AuditRubric,
-  AuditSource,
+  AuditFileParams,
+  AuditPassParams,
+  AuditQuestionParams,
+  AuditRubricParams,
+  AuditSourceParams,
   AuditSpan,
 } from "../../domain/schemas/audit-material.schema.ts";
 
 export interface AuditRepositoryInterface {
-  listRubrics(root: string, paths: string[]): AuditRubric[];
+  listRubrics(root: string, paths: string[]): AuditRubricParams[];
   listPackageNames(root: string): string[];
-  listCoreFiles(root: string, modules: string, folders: string[]): AuditFile[];
-  readPass(root: string): AuditPass;
-  savePass(root: string, pass: AuditPass): void;
+  listCoreFiles(root: string, modules: string, folders: string[]): AuditFileParams[];
+  readPass(root: string): AuditPassParams;
+  savePass(root: string, pass: AuditPassParams): void;
   findCommit(root: string): string | null;
   hashContent(content: string): string;
-  askQuestions(state: string, questions: AuditQuestion[]): Promise<AuditAnswers>;
-  outlineSource(source: AuditSource): AuditSpan[];
+  askQuestions(state: string, questions: AuditQuestionParams[]): Promise<AuditAnswers>;
+  outlineSource(source: AuditSourceParams): AuditSpan[];
 }

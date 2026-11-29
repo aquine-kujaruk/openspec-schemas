@@ -1,12 +1,12 @@
-import type { SchemaVariant, Vetoed } from "factory/sdk";
+import type { SchemaVariant, VetoedParams } from "factory/sdk";
 import { web } from "factory/sdk";
 import { artifacts, defaults, planInstruction } from "../spec-plan/schema.ts";
 
 const REACT = ["react", "react-dom", "react-router-dom", "@tanstack/react-query", "zustand"];
 
 /** The core imports no React; infrastructure neither, except `zustand/vanilla`: a session adapter is an adapter without React. */
-const core: Vetoed = { packages: REACT, patterns: ["react/*", "react-dom/*", "zustand/*", "@tanstack/*"] };
-const infrastructure: Vetoed = {
+const core: VetoedParams = { packages: REACT, patterns: ["react/*", "react-dom/*", "zustand/*", "@tanstack/*"] };
+const infrastructure: VetoedParams = {
   packages: REACT,
   patterns: ["react/*", "react-dom/*", "zustand/react*", "@tanstack/*"],
 };

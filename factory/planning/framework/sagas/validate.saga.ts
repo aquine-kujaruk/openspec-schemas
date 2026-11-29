@@ -1,17 +1,17 @@
 import { assign, createActor, fromPromise, setup, toPromise } from "xstate";
 import type { WorkOrderProcess } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
-import type { Verdict } from "../../domain/schemas/work-order-assessment.schema.ts";
+import type { VerdictParams } from "../../domain/schemas/work-order-assessment.schema.ts";
 
 type ValidationOperations = {
   processOf(root: string, name: string): Promise<WorkOrderProcess>;
-  validate(root: string, name: string, process: WorkOrderProcess): Promise<Verdict>;
+  validate(root: string, name: string, process: WorkOrderProcess): Promise<VerdictParams>;
 };
 
 type ValidationInput = ValidationOperations & { root: string; name: string };
-type ValidationContext = ValidationInput & { process?: WorkOrderProcess; verdict?: Verdict };
+type ValidationContext = ValidationInput & { process?: WorkOrderProcess; verdict?: VerdictParams };
 
 const validate = setup({
-  types: {} as { input: ValidationInput; context: ValidationContext; output: Verdict },
+  types: {} as { input: ValidationInput; context: ValidationContext; output: VerdictParams },
   actors: {
     process: fromPromise(({ input }: { input: ValidationInput }) => input.processOf(input.root, input.name)),
     assess: fromPromise(({ input }: { input: ValidationContext }) => input.validate(input.root, input.name, input.process!)),
@@ -48,7 +48,7 @@ export class ValidateSaga {
     this.operations = operations;
   }
 
-  execute(root: string, name: string): Promise<Verdict> {
+  execute(root: string, name: string): Promise<VerdictParams> {
     return toPromise(createActor(validate, { input: { ...this.operations, root, name } }).start());
   }
 }

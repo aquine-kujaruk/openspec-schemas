@@ -4,7 +4,7 @@ import { parse, parseAllDocuments, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 
 import { EquipmentManifestSchema, InstalledRecordSchema, PackageVersionRecordSchema, PLACES, RepairKind,
-  RuleConformanceRecordSchema, SchemaConfigurationRecordSchema, SECTION, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallation, type RuleConformanceRecord } from "../adapter-interfaces/equipment.adapter-interface.ts";
+  RuleConformanceRecordSchema, SchemaConfigurationRecordSchema, SECTION, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 const { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } = fileSystem;
 
@@ -29,7 +29,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     this.authority = authority;
   }
 
-  readInstalled(root: string): EquipmentInstallation | undefined {
+  readInstalled(root: string): EquipmentInstallationResponse | undefined {
     for (const place of Object.values(PLACES)) {
       const assets = join(place.skills, SETUP_ASSETS);
       const record = text(join(root, assets, INSTALLED));
@@ -223,7 +223,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     return this.holdingsOf(root, folders);
   }
 
-  async readRuleConformance(root: string): Promise<RuleConformanceRecord[]> {
+  async readRuleConformance(root: string): Promise<RuleConformanceRecordResponse[]> {
     return (await this.authority.readRules(root)).map((record) => RuleConformanceRecordSchema.parse(record));
   }
 

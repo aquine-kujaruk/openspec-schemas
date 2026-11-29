@@ -16,4 +16,4 @@ export const AuditFindingSchema = z.union([
   AuditLocationSchema.extend({ p: z.never().optional(), from: z.never().optional(), to: z.never().optional() }),
 ]);
 
-export type AuditFindingProps = z.input<typeof AuditFindingSchema>;
+export type AuditFindingParams = z.input<typeof AuditFindingSchema>;

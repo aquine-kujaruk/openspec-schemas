@@ -39,5 +39,5 @@ export const EquipmentRecordSchema = z.object({
   assets: z.string(),
 });
 
-export type EquipmentProps = z.input<typeof EquipmentSchema>;
-export type EquipmentRecord = z.input<typeof EquipmentRecordSchema>;
+export type EquipmentParams = z.input<typeof EquipmentSchema>;
+export type EquipmentRecordParams = z.input<typeof EquipmentRecordSchema>;

@@ -1,5 +1,5 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { LineSchema, type LineProps } from "../schemas/line.schema.ts";
+import { LineSchema, type LineParams } from "../schemas/line.schema.ts";
 
 export class LineEntity {
   readonly folder!: string;
@@ -7,7 +7,7 @@ export class LineEntity {
   readonly roots!: string[];
   readonly acceptance!: string;
 
-  constructor(props: LineProps) {
+  constructor(props: LineParams) {
     validateSchema(this, LineSchema, props);
   }
 

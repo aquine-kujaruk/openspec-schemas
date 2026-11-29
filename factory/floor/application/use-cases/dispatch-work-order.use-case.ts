@@ -1,4 +1,4 @@
-import type { Runner } from "../../../shared/domain/schemas/configuration.schema.ts";
+import type { RunnerParams } from "../../../shared/domain/schemas/configuration.schema.ts";
 import type { DispatchRepositoryInterface } from "../repository-interfaces/dispatch.repository-interface.ts";
 
 export class DispatchWorkOrderUseCase {
@@ -9,7 +9,7 @@ export class DispatchWorkOrderUseCase {
   }
 
   async execute(name: string, verdict: { ready: boolean; findings: { rule: string; message: string }[] },
-    { runner, root, sessionRoot }: { runner: Runner; root: string; sessionRoot?: string }): Promise<{ status: number; said: string[] }> {
+    { runner, root, sessionRoot }: { runner: RunnerParams; root: string; sessionRoot?: string }): Promise<{ status: number; said: string[] }> {
     const invalid = verdict.findings.find(({rule}) => rule === "not-validatable");
     if (invalid) return { status: 1, said: [invalid.message] };
 

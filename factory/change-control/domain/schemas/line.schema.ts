@@ -8,4 +8,4 @@ export const LineSchema = z.object({
   acceptance: z.string(),
 });
 
-export type LineProps = z.input<typeof LineSchema>;
+export type LineParams = z.input<typeof LineSchema>;

@@ -5,8 +5,8 @@ import { parse } from "yaml";
 import { z } from "zod";
 
 import {
-  CHANGES, GATE, WorkOrderRecordSchema, type ArtifactReference, type Change,
-  type OpenSpecAdapterInterface, type Raised, type StartedChange, type WorkOrderRecord,
+  CHANGES, GATE, WorkOrderRecordSchema, type ArtifactReference, type ChangeParams,
+  type OpenSpecAdapterInterface, type RaisedResponse, type StartedChangeResponse, type WorkOrderRecordParams,
 } from "../adapter-interfaces/openspec.adapter-interface.ts";
 
 const { existsSync, globSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } = fileSystem;
@@ -70,7 +70,7 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
     return existsSync(join(root, CHANGES, name, GATE));
   }
 
-  listStarted(root: string): StartedChange[] {
+  listStarted(root: string): StartedChangeResponse[] {
     return this.activeChanges(root).flatMap((name) => {
       if (!this.isStarted(root, name)) return [];
       const change = this.readChange(root, name);
@@ -79,11 +79,11 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
     });
   }
 
-  readChange(root: string, name: string): Change | undefined {
+  readChange(root: string, name: string): ChangeParams | undefined {
     return this.readChangeAt(join(root, CHANGES, name), name);
   }
 
-  readArchivedChange(root: string, name: string): Change | undefined {
+  readArchivedChange(root: string, name: string): ChangeParams | undefined {
     const archive = join(root, CHANGES, "archive");
     if (!existsSync(archive)) return undefined;
 
@@ -161,11 +161,11 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
     return { success: true, output };
   }
 
-  raised(root: string, change: string): Raised[] {
+  raised(root: string, change: string): RaisedResponse[] {
     return this.feedbackFrom(this.readArtifact({ root, path: join(CHANGES, change, "feedback.json") }));
   }
 
-  raise(root: string, change: string, feedback: Raised): void {
+  raise(root: string, change: string, feedback: RaisedResponse): void {
     this.updateArtifact({ root, path: join(CHANGES, change, "feedback.json") }, (current) => {
       const previous = this.feedbackFrom(current);
       const next = previous.filter(({ source, names }) => source !== feedback.source || names !== feedback.names);
@@ -203,7 +203,7 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
     this.writeArtifact({ root: this.root, path: join(CHANGES, name, GATE) }, null);
   }
 
-  async readOrder(name: string): Promise<WorkOrderRecord | null> {
+  async readOrder(name: string): Promise<WorkOrderRecordParams | null> {
     const change = this.readChange(this.root, name);
     if (!change?.plan || !change.schema) return null;
 
@@ -242,11 +242,11 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
     });
   }
 
-  private feedbackFrom(text: string | undefined): Raised[] {
+  private feedbackFrom(text: string | undefined): RaisedResponse[] {
     return text === undefined ? [] : FeedbackSchema.parse(JSON.parse(text));
   }
 
-  private readChangeAt(dir: string, name: string): Change | undefined {
+  private readChangeAt(dir: string, name: string): ChangeParams | undefined {
     if (!existsSync(dir)) return undefined;
     const yaml = this.readArtifact({ root: dir, path: ".openspec.yaml" });
 

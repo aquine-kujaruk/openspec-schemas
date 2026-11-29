@@ -4,7 +4,7 @@ import type {
   ArtifactDefinition,
   FactoryConfig,
   SchemaDefinition,
-  Vetoed,
+  VetoedParams,
 } from "factory/sdk";
 
 /** What a plan says about its phases when its tasks name no workstream. */
@@ -84,7 +84,7 @@ export const artifacts = (instruction: string, planDescription: string): Artifac
   },
 ];
 
-const nothing: Vetoed = { packages: [], patterns: [] };
+const nothing: VetoedParams = { packages: [], patterns: [] };
 
 /** Where a project keeps its code, tests and specs when it says nothing else. No workstream waits for another. */
 export const defaults: FactoryConfig = {

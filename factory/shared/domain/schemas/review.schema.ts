@@ -8,9 +8,9 @@ const ReviewSchema = z.object({
   batch: z.object({ files: z.number(), chars: z.number() }),
 });
 
-export type Review = z.infer<typeof ReviewSchema>;
+export type ReviewParams = z.infer<typeof ReviewSchema>;
 
-export const DEFAULTS: Review = {
+export const DEFAULTS: ReviewParams = {
   keyVariable: "OPENAI_API_KEY",
   model: "gpt-6-luna",
   threshold: 0.85,

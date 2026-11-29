@@ -6,4 +6,4 @@ export const PartSchema = z.object({
   standards: z.array(z.instanceof(StandardValueObject)),
 });
 
-export type PartProps = z.infer<typeof PartSchema>;
+export type PartParams = z.infer<typeof PartSchema>;

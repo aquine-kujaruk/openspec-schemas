@@ -1,11 +1,11 @@
-import { RuleChange, type RuleConformance, type RulesLedger } from "../schemas/rules-ledger.schema.ts";
+import { RuleChange, type RuleConformanceParams, type RulesLedgerParams } from "../schemas/rules-ledger.schema.ts";
 
 export class RuleConformanceService {
   changedOnly<T extends { change: (typeof RuleChange)[keyof typeof RuleChange] }>(changes: T[]): T[] {
     return changes.filter(({ change }) => change !== RuleChange.Unchanged);
   }
 
-  compare(recorded: RulesLedger | undefined, installed: RulesLedger): Array<Pick<RuleConformance, "rule" | "change">> {
+  compare(recorded: RulesLedgerParams | undefined, installed: RulesLedgerParams): Array<Pick<RuleConformanceParams, "rule" | "change">> {
     const before = recorded ?? {};
 
     const present = Object.entries(installed).map(([rule, hash]) => ({
@@ -23,9 +23,9 @@ export class RuleConformanceService {
   }
 
   conformance(
-    changes: Array<Pick<RuleConformance, "rule" | "change">>,
+    changes: Array<Pick<RuleConformanceParams, "rule" | "change">>,
     broken: Map<string, string[]>,
-  ): RuleConformance[] {
+  ): RuleConformanceParams[] {
     return changes.map(({ rule, change }) => ({
       rule,
       change,
@@ -33,7 +33,7 @@ export class RuleConformanceService {
     }));
   }
 
-  toCheck(changes: Array<Pick<RuleConformance, "rule" | "change">>, deterministic: Set<string>): string[] {
+  toCheck(changes: Array<Pick<RuleConformanceParams, "rule" | "change">>, deterministic: Set<string>): string[] {
     return changes
       .filter(({ rule, change }) => deterministic.has(rule) && (change === RuleChange.Added || change === RuleChange.Changed))
       .map(({ rule }) => rule);

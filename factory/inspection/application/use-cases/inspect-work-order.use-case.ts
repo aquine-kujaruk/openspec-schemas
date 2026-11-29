@@ -1,7 +1,7 @@
 import { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
 import { FinalInspectionEntity } from "../../domain/entities/final-inspection.entity.ts";
-import type { CheckFailure, QualityCertificateProps } from "../../domain/schemas/quality-certificate.schema.ts";
-import type { Finding, ResourceRun } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { CheckFailureParams, QualityCertificateParams } from "../../domain/schemas/quality-certificate.schema.ts";
+import type { FindingParams, ResourceRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import type { FinalInspectionRepositoryInterface } from "../repository-interfaces/final-inspection.repository-interface.ts";
 
 export type InspectionOptions = {
@@ -9,7 +9,7 @@ export type InspectionOptions = {
   procedures?: Record<string, "passed" | "failed">;
 };
 
-export type InspectionOutcome = { certificate: QualityCertificateAggregate; feedback: Finding[] };
+export type InspectionOutcome = { certificate: QualityCertificateAggregate; feedback: FindingParams[] };
 
 export class InspectWorkOrderUseCase {
   private readonly records: FinalInspectionRepositoryInterface;
@@ -44,8 +44,8 @@ export class InspectWorkOrderUseCase {
     return { certificate, feedback: certificate.feedbackFindings(inspection.prover) };
   }
 
-  private async inspectWorkstreams(inspection: FinalInspectionEntity): Promise<CheckFailure[]> {
-    const failing: CheckFailure[] = [];
+  private async inspectWorkstreams(inspection: FinalInspectionEntity): Promise<CheckFailureParams[]> {
+    const failing: CheckFailureParams[] = [];
     const failed = new Set<string>();
     const done = new Set<string>();
 
@@ -59,7 +59,7 @@ export class InspectWorkOrderUseCase {
       }
 
       const check = await this.records.runCheck(next.id);
-      const tests: ResourceRun[] = [];
+      const tests: ResourceRunParams[] = [];
       for (const kind of inspection.testKinds(next)) tests.push(await this.records.runTests(kind));
       const broken = inspection.brokenRun(check, tests);
       if (!broken) continue;
@@ -71,7 +71,7 @@ export class InspectWorkOrderUseCase {
     return [...failing, ...inspection.freshnessFailures(await this.records.checkFreshness(), failing)];
   }
 
-  private async inspectWholeWorkOrder(inspection: FinalInspectionEntity): Promise<CheckFailure[]> {
+  private async inspectWholeWorkOrder(inspection: FinalInspectionEntity): Promise<CheckFailureParams[]> {
     const check = await this.records.runWholeCheck();
     if (check.status === 0) return [];
 
@@ -80,7 +80,7 @@ export class InspectWorkOrderUseCase {
     return inspection.wholeFailures([...new Set(owners.filter((id): id is string => id !== undefined))], check.output);
   }
 
-  private async audit(inspection: FinalInspectionEntity): Promise<QualityCertificateProps["review"]> {
+  private async audit(inspection: FinalInspectionEntity): Promise<QualityCertificateParams["review"]> {
     const skipped = inspection.skippedReview();
     if (skipped) return skipped;
 

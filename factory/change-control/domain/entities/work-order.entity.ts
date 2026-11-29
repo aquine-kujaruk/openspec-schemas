@@ -1,5 +1,5 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { WorkOrderSchema, type WorkOrderProps } from "../schemas/work-order.schema.ts";
+import { WorkOrderSchema, type WorkOrderParams } from "../schemas/work-order.schema.ts";
 import type { LineEntity } from "./line.entity.ts";
 
 export class WorkOrderEntity {
@@ -8,7 +8,7 @@ export class WorkOrderEntity {
   readonly builds!: boolean;
   readonly line?: string;
 
-  constructor(props: WorkOrderProps) {
+  constructor(props: WorkOrderParams) {
     validateSchema(this, WorkOrderSchema, props);
   }
 

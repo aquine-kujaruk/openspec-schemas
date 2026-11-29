@@ -1,6 +1,6 @@
-import { tagOf, type Block } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import { tagOf, type BlockParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { StandingRecordSchema, type StandingRecordProps } from "../schemas/standing-record.schema.ts";
+import { StandingRecordSchema, type StandingRecordParams } from "../schemas/standing-record.schema.ts";
 
 type Kind = "Decision" | "Procedure";
 
@@ -8,11 +8,11 @@ export class StandingRecordEntity {
   readonly slug!: string;
   readonly text!: string;
 
-  constructor(props: StandingRecordProps) {
+  constructor(props: StandingRecordParams) {
     validateSchema(this, StandingRecordSchema, props);
   }
 
-  static from(kind: Kind, block: Block, origin: string): StandingRecordEntity {
+  static from(kind: Kind, block: BlockParams, origin: string): StandingRecordEntity {
     const heading = StandingRecordEntity.heading(kind, block);
 
     const tags = (kind === "Procedure" ? ["env", "probed", "keys", "by"] : ["applies", "enforced", "by"])
@@ -28,14 +28,14 @@ export class StandingRecordEntity {
     return new StandingRecordEntity({ slug: block.slug, text: [heading, provenance, ...body].join("\n\n") });
   }
 
-  renamed(kind: Kind, block: Block, origin: string): StandingRecordEntity {
+  renamed(kind: Kind, block: BlockParams, origin: string): StandingRecordEntity {
     const [, tags, ...rest] = this.text.split("\n\n");
     const text = [StandingRecordEntity.heading(kind, block), tags!.replace(/@origin:\S+/, `@origin:${origin}`), ...rest].join("\n\n");
 
     return new StandingRecordEntity({ slug: block.slug, text });
   }
 
-  private static heading(kind: Kind, { slug, title }: Block): string {
+  private static heading(kind: Kind, { slug, title }: BlockParams): string {
     return `### ${kind}: ${slug}${title ? ` · ${title}` : ""}`;
   }
 

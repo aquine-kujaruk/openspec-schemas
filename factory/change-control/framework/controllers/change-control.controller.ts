@@ -4,12 +4,12 @@ import type { Io } from "../../../shared/domain/schemas/io.schema.ts";
 
 import { WriteBoundaryAdapter } from "../../infrastructure/adapters/write-boundary.adapter.ts";
 import { WriteBoundaryRepositoryImplementation } from "../../infrastructure/repository-implementations/write-boundary.repository-implementation.ts";
-import type { ReleasedWorkOrder, WriteBoundary } from "../../domain/schemas/write-boundary.schema.ts";
+import type { ReleasedWorkOrderParams, WriteBoundaryParams } from "../../domain/schemas/write-boundary.schema.ts";
 import { AuthorizeWriteSaga } from "../sagas/authorize-write.saga.ts";
 
 export type ChangeControlPorts = {
-  configuration(root: string): Promise<WriteBoundary>;
-  released(root: string): Promise<ReleasedWorkOrder[]>;
+  configuration(root: string): Promise<WriteBoundaryParams>;
+  released(root: string): Promise<ReleasedWorkOrderParams[]>;
   hookInput(): { cwd?: string } & Record<string, unknown>;
   filesOf(input: unknown): string[];
   projectOf(directory: string): string;

@@ -6,4 +6,4 @@ export const FeedbackSchema = z.object({
   says: z.string(),
 });
 
-export type FeedbackProps = z.input<typeof FeedbackSchema>;
+export type FeedbackParams = z.input<typeof FeedbackSchema>;

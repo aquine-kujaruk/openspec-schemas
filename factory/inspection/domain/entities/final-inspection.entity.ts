@@ -2,18 +2,18 @@ import { validateSchema } from "../../../shared/domain/schemas/validation.schema
 
 import {
   FinalInspectionSchema,
-  type FinalInspection,
-  type GaugeReport,
-  type ResourceRun,
-  type Workstream,
+  type FinalInspectionParams,
+  type GaugeReportParams,
+  type ResourceRunParams,
+  type WorkstreamParams,
 } from "../schemas/inspect-work-order.schema.ts";
 
-import type { CheckFailure, ProcedureEvidence, QualityCertificateProps } from "../schemas/quality-certificate.schema.ts";
-import type { TaskProofProps } from "../schemas/task-proof.schema.ts";
+import type { CheckFailureParams, ProcedureEvidenceParams, QualityCertificateParams } from "../schemas/quality-certificate.schema.ts";
+import type { TaskProofParams } from "../schemas/task-proof.schema.ts";
 import { GaugeValueObject } from "../value-objects/gauge.value-object.ts";
 import { ScenarioResultValueObject } from "../value-objects/scenario-result.value-object.ts";
 
-type EndToEndRun = NonNullable<QualityCertificateProps["e2e"]>[number];
+type EndToEndRun = NonNullable<QualityCertificateParams["e2e"]>[number];
 
 /** A file a task names: no spaces, no placeholder, and a folder or a known extension. */
 const NAMED_PATH = /^[^\s<>*$…]+$/;
@@ -22,14 +22,14 @@ const KNOWN_EXTENSION = /\.(?:tsx?|jsx?|mts|cts|json|ya?ml|md|sh|feature|html|cs
 export class FinalInspectionEntity {
   readonly name!: string;
   readonly repository!: boolean;
-  readonly drawings!: FinalInspection["drawings"];
-  readonly workstreams!: Workstream[];
-  readonly procedures!: FinalInspection["procedures"];
+  readonly drawings!: FinalInspectionParams["drawings"];
+  readonly workstreams!: WorkstreamParams[];
+  readonly procedures!: FinalInspectionParams["procedures"];
   readonly platform!: string;
-  readonly review!: FinalInspection["review"];
+  readonly review!: FinalInspectionParams["review"];
   readonly tickedTasks!: { text: string; workstream?: string }[];
 
-  constructor(props: FinalInspection) {
+  constructor(props: FinalInspectionParams) {
     validateSchema(this, FinalInspectionSchema, props);
   }
 
@@ -37,7 +37,7 @@ export class FinalInspectionEntity {
     return [...new Set(output.match(/[\w@.\/-]+\.(?:tsx?|jsx?|mts|cts)\b/g) ?? [])];
   }
 
-  static incompleteReview(failure: unknown): QualityCertificateProps["review"] {
+  static incompleteReview(failure: unknown): QualityCertificateParams["review"] {
     return {
       state: "incomplete", warnings: [],
       note: `the review could not run: ${failure instanceof Error ? failure.message : String(failure)}`,
@@ -50,7 +50,7 @@ export class FinalInspectionEntity {
       .filter((named) => NAMED_PATH.test(named) && (named.includes("/") || KNOWN_EXTENSION.test(named))))];
   }
 
-  taskProofs(changed: string[] | undefined): TaskProofProps[] {
+  taskProofs(changed: string[] | undefined): TaskProofParams[] {
     if (!changed) return [];
 
     const touched = (named: string) =>
@@ -79,7 +79,7 @@ export class FinalInspectionEntity {
     return this.inspected().flatMap(({ gauge }) => gauge ? [gauge] : []);
   }
 
-  scenarioResults(ran: GaugeReport, proved: string[] = []): ScenarioResultValueObject[] {
+  scenarioResults(ran: GaugeReportParams, proved: string[] = []): ScenarioResultValueObject[] {
     return this.inspected().flatMap(({ spec, gauge, expected }) => {
       const file = gauge?.file.replaceAll("\\", "/");
       const tests = file ? ran.find(({ name }) => ("/" + name.replaceAll("\\", "/")).endsWith("/" + file))?.assertions : undefined;
@@ -114,23 +114,23 @@ export class FinalInspectionEntity {
     });
   }
 
-  nextWorkstream(done: Set<string>): Workstream | undefined {
+  nextWorkstream(done: Set<string>): WorkstreamParams | undefined {
     return this.workstreams.find(({ id, upstream }) => !done.has(id) && upstream.every((dependency) => done.has(dependency)));
   }
 
-  blocked(workstream: Workstream, failed: Set<string>): boolean {
+  blocked(workstream: WorkstreamParams, failed: Set<string>): boolean {
     return workstream.upstream.some((dependency) => failed.has(dependency));
   }
 
-  testKinds(workstream: Workstream): Array<Exclude<Workstream["tests"][number], "acceptance">> {
+  testKinds(workstream: WorkstreamParams): Array<Exclude<WorkstreamParams["tests"][number], "acceptance">> {
     return workstream.tests.filter((kind) => kind !== "acceptance");
   }
 
-  brokenRun(check: ResourceRun, tests: ResourceRun[]): ResourceRun | undefined {
+  brokenRun(check: ResourceRunParams, tests: ResourceRunParams[]): ResourceRunParams | undefined {
     return check.status !== 0 ? check : tests.find(({ status }) => status !== 0);
   }
 
-  freshnessFailures(fresh: ResourceRun, failing: CheckFailure[]): CheckFailure[] {
+  freshnessFailures(fresh: ResourceRunParams, failing: CheckFailureParams[]): CheckFailureParams[] {
     if (fresh.status === 0 || failing.length) return [];
 
     return [{
@@ -139,16 +139,16 @@ export class FinalInspectionEntity {
     }];
   }
 
-  wholeFailures(owners: string[], output: string): CheckFailure[] {
+  wholeFailures(owners: string[], output: string): CheckFailureParams[] {
     return (owners.length ? owners : [this.name]).map((workstream) => ({ workstream, output }));
   }
 
-  endToEndFailures(e2e: EndToEndRun[]): CheckFailure[] {
+  endToEndFailures(e2e: EndToEndRun[]): CheckFailureParams[] {
     return e2e.filter(({ result }) => result === "failed")
       .map(({ test, output }) => ({ workstream: this.name, output: output ?? `the end-to-end test ${test} fails` }));
   }
 
-  skippedReview(): QualityCertificateProps["review"] | undefined {
+  skippedReview(): QualityCertificateParams["review"] | undefined {
     const { hasRubric, keyVariable, configured } = this.review;
     if (!hasRubric) return { state: "skipped", warnings: [], note: "the schema this project is checked with has no rubric" };
     if (!configured) return { state: "skipped", warnings: [], note: `the project configures no ${keyVariable}` };
@@ -156,9 +156,9 @@ export class FinalInspectionEntity {
     return undefined;
   }
 
-  procedureEvidence(outcomes: Record<string, "passed" | "failed"> = {}): ProcedureEvidence[] {
+  procedureEvidence(outcomes: Record<string, "passed" | "failed"> = {}): ProcedureEvidenceParams[] {
     return this.procedures.flatMap(({ slug, environments, declined }) =>
-      environments.map((env): ProcedureEvidence => {
+      environments.map((env): ProcedureEvidenceParams => {
         if (env !== "local" && env !== "sandbox") return { slug, env, treatment: "reviewed only" };
 
         const outcome = outcomes[`${slug}@${env}`];
