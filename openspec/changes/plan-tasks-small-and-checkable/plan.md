@@ -55,7 +55,7 @@ const taskJudgements: (c: Omit<Candidate, "judged">) => JudgementRequest[]; // o
 **Tests**
 
 - `schemas/spec-plan/validators/standard/plan-validation.feature.test.ts`, regenerated. It runs the outlines "a task written `<task>` as `<position>`…" and "a task the decision model holds at `<confidence>`…".
-- `test/schemas/plan-instruction.test.ts` (new): the plan instruction of `clean-cli`, `clean-lambda`, `clean-react` and `spec-plan` says to write one task per file, object or command, and holds the split example.
+- `test/schemas/flow/plan-instruction.ts` (new), imported by `test/schemas/flow/plan.test.ts`, the suite that proves `flow/plan`: the plan instruction of `clean-cli`, `clean-lambda`, `clean-react` and `spec-plan` says to write one task per file, object or command, and holds the split example.
 
 - [x] app-domain: write `taskNamesTarget` in `validator.ts`: a task with no backticked text is a finding naming the task and its phase
 - [x] app-domain: write `phaseClosesWithCommand` in `validator.ts`: a phase whose last task holds no backticked command (text starting with `pnpm`, `node`, `npx`, `git` or `apm`) is a finding naming the phase
@@ -69,9 +69,9 @@ const taskJudgements: (c: Omit<Candidate, "judged">) => JudgementRequest[]; // o
 - [x] app-domain: rewrite `PHASES` in `schemas/clean-react/schema.ts` the same way, keeping its spike sentence
 - [x] app-domain: rewrite `PHASES` in `schemas/clean-lambda/schema.ts` the same way
 - [x] app-domain: update the template's task lines in `schemas/spec-plan/templates/plan.md` to `- [ ] <workstream>: <one step, naming in backticks the file, object or command it changes>` and `- [ ] <workstream>: verify the phase: \`<command>\``
-- [x] app-domain: write `test/schemas/plan-instruction.test.ts` with the checks under **Tests**
+- [x] app-domain: write `test/schemas/flow/plan-instruction.ts` with the checks under **Tests**, imported by `test/schemas/flow/plan.test.ts`
 - [x] app-domain: run `pnpm run factory:dev work-order validate` on each open change of this repository and record under Feedback every task the new rules refuse
-- [x] app-domain: verify the phase: `pnpm run test -- schemas/spec-plan test/schemas/plan-instruction.test.ts`
+- [x] app-domain: verify the phase: `pnpm run test -- schemas/spec-plan test/schemas/flow/plan.test.ts`
 
 ### Phase 2: Verify checks what each ticked task names
 
@@ -128,6 +128,7 @@ changedPaths(): string[] | undefined; // files that differ from the merge base w
 - The delta spec of verify is `specs/implementer/spec.md`, whose scenarios the repository's suite `test/schemas/implementer.test.ts` proves, not the generated `inspect-work-order.feature.test.ts`. The outline "a ticked task naming `<named>`…" is proved by `test/schemas/implementer/task-proof.ts`, which drives `InspectWorkOrderUseCase` through the in-memory repository; the steps `tickedTaskNaming` and `namedPathState` live there as its two givens, and `gauge make` generates nothing new for it.
 - With no merge base with `main` (no git, or no `main`), `changedPaths` returns `undefined` and verify checks no task: failing every ticked task of a project it cannot compare would block verify for a reason no task can fix. The integration fixtures of `stage-start-repository.test.ts` and `standardization-repository.test.ts` run such projects.
 - **the implement phase**: The task that wrote the steps tickedTaskNaming and namedPathState named inspect-work-order.feature.steps.ts, which the implementer delta never reaches; it now names test/schemas/implementer/task-proof.ts, where the outline is proved. No phase undone.
+- **the verify phase**: The scenario of flow/plan is matched to test/schemas/flow/plan.test.ts, the suite of that spec, so the plan-instruction checks move to test/schemas/flow/plan-instruction.ts, imported by it. No phase undone.
 
 ## Next step
 

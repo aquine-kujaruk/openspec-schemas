@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { schema } from "../../factory/plant.ts";
+import { schema } from "../../../factory/plant.ts";
 
 const SCHEMAS = ["clean-cli", "clean-lambda", "clean-react", "spec-plan"];
 

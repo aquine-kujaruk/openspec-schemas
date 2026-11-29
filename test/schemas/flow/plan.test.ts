@@ -1,3 +1,4 @@
+import "./plan-instruction.ts";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { schema } from "../../../factory/plant.ts";
