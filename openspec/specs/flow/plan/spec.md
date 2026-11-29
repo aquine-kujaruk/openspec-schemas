@@ -384,3 +384,23 @@ When a change adds or changes a saga of a backend product, the plan SHALL draw i
   | 0     | adds a saga                   | a Mermaid flowchart                | 1    |
   | 1     | changes a saga's compensation | a Mermaid flowchart of that part   | 0    |
   | 1     | changes no saga               | nothing                            | 0    |
+
+### Requirement: Planning stands on what is consolidated, and the archive is history
+
+`@by:person`
+
+While planning or exploring, the agent SHALL take as reference only what stands: the consolidated specs, decisions and procedures. An archived change SHALL be read only for context, to learn how something came to stand. It SHALL NOT be cited as the rule a change follows. When two archived changes disagree on something that was never consolidated, the newer one SHALL win, because it was written knowing the older. When what they discuss is consolidated, the consolidated artifact SHALL govern, and a change that disagrees with it SHALL modify it. No agent SHALL edit an archived change.
+
+#### Scenario Outline: planning with `<situation>` takes `<reference>` as the rule
+
+- **GIVEN** an intention whose topic has `<situation>` <!-- planningSituation -->
+- **WHEN** the change is planned <!-- changePlanned -->
+- **THEN** the plan takes `<reference>` as the rule it follows <!-- planTakesReference -->
+
+##### Examples:
+
+  | situation                                                           | reference                                   |
+  | ------------------------------------------------------------------- | ------------------------------------------- |
+  | a consolidated decision and an older archived change that disagrees | the consolidated decision                   |
+  | two archived changes that disagree, neither consolidated            | the newer archived change, cited as context |
+  | a consolidated decision the intention contradicts                   | a block that modifies the consolidated one  |
