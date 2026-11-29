@@ -30,5 +30,5 @@ export class Router<Source, Request, Response> {
   }
 }
 
-export type CliSource = { command: string; usage: string; eachProduct?: boolean };
+export type CliSource = { command: string; usage: string; product?: boolean };
 export type CliRequest = { command: string; args: string[] };

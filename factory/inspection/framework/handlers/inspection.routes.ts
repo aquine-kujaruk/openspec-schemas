@@ -4,9 +4,9 @@ import type { CliSource, Route } from "../../../shared/framework/router/index.ts
 export const sources = {
   verify: { command: "work-order inspect", usage: "work-order inspect <change> [--proved <spec>]: runs the checks and tests and writes the quality certificate" },
   rules: { command: "standard compare", usage: "standard compare [--json] [--product <name>]: lists the changed standards and where they fail" },
-  check: { command: "line check", usage: "line check [--workstream <id>] [--product <name>]: checks the standards for a line", eachProduct: true },
-  generate: { command: "gauge make", usage: "gauge make [--check] [--product <name>]: makes acceptance gauges from the drawings", eachProduct: true },
-  test: { command: "gauge run", usage: "gauge run <acceptance|integration|unit|e2e> [--report <file>] [--product <name>]: runs one kind of gauge", eachProduct: true },
+  check: { command: "line check", usage: "line check [--workstream <id>] [--product <name>]: checks the standards for a line", product: true },
+  generate: { command: "gauge make", usage: "gauge make [--check] [--product <name>]: makes acceptance gauges from the drawings", product: true },
+  test: { command: "gauge run", usage: "gauge run <acceptance|integration|unit|e2e> [--report <file>] [--product <name>]: runs one kind of gauge", product: true },
   gate: { command: "stage hold", usage: "stage hold [--helper]: judges whether an operator can finish" },
 } satisfies Record<string, CliSource>;
 

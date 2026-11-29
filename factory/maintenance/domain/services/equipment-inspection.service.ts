@@ -119,7 +119,7 @@ export class EquipmentInspectionService {
 
     const { typeChecker } = equipment.project;
     const have = reading.typeCheckerVersion;
-    const major = (v: string) => Number(v.split(".")[0]);
+    const major = (version: string) => Number(version.split(".")[0]);
 
     if (have && major(have) < major(typeChecker.version))
       found.push(`${typeChecker.name} ${have} is older than ${typeChecker.version}: the language server the package declares will not start`);
@@ -131,12 +131,12 @@ export class EquipmentInspectionService {
   }
 
   private static atLeast(version: string, least: string): boolean {
-    const [a, b] = [version, least].map((value) =>
+    const [current, minimum] = [version, least].map((value) =>
       value.replace(/^v/, "").split(".").map(Number),
     );
 
     for (let i = 0; i < 3; i++) {
-      if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+      if ((current[i] ?? 0) !== (minimum[i] ?? 0)) return (current[i] ?? 0) > (minimum[i] ?? 0);
     }
 
     return true;

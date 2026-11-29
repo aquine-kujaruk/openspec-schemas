@@ -94,7 +94,7 @@ const createExampleFile = ({
     let current: { case: Case; span: Span } | undefined;
 
     let open:
-      | { ticks: string; path?: string; at: number; lines: string[] }
+      | { ticks: string; path?: string; start: number; lines: string[] }
       | undefined;
 
     for (const [i, line] of lines.entries()) {
@@ -110,16 +110,16 @@ const createExampleFile = ({
               const verdict = open.lines[0]?.trim();
 
               if (open.lines.length !== 1 || (verdict !== "yes" && verdict !== "no"))
-                throw new QualityException(`${name}:${open.at + 2}: a rubric expectation must declare yes or no`, { cause: open.lines });
+                throw new QualityException(`${name}:${open.start + 2}: a rubric expectation must declare yes or no`, { cause: open.lines });
 
               current!.case.expectedVerdict = verdict;
             } else current!.case.expected = parseFindingLines(
               open.lines,
               name,
-              open.at + 2,
+              open.start + 2,
             );
 
-            current!.span.block = { open: open.at, close: i };
+            current!.span.block = { open: open.start, close: i };
           }
 
           if (current) current.span.end = i;
@@ -150,18 +150,18 @@ const createExampleFile = ({
           file.rubric.set(section, new Map());
         } else if (!PLACES.has(section)) file.rules.set(section, new Map());
       } else if (heading?.[1] === "###") {
-        const c: Case = { files: new Map(), expected: undefined };
+        const sample: Case = { files: new Map(), expected: undefined };
         const rule = file.rubric.get(section) ?? file.rules.get(section);
-        target = c.files;
+        target = sample.files;
 
         current = rule && {
-          case: c,
+          case: sample,
           span: { rule: section, name: heading[2], end: i },
         };
 
         if (current) {
           if (rule!.has(heading[2])) fail(`repeated case ${section}/${heading[2]}`);
-          rule!.set(heading[2], c);
+          rule!.set(heading[2], sample);
           spans.push(current.span);
         }
       } else if (expect) {
@@ -174,7 +174,7 @@ const createExampleFile = ({
           fail(`case ${current!.span.name} already has an expect block`);
 
         current!.span.block = { open: i, close: -1 };
-        open = { ticks: expect![1], at: i, lines: [] };
+        open = { ticks: expect![1], start: i, lines: [] };
       } else if (line.startsWith("```")) {
         const fence = FENCE.exec(line);
 
@@ -188,12 +188,12 @@ const createExampleFile = ({
             `the expect block must be the last block of case ${current.span.name}`,
           );
 
-        open = { ticks: fence![1], path: fence![2], at: i, lines: [] };
+        open = { ticks: fence![1], path: fence![2], start: i, lines: [] };
       } else if (current && line.trim()) current.span.end = i;
     }
 
     if (open)
-      throw new QualityException(`${name}:${open.at + 1}: block ${open.path ?? "expect"} is not closed`, { cause: lines[open.at] });
+      throw new QualityException(`${name}:${open.start + 1}: block ${open.path ?? "expect"} is not closed`, { cause: lines[open.start] });
 
     for (const { rule, name: sample, block, end } of spans) {
       if (!block && file.rubric.has(rule))
@@ -294,15 +294,15 @@ const createExamples = ({
 
   type Findings = Map<string, Set<Tool>>;
 
-  const fileOf = (v: any): string => {
+  const fileOf = (violation: any): string => {
     const file =
-      v.fileInfo?.path ??
-      v.dependency?.sourceLabel ??
-      v.cycle?.[0]?.sourceLabel ??
-      v.projectedNode?.label;
+      violation.fileInfo?.path ??
+      violation.dependency?.sourceLabel ??
+      violation.cycle?.[0]?.sourceLabel ??
+      violation.projectedNode?.label;
 
     if (typeof file !== "string")
-      throw new QualityException(`archunit violation without a file: ${JSON.stringify(v)}`, { cause: v });
+      throw new QualityException(`archunit violation without a file: ${JSON.stringify(violation)}`, { cause: violation });
 
     return file;
   };
@@ -332,7 +332,7 @@ const createExamples = ({
   };
 
   const examples = (
-    a: Architecture,
+    architecture: Architecture,
     dir: string,
     layer: string,
     modules: Record<string, Files> = {},
@@ -340,30 +340,30 @@ const createExamples = ({
     const root = mkdtempSync(join(tmpdir(), "architecture-examples-"));
     const name = `${layer}.examples.md`;
 
-    const parse = (d: string) =>
+    const parse = (dir: string) =>
       new Map(
-        globSync("*.examples.md", { cwd: d }).map((f) => [
-          f,
-          parseExampleFile(join(d, f)),
+        globSync("*.examples.md", { cwd: dir }).map((file) => [
+          file,
+          parseExampleFile(join(dir, file)),
         ]),
       );
 
     const parsed = parse(dir);
-    const known = a.workstreams.some((w) => w.id === basename(dir));
+    const known = architecture.workstreams.some((workstream) => workstream.id === basename(dir));
 
     const dirs = known
-      ? withUpstream(a.workstreams, basename(dir)).map(
-          (w) => a.folders?.[w.id] ?? join(dirname(dir), w.id),
+      ? withUpstream(architecture.workstreams, basename(dir)).map(
+          (workstream) => architecture.folders?.[workstream.id] ?? join(dirname(dir), workstream.id),
         )
       : [dir];
 
     const reference: Files = new Map();
     const from = new Map<string, string>();
 
-    for (const d of dirs)
-      for (const [f, { reference: own }] of d === dir ? parsed : parse(d))
+    for (const eachDir of dirs)
+      for (const [file, { reference: own }] of eachDir === dir ? parsed : parse(eachDir))
         for (const [path, content] of own) {
-          const where = join(basename(d), f);
+          const where = join(basename(eachDir), file);
 
           if (reference.has(path) && reference.get(path) !== content)
             throw new QualityException(`${where}: reference file ${path} differs from its copy in ${from.get(path)}`, { cause: { path, first: from.get(path), second: where } });
@@ -385,11 +385,11 @@ const createExamples = ({
       return files;
     };
 
-    const fallows = layersOf(a).flatMap((l) => (l.fallow ? [l.fallow] : []));
+    const fallows = layersOf(architecture).flatMap((layer) => (layer.fallow ? [layer.fallow] : []));
 
     const byZone = (kind: "boundaries" | "forbiddenCalls") =>
       new Map(
-        fallows.flatMap((f) => f[kind].map((r) => [r.from, r.id] as const)),
+        fallows.flatMap((file) => file[kind].map((report) => [report.from, report.id] as const)),
       );
 
     const boundaryIds = byZone("boundaries");
@@ -401,13 +401,13 @@ const createExamples = ({
         ...callIds.values(),
         COVERAGE_RULE,
       ]),
-      oxlint: new Set(idsInMessages(JSON.stringify(oxlintOverrides(a)))),
+      oxlint: new Set(idsInMessages(JSON.stringify(oxlintOverrides(architecture)))),
       archunit: new Set(
-        archunitRules(a).flatMap((l) => l.rules.map((r) => r.id)),
+        archunitRules(architecture).flatMap((layerRules) => layerRules.rules.map((report) => report.id)),
       ),
     };
 
-    const config = fallowConfig(a);
+    const config = fallowConfig(architecture);
 
     const json = (cwd: string, cmd: string, args: string[]) =>
       jsonOf(runTool(cmd, args, { cwd }).stdout);
@@ -416,28 +416,28 @@ const createExamples = ({
       fallow: (cwd: string): Hits => {
         const hits: Hits = new Map();
 
-        const r = FallowReportSchema.parse(json(cwd, "fallow", [
+        const report = FallowReportSchema.parse(json(cwd, "fallow", [
           "architecture",
           "--format",
           "json",
           "--quiet",
         ]));
 
-        for (const v of r.boundary_violations)
-          hit(hits, boundaryIds.get(v.from_zone), v.from_path);
+        for (const violation of report.boundary_violations)
+          hit(hits, boundaryIds.get(violation.from_zone), violation.from_path);
 
-        for (const v of r.boundary_call_violations)
-          hit(hits, callIds.get(v.zone), v.path);
+        for (const violation of report.boundary_call_violations)
+          hit(hits, callIds.get(violation.zone), violation.path);
 
-        for (const v of r.boundary_coverage_violations)
-          hit(hits, COVERAGE_RULE, v.path);
+        for (const violation of report.boundary_coverage_violations)
+          hit(hits, COVERAGE_RULE, violation.path);
 
         return hits;
       },
       oxlint: (cwd: string): Hits => {
         const hits: Hits = new Map();
 
-        const r = OxlintReportSchema.parse(json(cwd, "oxlint", [
+        const report = OxlintReportSchema.parse(json(cwd, "oxlint", [
           "-c",
           ".oxlintrc.json",
           "-f",
@@ -446,11 +446,11 @@ const createExamples = ({
           "test",
         ]));
 
-        for (const d of r.diagnostics)
+        for (const dir of report.diagnostics)
           hit(
             hits,
-            idsInMessages(`${d.message} ${d.help ?? ""}`)[0],
-            d.filename,
+            idsInMessages(`${dir.message} ${dir.help ?? ""}`)[0],
+            dir.filename,
           );
 
         return hits;
@@ -462,9 +462,9 @@ const createExamples = ({
         clearGraphCache(); // archunit caches the graph by tsconfig path, and every example has "tsconfig.json".
 
         try {
-          for (const { rules } of archunitRules(a))
+          for (const { rules } of archunitRules(architecture))
             for (const rule of rules)
-              for (const v of await rule.check()) hit(hits, rule.id, fileOf(v));
+              for (const violation of await rule.check()) hit(hits, rule.id, fileOf(violation));
         } finally {
           changeDirectory(back);
         }
@@ -494,7 +494,7 @@ const createExamples = ({
         const files = {
           ...TEMPLATE,
           ".fallowrc.json": boundaries,
-          ".oxlintrc.json": oxlintConfig(oxlintOverrides(a)),
+          ".oxlintrc.json": oxlintConfig(oxlintOverrides(architecture)),
         };
 
         for (const [name, body] of Object.entries(files))
@@ -511,10 +511,10 @@ const createExamples = ({
       example: string,
       rule?: string,
     ): Promise<Hits> => {
-      const p = prepare(example, rule);
-      if (!p.ran.has(tool)) p.ran.set(tool, await tools[tool](p.cwd));
+      const prepared = prepare(example, rule);
+      if (!prepared.ran.has(tool)) prepared.ran.set(tool, await tools[tool](prepared.cwd));
 
-      return p.ran.get(tool)!;
+      return prepared.ran.get(tool)!;
     };
 
     return {
@@ -523,10 +523,10 @@ const createExamples = ({
 
         for (const tool of TOOLS)
           if (owners[tool].has(rule))
-            for (const f of (await run(tool, example, rule)).get(rule) ?? [])
-              (found.get(f) ?? found.set(f, new Set()).get(f)!).add(tool);
+            for (const file of (await run(tool, example, rule)).get(rule) ?? [])
+              (found.get(file) ?? found.set(file, new Set()).get(file)!).add(tool);
 
-        return new Map([...found].sort(([a], [b]) => a.localeCompare(b)));
+        return new Map([...found].sort(([first], [second]) => first.localeCompare(second)));
       },
       all: async (
         example: string,

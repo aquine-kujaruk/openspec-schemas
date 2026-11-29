@@ -59,7 +59,7 @@ export class ProcessAggregate {
     declarations: Record<string, WorkstreamDeclaration>,
     folders: FoldersParams,
     topology: TopologyParams,
-    o: Options,
+    options: Options,
   ): Workstream[] {
     const errors: string[] = [];
 
@@ -72,22 +72,22 @@ export class ProcessAggregate {
       if (!folders[id]) errors.push(`workstream ${id}: configured, but it has no folder`);
 
     const unknown = Object.entries(topology).flatMap(([id, { dependsOn }]) =>
-      dependsOn.filter((d) => !topology[d]).map((d) => `workstream ${id} depends on ${d}, which is no workstream`),
+      dependsOn.filter((declaration) => !topology[declaration]).map((declaration) => `workstream ${id} depends on ${declaration}, which is no workstream`),
     );
 
     errors.push(...unknown);
 
-    const workstreams: Workstream[] = Object.entries(declarations).map(([id, d]) => ({
+    const workstreams: Workstream[] = Object.entries(declarations).map(([id, declaration]) => ({
       id,
-      layers: d.layers(o),
-      checks: d.checks ?? [],
+      layers: declaration.layers(options),
+      checks: declaration.checks ?? [],
       dependsOn: topology[id]?.dependsOn ?? [],
     }));
 
     const owners = new Map<string, string[]>();
 
-    for (const w of workstreams)
-      for (const l of w.layers) owners.set(l.name, [...(owners.get(l.name) ?? []), w.id]);
+    for (const workstream of workstreams)
+      for (const eachLayer of workstream.layers) owners.set(eachLayer.name, [...(owners.get(eachLayer.name) ?? []), workstream.id]);
 
     for (const [layer, ids] of owners)
       if (ids.length > 1) errors.push(`layer ${layer}: claimed by ${ids.join(", ")}`);
@@ -103,33 +103,33 @@ export class ProcessAggregate {
     return workstreams;
   }
 
-  private static ofWorkstreams(ws: Workstream[]): ProcessAggregate {
+  private static ofWorkstreams(workstreams: Workstream[]): ProcessAggregate {
     return ProcessAggregate.ofTopology(
       "workstreams",
-      Object.fromEntries(ws.map((w) => [w.id, { dependsOn: w.dependsOn }])),
+      Object.fromEntries(workstreams.map((workstream) => [workstream.id, { dependsOn: workstream.dependsOn }])),
     );
   }
 
-  static upstream(ws: Workstream[], id: string): string[] {
-    return ProcessAggregate.ofWorkstreams(ws).prerequisites(id).map((center) => center.id);
+  static upstream(workstreams: Workstream[], id: string): string[] {
+    return ProcessAggregate.ofWorkstreams(workstreams).prerequisites(id).map((center) => center.id);
   }
 
-  static runOrder(ws: Workstream[]): string[] {
-    return ProcessAggregate.ofWorkstreams(ws).executionOrder().map((center) => center.id);
+  static runOrder(workstreams: Workstream[]): string[] {
+    return ProcessAggregate.ofWorkstreams(workstreams).executionOrder().map((center) => center.id);
   }
 
-  static mayRunTogether(ws: Workstream[], a: string, b: string): boolean {
-    return ProcessAggregate.ofWorkstreams(ws).mayRunTogether(a, b);
+  static mayRunTogether(workstreams: Workstream[], firstId: string, secondId: string): boolean {
+    return ProcessAggregate.ofWorkstreams(workstreams).mayRunTogether(firstId, secondId);
   }
 
-  static ownerOf(ws: Workstream[], layer: string): Workstream | undefined {
-    return ws.find((w) => w.layers.some((l) => l.name === layer));
+  static ownerOf(workstreams: Workstream[], layer: string): Workstream | undefined {
+    return workstreams.find((workstream) => workstream.layers.some((eachLayer) => eachLayer.name === layer));
   }
 
-  static withUpstream(ws: Workstream[], id: string): Workstream[] {
-    const ids = new Set([id, ...ProcessAggregate.upstream(ws, id)]);
+  static withUpstream(workstreams: Workstream[], id: string): Workstream[] {
+    const ids = new Set([id, ...ProcessAggregate.upstream(workstreams, id)]);
 
-    return ws.filter((w) => ids.has(w.id));
+    return workstreams.filter((workstream) => ids.has(workstream.id));
   }
 
   cycle(): string[] | undefined {
@@ -137,8 +137,8 @@ export class ProcessAggregate {
 
     const visit = (center: WorkCenterEntity, path: string[]): string[] | undefined => {
       if (done.has(center.id)) return undefined;
-      const at = path.indexOf(center.id);
-      if (at !== -1) return [...path.slice(at), center.id];
+      const index = path.indexOf(center.id);
+      if (index !== -1) return [...path.slice(index), center.id];
 
       for (const id of center.waitsFor) {
         const found = visit(this.workCenter(id), [...path, center.id]);

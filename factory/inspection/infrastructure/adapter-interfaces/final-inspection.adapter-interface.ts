@@ -36,7 +36,7 @@ export type InspectionCertificateRecordResponse = {
   change: string;
   verdict: "verified" | "not verified";
   digest: string;
-  scenarios: { spec: string; requirement: string; scenario: string; result: string; by?: string }[];
+  scenarios: { spec: string; requirement: string; scenario: string; result: string; vouchedBy?: string }[];
   failing: { workstream: string; output: string }[];
   review: { state: (typeof InspectionAuditState)[keyof typeof InspectionAuditState]; warnings: string[]; note?: string };
   procedures: { slug: string; env: string; treatment: string; outcome?: string }[];

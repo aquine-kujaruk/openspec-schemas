@@ -1,6 +1,6 @@
 import { BaseController } from "../../../shared/framework/router/index.ts";
 import { AuthorizeWriteUseCase } from "../../application/use-cases/authorize-write.use-case.ts";
-import type { Io } from "../../../shared/domain/schemas/io.schema.ts";
+import type { Terminal } from "../../../shared/domain/schemas/io.schema.ts";
 
 import { WriteBoundaryAdapter } from "../../infrastructure/adapters/write-boundary.adapter.ts";
 import { WriteBoundaryRepositoryImplementation } from "../../infrastructure/repository-implementations/write-boundary.repository-implementation.ts";
@@ -19,13 +19,13 @@ export type ChangeControlPorts = {
 
 let wiring: {
   ports: ChangeControlPorts;
-  io: Io;
+  terminal: Terminal;
 };
 
-export function configureChangeControlController(ports: ChangeControlPorts, io: Io): typeof ChangeControlController {
+export function configureChangeControlController(ports: ChangeControlPorts, terminal: Terminal): typeof ChangeControlController {
 
 
-  wiring = { ports, io };
+  wiring = { ports, terminal: terminal };
 
   return ChangeControlController;
 }
@@ -51,7 +51,7 @@ export class ChangeControlController extends BaseController {
     const refusals = result.refusals.map(({ reason }) => reason);
 
 
-    for (const reason of refusals) wiring.io.warn(reason);
+    for (const reason of refusals) wiring.terminal.warn(reason);
 
     return refusals.length ? 2 : 0;
   }

@@ -234,7 +234,7 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
     this.updateArtifact(reference, (current) => {
       const text = current ?? readFileSync(join(reference.root, reference.path), "utf8");
 
-      return text.replace(/^---\r?\n([\s\S]*?)^---\s*$/m, (_, front: string) => {
+      return text.replace(/^---\r?\n([\s\S]*?)^---\s*$/m, (unused, front: string) => {
         const body = front.replace(/^approved_at:[^\r\n]*(?:\r?\n)?/m, "");
 
         return `---\n${body}${day ? `approved_at: ${day}\n` : ""}---`;

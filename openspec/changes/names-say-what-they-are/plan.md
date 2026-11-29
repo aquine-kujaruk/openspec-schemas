@@ -267,82 +267,82 @@ export type WriteBoundaryRecordResponse = z.infer<typeof WriteBoundaryRecordResp
 
 - No new suite: `identifiers-are-words` keeps on every module and rubric rows S29 and S30 raise no warning in `pnpm run factory:dev line audit`.
 
-- [ ] app-domain: rename the field `p` of `AuditFindingSchema` in `factory/audit/domain/schemas/audit-finding.schema.ts` to `probability`; afterwards `pnpm run typecheck` passes
-- [ ] app-domain: rename the field `from` of `AuditFindingSchema` in `factory/audit/domain/schemas/audit-finding.schema.ts` to `firstLine`; afterwards `pnpm run typecheck` passes
-- [ ] app-domain: rename the field `to` of `AuditFindingSchema` in `factory/audit/domain/schemas/audit-finding.schema.ts` to `lastLine`; afterwards `pnpm run typecheck` passes
-- [ ] app-domain: in `factory/audit/application/use-cases/audit.use-case.ts`, rename the parameters `(a, b)` of `byRange` to `(first, second)`
-- [ ] app-domain: in `factory/audit/domain/entities/audit-ledger.entity.ts`, rename the getter `touched` to `isTouched`, with every caller
-- [ ] app-domain: in `factory/audit/domain/entities/audit-ledger.entity.ts`, rename the summary method to `generateSummary`, with every caller
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/application/use-cases/audit.use-case.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/entities/audit-ledger.entity.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/schemas/audit-finding.schema.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/schemas/audit-material.schema.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/services/audit-funnel.service.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/services/audit-rubric.service.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/value-objects/audit-finding.value-object.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/audit/framework/audit.composition.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/audit/framework/controllers/audit.controller.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/audit/infrastructure/adapters/typescript.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/audit/infrastructure/repository-implementations/audit.repository-implementation.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/change-control/framework/controllers/change-control.controller.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/engineering/domain/aggregates/process.aggregate.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/engineering/framework/controllers/engineering.controller.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapter-interfaces/plant.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapters/catalog.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapters/plant.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/aggregates/work-order.aggregate.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/schemas/decision.schema.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/schemas/drawing-revision.schema.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/value-objects/decision.value-object.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/floor/framework/controllers/floor.controller.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/entities/final-inspection.entity.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/schemas/scenario-result.schema.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/services/architecture-standards.service.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/services/rule-conformance.service.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/value-objects/scenario-result.value-object.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/inspection/framework/controllers/inspection.controller.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/inspection/framework/inspection.composition.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/architecture-samples.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/lint.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/rubric-evidence.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/architecture-samples.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/drawing-projection.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/gauge-run.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/gherkin.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/lint.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/rubric-evidence.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/maintenance/domain/services/equipment-inspection.service.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/maintenance/domain/services/suspect-procedure.service.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/maintenance/framework/controllers/maintenance.controller.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/maintenance/infrastructure/adapters/equipment.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/maintenance/infrastructure/repository-implementations/equipment.repository-implementation.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/planning/application/use-cases/assess-work-order.use-case.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/planning/domain/entities/plan-text.entity.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/planning/domain/services/work-order-assessment.service.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/planning/framework/controllers/planning.controller.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/planning/infrastructure/adapters/decision-judge.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/configuration.schema.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/io.schema.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/line-types.schema.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/plan-document.schema.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/standing-record.schema.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/validation.schema.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/shared/framework/command.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/shared/framework/router/cli.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapter-interfaces/terminal.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/decision-model.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/environment.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/file-system.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/openspec.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/process.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/terminal.adapter.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: rename the identifiers shorter than three characters in `factory/standardization/domain/aggregates/standardization.aggregate.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/standardization/framework/controllers/standardization.controller.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/standardization/framework/sagas/standardize.saga.ts` to words, so `identifiers-are-words` reports nothing there
-- [ ] app-domain: confirm that `pnpm run factory:dev line audit`, run with the key set, prints no S29 or S30 warning
-- [ ] modules: verify the phase: run `pnpm run check`; it exits 0
+- [x] app-domain: rename the field `p` of `AuditFindingSchema` in `factory/audit/domain/schemas/audit-finding.schema.ts` to `probability`; afterwards `pnpm run typecheck` passes
+- [x] app-domain: rename the field `from` of `AuditFindingSchema` in `factory/audit/domain/schemas/audit-finding.schema.ts` to `firstLine`; afterwards `pnpm run typecheck` passes
+- [x] app-domain: rename the field `to` of `AuditFindingSchema` in `factory/audit/domain/schemas/audit-finding.schema.ts` to `lastLine`; afterwards `pnpm run typecheck` passes
+- [x] app-domain: in `factory/audit/application/use-cases/audit.use-case.ts`, rename the parameters `(a, b)` of `byRange` to `(first, second)`
+- [x] app-domain: rename the method `touched` of `AuditLedgerEntity` in `factory/audit/domain/entities/audit-ledger.entity.ts` to `selectTouched`; afterwards `pnpm run typecheck` passes
+- [x] app-domain: in `factory/audit/domain/entities/audit-ledger.entity.ts`, rename the summary method to `generateSummary`, with every caller
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/audit/application/use-cases/audit.use-case.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/entities/audit-ledger.entity.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/schemas/audit-finding.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/schemas/audit-material.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/services/audit-funnel.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/services/audit-rubric.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/value-objects/audit-finding.value-object.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/audit/framework/audit.composition.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/audit/framework/controllers/audit.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/audit/infrastructure/adapters/typescript.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] infrastructure: rename the identifiers shorter than three characters in `factory/audit/infrastructure/repository-implementations/audit.repository-implementation.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/change-control/framework/controllers/change-control.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/engineering/domain/aggregates/process.aggregate.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/engineering/framework/controllers/engineering.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] infrastructure: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] infrastructure: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapter-interfaces/plant.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapters/catalog.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapters/plant.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/aggregates/work-order.aggregate.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/schemas/decision.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/schemas/drawing-revision.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/value-objects/decision.value-object.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/floor/framework/controllers/floor.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/entities/final-inspection.entity.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/schemas/scenario-result.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/services/architecture-standards.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/services/rule-conformance.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/value-objects/scenario-result.value-object.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/inspection/framework/controllers/inspection.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/inspection/framework/inspection.composition.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/architecture-samples.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/lint.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/rubric-evidence.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/architecture-samples.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/drawing-projection.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/gauge-run.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/gherkin.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/lint.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/rubric-evidence.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/maintenance/domain/services/equipment-inspection.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/maintenance/domain/services/suspect-procedure.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/maintenance/framework/controllers/maintenance.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/maintenance/infrastructure/adapters/equipment.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] infrastructure: rename the identifiers shorter than three characters in `factory/maintenance/infrastructure/repository-implementations/equipment.repository-implementation.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/planning/application/use-cases/assess-work-order.use-case.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/planning/domain/entities/plan-text.entity.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/planning/domain/services/work-order-assessment.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/planning/framework/controllers/planning.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/planning/infrastructure/adapters/decision-judge.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/configuration.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/io.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/line-types.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/plan-document.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/standing-record.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/validation.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/shared/framework/command.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/shared/framework/router/cli.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] infrastructure: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapter-interfaces/terminal.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/decision-model.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/environment.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/file-system.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/openspec.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/process.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/terminal.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: rename the identifiers shorter than three characters in `factory/standardization/domain/aggregates/standardization.aggregate.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/standardization/framework/controllers/standardization.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] cli-framework: rename the identifiers shorter than three characters in `factory/standardization/framework/sagas/standardize.saga.ts` to words, so `identifiers-are-words` reports nothing there
+- [x] app-domain: confirm that `pnpm run factory:dev line audit`, run with the key set, prints no S29 or S30 warning
+- [x] modules: verify the phase: run `pnpm run check`; it exits 0
 
 ## Feedback
 
@@ -353,6 +353,10 @@ export type WriteBoundaryRecordResponse = z.infer<typeof WriteBoundaryRecordResp
 - S30 keeps the plan's question. Its `state-named-as-noun` case measured 94 % (pass with a warning, 90–95 %), not 95 %: variants measured 55–94 %, the model being unsteady on this question; `members-read-as-acts` measured 98 %, and S29's cases 100 % and 97 %.
 - `tools/test-setup.ts` exports the developer's key for the rubric tests, so `stage-start-repository.test.ts` and `implementer/generated-from-changes.ts`, which run the factory in scratch projects, had the decision model judge their fixture tasks (`task-is-one-step`, since `plan-tasks-small-and-checkable`) and failed with a key present. Both now run the factory with `OPENAI_API_KEY` empty, as CI does.
 - Phase 2's renames were made with TypeScript's rename over the whole program (`factory`, `schemas`, `test`, `tools`, `packages`), so every importer and every re-export of `factory/sdk.ts` follows; `pnpm run typecheck` passes. Its closing `pnpm run factory:dev line check` holds `inferred-type-ends-in-params` and `adapter-response-ends-in-response` on every module, and fails only on `identifiers-are-words`, which Phase 3 clears file by file.
+- `AuditLedgerEntity.touched` is a method that selects the files touched since the last pass, not a boolean getter, so it became `selectTouched`: `isTouched` would name a state it does not return.
+- Phase 3's renames were made with TypeScript's rename, one per identifier oxlint's `id-length` reported (381), each name chosen from the identifier's type or role and refused when the enclosing function already used it; no rename creates a shadow that captures an outer name (checked with oxlint `no-shadow` per name). The audit fields became `probability`, `firstLine` and `lastLine` in `AuditFindingSchema`, `AuditSpan` and the TypeScript adapter's spans. The rubric baseline's `by` became `decidedBy`, and the committed `*.scores.json` were migrated; a scenario's `by` became `vouchedBy`; `Io` became `Terminal`.
+- `pnpm run factory:dev line audit` with the key raised S29 on `ctx` and `tmp`, now `context` and `temporary`, and on `importsOf` in `architecture-standards.service.ts`, whose short names are Node's `posix` and `dirname`, which the file imports and does not declare. The second run printed no S29 or S30 warning. Both runs ended `incomplete` on a missing model answer for S26 at `factory/inspection/domain/schemas/drawing.schema.ts`, a row this change does not touch.
+- **the implement phase**: AuditLedgerEntity.touched is a method returning the files touched since the last pass, not a getter; the task renames it selectTouched instead of isTouched. No phase undone.
 
 ## Next step
 

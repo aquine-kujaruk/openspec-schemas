@@ -19,12 +19,12 @@ export class AuditLedgerEntity {
         scope: "named-file-and-line-range-with-entity-schema-scope",
         rows: rows
           .map((row) => [row.id, row.question, row.folders, row.crossFile])
-          .sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+          .sort((first, second) => (first[0] < second[0] ? -1 : 1)),
       }),
     );
   }
 
-  summary(warnings: number, judged: number, selected: number, rubric: string, crossFile: string[]): string[] {
+  generateSummary(warnings: number, judged: number, selected: number, rubric: string, crossFile: string[]): string[] {
     const why = this.pass.rubric && this.pass.rubric !== rubric ? "the rubric changed: every file judged again" : "touched since the last pass";
 
     return [
@@ -33,7 +33,7 @@ export class AuditLedgerEntity {
     ];
   }
 
-  touched<F extends AuditSourceParams>(files: F[], rubric: string): F[] {
+  selectTouched<Source extends AuditSourceParams>(files: Source[], rubric: string): Source[] {
     return this.pass.rubric !== rubric
       ? files
       : files.filter((file) => this.pass.files[file.path]?.hash !== this.hash(file.content));
@@ -52,7 +52,7 @@ export class AuditLedgerEntity {
 
     return {
       rubric,
-      files: Object.fromEntries(Object.entries(files).sort(([a], [b]) => a.localeCompare(b))),
+      files: Object.fromEntries(Object.entries(files).sort(([first], [second]) => first.localeCompare(second))),
     };
   }
 }

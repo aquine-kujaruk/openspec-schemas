@@ -51,18 +51,18 @@ export class RubricEvidenceAdapter implements RubricEvidenceAdapterInterface {
       }
     }
 
-    const tmp = path + "." + randomUUID();
+    const temporary = path + "." + randomUUID();
 
     try {
       const all = this.load();
       const previous = all[id] ?? [];
       all[id] = [...previous, observation];
-      writeFileSync(tmp, JSON.stringify(all, null, 2) + "\n");
-      renameSync(tmp, path);
+      writeFileSync(temporary, JSON.stringify(all, null, 2) + "\n");
+      renameSync(temporary, path);
 
       return previous;
     } finally {
-      if (existsSync(tmp)) unlinkSync(tmp);
+      if (existsSync(temporary)) unlinkSync(temporary);
       unlinkSync(lock);
     }
   }
@@ -140,7 +140,7 @@ function createRubricCases(options: {
       throw new QualityException(`${options.layer} ${id}: missing files, expected verdict or accepted rubric question`, { cause: id });
 
     const expected = sample.expectedVerdict;
-    const files = [...sample.files.entries()].sort(([a], [b]) => a.localeCompare(b));
+    const files = [...sample.files.entries()].sort(([first], [second]) => first.localeCompare(second));
     const identity = { model: options.model, question: hash(question), case: hash(JSON.stringify(files)) };
     const fingerprint = hash(JSON.stringify(identity));
 

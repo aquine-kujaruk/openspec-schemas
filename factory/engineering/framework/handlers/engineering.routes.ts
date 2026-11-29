@@ -3,7 +3,7 @@ import type { CliSource, Route } from "../../../shared/framework/router/index.ts
 
 export const sources = {
   schemas: { command: "process list", usage: "process list [--json]: lists the processes and lines the plant declares" },
-  prepare: { command: "line prepare", usage: "line prepare [--product <name>]: creates the line’s configured folders", eachProduct: true },
+  prepare: { command: "line prepare", usage: "line prepare [--product <name>]: creates the line’s configured folders", product: true },
 } satisfies Record<string, CliSource>;
 
 export const routes = (controller: typeof EngineeringController) => [

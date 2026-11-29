@@ -71,7 +71,7 @@ export class QualityCertificateFileAdapter implements QualityCertificateFileAdap
           scenario.spec,
           scenario.requirement,
           scenario.scenario.replaceAll("|", "\\|"),
-          scenario.by ? `${scenario.result}, by the person's word` : scenario.result,
+          scenario.vouchedBy ? `${scenario.result}, by the person's word` : scenario.result,
         ]),
       )}`,
       ...(e2e.length ? [

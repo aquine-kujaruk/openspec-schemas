@@ -1,4 +1,4 @@
-import ts from "typescript";
+import typescript from "typescript";
 type FileInfo = { path: string; name: string; content: string };
 import { dirname, posix } from "node:path";
 import type { Rule, RuleContext } from "../../../shared/domain/schemas/line-types.schema.ts";
@@ -12,16 +12,16 @@ const ROLELESS_FILE =
 
 export class ArchitectureStandardsService {
 
-  static has(re: RegExp) {
-    return (file: FileInfo) => re.test(file.content);
+  static has(pattern: RegExp) {
+    return (file: FileInfo) => pattern.test(file.content);
   }
 
-  static not(re: RegExp) {
-    return (file: FileInfo) => !re.test(file.content);
+  static not(pattern: RegExp) {
+    return (file: FileInfo) => !pattern.test(file.content);
   }
 
   static pascal(kebab: string): string {
-    return kebab.replace(/(^|-)([a-z0-9])/g, (_, __, c: string) => c.toUpperCase());
+    return kebab.replace(/(^|-)([a-z0-9])/g, (_match, _separator, character: string) => character.toUpperCase());
   }
 
   private static skipString(text: string, i: number): number {
@@ -33,8 +33,8 @@ export class ArchitectureStandardsService {
     return i;
   }
 
-  private static isQuote(c: string) {
-    return c === '"' || c === "'" || c === "`";
+  private static isQuote(character: string) {
+    return character === '"' || character === "'" || character === "`";
   }
 
   private static closing(text: string, open: number): number {
@@ -48,13 +48,13 @@ export class ArchitectureStandardsService {
     const stack: string[] = [pairs[text[open]!]!];
 
     for (let i = open + 1; i < text.length; i++) {
-      const c = text[i]!;
+      const character = text[i]!;
 
-      if (ArchitectureStandardsService.isQuote(c)) i = ArchitectureStandardsService.skipString(text, i);
-      else if (c === "/" && text[i + 1] === "/") i = text.indexOf("\n", i);
-      else if (c === "/" && text[i + 1] === "*") i = text.indexOf("*/", i) + 1;
-      else if (c in pairs) stack.push(pairs[c]!);
-      else if (c === stack.at(-1)) {
+      if (ArchitectureStandardsService.isQuote(character)) i = ArchitectureStandardsService.skipString(text, i);
+      else if (character === "/" && text[i + 1] === "/") i = text.indexOf("\n", i);
+      else if (character === "/" && text[i + 1] === "*") i = text.indexOf("*/", i) + 1;
+      else if (character in pairs) stack.push(pairs[character]!);
+      else if (character === stack.at(-1)) {
         stack.pop();
         if (!stack.length) return i;
       }
@@ -71,12 +71,12 @@ export class ArchitectureStandardsService {
     let start = 0;
 
     for (let i = 0; i < text.length; i++) {
-      const c = text[i]!;
+      const character = text[i]!;
 
-      if (ArchitectureStandardsService.isQuote(c)) i = ArchitectureStandardsService.skipString(text, i);
-      else if ("({[<".includes(c)) depth++;
-      else if (")}]>".includes(c)) depth--;
-      else if (c === "," && depth === 0) {
+      if (ArchitectureStandardsService.isQuote(character)) i = ArchitectureStandardsService.skipString(text, i);
+      else if ("({[<".includes(character)) depth++;
+      else if (")}]>".includes(character)) depth--;
+      else if (character === "," && depth === 0) {
         parts.push(text.slice(start, i));
         start = i + 1;
       }
@@ -84,20 +84,20 @@ export class ArchitectureStandardsService {
 
     parts.push(text.slice(start));
 
-    return parts.map((p) => p.trim()).filter(Boolean);
+    return parts.map((part) => part.trim()).filter(Boolean);
   }
 
   static constructorParams(content: string): ParamParams[][] {
     const all: ParamParams[][] = [];
 
-    for (const m of content.matchAll(/\bconstructor\s*\(/g)) {
-      const open = m.index + m[0].length - 1;
+    for (const match of content.matchAll(/\bconstructor\s*\(/g)) {
+      const open = match.index + match[0].length - 1;
       const close = ArchitectureStandardsService.closing(content, open);
       if (close < 0) continue;
 
       all.push(
-        ArchitectureStandardsService.topLevelSplit(content.slice(open + 1, close)).map((p) => {
-          const bare = p.replace(
+        ArchitectureStandardsService.topLevelSplit(content.slice(open + 1, close)).map((part) => {
+          const bare = part.replace(
             /^(?:(?:public|private|protected|readonly|override)\s+)*/,
             "",
           );
@@ -117,9 +117,9 @@ export class ArchitectureStandardsService {
   }
 
   static constructorBody(content: string): string | undefined {
-    const m = /\bconstructor\s*\(/.exec(content);
-    if (!m) return undefined;
-    const params = ArchitectureStandardsService.closing(content, m.index + m[0].length - 1);
+    const match = /\bconstructor\s*\(/.exec(content);
+    if (!match) return undefined;
+    const params = ArchitectureStandardsService.closing(content, match.index + match[0].length - 1);
     const open = content.indexOf("{", params);
     const close = ArchitectureStandardsService.closing(content, open);
 
@@ -131,12 +131,12 @@ export class ArchitectureStandardsService {
   static throws(
     content: string,
   ): Array<{ name: string; args: string }> {
-    return [...content.matchAll(/\bthrow\s+new\s+(\w+)\s*\(/g)].map((m) => {
-      const open = m.index + m[0].length - 1;
+    return [...content.matchAll(/\bthrow\s+new\s+(\w+)\s*\(/g)].map((match) => {
+      const open = match.index + match[0].length - 1;
       const close = ArchitectureStandardsService.closing(content, open);
 
       return {
-        name: m[1]!,
+        name: match[1]!,
         args: close < 0 ? "" : content.slice(open + 1, close),
       };
     });
@@ -150,8 +150,8 @@ export class ArchitectureStandardsService {
     ].map(([, names, specifier]) => ({
       names: names!
         .split(",")
-        .map((n) =>
-          n
+        .map((name) =>
+          name
             .trim()
             .replace(/^type\s+/, "")
             .split(/\s+as\s+/)
@@ -191,7 +191,7 @@ export class ArchitectureStandardsService {
         extends: /\bextends\s+(\w+)/.exec(header)?.[1],
         implements: (/\bimplements\s+([\w\s,.]+)$/.exec(header.trim())?.[1] ?? "")
           .split(",")
-          .map((n) => n.trim())
+          .map((name) => name.trim())
           .filter(Boolean),
       };
     });
@@ -203,7 +203,7 @@ export class ArchitectureStandardsService {
       modules: string,
       vocabulary: Record<string, string>,
     ) {
-    return (ctx: RuleContext): Rule[] => {
+    return (context: RuleContext): Rule[] => {
       const folders = Object.keys(vocabulary);
 
       return [
@@ -211,12 +211,12 @@ export class ArchitectureStandardsService {
           id,
           title: `${layer} only contains ${folders.join("|")}`,
           check: () =>
-            ctx
+            context
               .files()
               .inFolder(`${modules}/${layer}/**`)
               .should()
               .beInPath(new RegExp(`/${layer}/(${folders.join("|")})/`))
-              .check(ctx.opts),
+              .check(context.opts),
         },
         ...Object.entries(vocabulary)
           .filter(([, suffix]) => suffix)
@@ -224,12 +224,12 @@ export class ArchitectureStandardsService {
             id,
             title: `${layer}/${folder}: files *.${suffix}`,
             check: () =>
-              ctx
+              context
                 .files()
                 .inFolder(`${modules}/${layer}/${folder}/**`)
                 .should()
                 .haveName(new RegExp(`\\.${suffix.replace(".", "\\.")}$`))
-                .check(ctx.opts),
+                .check(context.opts),
           })),
       ];
     };
@@ -241,42 +241,42 @@ export class ArchitectureStandardsService {
   }
 
   static namesTheRoleRule(folder: string, modules: string, skip?: string) {
-    return (ctx: RuleContext): Rule => ({
+    return (context: RuleContext): Rule => ({
       id: "infrastructure-names-the-role",
       title: `no exported class and no file of ${folder} is named Service, Helper, Util, Utils, Manager or Common`,
       check: () =>
-        ctx
+        context
           .files()
           .inFolder(`${modules}/${folder}/**`)
           .should()
           .adhereTo(
             ArchitectureStandardsService.outside(
               skip,
-              (f) =>
-                !ROLELESS_FILE.test(f.name) &&
-                ArchitectureStandardsService.classesOf(f.content)
-                  .filter((c) => c.exported)
-                  .every((c) => !ROLELESS_CLASS.test(c.name)),
+              (file) =>
+                !ROLELESS_FILE.test(file.name) &&
+                ArchitectureStandardsService.classesOf(file.content)
+                  .filter((character) => character.exported)
+                  .every((character) => !ROLELESS_CLASS.test(character.name)),
             ),
             "[infrastructure-names-the-role] name the object by what it does (Paginator, Retrier) in the folder the configuration declares for its role",
           )
-          .check(ctx.opts),
+          .check(context.opts),
     });
   }
 
   static throwsDomainExceptionsRule(folder: string, modules: string, skip?: string) {
-    return (ctx: RuleContext): Rule => ({
+    return (context: RuleContext): Rule => ({
       id: "infrastructure-throws-domain-exceptions",
       title: `every \`throw new X(\` in ${folder} constructs an exception of its own module (or ValidationException from shared) and passes \`cause\``,
       check: () =>
-        ctx
+        context
           .files()
           .inFolder(`${modules}/${folder}/**`)
           .should()
           .adhereTo(
-            ArchitectureStandardsService.outside(skip, (f) => {
+            ArchitectureStandardsService.outside(skip, (file) => {
               const root = modules.replace(/\/\*$/, "");
-              const module = f.path.slice(root.length + 1).split("/")[0];
+              const module = file.path.slice(root.length + 1).split("/")[0];
 
               const own = new RegExp(
                 `^${root}/${module}/domain/exceptions/[\\w-]+\\.exceptions(?:\\.[jt]s)?$`,
@@ -287,34 +287,34 @@ export class ArchitectureStandardsService {
               );
 
               const domainExceptions = new Set(
-                ArchitectureStandardsService.importsOf(f).flatMap((i) =>
+                ArchitectureStandardsService.importsOf(file).flatMap((i) =>
                   own.test(i.resolved)
                     ? i.names
                     : shared.test(i.resolved)
-                      ? i.names.filter((n) => n === "ValidationException")
+                      ? i.names.filter((name) => name === "ValidationException")
                       : [],
                 ),
               );
 
-              return ArchitectureStandardsService.throws(f.content).every(
-                (t) => domainExceptions.has(t.name) && /\bcause\b/.test(t.args),
+              return ArchitectureStandardsService.throws(file.content).every(
+                (thrown) => domainExceptions.has(thrown.name) && /\bcause\b/.test(thrown.args),
               );
             }),
             "[infrastructure-throws-domain-exceptions] throw an exception of this module's family (imported from its domain/exceptions; from shared only ValidationException) with the caught error as `cause`",
           )
-          .check(ctx.opts),
+          .check(context.opts),
     });
   }
 
   static glued(content: string, path = "source.ts"): number[] {
-    const source = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true);
+    const source = typescript.createSourceFile(path, content, typescript.ScriptTarget.Latest, true);
     const lines = new Set<number>();
     const blankLine = /(?:\r\n|\n|\r(?!\n))[^\S\r\n]*(?:\r\n|\n|\r)/;
     const lineAt = (position: number) => source.getLineAndCharacterOfPosition(position).line;
 
-    const visit = (node: ts.Node): void => {
-      if (ts.isSourceFile(node) || ts.isBlock(node) || ts.isModuleBlock(node) ||
-          ts.isCaseClause(node) || ts.isDefaultClause(node)) {
+    const visit = (node: typescript.Node): void => {
+      if (typescript.isSourceFile(node) || typescript.isBlock(node) || typescript.isModuleBlock(node) ||
+          typescript.isCaseClause(node) || typescript.isDefaultClause(node)) {
         for (let i = 1; i < node.statements.length; i++) {
           const previous = node.statements[i - 1]!;
           const statement = node.statements[i]!;
@@ -323,7 +323,7 @@ export class ArchitectureStandardsService {
 
           const needsSpace = lineAt(previous.getStart(source)) !== lineAt(previous.end - 1)
             || line !== lineAt(statement.end - 1)
-            || ts.isReturnStatement(statement) || ts.isThrowStatement(statement);
+            || typescript.isReturnStatement(statement) || typescript.isThrowStatement(statement);
 
           if (needsSpace && !blankLine.test(content.slice(previous.end, start))) {
             lines.add(line + 1);
@@ -331,25 +331,25 @@ export class ArchitectureStandardsService {
         }
       }
 
-      if (ts.isClassLike(node)) {
-        const members = node.members.filter((member) => !ts.isSemicolonClassElement(member));
+      if (typescript.isClassLike(node)) {
+        const members = node.members.filter((member) => !typescript.isSemicolonClassElement(member));
 
         for (let i = 1; i < members.length; i++) {
           const previous = members[i - 1]!;
           const member = members[i]!;
           const start = member.getStart(source);
 
-          if (ts.isPropertyDeclaration(previous) && ts.isPropertyDeclaration(member)) continue;
+          if (typescript.isPropertyDeclaration(previous) && typescript.isPropertyDeclaration(member)) continue;
 
           if (!blankLine.test(content.slice(previous.end, start))) lines.add(lineAt(start) + 1);
         }
       }
 
-      ts.forEachChild(node, visit);
+      typescript.forEachChild(node, visit);
     };
 
     visit(source);
 
-    return [...lines].sort((a, b) => a - b);
+    return [...lines].sort((first, second) => first - second);
   }
 }

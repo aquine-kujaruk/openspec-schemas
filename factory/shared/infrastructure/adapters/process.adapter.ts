@@ -110,22 +110,22 @@ const captureProcess = (
       options.show ? undefined : open("err", "w"),
     ];
 
-    const r = spawnSync(command, args, {
+    const result = spawnSync(command, args, {
       cwd: options.cwd,
       env: options.env,
       shell: process.platform === "win32",
       stdio: [fds[0] ?? "ignore", fds[1] ?? "inherit", fds[2] ?? "inherit"],
     });
 
-    for (const fd of fds) if (fd !== undefined) closeSync(fd);
+    for (const descriptor of fds) if (descriptor !== undefined) closeSync(descriptor);
 
     const read = (name: string) =>
       options.show ? "" : readFileSync(join(dir, name), "utf8");
 
     return {
-      status: r.status ?? 1,
+      status: result.status ?? 1,
       stdout: read("out"),
-      stderr: r.error ? `${read("err")}${r.error.message}` : read("err"),
+      stderr: result.error ? `${read("err")}${result.error.message}` : read("err"),
     };
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -151,13 +151,13 @@ const runFactory = (
   env: NodeJS.ProcessEnv = process.env,
 ): { status: number; output: string } => {
   const cli = join(FACTORY_REPOSITORY, "factory", DEVELOPING ? "main.ts" : `main${SOURCE_EXT}`);
-  const r = captureProcess(process.execPath, [cli, ...args], { cwd: root, env });
+  const result = captureProcess(process.execPath, [cli, ...args], { cwd: root, env });
 
-  const output = `${r.stdout}${r.stderr}`
+  const output = `${result.stdout}${result.stderr}`
     .replace(/\u001b\[[0-9;]*m/g, "")
     .trim();
 
-  return { status: r.status, output: output.split("\n").slice(-60).join("\n") };
+  return { status: result.status, output: output.split("\n").slice(-60).join("\n") };
 };
 
 export class ProcessAdapter implements ProcessAdapterInterface {

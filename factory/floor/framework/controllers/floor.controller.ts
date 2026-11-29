@@ -12,7 +12,7 @@ import type { WorkOrderAdapterInterface } from "../../../shared/infrastructure/a
 import { DispatchRepositoryImplementation } from "../../infrastructure/repository-implementations/dispatch.repository-implementation.ts";
 import { StageStartRepositoryImplementation } from "../../infrastructure/repository-implementations/stage-start.repository-implementation.ts";
 import { WorkOrderRepositoryImplementation } from "../../infrastructure/repository-implementations/work-order.repository-implementation.ts";
-import type { Io } from "../../../shared/domain/schemas/io.schema.ts";
+import type { Terminal } from "../../../shared/domain/schemas/io.schema.ts";
 import { sayCommand } from "../../../shared/framework/command.ts";
 
 type FloorResources = {
@@ -32,7 +32,7 @@ type FloorResources = {
 
 let wiring: {
   ports: FloorResources;
-  io: Io;
+  terminal: Terminal;
   dispatch: DispatchWorkOrderUseCase;
   start: StartStageUseCase;
   building: ListBuildingWorkOrdersUseCase;
@@ -40,7 +40,7 @@ let wiring: {
   archive: ArchiveWorkOrderUseCase;
 };
 
-export function configureFloorController(resources: FloorResources, io: Io): typeof FloorController {
+export function configureFloorController(resources: FloorResources, terminal: Terminal): typeof FloorController {
   const orders = new WorkOrderRepositoryImplementation(resources.orders);
   const dispatchCase = new DispatchWorkOrderUseCase(new DispatchRepositoryImplementation(resources.process, resources.files));
   const startCase = new StartStageUseCase(orders, new StageStartRepositoryImplementation(resources.starting));
@@ -48,7 +48,7 @@ export function configureFloorController(resources: FloorResources, io: Io): typ
   const releasedCase = new ListReleasedWorkOrdersUseCase(orders);
   const archiveCase = new ArchiveWorkOrderUseCase(orders);
 
-  wiring = { ports: resources, io, dispatch: dispatchCase, start: startCase, building: buildingCase, released: releasedCase, archive: archiveCase };
+  wiring = { ports: resources, terminal: terminal, dispatch: dispatchCase, start: startCase, building: buildingCase, released: releasedCase, archive: archiveCase };
 
   return FloorController;
 }
@@ -70,7 +70,7 @@ export class FloorController extends BaseController {
     const [name, option, sessionRoot] = args;
 
     if (!name || (option !== undefined && (option !== "--session-root" || !sessionRoot || args.length !== 3))) {
-      wiring.io.warn("Usage: factory work-order dispatch <change> [--session-root <path>]");
+      wiring.terminal.warn("Usage: factory work-order dispatch <change> [--session-root <path>]");
 
       return 2;
     }
@@ -81,7 +81,7 @@ export class FloorController extends BaseController {
       runner: findings.length ? "session" : await wiring.ports.runner(), root: wiring.ports.root, sessionRoot,
     });
 
-    return sayCommand(wiring.io, status, said);
+    return sayCommand(wiring.terminal, status, said);
   }
 
   static async implement(args: string[]): Promise<number> {
@@ -89,7 +89,7 @@ export class FloorController extends BaseController {
     const known = wiring.ports.activeChanges();
 
     if (!name || !known.includes(name)) {
-      wiring.io.warn(`Name the change to implement. Changes: ${known.join(", ") || "none"}`);
+      wiring.terminal.warn(`Name the change to implement. Changes: ${known.join(", ") || "none"}`);
 
       return 2;
     }
@@ -100,26 +100,26 @@ export class FloorController extends BaseController {
 
     if (result.state === "started") {
       const line = wiring.ports.productOf(name);
-      wiring.io.write(`in implementation: ${name}${line ? ` (product ${line})` : ""} — ${result.phase}`);
-      for (const task of result.tasks) wiring.io.write(`- [ ] ${task}`);
+      wiring.terminal.write(`in implementation: ${name}${line ? ` (product ${line})` : ""} — ${result.phase}`);
+      for (const task of result.tasks) wiring.terminal.write(`- [ ] ${task}`);
 
       return 0;
     }
 
     if (result.state === "cannot validate") {
-      wiring.io.warn(result.message);
+      wiring.terminal.warn(result.message);
 
       return 2;
     }
 
     if (result.state === "nothing to build") {
-      wiring.io.write(`every task of ${name} is done: the verify phase is next`);
+      wiring.terminal.write(`every task of ${name} is done: the verify phase is next`);
 
       return 0;
     }
 
-    wiring.io.write(`${result.state}: ${name}`);
-    for (const finding of result.findings) wiring.io.write(`- ${finding}`);
+    wiring.terminal.write(`${result.state}: ${name}`);
+    for (const finding of result.findings) wiring.terminal.write(`- ${finding}`);
 
     return 1;
   }

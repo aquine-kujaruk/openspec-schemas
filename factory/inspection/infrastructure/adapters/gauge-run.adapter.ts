@@ -38,11 +38,11 @@ const createTest = ({
 
   const testsOf = (report: unknown): E2eTest[] =>
     (report == null ? [] : E2eToolReportSchema.parse(report).run?.results ?? [])
-      .filter((r) => r.status !== outcomes.skipped)
-      .map((r) => ({
-        test: `${basename(r.file).replace(/\.e2e\.[cm]?[jt]s$/, "")} · ${r.titlePath.at(-1)}`,
+      .filter((result) => result.status !== outcomes.skipped)
+      .map((result) => ({
+        test: `${basename(result.file).replace(/\.e2e\.[cm]?[jt]s$/, "")} · ${result.titlePath.at(-1)}`,
         result:
-          r.status === outcomes.passed || r.status === outcomes.flaky ? "passed" : "failed",
+          result.status === outcomes.passed || result.status === outcomes.flaky ? "passed" : "failed",
       }));
 
   /** The real tool: `e2e run <root> --reporter json`, its telemetry off, replaying a committed cache strictly. */
@@ -59,7 +59,7 @@ const createTest = ({
         output: `the project has no end-to-end tool: add ${Object.entries(
           E2E_TOOLS,
         )
-          .map(([n, v]) => `${n}@${v}`)
+          .map(([name, version]) => `${name}@${version}`)
           .join(", ")} to its development dependencies`,
       };
 
@@ -70,15 +70,15 @@ const createTest = ({
     const report = join(cwd, ".e2e/report.json");
     rmSync(report, { force: true });
 
-    const r = spawnSync(
+    const result = spawnSync(
       binary,
       ["run", root, "--reporter", "list", ...strict],
       { cwd, env, encoding: "utf8" },
     );
 
     return {
-      status: r.status,
-      output: `${r.stdout ?? ""}${r.stderr ?? ""}`,
+      status: result.status,
+      output: `${result.stdout ?? ""}${result.stderr ?? ""}`,
       report: existsSync(report)
         ? JSON.parse(readFileSync(report, "utf8"))
         : undefined,
@@ -96,24 +96,24 @@ const createTest = ({
         tests: [],
       };
 
-    const r = run(cwd, root, { ...environment(), E2E_TELEMETRY_DISABLED: "1" });
-    const tests = testsOf(r.report);
+    const result = run(cwd, root, { ...environment(), E2E_TELEMETRY_DISABLED: "1" });
+    const tests = testsOf(result.report);
 
-    if (r.status === 0 || r.status === 1)
-      return { status: r.status, output: r.output, tests };
+    if (result.status === 0 || result.status === 1)
+      return { status: result.status, output: result.output, tests };
 
     const why =
-      r.status === 3
+      result.status === 3
         ? "the app, the browser or the model could not be reached"
-        : r.status === 4
+        : result.status === 4
           ? "the end-to-end tool failed inside"
-          : r.status === 130
+          : result.status === 130
             ? "the run was interrupted"
             : "the configuration, a credential or the selection is wrong";
 
     return {
       status: 2,
-      output: `the end-to-end run could not start (status ${r.status}): ${why}\n${r.output}`,
+      output: `the end-to-end run could not start (status ${result.status}): ${why}\n${result.output}`,
       tests,
     };
   };
@@ -123,21 +123,21 @@ const createTest = ({
     const report = args.indexOf("--report");
 
     if (kind === "e2e") {
-      const r = runE2e({
+      const result = runE2e({
         platform: config.platform.name,
         cwd: join(PROJECT_ROOT, product.root),
         root: config.e2e,
       });
 
-      console.log(r.output);
+      console.log(result.output);
 
       if (report !== -1)
         writeFileSync(
           args[report + 1]!,
-          JSON.stringify({ tests: r.tests }, null, 2),
+          JSON.stringify({ tests: result.tests }, null, 2),
         );
 
-      return r.status;
+      return result.status;
     }
 
     if (!kind || !(kind in KINDS)) {
@@ -182,7 +182,7 @@ const createTest = ({
             `--outputFile.json=${args[report + 1]}`,
           ];
 
-    const r = spawnSync(
+    const result = spawnSync(
       nodeExecutable,
       [runner, "run", "--config", path, ...reporters],
       {
@@ -190,7 +190,7 @@ const createTest = ({
       },
     );
 
-    return r.status ?? 1;
+    return result.status ?? 1;
   };
 
   return { E2E_TOOLS, testsOf, runE2e, test };

@@ -21,7 +21,7 @@ const AuditSourceSchema = z.object({ path: z.string(), content: z.string() });
 export type AuditSourceParams = z.infer<typeof AuditSourceSchema>;
 const AuditFileSchema = AuditSourceSchema.extend({ folder: z.string() });
 export type AuditFileParams = z.infer<typeof AuditFileSchema>;
-export type AuditSpan = { from: number; to: number; label: string; parts: AuditSpan[] };
+export type AuditSpan = { firstLine: number; lastLine: number; label: string; parts: AuditSpan[] };
 
 const AuditQuestionSchema = z.object({
   name: z.string(),

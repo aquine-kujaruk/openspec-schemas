@@ -50,8 +50,8 @@ const outline = (source: AuditFileParams): AuditSpan[] =>
     ]
     : [span(1, 1, "class")];
 
-const span = (from: number, to: number, label: string, parts: AuditSpan[] = []): AuditSpan =>
-  ({ from, to, label, parts });
+const span = (firstLine: number, lastLine: number, label: string, parts: AuditSpan[] = []): AuditSpan =>
+  ({ firstLine, lastLine, label, parts });
 
 const fakeClient = (judge: (question: AuditQuestionParams) => number) => {
   const calls: Array<{ state: string; questions: AuditQuestionParams[] }> = [];
@@ -90,10 +90,10 @@ describe("audit funnel", () => {
       {
         row: "S09",
         verdict: "accepted",
-        p: 0.95,
+        probability: 0.95,
         file: file("").path,
-        from: 8,
-        to: 11,
+        firstLine: 8,
+        lastLine: 11,
         title: S09.title,
       },
     ]);
@@ -125,7 +125,7 @@ describe("audit funnel", () => {
         "=== 0; // SMELL",
       ),
     );
-    expect(findings.map((f) => [f.from, f.to])).toEqual([
+    expect(findings.map((f) => [f.firstLine, f.lastLine])).toEqual([
       [8, 11],
       [13, 15],
     ]);
@@ -134,14 +134,14 @@ describe("audit funnel", () => {
     const findings = await run(
       CLASS.replace("class Order {", "class Order { // SMELL"),
     );
-    expect(findings.map((f) => [f.from, f.to])).toEqual([[3, 3]]);
+    expect(findings.map((f) => [f.firstLine, f.lastLine])).toEqual([[3, 3]]);
   });
   it("keeps narrowing a long method down to the statement", async () => {
     const findings = await run(
       CLASS.replace("return base;", "return base; // SMELL"),
       2,
     );
-    expect(findings.map((f) => [f.from, f.to])).toEqual([[10, 10]]);
+    expect(findings.map((f) => [f.firstLine, f.lastLine])).toEqual([[10, 10]]);
   });
   it("asks only the rows of a file's folder, in batches capped by files and size", async () => {
     const client = markerClient();

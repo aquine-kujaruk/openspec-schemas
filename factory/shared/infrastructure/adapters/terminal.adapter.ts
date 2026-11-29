@@ -30,7 +30,7 @@ export class TerminalAdapter implements TerminalAdapterInterface {
     process.exit(status);
   }
 
-  async toStandardError<T>(run: () => Promise<T>): Promise<T> {
+  async toStandardError<Result>(run: () => Promise<Result>): Promise<Result> {
     const log = console.log;
     console.log = console.error;
 

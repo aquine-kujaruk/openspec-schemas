@@ -146,7 +146,7 @@ export function composeInspection(
         ].join("\n");
       },
       productTestOf: generated.productTestOf,
-      mergedSpecs: (at) => controller.projectDrawings(at, (name) => inImplementation(at, name)),
+      mergedSpecs: (root) => controller.projectDrawings(root, (name) => inImplementation(root, name)),
       DEVELOPING: paths.DEVELOPING,
       PROJECT_ROOT: paths.PROJECT_ROOT,
       runTool: paths.runTool,

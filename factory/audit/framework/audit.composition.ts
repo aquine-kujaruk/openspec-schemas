@@ -18,8 +18,8 @@ export function composeAudit(project: PlantProject, environment: EnvironmentAdap
 
     const source = new AuditAdapter(
       (state, questions) => client.ask(state, questions),
-      (at) => {
-        const result = capture("git", ["rev-parse", "HEAD"], { cwd: at });
+      (root) => {
+        const result = capture("git", ["rev-parse", "HEAD"], { cwd: root });
 
         return result.status === 0 ? result.stdout.trim() : null;
       },

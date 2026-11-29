@@ -17,7 +17,7 @@ import type {
 
 const { existsSync, globSync, mkdirSync, readdirSync, readFileSync, writeFileSync } = fileSystem;
 
-function createProcessCatalog<V>(
+function createProcessCatalog<Validator>(
   PACKAGE_ROOT: string,
   SOURCE_EXT: string,
   loadModule: (specifier: string) => Promise<unknown>,
@@ -52,8 +52,8 @@ function createProcessCatalog<V>(
           .sort()
       : [];
 
-  const load = async <T>(path: string): Promise<T> =>
-    ((await loadModule(pathToFileURL(path).href)) as { default: T }).default;
+  const load = async <Loaded>(path: string): Promise<Loaded> =>
+    ((await loadModule(pathToFileURL(path).href)) as { default: Loaded }).default;
 
   const chain = async (
     name: string,
@@ -85,7 +85,7 @@ function createProcessCatalog<V>(
     name: string,
     root = PACKAGE_ROOT,
   ): Promise<string[]> =>
-    (await chain(name, root)).map((n) => definitionPath(root, n));
+    (await chain(name, root)).map((name) => definitionPath(root, name));
 
   const writtenDefinition = async (
     name: string,
@@ -103,12 +103,12 @@ function createProcessCatalog<V>(
 
   const loadCore = async (
     id: string,
-    by: string,
+    namedBy: string,
     root = PACKAGE_ROOT,
   ): Promise<CoreDefinition> => {
     if (!existsSync(corePath(root, id)))
       throw new EngineeringException(
-        `schema ${by} names the core ${id}, which does not exist; cores: ${coreNames(root).join(", ") || "none"}`,
+        `schema ${namedBy} names the core ${id}, which does not exist; cores: ${coreNames(root).join(", ") || "none"}`,
         { cause: { root } },
       );
 
@@ -188,38 +188,38 @@ function createProcessCatalog<V>(
     template: (id: string) => join("templates", id),
   } as const;
 
-  const named = (d: SchemaDefinition): Array<{ kind: Kind; id: string }> => [
-    ...d.workstreams.map((id) => ({ kind: "workstream" as const, id })),
-    { kind: "validator", id: d.validator },
-    { kind: "question policy", id: d.questions },
-    ...d.artifacts.map((a) => ({ kind: "template" as const, id: a.template })),
+  const named = (definition: SchemaDefinition): Array<{ kind: Kind; id: string }> => [
+    ...definition.workstreams.map((id) => ({ kind: "workstream" as const, id })),
+    { kind: "validator", id: definition.validator },
+    { kind: "question policy", id: definition.questions },
+    ...definition.artifacts.map((artifactDefinition) => ({ kind: "template" as const, id: artifactDefinition.template })),
   ];
 
   const loadSchema = async (
     name: string,
     root = PACKAGE_ROOT,
-  ): Promise<CatalogSchema<V>> =>
+  ): Promise<CatalogSchema<Validator>> =>
     schemaOf(await loadDefinition(name, root), await chain(name, root), root);
 
   const schemaOf = async (
     definition: SchemaDefinition,
     chained: string[],
     root: string,
-  ): Promise<CatalogSchema<V>> => {
+  ): Promise<CatalogSchema<Validator>> => {
     const { name } = definition;
 
     const folders = [
       ...chained,
       ...(definition.core ? [coreFolder(definition.core)] : []),
       SHARED,
-    ].map((n) => join(root, SCHEMAS, n));
+    ].map((name) => join(root, SCHEMAS, name));
 
-    const resources: CatalogSchema<V>["resources"] = [];
+    const resources: CatalogSchema<Validator>["resources"] = [];
 
     const resource = (kind: Kind, id: string): string => {
       const file = folders
         .map((folder) => join(folder, KINDS[kind](id)))
-        .find((f) => existsSync(f));
+        .find((file) => existsSync(file));
 
       if (!file)
         throw new EngineeringException(
@@ -248,7 +248,7 @@ function createProcessCatalog<V>(
       workstreamDirs[id] = dirname(file);
     }
 
-    const validator = await load<V>(
+    const validator = await load<Validator>(
       resource("validator", definition.validator),
     );
 
@@ -267,13 +267,13 @@ function createProcessCatalog<V>(
 
     const rubricIn = (names: string[]) =>
       names
-        .map((n) => join(root, SCHEMAS, n, "review/RUBRIC.md"))
-        .find((f) => existsSync(f));
+        .map((name) => join(root, SCHEMAS, name, "review/RUBRIC.md"))
+        .find((file) => existsSync(file));
 
     const rubrics = [
       ...(definition.core ? [rubricIn([coreFolder(definition.core)])] : []),
       rubricIn([...chained, SHARED]),
-    ].filter((r): r is string => r !== undefined);
+    ].filter((found): found is string => found !== undefined);
 
     return {
       definition,
@@ -303,7 +303,7 @@ function createProcessCatalog<V>(
   const loadHolder = async (
     name: string,
     root = PACKAGE_ROOT,
-  ): Promise<CatalogSchema<V>> => {
+  ): Promise<CatalogSchema<Validator>> => {
     if (schemaNames(root).includes(name)) return loadSchema(name, root);
     const naming: string[][] = [];
 
@@ -311,7 +311,7 @@ function createProcessCatalog<V>(
       if ((await writtenDefinition(schema, root)).core === name)
         naming.push(await chain(schema, root));
 
-    const base = naming[0]?.find((b) => naming.every((c) => c.includes(b)));
+    const base = naming[0]?.find((candidate) => naming.every((chain) => chain.includes(candidate)));
 
     if (!base)
       throw new EngineeringException(
@@ -340,7 +340,7 @@ function createProcessCatalog<V>(
 
     const chains = Object.fromEntries(
       await Promise.all(
-        names.map(async (n) => [n, await chain(n, root)] as const),
+        names.map(async (name) => [name, await chain(name, root)] as const),
       ),
     );
 
@@ -348,11 +348,11 @@ function createProcessCatalog<V>(
     const holders = [...names, SHARED, ...cores.map(coreFolder)];
 
     const heldIn = (kind: Kind, id: string): string[] =>
-      holders.filter((n) =>
-        existsSync(join(root, SCHEMAS, n, KINDS[kind](id))),
+      holders.filter((name) =>
+        existsSync(join(root, SCHEMAS, name, KINDS[kind](id))),
       );
 
-    const namers = new Map<string, { kind: Kind; id: string; by: string[] }>();
+    const namers = new Map<string, { kind: Kind; id: string; namedBy: string[] }>();
     const namedCores = new Set<string>();
 
     for (const name of names) {
@@ -360,25 +360,25 @@ function createProcessCatalog<V>(
       if (written.core) namedCores.add(written.core);
 
       for (const { kind, id } of named(written)) {
-        const entry = namers.get(`${kind}:${id}`) ?? { kind, id, by: [] };
-        if (!entry.by.includes(name)) entry.by.push(name);
+        const entry = namers.get(`${kind}:${id}`) ?? { kind, id, namedBy: [] };
+        if (!entry.namedBy.includes(name)) entry.namedBy.push(name);
         namers.set(`${kind}:${id}`, entry);
       }
     }
 
     const found: Misplaced[] = [];
 
-    for (const { kind, id, by } of namers.values()) {
+    for (const { kind, id, namedBy: namedBy } of namers.values()) {
       const held = heldIn(kind, id);
       if (!held.length) continue;
-      const base = by.find((b) => by.every((n) => chains[n]!.includes(b)));
+      const base = namedBy.find((candidate) => namedBy.every((name) => chains[name]!.includes(candidate)));
       const belongs = base ?? SHARED;
 
       if (held.length !== 1 || held[0] !== belongs)
         found.push({ kind, id, held, belongs });
     }
 
-    for (const core of [...namedCores].filter((c) => cores.includes(c)))
+    for (const core of [...namedCores].filter((chain) => cores.includes(chain)))
       for (const id of (await loadCore(core, core, root)).workstreams) {
         const held = heldIn("workstream", id);
         const belongs = coreFolder(core);
@@ -488,13 +488,13 @@ function createProductCatalog(
       acceptance: under(root, merged.acceptance),
       integration: under(root, merged.integration),
       unit: under(root, merged.unit),
-      entry: merged.entry.map((e) => under(root, e)),
+      entry: merged.entry.map((entry) => under(root, entry)),
       productSpecs,
       allowUnmatched: [
         ...new Set([
           ...merged.allowUnmatched,
-          ...merged.allowUnmatched.map((p) => under(root, p)),
-          ...others.map((o) => `${o}/**`),
+          ...merged.allowUnmatched.map((pattern) => under(root, pattern)),
+          ...others.map((other) => `${other}/**`),
         ]),
       ],
     };
@@ -534,15 +534,15 @@ function createProductCatalog(
       const { defaults } = await loadDefinition(entry.schema, root);
 
       const others = declared
-        .filter(([n]) => n !== name)
-        .map(([, e]) => e.root);
+        .filter(([eachName]) => eachName !== name)
+        .map(([, entry]) => entry.root);
 
       products.push({
         name,
         root: entry.root,
         schema: entry.schema,
         config: resolveProduct(defaults, top, name, entry, others),
-        elsewhere: others.map((o) => `${o}/**`),
+        elsewhere: others.map((other) => `${other}/**`),
       });
     }
 
@@ -558,11 +558,11 @@ function createProductCatalog(
     root = PACKAGE_ROOT,
   ): Promise<Product> => {
     const products = await projectProducts(project, root);
-    const found = products.find((p) => p.name === name);
+    const found = products.find((pattern) => pattern.name === name);
 
     if (!found)
       throw new EngineeringException(
-        `this project has no product called ${name}; products: ${products.map((p) => p.name || "(the root)").join(", ")}`,
+        `this project has no product called ${name}; products: ${products.map((pattern) => pattern.name || "(the root)").join(", ")}`,
         { cause: { project } },
       );
 
@@ -588,7 +588,7 @@ function createProductCatalog(
     if (products.length === 1) return products[0]!;
 
     throw new EngineeringException(
-      `this project has ${products.length} products (${products.map((p) => p.name).join(", ")}): name the one to work on with --product <name>`,
+      `this project has ${products.length} products (${products.map((pattern) => pattern.name).join(", ")}): name the one to work on with --product <name>`,
       { cause: { project } },
     );
   };
@@ -599,10 +599,10 @@ function createProductCatalog(
   ): Product | undefined =>
     products
       .filter(
-        (p) =>
-          p.root === "." || path === p.root || path.startsWith(`${p.root}/`),
+        (pattern) =>
+          pattern.root === "." || path === pattern.root || path.startsWith(`${pattern.root}/`),
       )
-      .sort((a, b) => b.root.length - a.root.length)[0];
+      .sort((first, candidate) => candidate.root.length - first.root.length)[0];
 
   const projectConfig = async (project: string): Promise<FactoryConfig> =>
     (await currentProduct(project)).config;
@@ -636,10 +636,10 @@ function createProductCatalog(
   };
 }
 
-function createActiveProject<V>(
+function createActiveProject<Validator>(
   PROJECT_ROOT: string,
   SOURCE_EXT: string,
-  { loadHolder, currentProduct }: ActiveProjectDefinitions<V>,
+  { loadHolder, currentProduct }: ActiveProjectDefinitions<Validator>,
   loadWorkstreams: BuildWorkstreams,
 ) {
   const product = {} as Awaited<ReturnType<typeof currentProduct>>;
@@ -687,8 +687,8 @@ function createActiveProject<V>(
         id,
         {
           layerFiles: readdirSync(schema.workstreamDirs[id]!)
-            .filter((f) => f.endsWith(RULES))
-            .map((f) => f.slice(0, -RULES.length)),
+            .filter((file) => file.endsWith(RULES))
+            .map((file) => file.slice(0, -RULES.length)),
         },
       ]),
     );
@@ -742,24 +742,24 @@ function createActiveProject<V>(
 }
 
 const schemaFiles = (schema: CatalogSchema): Record<string, string> => {
-  const d = schema.definition;
+  const definition = schema.definition;
 
   const knows = [
-    `Workstreams a task may name: ${d.workstreams.map((w) => `\`${w}\``).join(", ")}.`,
+    `Workstreams a task may name: ${definition.workstreams.map((workstream) => `\`${workstream}\``).join(", ")}.`,
     schema.questions.trim(),
   ].join("\n\n");
 
   return {
     "schema.yaml": stringify(
       {
-        name: d.name,
+        name: definition.name,
         version: 1,
-        description: d.description,
-        artifacts: d.artifacts.map(({ decides, ...artifact }) => ({
+        description: definition.description,
+        artifacts: definition.artifacts.map(({ decides, ...artifact }) => ({
           ...artifact,
           instruction: `${[artifact.instruction.trim(), ...(decides ? [knows] : [])].join("\n\n")}\n`,
         })),
-        apply: { ...d.apply, instruction: `${d.apply.instruction.trim()}\n` },
+        apply: { ...definition.apply, instruction: `${definition.apply.instruction.trim()}\n` },
       },
       { lineWidth: 0 },
     ),
@@ -788,20 +788,20 @@ const productsOf = (
 ): Record<string, { root: string; schema: string }> =>
   Object.fromEntries(
     text.split(",").map((item) => {
-      const m = /^(\S+)(?: at (\S+))?(?: with (?:the schema )?(\S+))?$/.exec(
+      const match = /^(\S+)(?: at (\S+))?(?: with (?:the schema )?(\S+))?$/.exec(
         item.trim(),
       );
 
-      if (!m) throw new EngineeringException(`not a product: ${item}`, { cause: `not a product: ${item}` });
+      if (!match) throw new EngineeringException(`not a product: ${item}`, { cause: `not a product: ${item}` });
 
       return [
-        m[1]!,
-        { root: m[2] ?? `apps/${m[1]}`, schema: m[3] ?? "clean-cli" },
+        match[1]!,
+        { root: match[2] ?? `apps/${match[1]}`, schema: match[3] ?? "clean-cli" },
       ];
     }),
   );
 
-export class CatalogAdapter<V> implements CatalogAdapterInterface {
+export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
   static declareProducts(root: string, declarations: string): void {
     mkdirSync(root, { recursive: true });
     writeFileSync(join(root, "factory.config.ts"), `export default ${JSON.stringify({ products: productsOf(declarations) })};\n`);
@@ -831,9 +831,9 @@ export class CatalogAdapter<V> implements CatalogAdapterInterface {
     }
   }
 
-  readonly schema: ReturnType<typeof createProcessCatalog<V>>;
+  readonly schema: ReturnType<typeof createProcessCatalog<Validator>>;
   readonly products: ReturnType<typeof createProductCatalog>;
-  readonly project: ReturnType<typeof createActiveProject<V>>;
+  readonly project: ReturnType<typeof createActiveProject<Validator>>;
   readonly schemaFiles = schemaFiles;
   readonly emitSchema = emitSchema;
 
@@ -846,7 +846,7 @@ export class CatalogAdapter<V> implements CatalogAdapterInterface {
     loadModule: (specifier: string) => Promise<unknown>,
     loadWorkstreams: BuildWorkstreams,
   ) {
-    this.schema = createProcessCatalog<V>(packageRoot, sourceExt, loadModule);
+    this.schema = createProcessCatalog<Validator>(packageRoot, sourceExt, loadModule);
     this.products = createProductCatalog(packageRoot, this.schema, environment, resolveConfig, loadModule);
 
     this.project = createActiveProject(

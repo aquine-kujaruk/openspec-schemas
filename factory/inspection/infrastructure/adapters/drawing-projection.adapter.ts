@@ -47,10 +47,10 @@ export class DrawingProjectionAdapter implements DrawingProjectionAdapterInterfa
       }
 
       return { root: copy, changes, dispose };
-    } catch (e) {
+    } catch (error) {
       dispose();
 
-      throw e;
+      throw error;
     }
   }
 }

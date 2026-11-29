@@ -1,7 +1,7 @@
 import { RuleChange, type RuleConformanceParams, type RulesLedgerParams } from "../schemas/rules-ledger.schema.ts";
 
 export class RuleConformanceService {
-  changedOnly<T extends { change: (typeof RuleChange)[keyof typeof RuleChange] }>(changes: T[]): T[] {
+  changedOnly<Change extends { change: (typeof RuleChange)[keyof typeof RuleChange] }>(changes: Change[]): Change[] {
     return changes.filter(({ change }) => change !== RuleChange.Unchanged);
   }
 

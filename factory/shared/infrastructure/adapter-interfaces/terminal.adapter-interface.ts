@@ -1,7 +1,7 @@
-import type { Io } from "../../domain/schemas/io.schema.ts";
+import type { Terminal } from "../../domain/schemas/io.schema.ts";
 
 export type Command = {
-  usage: string; eachProduct?: boolean;
+  usage: string; product?: boolean;
   run: (args: string[]) => Promise<number>;
 };
 
@@ -18,9 +18,9 @@ export type CliHost = {
   warn: (line: string) => void;
 };
 
-export interface TerminalAdapterInterface extends Io {
+export interface TerminalAdapterInterface extends Terminal {
   cleanTestEnvironment(): void;
   argumentsOf(): string[];
   exit(status: number): never;
-  toStandardError<T>(run: () => Promise<T>): Promise<T>;
+  toStandardError<Result>(run: () => Promise<Result>): Promise<Result>;
 }

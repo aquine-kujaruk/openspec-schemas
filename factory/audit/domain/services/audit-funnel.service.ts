@@ -21,117 +21,117 @@ type AuditFunnelOptions = {
 };
 
 export class AuditFunnelService {
-  async inspect(o: AuditFunnelOptions): Promise<AuditFindingValueObject[]> {
-    const rows = o.rows.filter((r) => !r.crossFile);
+  async inspect(options: AuditFunnelOptions): Promise<AuditFindingValueObject[]> {
+    const rows = options.rows.filter((row) => !row.crossFile);
 
-    const yes = (p: number | undefined): p is number =>
-      p !== undefined && p >= o.threshold;
+    const yes = (probability: number | undefined): probability is number =>
+      probability !== undefined && probability >= options.threshold;
 
     const findings: AuditFindingValueObject[] = [];
-    const folders = [...new Set(rows.flatMap((r) => r.folders))];
+    const folders = [...new Set(rows.flatMap((row) => row.folders))];
     const candidates = new Map<string, Map<string, number>>();
 
     for (const folder of folders) {
-      const rowsHere = rows.filter((r) => r.folders.includes(folder));
-      const filesHere = o.files.filter((f) => f.folder === folder);
+      const rowsHere = rows.filter((row) => row.folders.includes(folder));
+      const filesHere = options.files.filter((file) => file.folder === folder);
 
-      for (const batch of AuditFunnelService.batches(filesHere, o.batch)) {
+      for (const batch of AuditFunnelService.batches(filesHere, options.batch)) {
         const state = batch
-          .map((f) => `=== ${f.path} ===\n${f.content}`)
+          .map((file) => `=== ${file.path} ===\n${file.content}`)
           .join("\n\n");
 
         const questions: AuditQuestionParams[] = [];
         const locations: string[] = [];
 
         for (const row of rowsHere)
-          for (const [i, f] of batch.entries()) {
-            if (o.applies && !o.applies(row, f)) continue;
-            locations.push(f.path);
+          for (const [i, file] of batch.entries()) {
+            if (options.applies && !options.applies(row, file)) continue;
+            locations.push(file.path);
 
             questions.push({
               name: `${row.id}_f${i}`,
-              instructions: `Consider only the file ${f.path}. ${row.question}`,
-              excerpt: f.content,
+              instructions: `Consider only the file ${file.path}. ${row.question}`,
+              excerpt: file.content,
             });
           }
 
         if (!questions.length) continue;
 
-        const answers = await o.ask(state, questions, locations);
+        const answers = await options.ask(state, questions, locations);
 
         for (const row of rowsHere)
-          for (const [i, f] of batch.entries()) {
-            const p = answers.get(`${row.id}_f${i}`);
+          for (const [i, file] of batch.entries()) {
+            const probability = answers.get(`${row.id}_f${i}`);
 
-            if (yes(p))
+            if (yes(probability))
               (
-                candidates.get(f.path) ??
-                candidates.set(f.path, new Map()).get(f.path)!
-              ).set(row.id, p);
+                candidates.get(file.path) ??
+                candidates.set(file.path, new Map()).get(file.path)!
+              ).set(row.id, probability);
           }
       }
     }
 
     for (const [path, byRow] of candidates) {
-      const file = o.files.find((f) => f.path === path)!;
+      const file = options.files.find((file) => file.path === path)!;
       const state = `File: ${file.path}\n\n${AuditFunnelService.numbered(file.content)}`;
-      const units = o.outline(file);
-      const rowsHere = rows.filter((r) => byRow.has(r.id));
+      const units = options.outline(file);
+      const rowsHere = rows.filter((row) => byRow.has(row.id));
 
       const ask = async (row: AuditRowParams, spans: AuditSpan[]) => {
-        const questions = spans.map((s, i) => ({
+        const questions = spans.map((span, i) => ({
           name: `${row.id}_s${i}`,
-          instructions: `Evaluate ${row.id} at ${path}, lines ${s.from}-${s.to} (${s.label}). Use the surrounding file to interpret this range. The predicate is true when the specified range itself exhibits the violation. Rubric: ${row.question}`,
-          excerpt: AuditFunnelService.slice(file.content, s),
+          instructions: `Evaluate ${row.id} at ${path}, lines ${span.firstLine}-${span.lastLine} (${span.label}). Use the surrounding file to interpret this range. The predicate is true when the specified range itself exhibits the violation. Rubric: ${row.question}`,
+          excerpt: AuditFunnelService.slice(file.content, span),
         }));
 
-        const locations = spans.map(span => `${path}:${span.from}-${span.to}`);
-        const answers = await o.ask(state, questions, locations);
+        const locations = spans.map(span => `${path}:${span.firstLine}-${span.lastLine}`);
+        const answers = await options.ask(state, questions, locations);
 
-        return spans.flatMap((s, i) => {
-          const p = answers.get(`${row.id}_s${i}`);
+        return spans.flatMap((span, i) => {
+          const probability = answers.get(`${row.id}_s${i}`);
 
-          return yes(p) ? [{ span: s, p }] : [];
+          return yes(probability) ? [{ span, probability }] : [];
         });
       };
 
-      const narrow = async (row: AuditRowParams, span: AuditSpan, p: number): Promise<void> => {
+      const narrow = async (row: AuditRowParams, span: AuditSpan, probability: number): Promise<void> => {
         const parts =
-          span.to - span.from + 1 > o.spanLines ? span.parts : [];
+          span.lastLine - span.firstLine + 1 > options.spanLines ? span.parts : [];
 
         if (!parts.length) {
           findings.push(new AuditFindingValueObject({
             row: row.id,
-            p,
+            probability: probability,
             file: path,
-            from: span.from,
-            to: span.to,
-            title: o.warningTitle?.(row, file) ?? row.title,
+            firstLine: span.firstLine,
+            lastLine: span.lastLine,
+            title: options.warningTitle?.(row, file) ?? row.title,
           }));
 
           return;
         }
 
         for (const hit of await ask(row, parts))
-          await narrow(row, hit.span, hit.p);
+          await narrow(row, hit.span, hit.probability);
       };
 
       for (const row of rowsHere) {
         if (!units.length) {
           findings.push(new AuditFindingValueObject({
             row: row.id,
-            p: byRow.get(row.id)!,
+            probability: byRow.get(row.id)!,
             file: path,
-            from: 1,
-            to: file.content.split("\n").length,
-            title: o.warningTitle?.(row, file) ?? row.title,
+            firstLine: 1,
+            lastLine: file.content.split("\n").length,
+            title: options.warningTitle?.(row, file) ?? row.title,
           }));
 
           continue;
         }
 
         for (const hit of await ask(row, units))
-          await narrow(row, hit.span, hit.p);
+          await narrow(row, hit.span, hit.probability);
       }
     }
 
@@ -139,11 +139,11 @@ export class AuditFunnelService {
   }
 
   private static numbered(source: string): string {
-    return source.split("\n").map((line, at) => `${String(at + 1).padStart(4)} | ${line}`).join("\n");
+    return source.split("\n").map((line, index) => `${String(index + 1).padStart(4)} | ${line}`).join("\n");
   }
 
   private static slice(source: string, span: AuditSpan): string {
-    return source.split("\n").slice(span.from - 1, span.to).join("\n");
+    return source.split("\n").slice(span.firstLine - 1, span.lastLine).join("\n");
   }
 
   private static batches(
@@ -154,8 +154,8 @@ export class AuditFunnelService {
     let current: AuditFileParams[] = [];
     let chars = 0;
 
-    for (const f of files) {
-      const size = f.content.length;
+    for (const file of files) {
+      const size = file.content.length;
 
       if (
         current.length &&
@@ -166,7 +166,7 @@ export class AuditFunnelService {
         chars = 0;
       }
 
-      current.push(f);
+      current.push(file);
       chars += size;
     }
 

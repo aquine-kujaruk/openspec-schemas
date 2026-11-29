@@ -197,7 +197,7 @@
       "case": "b32e10ca93fa26e64c22cf05ea51a69dab88519fc89325b40015aea3f74f9fd1",
       "date": "2026-11-18T12:58:11.543Z",
       "baseline": {
-        "by": "person",
+        "decidedBy": "person",
         "reason": "The person approved this revised version after two matching live verdicts on 2026-11-18."
       }
     },

@@ -68,12 +68,12 @@ export class InMemoryAuditRepository implements AuditRepositoryInterface {
 
   outlineSource(_source: AuditSourceParams): AuditSpan[] {
     return [{
-      from: 1, to: 14, label: "class Order",
+      firstLine: 1, lastLine: 14, label: "class Order",
       parts: [
-        { from: 1, to: 1, label: "header of class Order", parts: [] },
-        { from: 2, to: 4, label: "constructor Order", parts: [] },
-        { from: 6, to: 9, label: "method Order.total", parts: [] },
-        { from: 11, to: 13, label: "method Order.isEmpty", parts: [] },
+        { firstLine: 1, lastLine: 1, label: "header of class Order", parts: [] },
+        { firstLine: 2, lastLine: 4, label: "constructor Order", parts: [] },
+        { firstLine: 6, lastLine: 9, label: "method Order.total", parts: [] },
+        { firstLine: 11, lastLine: 13, label: "method Order.isEmpty", parts: [] },
       ],
     }];
   }

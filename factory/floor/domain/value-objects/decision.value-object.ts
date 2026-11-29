@@ -4,7 +4,7 @@ import type { DecidedByParams } from "../schemas/decision.schema.ts";
 
 export class DecisionValueObject {
   readonly text!: string;
-  readonly by!: DecidedByParams;
+  readonly decidedBy!: DecidedByParams;
 
   constructor(props: DecisionParams) {
     validateSchema(this, DecisionSchema, props);

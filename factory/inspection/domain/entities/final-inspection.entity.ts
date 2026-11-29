@@ -106,7 +106,7 @@ export class FinalInspectionEntity {
         return [new ScenarioResultValueObject({
           spec, requirement: "", scenario: "",
           result: byPerson ? "passed" : "missing",
-          ...(byPerson ? { by: "the person" as const } : {}),
+          ...(byPerson ? { vouchedBy: "the person" as const } : {}),
         })];
       }
 

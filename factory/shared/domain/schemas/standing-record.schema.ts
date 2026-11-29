@@ -47,8 +47,8 @@ export function indexStanding(
 
       if (current && !fenced && line.trim().startsWith("@")) {
         const tags = tagsOf(line);
-        current.origin ??= tags.find((t) => t.name === "origin")?.value;
-        const keys = tags.find((t) => t.name === "keys")?.value;
+        current.origin ??= tags.find((tag) => tag.name === "origin")?.value;
+        const keys = tags.find((tag) => tag.name === "keys")?.value;
         if (keys) current.keys ??= keys.split(",").filter(Boolean);
       }
     }

@@ -59,18 +59,18 @@ export type Rule = {
   check: () => Promise<unknown[]>;
 };
 
-export type Archunit = (ctx: RuleContext) => Rule[];
+export type Archunit = (context: RuleContext) => Rule[];
 
 
 export type Check = {
   id: string;
   args: string[];
-  config: (o: Options) => Record<string, unknown>;
+  config: (options: Options) => Record<string, unknown>;
 };
 
 export type WorkstreamDeclaration = {
   examples?: string[];
-  layers: (o: Options) => Layer[];
+  layers: (options: Options) => Layer[];
   checks?: Check[];
   tests?: Array<"acceptance" | "integration" | "unit">;
 };

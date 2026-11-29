@@ -21,7 +21,7 @@
       "case": "afe9228c1ea390eec942aef7088cfd54638503ad5833810171cac2ba3bf32383",
       "date": "2026-11-18T12:39:42.787Z",
       "baseline": {
-        "by": "person",
+        "decidedBy": "person",
         "reason": "Accepted the corrected fixture as a new baseline after two identical live scores on 2026-11-18."
       }
     },

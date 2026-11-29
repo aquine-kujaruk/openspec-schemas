@@ -29,7 +29,7 @@ const orderFor = (plan: PlanEntity) => new WorkOrderAggregate({
   plan,
   revisions: [new DrawingRevisionValueObject({
     drawing: "specs/orders/list-orders/spec.md",
-    requirements: [{ name: "Orders are listed", operation: "adds", by: "person" }],
+    requirements: [{ name: "Orders are listed", operation: "adds", decidedBy: "person" }],
   })],
   feedback: [new FeedbackValueObject({
     from: "the implement phase",

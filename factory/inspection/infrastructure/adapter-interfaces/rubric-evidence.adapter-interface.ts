@@ -8,7 +8,7 @@ const RubricObservationResponseSchema = z.object({
   question: FingerprintSchema,
   case: FingerprintSchema,
   date: z.string().datetime(),
-  baseline: z.object({ by: z.literal("person"), reason: z.string().min(1) }).optional(),
+  baseline: z.object({ decidedBy: z.literal("person"), reason: z.string().min(1) }).optional(),
 });
 
 export const RubricHistorySchema = z.record(z.string(), z.array(RubricObservationResponseSchema));

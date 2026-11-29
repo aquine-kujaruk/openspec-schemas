@@ -45,7 +45,7 @@ export class SuspectProcedureService {
     while (tokens[0] && /^\w+=/.test(tokens[0])) tokens.shift();
     const [head, first, second] = tokens;
 
-    if (!head || tokens.slice(0, 3).some((t) => t && this.unknown(t)))
+    if (!head || tokens.slice(0, 3).some((token) => token && this.unknown(token)))
       return undefined;
 
     const script = (name?: string): ProcedureNeedParams | undefined =>

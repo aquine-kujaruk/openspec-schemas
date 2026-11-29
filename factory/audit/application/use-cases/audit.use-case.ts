@@ -12,11 +12,11 @@ export type AuditReport =
   | { code: 2 | 3; issue: string }
   | { code: 4; incomplete: string[]; findings: AuditFindingValueObject[]; lines: string[] };
 
-const byRange = (a: AuditFindingValueObject, b: AuditFindingValueObject): number =>
-  a.file.localeCompare(b.file) ||
-  (a.from ?? 0) - (b.from ?? 0) ||
-  (a.to ?? 0) - (b.to ?? 0) ||
-  a.row.localeCompare(b.row);
+const byRange = (first: AuditFindingValueObject, second: AuditFindingValueObject): number =>
+  first.file.localeCompare(second.file) ||
+  (first.firstLine ?? 0) - (second.firstLine ?? 0) ||
+  (first.lastLine ?? 0) - (second.lastLine ?? 0) ||
+  first.row.localeCompare(second.row);
 
 export class AuditUseCase {
   private readonly repository: AuditRepositoryInterface;
@@ -69,7 +69,7 @@ export class AuditUseCase {
 
       const ledger = new AuditLedgerEntity({ root: root || ".", pass: this.repository.readPass(root) }, (text) => this.repository.hashContent(text));
       const fingerprint = ledger.rubricHash(asked);
-      const files = ledger.touched(all, fingerprint);
+      const files = ledger.selectTouched(all, fingerprint);
 
       const findings = [...inventoryFindings, ...await this.funnel.inspect({
         applies: ({ id }, { path }) => id !== "S26" || entitySchemas.has(path),
@@ -114,7 +114,7 @@ export class AuditUseCase {
         findings,
         lines: [
           ...findings.map((finding) => finding.format()),
-          ...ledger.summary(findings.length, judged.size, selected.size, fingerprint, crossFile),
+          ...ledger.generateSummary(findings.length, judged.size, selected.size, fingerprint, crossFile),
         ],
       };
     } catch (cause) {

@@ -78,8 +78,8 @@ export class AssessWorkOrderUseCase {
         const probability = await judge.ask(request);
         this.records.recordJudgement(root, change.name, judge.model, request, probability);
         answers.set(request.block, probability);
-      } catch (e) {
-        answers.set(request.block, { error: e instanceof Error ? e.message : String(e) });
+      } catch (error) {
+        answers.set(request.block, { error: error instanceof Error ? error.message : String(error) });
       }
     }
 

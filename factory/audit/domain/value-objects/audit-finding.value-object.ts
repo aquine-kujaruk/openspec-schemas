@@ -5,9 +5,9 @@ export class AuditFindingValueObject {
   readonly file!: string;
   readonly row!: string;
   readonly verdict!: "accepted" | "rejected";
-  readonly p?: number;
-  readonly from?: number;
-  readonly to?: number;
+  readonly probability?: number;
+  readonly firstLine?: number;
+  readonly lastLine?: number;
   readonly title!: string;
 
   constructor(props: AuditFindingParams) {
@@ -15,8 +15,8 @@ export class AuditFindingValueObject {
   }
 
   format(): string {
-    if (this.p === undefined) return `${this.row} ${this.file} — ${this.title}`;
+    if (this.probability === undefined) return `${this.row} ${this.file} — ${this.title}`;
 
-    return `${this.row} p=${this.p.toFixed(2)} ${this.file}:${this.from}-${this.to} — ${this.title}`;
+    return `${this.row} p=${this.probability.toFixed(2)} ${this.file}:${this.firstLine}-${this.lastLine} — ${this.title}`;
   }
 }

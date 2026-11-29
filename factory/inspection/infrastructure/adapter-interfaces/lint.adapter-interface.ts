@@ -51,7 +51,7 @@ export type RunInspectionTool = (
 export type { Architecture, Check, FactoryConfig, Layer, LintRules, OxlintOverride, PlatformParams, Rule, VetoedParams, Workstream } from "../../../shared/domain/schemas/line-types.schema.ts";
 
 export declare const archunitRules: (
-  a: Architecture,
+  architecture: Architecture,
   tsconfig?: string,
 ) => Array<{
   layer: string;
@@ -61,19 +61,19 @@ export declare const archunitRules: (
 export declare const idsInMessages: (text: string) => string[];
 
 export declare const ownRuleIds: (
-  a: Architecture,
+  architecture: Architecture,
   workstream: string,
 ) => Set<string>;
 
 export declare const ruleIds: (
-  a: Architecture,
+  architecture: Architecture,
   workstream: string,
 ) => Set<string>;
 
-export declare const deterministicIds: (a: Architecture) => Set<string>;
+export declare const deterministicIds: (architecture: Architecture) => Set<string>;
 
 export declare const ledger: (
-  a: Architecture,
+  architecture: Architecture,
   exampleFiles: string[],
   rubricFiles: string[],
 ) => Record<string, string>;

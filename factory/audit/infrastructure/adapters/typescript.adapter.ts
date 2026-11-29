@@ -1,69 +1,69 @@
-import ts from "typescript";
+import typescript from "typescript";
 import type { TypeScriptAdapterInterface } from "../adapter-interfaces/typescript.adapter-interface.ts";
 
 type AuditSource = Parameters<TypeScriptAdapterInterface["outlineSource"]>[0];
 type AuditSpan = ReturnType<TypeScriptAdapterInterface["outlineSource"]>[number];
 
-type Span = { from: number; to: number; label: string };
+type Span = { firstLine: number; lastLine: number; label: string };
 
-type Parsed = { sf: ts.SourceFile; lines: number };
+type Parsed = { sourceFile: typescript.SourceFile; lines: number };
 
 const parse = (path: string, source: string): Parsed => ({
-  sf: ts.createSourceFile(
+  sourceFile: typescript.createSourceFile(
     path,
     source,
-    ts.ScriptTarget.Latest,
+    typescript.ScriptTarget.Latest,
     true,
-    path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
+    path.endsWith(".tsx") ? typescript.ScriptKind.TSX : typescript.ScriptKind.TS,
   ),
   lines: source.split("\n").length,
 });
 
-const line = (sf: ts.SourceFile, pos: number) =>
-  sf.getLineAndCharacterOfPosition(pos).line + 1;
+const line = (sourceFile: typescript.SourceFile, pos: number) =>
+  sourceFile.getLineAndCharacterOfPosition(pos).line + 1;
 
-const spanOf = (sf: ts.SourceFile, node: ts.Node, label: string): Span => ({
-  from: line(sf, node.getStart(sf)),
-  to: line(sf, node.getEnd()),
+const spanOf = (sourceFile: typescript.SourceFile, node: typescript.Node, label: string): Span => ({
+  firstLine: line(sourceFile, node.getStart(sourceFile)),
+  lastLine: line(sourceFile, node.getEnd()),
   label,
 });
 
-const nameOf = (node: ts.Node): string => {
-  const n = (node as { name?: ts.Node }).name;
+const nameOf = (node: typescript.Node): string => {
+  const named = (node as { name?: typescript.Node }).name;
 
-  return n &&
-    (ts.isIdentifier(n) || ts.isStringLiteral(n) || ts.isPrivateIdentifier(n))
-    ? n.text
+  return named &&
+    (typescript.isIdentifier(named) || typescript.isStringLiteral(named) || typescript.isPrivateIdentifier(named))
+    ? named.text
     : "";
 };
 
-const kindOf = (node: ts.Node): string => {
-  if (ts.isClassDeclaration(node)) return "class";
-  if (ts.isInterfaceDeclaration(node)) return "interface";
-  if (ts.isFunctionDeclaration(node)) return "function";
-  if (ts.isTypeAliasDeclaration(node)) return "type";
-  if (ts.isEnumDeclaration(node)) return "enum";
-  if (ts.isVariableStatement(node)) return "const";
-  if (ts.isMethodDeclaration(node)) return "method";
-  if (ts.isConstructorDeclaration(node)) return "constructor";
-  if (ts.isGetAccessor(node) || ts.isSetAccessor(node)) return "accessor";
-  if (ts.isPropertyDeclaration(node)) return "property";
+const kindOf = (node: typescript.Node): string => {
+  if (typescript.isClassDeclaration(node)) return "class";
+  if (typescript.isInterfaceDeclaration(node)) return "interface";
+  if (typescript.isFunctionDeclaration(node)) return "function";
+  if (typescript.isTypeAliasDeclaration(node)) return "type";
+  if (typescript.isEnumDeclaration(node)) return "enum";
+  if (typescript.isVariableStatement(node)) return "const";
+  if (typescript.isMethodDeclaration(node)) return "method";
+  if (typescript.isConstructorDeclaration(node)) return "constructor";
+  if (typescript.isGetAccessor(node) || typescript.isSetAccessor(node)) return "accessor";
+  if (typescript.isPropertyDeclaration(node)) return "property";
 
-  if (ts.isPropertySignature(node) || ts.isMethodSignature(node))
+  if (typescript.isPropertySignature(node) || typescript.isMethodSignature(node))
     return "member";
 
-  if (ts.isImportDeclaration(node)) return "import";
+  if (typescript.isImportDeclaration(node)) return "import";
 
-  if (ts.isExportDeclaration(node) || ts.isExportAssignment(node))
+  if (typescript.isExportDeclaration(node) || typescript.isExportAssignment(node))
     return "export";
 
   return "statement";
 };
 
-const labelOf = (node: ts.Node, owner?: string): string => {
+const labelOf = (node: typescript.Node, owner?: string): string => {
   const kind = kindOf(node);
 
-  const name = ts.isVariableStatement(node)
+  const name = typescript.isVariableStatement(node)
     ? node.declarationList.declarations.map(nameOf).filter(Boolean).join(", ")
     : nameOf(node);
 
@@ -77,52 +77,52 @@ const labelOf = (node: ts.Node, owner?: string): string => {
   return qualified ? `${kind} ${qualified}` : kind;
 };
 
-const unitsOf = ({ sf }: Parsed): Array<Span & { node: ts.Node }> =>
-  sf.statements
-    .filter((s) => !ts.isImportDeclaration(s))
-    .map((s) => ({ ...spanOf(sf, s, labelOf(s)), node: s }));
+const unitsOf = ({ sourceFile: sourceFile }: Parsed): Array<Span & { node: typescript.Node }> =>
+  sourceFile.statements
+    .filter((statement) => !typescript.isImportDeclaration(statement))
+    .map((statement) => ({ ...spanOf(sourceFile, statement, labelOf(statement)), node: statement }));
 
-const bodyOf = (node: ts.Node): ts.Block | undefined => {
-  const body = (node as { body?: ts.Node }).body;
+const bodyOf = (node: typescript.Node): typescript.Block | undefined => {
+  const body = (node as { body?: typescript.Node }).body;
 
-  return body && ts.isBlock(body) ? body : undefined;
+  return body && typescript.isBlock(body) ? body : undefined;
 };
 
-const functionBody = (node: ts.Node): ts.Block | undefined => {
-  if (ts.isFunctionLike(node)) return bodyOf(node);
+const functionBody = (node: typescript.Node): typescript.Block | undefined => {
+  if (typescript.isFunctionLike(node)) return bodyOf(node);
 
-  if (ts.isVariableStatement(node)) {
-    const inits = node.declarationList.declarations.flatMap((d) =>
-      d.initializer ? [d.initializer] : [],
+  if (typescript.isVariableStatement(node)) {
+    const inits = node.declarationList.declarations.flatMap((declaration) =>
+      declaration.initializer ? [declaration.initializer] : [],
     );
 
-    const fn = inits.find(
-      (i) => ts.isArrowFunction(i) || ts.isFunctionExpression(i),
+    const initializer = inits.find(
+      (i) => typescript.isArrowFunction(i) || typescript.isFunctionExpression(i),
     );
 
-    return fn && bodyOf(fn);
+    return initializer && bodyOf(initializer);
   }
 
   return undefined;
 };
 
-const statementsWithin = (node: ts.Node): ts.Node[] => {
-  const out: ts.Node[] = [];
+const statementsWithin = (node: typescript.Node): typescript.Node[] => {
+  const out: typescript.Node[] = [];
 
-  const visit = (n: ts.Node) => {
-    if (ts.isBlock(n) || ts.isModuleBlock(n)) out.push(...n.statements);
-    else if (ts.isCaseBlock(n))
-      n.clauses.forEach((c) => out.push(...c.statements));
-    else if (ts.isSourceFile(n) || n === node) n.forEachChild(visit);
+  const visit = (named: typescript.Node) => {
+    if (typescript.isBlock(named) || typescript.isModuleBlock(named)) out.push(...named.statements);
+    else if (typescript.isCaseBlock(named))
+      named.clauses.forEach((clause) => out.push(...clause.statements));
+    else if (typescript.isSourceFile(named) || named === node) named.forEachChild(visit);
     else if (
-      ts.isIfStatement(n) ||
-      ts.isIterationStatement(n, false) ||
-      ts.isTryStatement(n)
+      typescript.isIfStatement(named) ||
+      typescript.isIterationStatement(named, false) ||
+      typescript.isTryStatement(named)
     )
-      out.push(n);
-    else if (ts.isCatchClause(n) || ts.isCaseClause(n) || ts.isDefaultClause(n))
-      n.forEachChild(visit);
-    else if (ts.isStatement(n)) out.push(n);
+      out.push(named);
+    else if (typescript.isCatchClause(named) || typescript.isCaseClause(named) || typescript.isDefaultClause(named))
+      named.forEachChild(visit);
+    else if (typescript.isStatement(named)) out.push(named);
   };
 
   node.forEachChild(visit);
@@ -131,23 +131,23 @@ const statementsWithin = (node: ts.Node): ts.Node[] => {
 };
 
 const partsOf = (
-  { sf }: Parsed,
-  unit: { node: ts.Node; label: string },
-): Array<Span & { node: ts.Node }> => {
+  { sourceFile: sourceFile }: Parsed,
+  unit: { node: typescript.Node; label: string },
+): Array<Span & { node: typescript.Node }> => {
   const { node } = unit;
   const owner = nameOf(node);
 
-  if (ts.isClassDeclaration(node) || ts.isClassExpression(node)) {
-    const members = node.members.map((m) => ({
-      ...spanOf(sf, m, labelOf(m, owner)),
-      node: m,
+  if (typescript.isClassDeclaration(node) || typescript.isClassExpression(node)) {
+    const members = node.members.map((member) => ({
+      ...spanOf(sourceFile, member, labelOf(member, owner)),
+      node: member,
     }));
 
     if (!members.length) return [];
 
-    const header: Span & { node: ts.Node } = {
-      from: line(sf, node.getStart(sf)),
-      to: Math.max(line(sf, node.getStart(sf)), members[0].from - 1),
+    const header: Span & { node: typescript.Node } = {
+      firstLine: line(sourceFile, node.getStart(sourceFile)),
+      lastLine: Math.max(line(sourceFile, node.getStart(sourceFile)), members[0].firstLine - 1),
       label: `header of class ${owner}`,
       node,
     };
@@ -156,33 +156,33 @@ const partsOf = (
   }
 
   if (
-    ts.isInterfaceDeclaration(node) ||
-    ts.isEnumDeclaration(node) ||
-    ts.isTypeLiteralNode(node)
+    typescript.isInterfaceDeclaration(node) ||
+    typescript.isEnumDeclaration(node) ||
+    typescript.isTypeLiteralNode(node)
   )
-    return node.members.map((m) => ({
-      ...spanOf(sf, m, labelOf(m, owner)),
-      node: m,
+    return node.members.map((member) => ({
+      ...spanOf(sourceFile, member, labelOf(member, owner)),
+      node: member,
     }));
 
   const body = functionBody(node);
   const statements = body ? [...body.statements] : statementsWithin(node);
 
-  return statements.map((s) => ({ ...spanOf(sf, s, labelOf(s)), node: s }));
+  return statements.map((statement) => ({ ...spanOf(sourceFile, statement, labelOf(statement)), node: statement }));
 };
 
 export class TypeScriptAdapter implements TypeScriptAdapterInterface {
   outlineSource({ path, content }: AuditSource): AuditSpan[] {
     const source = parse(path, content);
 
-    const outline = (span: Span & { node: ts.Node }): AuditSpan => ({
-      from: span.from,
-      to: span.to,
+    const outline = (span: Span & { node: typescript.Node }): AuditSpan => ({
+      firstLine: span.firstLine,
+      lastLine: span.lastLine,
       label: span.label,
       parts: partsOf(source, span)
         .filter((part) =>
-          part.from >= span.from && part.to <= span.to &&
-          (part.from !== span.from || part.to !== span.to))
+          part.firstLine >= span.firstLine && part.lastLine <= span.lastLine &&
+          (part.firstLine !== span.firstLine || part.lastLine !== span.lastLine))
         .map(outline),
     });
 

@@ -254,11 +254,11 @@ export function createSteps() {
     evidenceRecordsSpecAs(spec: string, proof: string): void {
       const result = records.certificates.get(CHANGE)?.scenarios.find((scenario) => scenario.spec === spec);
       if (proof === "proved by the person's word")
-        expect(result).toMatchObject({ result: "passed", by: "the person" });
+        expect(result).toMatchObject({ result: "passed", vouchedBy: "the person" });
       else {
         expect(proof).toBe("unproved");
         expect(result).toMatchObject({ result: "missing" });
-        expect(result?.by).toBeUndefined();
+        expect(result?.vouchedBy).toBeUndefined();
       }
     },
     feedbackRaisedOn(raisedOn: string): void {
@@ -274,7 +274,7 @@ export function createSteps() {
     },
     namedScenarioProof(proof: string): void {
       expect(certificate.scenarios).toMatchObject([{ scenario: "A matching fingerprint replays", result: proof }]);
-      expect(certificate.scenarios[0]?.by).toBeUndefined();
+      expect(certificate.scenarios[0]?.vouchedBy).toBeUndefined();
     },
   };
 

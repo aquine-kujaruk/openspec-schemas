@@ -13,10 +13,10 @@ export type { CoreDefinition, ProjectConfig, SchemaDefinition, SchemaVariant, To
 
 export type CatalogResourceKind = "core" | "workstream" | "validator" | "question policy" | "template";
 
-export type CatalogSchema<V = unknown> = {
+export type CatalogSchema<Validator = unknown> = {
   definition: SchemaDefinition;
   workstreams: Record<string, WorkstreamDeclaration>;
-  validator: V;
+  validator: Validator;
   questions: string;
   templates: Record<string, string>;
   workstreamDirs: Record<string, string>;

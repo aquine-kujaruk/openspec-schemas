@@ -50,7 +50,7 @@ export class AuditRepositoryImplementation implements AuditRepositoryInterface {
     return this.read(() => this.resources.outlineSource(source));
   }
 
-  private read<T>(request: () => T): T {
+  private read<Result>(request: () => Result): Result {
     try {
       return request();
     } catch (cause) {

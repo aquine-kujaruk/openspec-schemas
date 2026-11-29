@@ -185,14 +185,14 @@ describe("audit material", () => {
   it("splits a class and method through its configured parser", () => {
     const repository = repositoryWith(fileAdapter());
     const [unit] = repository.outlineSource({ path: "order.entity.ts", content: CLASS });
-    expect([unit.label, unit.from, unit.to]).toEqual(["class Order", 3, 16]);
-    expect(unit.parts.map(({label, from, to}) => [label, from, to])).toEqual([
+    expect([unit.label, unit.firstLine, unit.lastLine]).toEqual(["class Order", 3, 16]);
+    expect(unit.parts.map(({label, firstLine, lastLine: to}) => [label, firstLine, to])).toEqual([
       ["header of class Order", 3, 3],
       ["constructor Order", 4, 6],
       ["method Order.total", 8, 11],
       ["method Order.isEmpty", 13, 15],
     ]);
-    expect(unit.parts[2].parts.map(({label, from, to}) => [label, from, to])).toEqual([
+    expect(unit.parts[2].parts.map(({label, firstLine, lastLine: to}) => [label, firstLine, to])).toEqual([
       ["const base", 9, 9],
       ["statement", 10, 10],
     ]);

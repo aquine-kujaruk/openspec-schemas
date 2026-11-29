@@ -78,7 +78,7 @@
       "score": 1,
       "date": "2026-11-18T12:58:18.174Z",
       "baseline": {
-        "by": "person",
+        "decidedBy": "person",
         "reason": "The person approved this revised version after two matching live verdicts on 2026-11-18."
       }
     },
@@ -164,7 +164,7 @@
       "score": 0.96,
       "date": "2026-11-18T12:39:49.558Z",
       "baseline": {
-        "by": "person",
+        "decidedBy": "person",
         "reason": "Accepted the corrected fixture as a new baseline after two identical live scores on 2026-11-18."
       }
     },

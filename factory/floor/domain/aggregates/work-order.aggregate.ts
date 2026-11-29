@@ -49,9 +49,9 @@ export class WorkOrderAggregate {
           operations: tasks.map(({ text, done, workstream }) => new OperationValueObject({ text, done, workCenter: workstream })),
         })),
         decisions: document.changeDecisions.flatMap(({ text, tags }) => {
-          const by = tags.find((tag) => tag.name === "by")?.value;
+          const decidedBy = tags.find((tag) => tag.name === "by")?.value;
 
-          return by === "person" || by === "agent" ? [new DecisionValueObject({ text, by })] : [];
+          return decidedBy === "person" || decidedBy === "agent" ? [new DecisionValueObject({ text, decidedBy: decidedBy })] : [];
         }),
         openQuestions: document.openQuestions,
         releasedOn: /^\d{4}-\d{2}-\d{2}$/.test(document.approvedAt ?? "") ? document.approvedAt : undefined,
@@ -72,11 +72,11 @@ export class WorkOrderAggregate {
     return this.plan.releasedOn !== undefined && this.plan.openQuestions.length === 0;
   }
 
-  release(on: DayParams): void {
+  release(day: DayParams): void {
     if (this.plan.openQuestions.length)
       throw new WorkOrderException("the plan has open questions");
 
-    this.currentPlan = new PlanEntity({ ...this.plan, releasedOn: on });
+    this.currentPlan = new PlanEntity({ ...this.plan, releasedOn: day });
   }
 
   startNextStage(): StageEntity {
@@ -87,7 +87,7 @@ export class WorkOrderAggregate {
     return next;
   }
 
-  close(on: DayParams): ClosedWorkOrder {
+  close(day: DayParams): ClosedWorkOrder {
     this.requireRelease();
 
     return {
@@ -97,7 +97,7 @@ export class WorkOrderAggregate {
       plan: this.plan,
       revisions: [...this.revisions],
       feedback: [...this.feedback],
-      closedOn: on,
+      closedOn: day,
     };
   }
 

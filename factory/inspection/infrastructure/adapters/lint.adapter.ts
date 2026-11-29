@@ -8,53 +8,53 @@ import type {
 import type { LintAdapterInterface, RulesPorts } from "../adapter-interfaces/lint.adapter-interface.ts";
 import type * as RuleCatalogue from "../adapter-interfaces/lint.adapter-interface.ts";
 
-export const layersOf = (a: Architecture): Layer[] =>
-  a.workstreams.flatMap((w) => w.layers);
+export const layersOf = (architecture: Architecture): Layer[] =>
+  architecture.workstreams.flatMap((workstream) => workstream.layers);
 
 export const COVERAGE_RULE = "every-file-in-a-zone";
 
-export const oxlintOverrides = (a: Architecture): OxlintOverride[] =>
-  layersOf(a).flatMap((l) => l.oxlint?.(a.platform) ?? []);
+export const oxlintOverrides = (architecture: Architecture): OxlintOverride[] =>
+  layersOf(architecture).flatMap((layer) => layer.oxlint?.(architecture.platform) ?? []);
 
 export const oxlintConfig = (overrides: OxlintOverride[], root?: string) => ({
   categories: { correctness: "off" },
   overrides: root
-    ? overrides.map((o) => ({
-        ...o,
-        files: o.files?.map((f) => `${root}/${f}`),
+    ? overrides.map((options) => ({
+        ...options,
+        files: options.files?.map((fallow) => `${root}/${fallow}`),
       }))
     : overrides,
 });
 
-export const fallowConfig = (a: Architecture) => {
-  const fallows = layersOf(a).flatMap((l) => (l.fallow ? [l.fallow] : []));
-  const zones = fallows.flatMap((f) => f.zones);
-  const names = zones.map((z) => z.name);
+export const fallowConfig = (architecture: Architecture) => {
+  const fallows = layersOf(architecture).flatMap((layer) => (layer.fallow ? [layer.fallow] : []));
+  const zones = fallows.flatMap((fallow) => fallow.zones);
+  const names = zones.map((zone) => zone.name);
 
   const callees = (what: "all" | "persistence") =>
-    (what === "all" ? a.platform.all : a.platform.persistence).map(
-      (g) => `${g}.*`,
+    (what === "all" ? architecture.platform.all : architecture.platform.persistence).map(
+      (glob) => `${glob}.*`,
     );
 
   return {
-    ignorePatterns: a.ignore,
+    ignorePatterns: architecture.ignore,
     boundaries: {
       zones,
-      rules: fallows.flatMap((f) =>
-        f.boundaries.map((b) => ({
-          from: b.from,
-          allow: b.allow === "*" ? names.filter((n) => n !== b.from) : b.allow,
+      rules: fallows.flatMap((fallow) =>
+        fallow.boundaries.map((boundary) => ({
+          from: boundary.from,
+          allow: boundary.allow === "*" ? names.filter((name) => name !== boundary.from) : boundary.allow,
         })),
       ),
       calls: {
-        forbidden: fallows.flatMap((f) =>
-          f.forbiddenCalls.map((c) => ({
-            from: c.from,
-            callee: callees(c.what),
+        forbidden: fallows.flatMap((fallow) =>
+          fallow.forbiddenCalls.map((check) => ({
+            from: check.from,
+            callee: callees(check.what),
           })),
         ),
       },
-      coverage: { requireAllFiles: true, allowUnmatched: a.allowUnmatched },
+      coverage: { requireAllFiles: true, allowUnmatched: architecture.allowUnmatched },
     },
   };
 };
@@ -70,12 +70,12 @@ const restrictedImportsOf = (vetoes: ImportVeto[]): LintRules => ({
   "no-restricted-imports": [
     "error",
     {
-      paths: vetoes.flatMap((v) =>
-        v.names.map((name) => ({ name, message: `[${v.id}] ${v.message}` })),
+      paths: vetoes.flatMap((violation) =>
+        violation.names.map((name) => ({ name, message: `[${violation.id}] ${violation.message}` })),
       ),
-      patterns: vetoes.flatMap((v) =>
-        v.patterns.length
-          ? [{ group: v.patterns, message: `[${v.id}] ${v.message}` }]
+      patterns: vetoes.flatMap((violation) =>
+        violation.patterns.length
+          ? [{ group: violation.patterns, message: `[${violation.id}] ${violation.message}` }]
           : [],
       ),
     },
@@ -121,13 +121,13 @@ export const coreRules = (
   ...restrictedGlobals("no-environment", platform.all),
 });
 
-export const schemaPackageVeto = (o: {
+export const schemaPackageVeto = (options: {
   schemaPackage: string;
 }): ImportVeto => ({
   id: "schema-package-only-at-boundaries",
-  names: [o.schemaPackage],
-  patterns: [`${o.schemaPackage}/*`],
-  message: `${o.schemaPackage} is imported only in domain/schemas, infrastructure/adapter-interfaces and infrastructure/adapters`,
+  names: [options.schemaPackage],
+  patterns: [`${options.schemaPackage}/*`],
+  message: `${options.schemaPackage} is imported only in domain/schemas, infrastructure/adapter-interfaces and infrastructure/adapters`,
 });
 
 const createRules = ({
@@ -170,13 +170,13 @@ const createRules = ({
   };
 
   const archunitRules = (
-    a: Architecture,
+    architecture: Architecture,
     tsconfig?: string,
   ): Array<{ layer: string; rules: Rule[] }> =>
-    layersOf(a).map((l) => ({
-      layer: l.name,
+    layersOf(architecture).map((eachLayer) => ({
+      layer: eachLayer.name,
       rules:
-        l.archunit?.({
+        eachLayer.archunit?.({
           files: () => projectFiles(tsconfig ?? projectTsconfig()),
           opts: { allowEmptyTests: true },
         }) ?? [],
@@ -185,28 +185,28 @@ const createRules = ({
   const ID_IN_MESSAGE = /\[([a-z0-9]+(?:-[a-z0-9]+)*)\]/g;
 
   const idsInMessages = (text: string): string[] =>
-    [...text.matchAll(ID_IN_MESSAGE)].map((m) => m[1]);
+    [...text.matchAll(ID_IN_MESSAGE)].map((match) => match[1]);
 
-  const idsOf = (a: Architecture, ids: Set<string>): Set<string> => {
+  const idsOf = (architecture: Architecture, ids: Set<string>): Set<string> => {
     const only = {
-      ...a,
-      workstreams: a.workstreams.filter((w) => ids.has(w.id)),
+      ...architecture,
+      workstreams: architecture.workstreams.filter((workstream) => ids.has(workstream.id)),
     };
 
-    const fallow = layersOf(only).flatMap((l) =>
+    const fallow = layersOf(only).flatMap((layer) =>
       [
-        ...(l.fallow?.boundaries ?? []),
-        ...(l.fallow?.forbiddenCalls ?? []),
-      ].flatMap((r) => (r.id ? [r.id] : [])),
+        ...(layer.fallow?.boundaries ?? []),
+        ...(layer.fallow?.forbiddenCalls ?? []),
+      ].flatMap((result) => (result.id ? [result.id] : [])),
     );
 
     const oxlint = idsInMessages(JSON.stringify(oxlintOverrides(only)));
 
-    const archunit = archunitRules(only).flatMap((l) =>
-      l.rules.map((r) => r.id),
+    const archunit = archunitRules(only).flatMap((layerRules) =>
+      layerRules.rules.map((result) => result.id),
     );
 
-    const checks = only.workstreams.flatMap((w) => w.checks.map((c) => c.id));
+    const checks = only.workstreams.flatMap((workstream) => workstream.checks.map((check) => check.id));
 
     return new Set([
       ...fallow,
@@ -217,16 +217,16 @@ const createRules = ({
     ]);
   };
 
-  const ownRuleIds = (a: Architecture, workstream: string): Set<string> =>
-    idsOf(a, new Set([workstream]));
+  const ownRuleIds = (architecture: Architecture, workstream: string): Set<string> =>
+    idsOf(architecture, new Set([workstream]));
 
-  const ruleIds = (a: Architecture, workstream: string): Set<string> =>
-    idsOf(a, new Set(withUpstream(a.workstreams, workstream).map((w) => w.id)));
+  const ruleIds = (architecture: Architecture, workstream: string): Set<string> =>
+    idsOf(architecture, new Set(withUpstream(architecture.workstreams, workstream).map((workstream) => workstream.id)));
 
-  const deterministicIds = (a: Architecture): Set<string> =>
+  const deterministicIds = (architecture: Architecture): Set<string> =>
     new Set([
-      ...idsOf(a, new Set(a.workstreams.map((w) => w.id))),
-      ...(a.checks ?? []).map((c) => c.id),
+      ...idsOf(architecture, new Set(architecture.workstreams.map((workstream) => workstream.id))),
+      ...(architecture.checks ?? []).map((check) => check.id),
     ]);
 
   const sections = (text: string): Array<{ heading: string; body: string }> =>
@@ -245,7 +245,7 @@ const createRules = ({
   };
 
   const ledger = (
-    a: Architecture,
+    architecture: Architecture,
     exampleFiles: string[],
     rubricFiles: string[],
   ): Record<string, string> => {
@@ -255,23 +255,23 @@ const createRules = ({
       examples.filter(({ heading }) => heading === id || heading.startsWith(`${id} ·`)).map(({ body }) => body);
 
     const titles = new Map(
-      archunitRules(a).flatMap((l) => l.rules.map((r) => [r.id, r.title] as const)),
+      archunitRules(architecture).flatMap((layerRules) => layerRules.rules.map((result) => [result.id, result.title] as const)),
     );
 
-    const overrides = oxlintOverrides(a);
+    const overrides = oxlintOverrides(architecture);
 
     const fallow = new Map(
-      layersOf(a).flatMap((l) =>
-        [...(l.fallow?.boundaries ?? []), ...(l.fallow?.forbiddenCalls ?? [])]
-          .flatMap((r) => (r.id ? [[r.id, JSON.stringify(r)] as const] : [])),
+      layersOf(architecture).flatMap((layer) =>
+        [...(layer.fallow?.boundaries ?? []), ...(layer.fallow?.forbiddenCalls ?? [])]
+          .flatMap((result) => (result.id ? [[result.id, JSON.stringify(result)] as const] : [])),
       ),
     );
 
     const checks = new Map(
-      [...a.workstreams.flatMap((w) => w.checks), ...(a.checks ?? [])].map((c) => [c.id, c.args.join(" ")] as const),
+      [...architecture.workstreams.flatMap((workstream) => workstream.checks), ...(architecture.checks ?? [])].map((check) => [check.id, check.args.join(" ")] as const),
     );
 
-    const rules = [...deterministicIds(a)].map((id) => [
+    const rules = [...deterministicIds(architecture)].map((id) => [
       id,
       [titles.get(id), fallow.get(id), checks.get(id), ...messagesWith(overrides, id)].filter(Boolean).join("\n"),
     ] as const);
@@ -318,9 +318,9 @@ const createCheck = ({
   type Selection = { layers: Layer[]; checks: Check[]; whole: boolean };
 
   const option = (args: string[], name: string): string | undefined => {
-    const at = args.indexOf(name);
+    const index = args.indexOf(name);
 
-    return at === -1 ? undefined : args[at + 1];
+    return index === -1 ? undefined : args[index + 1];
   };
 
   const scopeCheck = (body: ReturnType<Check["config"]>): ReturnType<Check["config"]> => {
@@ -355,29 +355,29 @@ const createCheck = ({
     const select = (): Selection | undefined => {
       if (args.includes("--layer")) {
         const found = all
-          .flatMap((w) => w.layers)
-          .find((l) => l.name === layer);
+          .flatMap((workstream) => workstream.layers)
+          .find((eachLayer) => eachLayer.name === layer);
 
         if (found) return { layers: [found], checks: [], whole: false };
-        const known = all.flatMap((w) => w.layers.map((l) => l.name));
+        const known = all.flatMap((workstream) => workstream.layers.map((layer) => layer.name));
         console.error(`Unknown layer: ${layer}. Layers: ${known.join(", ")}`);
 
         return undefined;
       }
 
       if (args.includes("--workstream")) {
-        if (all.some((w) => w.id === workstream)) {
-          const ws = withUpstream(all, workstream!);
+        if (all.some((eachWorkstream) => eachWorkstream.id === workstream)) {
+          const workstreams = withUpstream(all, workstream!);
 
           return {
-            layers: ws.flatMap((w) => w.layers),
-            checks: ws.flatMap((w) => w.checks),
+            layers: workstreams.flatMap((workstream) => workstream.layers),
+            checks: workstreams.flatMap((workstream) => workstream.checks),
             whole: false,
           };
         }
 
         console.error(
-          `Unknown workstream: ${workstream}. Workstreams: ${all.map((w) => w.id).join(", ")}`,
+          `Unknown workstream: ${workstream}. Workstreams: ${all.map((workstream) => workstream.id).join(", ")}`,
         );
 
         return undefined;
@@ -387,9 +387,9 @@ const createCheck = ({
         return { layers: [], checks: architecture.checks ?? [], whole: false };
 
       return {
-        layers: all.flatMap((w) => w.layers),
+        layers: all.flatMap((workstream) => workstream.layers),
         checks: [
-          ...all.flatMap((w) => w.checks),
+          ...all.flatMap((workstream) => workstream.checks),
           ...(architecture.checks ?? []),
         ],
         whole: true,
@@ -420,7 +420,7 @@ const createCheck = ({
     let failed = false;
 
     const zones = new Set(
-      layers.flatMap((l) => l.fallow?.zones.map((z) => z.name) ?? []),
+      layers.flatMap((layer) => layer.fallow?.zones.map((zone) => zone.name) ?? []),
     );
 
     if (zones.size) {
@@ -437,23 +437,23 @@ const createCheck = ({
         compose("fallow.json", fallowConfig(architecture)),
       ]);
 
-      const r = FallowReportSchema.parse(jsonOf(stdout));
+      const result = FallowReportSchema.parse(jsonOf(stdout));
 
       const found = [
-        ...r.boundary_violations
-          .filter((v) => zones.has(v.from_zone) && inModule(v.from_path))
-          .map((v) => `${v.from_path}: ${v.from_zone} → ${v.to_zone}`),
-        ...r.boundary_call_violations
-          .filter((v) => zones.has(v.zone) && inModule(v.path))
-          .map((v) => `${v.path}: forbidden call in ${v.zone}`),
-        ...r.boundary_coverage_violations
-          .filter((v) => inModule(v.path))
-          .map((v) => `${v.path}: [${COVERAGE_RULE}]`),
+        ...result.boundary_violations
+          .filter((violation) => zones.has(violation.from_zone) && inModule(violation.from_path))
+          .map((violation) => `${violation.from_path}: ${violation.from_zone} → ${violation.to_zone}`),
+        ...result.boundary_call_violations
+          .filter((violation) => zones.has(violation.zone) && inModule(violation.path))
+          .map((violation) => `${violation.path}: forbidden call in ${violation.zone}`),
+        ...result.boundary_coverage_violations
+          .filter((violation) => inModule(violation.path))
+          .map((violation) => `${violation.path}: [${COVERAGE_RULE}]`),
       ];
 
-      for (const f of found) {
-        console.log(`  ${f}`);
-        record?.({ file: f.split(": ")[0]!, standard: f.match(/\[([^\]]+)\]/)?.[1] ?? "architecture", tool: "fallow" });
+      for (const fallow of found) {
+        console.log(`  ${fallow}`);
+        record?.({ file: fallow.split(": ")[0]!, standard: fallow.match(/\[([^\]]+)\]/)?.[1] ?? "architecture", tool: "fallow" });
       }
 
       if (found.length) failed = true;
@@ -461,25 +461,25 @@ const createCheck = ({
     }
 
     const overrides = layers.flatMap(
-      (l) => l.oxlint?.(architecture.platform) ?? [],
+      (layer) => layer.oxlint?.(architecture.platform) ?? [],
     );
 
     const lintFiles = [
       ...new Set(
         overrides
-          .flatMap((o) => o.files ?? [])
-          .flatMap((p) =>
-            globSync(p, { exclude: (f) => f.includes("node_modules") }),
+          .flatMap((options) => options.files ?? [])
+          .flatMap((pattern) =>
+            globSync(pattern, { exclude: (fallow) => fallow.includes("node_modules") }),
           ),
       ),
-    ].filter((f) => /\.tsx?$/.test(f) && inModule(f));
+    ].filter((fallow) => /\.tsx?$/.test(fallow) && inModule(fallow));
 
     if (lintFiles.length) {
       console.log(
         `\n▶ oxlint (packages and globals) over ${lintFiles.length} files`,
       );
 
-      const r = runTool(
+      const result = runTool(
         "oxlint",
         [
           "-c",
@@ -489,7 +489,7 @@ const createCheck = ({
         { show: true },
       );
 
-      if (r.status !== 0) {
+      if (result.status !== 0) {
         failed = true;
         record?.({ file: "", standard: "lint", tool: "oxlint" });
       }
@@ -532,22 +532,22 @@ const createCheck = ({
       else console.log("  no violations");
     }
 
-    for (const c of onlyModule ? [] : checks) {
-      console.log(`\n▶ ${c.id} (whole product)`);
+    for (const eachCheck of onlyModule ? [] : checks) {
+      console.log(`\n▶ ${eachCheck.id} (whole product)`);
 
-      const r = runTool(
+      const result = runTool(
         "fallow",
         [
-          ...c.args,
+          ...eachCheck.args,
           "--config",
-          compose(`${c.id}.json`, scopeCheck(c.config(config))),
+          compose(`${eachCheck.id}.json`, scopeCheck(eachCheck.config(config))),
         ],
         { show: true },
       );
 
-      if (r.status !== 0) {
+      if (result.status !== 0) {
         failed = true;
-        record?.({ file: "", standard: c.id, tool: "fallow" });
+        record?.({ file: "", standard: eachCheck.id, tool: "fallow" });
       }
     }
 

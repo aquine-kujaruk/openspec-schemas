@@ -29,8 +29,8 @@ export type {
 
 export type BuildWorkstreams = typeof import("../../domain/aggregates/process.aggregate.ts").ProcessAggregate.loadWorkstreams;
 
-export type ActiveProjectDefinitions<V> = {
-  loadHolder(name: string): Promise<CatalogSchema<V>>;
+export type ActiveProjectDefinitions<Validator> = {
+  loadHolder(name: string): Promise<CatalogSchema<Validator>>;
   currentProduct(root: string): Promise<Product>;
 };
 

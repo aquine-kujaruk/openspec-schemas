@@ -6,7 +6,7 @@ export class ScenarioResultValueObject {
   readonly requirement!: string;
   readonly scenario!: string;
   readonly result!: ScenarioResultParams["result"];
-  readonly by?: ScenarioResultParams["by"];
+  readonly vouchedBy?: ScenarioResultParams["vouchedBy"];
 
   constructor(props: ScenarioResultParams) {
     validateSchema(this, ScenarioResultSchema, props);

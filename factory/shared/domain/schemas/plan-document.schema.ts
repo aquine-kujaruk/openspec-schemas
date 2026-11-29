@@ -45,18 +45,18 @@ const BLOCK = /^### (Decision|Procedure|Screen): (\S+)(?: · (.*))?$/;
 const WORKSTREAM = /^([a-z][a-z0-9-]*):\s+\S/;
 
 export const tagsOf = (line: string): TagParams[] =>
-  [...line.matchAll(TAG)].map((m) => ({ name: m[1]!, value: m[2] }));
+  [...line.matchAll(TAG)].map((match) => ({ name: match[1]!, value: match[2] }));
 
 export const operationsOf = (block: BlockParams): TagParams[] =>
-  block.tags.filter((t) => (OPERATIONS as readonly string[]).includes(t.name));
+  block.tags.filter((tag) => (OPERATIONS as readonly string[]).includes(tag.name));
 
 export const tagOf = (block: BlockParams, name: string): TagParams | undefined =>
-  block.tags.find((t) => t.name === name);
+  block.tags.find((tag) => tag.name === name);
 
-const task = (m: RegExpExecArray): Task => ({
-  text: m[2]!,
-  done: m[1] !== " ",
-  workstream: WORKSTREAM.exec(m[2]!)?.[1],
+const task = (match: RegExpExecArray): Task => ({
+  text: match[2]!,
+  done: match[1] !== " ",
+  workstream: WORKSTREAM.exec(match[2]!)?.[1],
 });
 
 export const parsePlan = (text: string): PlanParams => {

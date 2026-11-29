@@ -67,13 +67,13 @@ export class DecisionJudgeAdapter implements DecisionJudgeAdapterInterface {
   recorded(root: string, name: string, model: string, request: JudgementRequestParams) {
     const fingerprint = this.fingerprint(request);
 
-    return this.read(root, name).find((r) => r.block === request.block && r.model === model && r.fingerprint === fingerprint)
+    return this.read(root, name).find((record) => record.block === request.block && record.model === model && record.fingerprint === fingerprint)
       ?.probability;
   }
 
   record(root: string, name: string, model: string, request: JudgementRequestParams, probability: number) {
     const fingerprint = this.fingerprint(request);
-    const kept = this.read(root, name).filter((r) => !(r.block === request.block && r.model === model));
+    const kept = this.read(root, name).filter((record) => !(record.block === request.block && record.model === model));
     kept.push({ block: request.block, model, fingerprint, probability });
     writeFileSync(this.file(root, name), `${JSON.stringify(kept, null, 2)}\n`);
   }

@@ -46,7 +46,7 @@ export class EquipmentRepositoryImplementation implements EquipmentRepositoryInt
     }
   }
 
-  private read<T>(action: () => T): T {
+  private read<Result>(action: () => Result): Result {
     try {
       return action();
     } catch (cause) {
