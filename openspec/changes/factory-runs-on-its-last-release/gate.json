@@ -1,0 +1,8 @@
+{
+  "phase": "Phase 5: CI installs what the repository pinned",
+  "failures": 4,
+  "findings": [
+    "factory configuration: factory.config.ts differs from what is committed; the person edits and commits it, an agent restores it"
+  ],
+  "waitingFor": "the person"
+}

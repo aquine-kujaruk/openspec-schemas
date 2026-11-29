@@ -6,6 +6,7 @@ import { defineFactory } from "factory";
  * what belongs to the rest of the repository (schemas, packages, tools, their tests) is ignored.
  */
 export default defineFactory({
+  schema: "clean-cli",
   modules: "factory/*",
   entry: ["factory/*.ts"],
   productSpecs: "openspec/specs/factory/*/*/spec.md",
