@@ -22,6 +22,8 @@ Write each decision where its scope sends it:
 - It matters only to this change: one line under Decisions, naming the alternative you discarded.
 - It would hold in any project: leave it out of the change and report it as a proposal for the schema's repository.
 
+Take as reference only what stands: the consolidated specs under \`openspec/specs\` the intention touches, and the decisions and procedures under \`openspec/adr\` and \`openspec/runbooks\`. Read archived changes under \`openspec/changes/archive\` only for context, to learn how something came to stand. Never cite an archived change as the rule a change follows. When two archived changes disagree on something that was never consolidated, use the newer one as context. When the topic is consolidated, the consolidated artifact governs, and a change that disagrees with it must modify it. Archived changes are immutable. The write guard refuses every write to the archive.
+
 Architecture decisions and procedures are durable: archiving copies them to \`openspec/adr\` and \`openspec/runbooks\`. Read both trees before writing one, and tag each block, on the line under its heading, with what this change does to them:
 
 - \`@adds\` for a block no tree has.
