@@ -4,9 +4,9 @@ dependencies:
 - repo_url: aquine-kujaruk/openspec-schemas
   name: backend
   host: github.com
-  resolved_commit: ea3f1199d3c2f9766ae0587c704f137c9cc6aa00
-  resolved_ref: packages-v1.0.1
-  version: 1.0.1
+  resolved_commit: 80d405fe15a42e676325dacb6e6ac9ec6d082681
+  resolved_ref: packages-v1.0.2
+  version: 1.0.2
   virtual_path: backend
   is_virtual: true
   package_type: apm_package
@@ -46,7 +46,7 @@ dependencies:
   - .agents/skills/plan/references/spike.md
   - .agents/skills/setup
   - .agents/skills/setup/SKILL.md
-  - .agents/skills/setup/assets/factory-1.0.1.tgz
+  - .agents/skills/setup/assets/factory-1.0.2.tgz
   - .agents/skills/setup/assets/manifest.json
   - .agents/skills/verify
   - .agents/skills/verify/SKILL.md
@@ -86,7 +86,7 @@ dependencies:
   - .claude/skills/plan/references/spike.md
   - .claude/skills/setup
   - .claude/skills/setup/SKILL.md
-  - .claude/skills/setup/assets/factory-1.0.1.tgz
+  - .claude/skills/setup/assets/factory-1.0.2.tgz
   - .claude/skills/setup/assets/manifest.json
   - .claude/skills/verify
   - .claude/skills/verify/SKILL.md
@@ -121,8 +121,8 @@ dependencies:
     .agents/skills/plan/SKILL.md: sha256:3757cbfba7a296d26cd0413648f7e8e127885ef537de392e478cb8b5a03d05d0
     .agents/skills/plan/references/spike.md: sha256:b9cf97ea0fe47d5a3f00cfa8fe7b2987c4c7f0ecbdcc72be2d953fff6c14399c
     .agents/skills/setup/SKILL.md: sha256:698abfb26ea1841d6f0130b58dee08f6e5e84ff860a492d7a7bdc510d1a8a2f8
-    .agents/skills/setup/assets/factory-1.0.1.tgz: sha256:4fd12bea360ba62e4fb76ba52e821254754037e5bb969e831c62b2849203dc80
-    .agents/skills/setup/assets/manifest.json: sha256:5b7a659871b68278cd40e7e06fd8a684bd8966ee8a35239483aa78d0e1a763e8
+    .agents/skills/setup/assets/factory-1.0.2.tgz: sha256:0a4a7c0626e410c9e9080a34f922b9a9fad7bfd53cbfb9f307e20bc986ec1caa
+    .agents/skills/setup/assets/manifest.json: sha256:c50c76e438cf1c836c01257dfe4b79c9b9a81354752c9e63eff423e9d27a4cf4
     .agents/skills/verify/SKILL.md: sha256:c9423fc7d4f6f4397f6ee580d80bb60eea30b71dcc069180388390bfe216e947
     .claude/rules/flow.md: sha256:8a17739fb4e39f1464b74f5f1fdc437af8d1802fcf1a609df769c073d43ea83e
     .claude/skills/archive/SKILL.md: sha256:fc6d5a9b637e659bcedd90cee7f4f34a00966daa352ab3b591cdee2399bfc0d1
@@ -155,10 +155,10 @@ dependencies:
     .claude/skills/plan/SKILL.md: sha256:3757cbfba7a296d26cd0413648f7e8e127885ef537de392e478cb8b5a03d05d0
     .claude/skills/plan/references/spike.md: sha256:b9cf97ea0fe47d5a3f00cfa8fe7b2987c4c7f0ecbdcc72be2d953fff6c14399c
     .claude/skills/setup/SKILL.md: sha256:698abfb26ea1841d6f0130b58dee08f6e5e84ff860a492d7a7bdc510d1a8a2f8
-    .claude/skills/setup/assets/factory-1.0.1.tgz: sha256:4fd12bea360ba62e4fb76ba52e821254754037e5bb969e831c62b2849203dc80
-    .claude/skills/setup/assets/manifest.json: sha256:5b7a659871b68278cd40e7e06fd8a684bd8966ee8a35239483aa78d0e1a763e8
+    .claude/skills/setup/assets/factory-1.0.2.tgz: sha256:0a4a7c0626e410c9e9080a34f922b9a9fad7bfd53cbfb9f307e20bc986ec1caa
+    .claude/skills/setup/assets/manifest.json: sha256:c50c76e438cf1c836c01257dfe4b79c9b9a81354752c9e63eff423e9d27a4cf4
     .claude/skills/verify/SKILL.md: sha256:c9423fc7d4f6f4397f6ee580d80bb60eea30b71dcc069180388390bfe216e947
-  content_hash: sha256:7d92bc15fd8ac4c355250480bb82a6292b80b56d58d3d20cc074907b568ca6e4
+  content_hash: sha256:7413ea744d37becf179c3c96e091be9b5d267945e739dd377c4cfa8d7c3ff886
 - repo_url: aquine-kujaruk/feat2test
   name: gherkin-craft
   host: github.com
@@ -170,6 +170,30 @@ dependencies:
   depth: 2
   resolved_by: aquine-kujaruk/openspec-schemas
   package_type: claude_skill
+  deployed_files:
+  - .agents/skills/gherkin-craft
+  - .agents/skills/gherkin-craft/SKILL.md
+  - .agents/skills/gherkin-craft/agents/openai.yaml
+  - .agents/skills/gherkin-craft/references/authoring-guide.md
+  - .agents/skills/gherkin-craft/references/generator-contract.md
+  - .agents/skills/gherkin-craft/references/gherkin-format.md
+  - .claude/skills/gherkin-craft
+  - .claude/skills/gherkin-craft/SKILL.md
+  - .claude/skills/gherkin-craft/agents/openai.yaml
+  - .claude/skills/gherkin-craft/references/authoring-guide.md
+  - .claude/skills/gherkin-craft/references/generator-contract.md
+  - .claude/skills/gherkin-craft/references/gherkin-format.md
+  deployed_file_hashes:
+    .agents/skills/gherkin-craft/SKILL.md: sha256:c999b89ed797d107e88239faff8009a146b8937d6a6206aeecee8c221ee68ff2
+    .agents/skills/gherkin-craft/agents/openai.yaml: sha256:ba3fb76e30dfb61a5e43dc7fdab978262c16b4b6fde7abcce2dc3cec08c05bfc
+    .agents/skills/gherkin-craft/references/authoring-guide.md: sha256:3c183929f60cf71b292d0592ddfeac00c560181d2f87b00bf2b1c6d7cca2de71
+    .agents/skills/gherkin-craft/references/generator-contract.md: sha256:99de3f2a37096c2b13781dba188fa84384af186bbf2ebc8caf39767fedea6d2e
+    .agents/skills/gherkin-craft/references/gherkin-format.md: sha256:6166f10fa337d5ef9948c873a2311c29051a330ba696e56b1291ed858e83e453
+    .claude/skills/gherkin-craft/SKILL.md: sha256:c999b89ed797d107e88239faff8009a146b8937d6a6206aeecee8c221ee68ff2
+    .claude/skills/gherkin-craft/agents/openai.yaml: sha256:ba3fb76e30dfb61a5e43dc7fdab978262c16b4b6fde7abcce2dc3cec08c05bfc
+    .claude/skills/gherkin-craft/references/authoring-guide.md: sha256:3c183929f60cf71b292d0592ddfeac00c560181d2f87b00bf2b1c6d7cca2de71
+    .claude/skills/gherkin-craft/references/generator-contract.md: sha256:99de3f2a37096c2b13781dba188fa84384af186bbf2ebc8caf39767fedea6d2e
+    .claude/skills/gherkin-craft/references/gherkin-format.md: sha256:6166f10fa337d5ef9948c873a2311c29051a330ba696e56b1291ed858e83e453
   content_hash: sha256:bee26a51b68cc9209cce45ee6b42e93d6ccbdd38f3fa4c6355744474f4bb71a1
 - repo_url: aquine-kujaruk/opsx-gherkin
   name: opsx-gherkin
@@ -182,6 +206,58 @@ dependencies:
   depth: 2
   resolved_by: aquine-kujaruk/openspec-schemas
   package_type: claude_skill
+  deployed_files:
+  - .agents/skills/opsx-gherkin
+  - .agents/skills/opsx-gherkin/SKILL.md
+  - .agents/skills/opsx-gherkin/references/OPENSPEC_MDG_PROFILE.feature.md
+  - .agents/skills/opsx-gherkin/references/examples/account.feature
+  - .agents/skills/opsx-gherkin/references/examples/account.feature.md
+  - .agents/skills/opsx-gherkin/references/examples/account.openspec.md
+  - .agents/skills/opsx-gherkin/references/examples/authentication-delta.feature
+  - .agents/skills/opsx-gherkin/references/examples/authentication-delta.feature.md
+  - .agents/skills/opsx-gherkin/references/examples/authentication-delta.openspec.md
+  - .agents/skills/opsx-gherkin/references/examples/minimal.feature
+  - .agents/skills/opsx-gherkin/references/examples/minimal.feature.md
+  - .agents/skills/opsx-gherkin/references/examples/minimal.openspec.md
+  - .agents/skills/opsx-gherkin/references/profile-access.feature.md
+  - .claude/skills/opsx-gherkin
+  - .claude/skills/opsx-gherkin/SKILL.md
+  - .claude/skills/opsx-gherkin/references/OPENSPEC_MDG_PROFILE.feature.md
+  - .claude/skills/opsx-gherkin/references/examples/account.feature
+  - .claude/skills/opsx-gherkin/references/examples/account.feature.md
+  - .claude/skills/opsx-gherkin/references/examples/account.openspec.md
+  - .claude/skills/opsx-gherkin/references/examples/authentication-delta.feature
+  - .claude/skills/opsx-gherkin/references/examples/authentication-delta.feature.md
+  - .claude/skills/opsx-gherkin/references/examples/authentication-delta.openspec.md
+  - .claude/skills/opsx-gherkin/references/examples/minimal.feature
+  - .claude/skills/opsx-gherkin/references/examples/minimal.feature.md
+  - .claude/skills/opsx-gherkin/references/examples/minimal.openspec.md
+  - .claude/skills/opsx-gherkin/references/profile-access.feature.md
+  deployed_file_hashes:
+    .agents/skills/opsx-gherkin/SKILL.md: sha256:f2ac093ccffddb548a045bca9995dd381871b48953f8ca30d1ff28647a0b627e
+    .agents/skills/opsx-gherkin/references/OPENSPEC_MDG_PROFILE.feature.md: sha256:d09848931ee13876db6814f99d681d2cfed8468f346bddb6213a6ecd1e26b00f
+    .agents/skills/opsx-gherkin/references/examples/account.feature: sha256:e71b3508f59f2ef3e36fae88e610f8a51ed77d3330099918139e9d555574ae41
+    .agents/skills/opsx-gherkin/references/examples/account.feature.md: sha256:60bc1ae0538b76cd748b05f2f712833c8156f3b1b553cf5225de1d7b50ed5b51
+    .agents/skills/opsx-gherkin/references/examples/account.openspec.md: sha256:e896b27248b50a5c87b89822427dbc3916a0a5ec8385def907dc2d6442548654
+    .agents/skills/opsx-gherkin/references/examples/authentication-delta.feature: sha256:ef0928aaceb4660209303c37e3a0fdabe1c83416e2970d87f48b3c4e762f1d06
+    .agents/skills/opsx-gherkin/references/examples/authentication-delta.feature.md: sha256:43f0a2ada3ca458a29e318de3c086601e53549908a68fb233be01275cadfa03b
+    .agents/skills/opsx-gherkin/references/examples/authentication-delta.openspec.md: sha256:8c6ddc7502965183de23cfce3971dec3384476155471ace494ea636f0be98bf4
+    .agents/skills/opsx-gherkin/references/examples/minimal.feature: sha256:9d3286a18b071c121fd5808438c6e44380eec36c90538e54a2a82bd0992892fa
+    .agents/skills/opsx-gherkin/references/examples/minimal.feature.md: sha256:0276c62d071947bf717cd3ec2232857e40c576d56100008168ab96a2f3262bd6
+    .agents/skills/opsx-gherkin/references/examples/minimal.openspec.md: sha256:25f575735817428acf18fe7b9f38ae2ec4903263eac0e07b030e0cdc519eded6
+    .agents/skills/opsx-gherkin/references/profile-access.feature.md: sha256:9292c00471c970d248be019d7c0a3fbc3817ef9b9dca7fb0862d97b7473b040e
+    .claude/skills/opsx-gherkin/SKILL.md: sha256:f2ac093ccffddb548a045bca9995dd381871b48953f8ca30d1ff28647a0b627e
+    .claude/skills/opsx-gherkin/references/OPENSPEC_MDG_PROFILE.feature.md: sha256:d09848931ee13876db6814f99d681d2cfed8468f346bddb6213a6ecd1e26b00f
+    .claude/skills/opsx-gherkin/references/examples/account.feature: sha256:e71b3508f59f2ef3e36fae88e610f8a51ed77d3330099918139e9d555574ae41
+    .claude/skills/opsx-gherkin/references/examples/account.feature.md: sha256:60bc1ae0538b76cd748b05f2f712833c8156f3b1b553cf5225de1d7b50ed5b51
+    .claude/skills/opsx-gherkin/references/examples/account.openspec.md: sha256:e896b27248b50a5c87b89822427dbc3916a0a5ec8385def907dc2d6442548654
+    .claude/skills/opsx-gherkin/references/examples/authentication-delta.feature: sha256:ef0928aaceb4660209303c37e3a0fdabe1c83416e2970d87f48b3c4e762f1d06
+    .claude/skills/opsx-gherkin/references/examples/authentication-delta.feature.md: sha256:43f0a2ada3ca458a29e318de3c086601e53549908a68fb233be01275cadfa03b
+    .claude/skills/opsx-gherkin/references/examples/authentication-delta.openspec.md: sha256:8c6ddc7502965183de23cfce3971dec3384476155471ace494ea636f0be98bf4
+    .claude/skills/opsx-gherkin/references/examples/minimal.feature: sha256:9d3286a18b071c121fd5808438c6e44380eec36c90538e54a2a82bd0992892fa
+    .claude/skills/opsx-gherkin/references/examples/minimal.feature.md: sha256:0276c62d071947bf717cd3ec2232857e40c576d56100008168ab96a2f3262bd6
+    .claude/skills/opsx-gherkin/references/examples/minimal.openspec.md: sha256:25f575735817428acf18fe7b9f38ae2ec4903263eac0e07b030e0cdc519eded6
+    .claude/skills/opsx-gherkin/references/profile-access.feature.md: sha256:9292c00471c970d248be019d7c0a3fbc3817ef9b9dca7fb0862d97b7473b040e
   content_hash: sha256:ba388d20f4c4bb38ac98a9b136c456ee231a3048e484829053b04ac9624461be
 deployments:
 - kind: project-relative
@@ -229,6 +305,60 @@ deployments:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
   content_hash: sha256:7b923b8affe48edd8bbb5baa9a572a0654aa3932f30e714679772d43a505db36
+- kind: project-relative
+  target: claude
+  value: .claude/skills/gherkin-craft
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/gherkin-craft/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: sha256:c999b89ed797d107e88239faff8009a146b8937d6a6206aeecee8c221ee68ff2
+- kind: project-relative
+  target: claude
+  value: .claude/skills/gherkin-craft/agents/openai.yaml
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: sha256:ba3fb76e30dfb61a5e43dc7fdab978262c16b4b6fde7abcce2dc3cec08c05bfc
+- kind: project-relative
+  target: claude
+  value: .claude/skills/gherkin-craft/references/authoring-guide.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: sha256:3c183929f60cf71b292d0592ddfeac00c560181d2f87b00bf2b1c6d7cca2de71
+- kind: project-relative
+  target: claude
+  value: .claude/skills/gherkin-craft/references/generator-contract.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: sha256:99de3f2a37096c2b13781dba188fa84384af186bbf2ebc8caf39767fedea6d2e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/gherkin-craft/references/gherkin-format.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: sha256:6166f10fa337d5ef9948c873a2311c29051a330ba696e56b1291ed858e83e453
 - kind: project-relative
   target: claude
   value: .claude/skills/implement
@@ -465,6 +595,123 @@ deployments:
   content_hash: sha256:73777344d4de7def9e6f08c894fe87fc307bd9d1b4e6e4be9691f4e65250e95a
 - kind: project-relative
   target: claude
+  value: .claude/skills/opsx-gherkin
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: null
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:f2ac093ccffddb548a045bca9995dd381871b48953f8ca30d1ff28647a0b627e
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/references/OPENSPEC_MDG_PROFILE.feature.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:d09848931ee13876db6814f99d681d2cfed8468f346bddb6213a6ecd1e26b00f
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/references/examples/account.feature
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:e71b3508f59f2ef3e36fae88e610f8a51ed77d3330099918139e9d555574ae41
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/references/examples/account.feature.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:60bc1ae0538b76cd748b05f2f712833c8156f3b1b553cf5225de1d7b50ed5b51
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/references/examples/account.openspec.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:e896b27248b50a5c87b89822427dbc3916a0a5ec8385def907dc2d6442548654
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/references/examples/authentication-delta.feature
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:ef0928aaceb4660209303c37e3a0fdabe1c83416e2970d87f48b3c4e762f1d06
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/references/examples/authentication-delta.feature.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:43f0a2ada3ca458a29e318de3c086601e53549908a68fb233be01275cadfa03b
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/references/examples/authentication-delta.openspec.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:8c6ddc7502965183de23cfce3971dec3384476155471ace494ea636f0be98bf4
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/references/examples/minimal.feature
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:9d3286a18b071c121fd5808438c6e44380eec36c90538e54a2a82bd0992892fa
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/references/examples/minimal.feature.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:0276c62d071947bf717cd3ec2232857e40c576d56100008168ab96a2f3262bd6
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/references/examples/minimal.openspec.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:25f575735817428acf18fe7b9f38ae2ec4903263eac0e07b030e0cdc519eded6
+- kind: project-relative
+  target: claude
+  value: .claude/skills/opsx-gherkin/references/profile-access.feature.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:9292c00471c970d248be019d7c0a3fbc3817ef9b9dca7fb0862d97b7473b040e
+- kind: project-relative
+  target: claude
   value: .claude/skills/plan
   runtime: null
   scope: project
@@ -510,13 +757,13 @@ deployments:
   content_hash: sha256:698abfb26ea1841d6f0130b58dee08f6e5e84ff860a492d7a7bdc510d1a8a2f8
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup/assets/factory-1.0.1.tgz
+  value: .claude/skills/setup/assets/factory-1.0.2.tgz
   runtime: null
   scope: project
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:4fd12bea360ba62e4fb76ba52e821254754037e5bb969e831c62b2849203dc80
+  content_hash: sha256:0a4a7c0626e410c9e9080a34f922b9a9fad7bfd53cbfb9f307e20bc986ec1caa
 - kind: project-relative
   target: claude
   value: .claude/skills/setup/assets/manifest.json
@@ -525,7 +772,7 @@ deployments:
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:5b7a659871b68278cd40e7e06fd8a684bd8966ee8a35239483aa78d0e1a763e8
+  content_hash: sha256:c50c76e438cf1c836c01257dfe4b79c9b9a81354752c9e63eff423e9d27a4cf4
 - kind: project-relative
   target: claude
   value: .claude/skills/verify
@@ -580,6 +827,60 @@ deployments:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
   content_hash: sha256:7b923b8affe48edd8bbb5baa9a572a0654aa3932f30e714679772d43a505db36
+- kind: project-relative
+  target: codex
+  value: .agents/skills/gherkin-craft
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/gherkin-craft/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: sha256:c999b89ed797d107e88239faff8009a146b8937d6a6206aeecee8c221ee68ff2
+- kind: project-relative
+  target: codex
+  value: .agents/skills/gherkin-craft/agents/openai.yaml
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: sha256:ba3fb76e30dfb61a5e43dc7fdab978262c16b4b6fde7abcce2dc3cec08c05bfc
+- kind: project-relative
+  target: codex
+  value: .agents/skills/gherkin-craft/references/authoring-guide.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: sha256:3c183929f60cf71b292d0592ddfeac00c560181d2f87b00bf2b1c6d7cca2de71
+- kind: project-relative
+  target: codex
+  value: .agents/skills/gherkin-craft/references/generator-contract.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: sha256:99de3f2a37096c2b13781dba188fa84384af186bbf2ebc8caf39767fedea6d2e
+- kind: project-relative
+  target: codex
+  value: .agents/skills/gherkin-craft/references/gherkin-format.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/feat2test/skills/gherkin-craft
+  active_owner: aquine-kujaruk/feat2test/skills/gherkin-craft
+  content_hash: sha256:6166f10fa337d5ef9948c873a2311c29051a330ba696e56b1291ed858e83e453
 - kind: project-relative
   target: codex
   value: .agents/skills/implement
@@ -816,6 +1117,123 @@ deployments:
   content_hash: sha256:73777344d4de7def9e6f08c894fe87fc307bd9d1b4e6e4be9691f4e65250e95a
 - kind: project-relative
   target: codex
+  value: .agents/skills/opsx-gherkin
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: null
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/SKILL.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:f2ac093ccffddb548a045bca9995dd381871b48953f8ca30d1ff28647a0b627e
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/references/OPENSPEC_MDG_PROFILE.feature.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:d09848931ee13876db6814f99d681d2cfed8468f346bddb6213a6ecd1e26b00f
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/references/examples/account.feature
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:e71b3508f59f2ef3e36fae88e610f8a51ed77d3330099918139e9d555574ae41
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/references/examples/account.feature.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:60bc1ae0538b76cd748b05f2f712833c8156f3b1b553cf5225de1d7b50ed5b51
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/references/examples/account.openspec.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:e896b27248b50a5c87b89822427dbc3916a0a5ec8385def907dc2d6442548654
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/references/examples/authentication-delta.feature
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:ef0928aaceb4660209303c37e3a0fdabe1c83416e2970d87f48b3c4e762f1d06
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/references/examples/authentication-delta.feature.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:43f0a2ada3ca458a29e318de3c086601e53549908a68fb233be01275cadfa03b
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/references/examples/authentication-delta.openspec.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:8c6ddc7502965183de23cfce3971dec3384476155471ace494ea636f0be98bf4
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/references/examples/minimal.feature
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:9d3286a18b071c121fd5808438c6e44380eec36c90538e54a2a82bd0992892fa
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/references/examples/minimal.feature.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:0276c62d071947bf717cd3ec2232857e40c576d56100008168ab96a2f3262bd6
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/references/examples/minimal.openspec.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:25f575735817428acf18fe7b9f38ae2ec4903263eac0e07b030e0cdc519eded6
+- kind: project-relative
+  target: codex
+  value: .agents/skills/opsx-gherkin/references/profile-access.feature.md
+  runtime: null
+  scope: project
+  owners:
+  - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  active_owner: aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin
+  content_hash: sha256:9292c00471c970d248be019d7c0a3fbc3817ef9b9dca7fb0862d97b7473b040e
+- kind: project-relative
+  target: codex
   value: .agents/skills/plan
   runtime: null
   scope: project
@@ -861,13 +1279,13 @@ deployments:
   content_hash: sha256:698abfb26ea1841d6f0130b58dee08f6e5e84ff860a492d7a7bdc510d1a8a2f8
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup/assets/factory-1.0.1.tgz
+  value: .agents/skills/setup/assets/factory-1.0.2.tgz
   runtime: null
   scope: project
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:4fd12bea360ba62e4fb76ba52e821254754037e5bb969e831c62b2849203dc80
+  content_hash: sha256:0a4a7c0626e410c9e9080a34f922b9a9fad7bfd53cbfb9f307e20bc986ec1caa
 - kind: project-relative
   target: codex
   value: .agents/skills/setup/assets/manifest.json
@@ -876,7 +1294,7 @@ deployments:
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:5b7a659871b68278cd40e7e06fd8a684bd8966ee8a35239483aa78d0e1a763e8
+  content_hash: sha256:c50c76e438cf1c836c01257dfe4b79c9b9a81354752c9e63eff423e9d27a4cf4
 - kind: project-relative
   target: codex
   value: .agents/skills/verify
