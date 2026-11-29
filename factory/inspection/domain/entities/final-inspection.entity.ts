@@ -9,10 +9,15 @@ import {
 } from "../schemas/inspect-work-order.schema.ts";
 
 import type { CheckFailure, ProcedureEvidence, QualityCertificateProps } from "../schemas/quality-certificate.schema.ts";
+import type { TaskProofProps } from "../schemas/task-proof.schema.ts";
 import { GaugeValueObject } from "../value-objects/gauge.value-object.ts";
 import { ScenarioResultValueObject } from "../value-objects/scenario-result.value-object.ts";
 
 type EndToEndRun = NonNullable<QualityCertificateProps["e2e"]>[number];
+
+/** A file a task names: no spaces, no placeholder, and a folder or a known extension. */
+const NAMED_PATH = /^[^\s<>*$…]+$/;
+const KNOWN_EXTENSION = /\.(?:tsx?|jsx?|mts|cts|json|ya?ml|md|sh|feature|html|css)$/;
 
 export class FinalInspectionEntity {
   readonly name!: string;
@@ -22,6 +27,7 @@ export class FinalInspectionEntity {
   readonly procedures!: FinalInspection["procedures"];
   readonly platform!: string;
   readonly review!: FinalInspection["review"];
+  readonly tickedTasks!: { text: string; workstream?: string }[];
 
   constructor(props: FinalInspection) {
     validateSchema(this, FinalInspectionSchema, props);
@@ -36,6 +42,25 @@ export class FinalInspectionEntity {
       state: "incomplete", warnings: [],
       note: `the review could not run: ${failure instanceof Error ? failure.message : String(failure)}`,
     };
+  }
+
+  static pathsNamedIn(task: string): string[] {
+    return [...new Set([...task.matchAll(/`([^`\n]+)`/g)]
+      .map((match) => match[1]!.trim().replace(/\/$/, ""))
+      .filter((named) => NAMED_PATH.test(named) && (named.includes("/") || KNOWN_EXTENSION.test(named))))];
+  }
+
+  taskProofs(changed: string[] | undefined): TaskProofProps[] {
+    if (!changed) return [];
+
+    const touched = (named: string) =>
+      changed.some((path) => path === named || path.startsWith(`${named}/`) || path.endsWith(`/${named}`));
+
+    return this.tickedTasks.flatMap(({ text, workstream }) => {
+      const paths = FinalInspectionEntity.pathsNamedIn(text);
+
+      return paths.length ? [{ task: text, workstream, paths, unchanged: paths.filter((path) => !touched(path)) }] : [];
+    });
   }
 
   get builds(): boolean {

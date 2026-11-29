@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ScenarioResultValueObject } from "../value-objects/scenario-result.value-object.ts";
+import { TaskProofSchema } from "./task-proof.schema.ts";
 
 const InspectionVerdictSchema = z.enum(["verified", "not verified"]);
 
@@ -34,6 +35,7 @@ export const QualityCertificateSchema = z.object({
   review: AuditRecordSchema,
   procedures: z.array(ProcedureEvidenceSchema),
   e2e: z.array(E2eResultSchema).optional(),
+  tasks: z.array(TaskProofSchema).default([]),
 });
 
 export type QualityCertificateProps = z.input<typeof QualityCertificateSchema>;

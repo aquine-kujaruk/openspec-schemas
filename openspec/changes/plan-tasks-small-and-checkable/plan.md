@@ -86,7 +86,7 @@ export class TaskProofValueObject {
 }
 
 // factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts
-changedPaths(root: string): string[]; // files that differ from the merge base with main, deleted ones included
+changedPaths(): string[] | undefined; // files that differ from the merge base with main, deleted ones included, under the adapter's root; undefined with no base to compare
 
 // QualityCertificateProps gains tasks: TaskProofProps[]
 ```
@@ -98,22 +98,22 @@ changedPaths(root: string): string[]; // files that differ from the merge base w
 - `test/acceptance/inspection/inspect-work-order.feature.test.ts`, regenerated, runs the outline "a ticked task naming `<named>`…".
 - `test/integration/inspection/final-inspection-repository.test.ts`: `changedPaths` lists a file committed on a branch and omits one only committed on main.
 
-- [ ] app-domain: write `TaskProofSchema` and `TaskProofProps` in `factory/inspection/domain/schemas/task-proof.schema.ts`
-- [ ] app-domain: write `TaskProofValueObject` with `proved` in `factory/inspection/domain/value-objects/task-proof.value-object.ts`
-- [ ] app-domain: add `tasks: TaskProofProps[]` to `QualityCertificateSchema` in `quality-certificate.schema.ts`
-- [ ] app-domain: in `QualityCertificateAggregate`, add `unprovedTasks` and count it in `verdict`
-- [ ] app-domain: in `QualityCertificateAggregate.feedbackFindings`, add one finding per unproved task naming its unchanged paths, raised on its workstream or on the change
-- [ ] infrastructure: add `changedPaths(root)` to `final-inspection.adapter-interface.ts`
-- [ ] adapters: implement `changedPaths` in `final-inspection.adapter.ts` with `git diff --name-only $(git merge-base HEAD main)` plus untracked files
-- [ ] infrastructure: in `final-inspection.repository-implementation.ts`, expose the ticked tasks of the plan (from `PlanDocument`) and the changed paths to the use case
-- [ ] app-domain: in `InspectWorkOrderUseCase.execute`, build one `TaskProofValueObject` per ticked task from the backticked file paths in its text (those containing `/` or ending in a known extension) and pass them to the certificate
-- [ ] adapters: in `quality-certificate-file.adapter.ts`, write a `## Tasks` section to `evidence.md` with one row per ticked task: task, paths checked, result
-- [ ] app-domain: write the steps `tickedTaskNaming` and `namedPathState` in `inspect-work-order.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
-- [ ] app-domain: write `test/unit/inspection/domain/value-objects/task-proof.value-object.test.ts` with the case under **Tests**
-- [ ] app-domain: add the unproved-task cases to `test/unit/inspection/domain/aggregates/quality-certificate.aggregate.test.ts`
-- [ ] infrastructure: add the `changedPaths` case to `test/integration/inspection/final-inspection-repository.test.ts`
-- [ ] app-domain: add to `schemas/shared/phases/verify/SKILL.md`, step 4, that a `not verified` naming a task means the task's named file did not change, and that the fix is to do the task or correct the plan through feedback
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: write `TaskProofSchema` and `TaskProofProps` in `factory/inspection/domain/schemas/task-proof.schema.ts`
+- [x] app-domain: write `TaskProofValueObject` with `proved` in `factory/inspection/domain/value-objects/task-proof.value-object.ts`
+- [x] app-domain: add `tasks: TaskProofProps[]` to `QualityCertificateSchema` in `quality-certificate.schema.ts`
+- [x] app-domain: in `QualityCertificateAggregate`, add `unprovedTasks` and count it in `verdict`
+- [x] app-domain: in `QualityCertificateAggregate.feedbackFindings`, add one finding per unproved task naming its unchanged paths, raised on its workstream or on the change
+- [x] infrastructure: add `changedPaths(root)` to `final-inspection.adapter-interface.ts`
+- [x] adapters: implement `changedPaths` in `final-inspection.adapter.ts` with `git diff --name-only $(git merge-base HEAD main)` plus untracked files
+- [x] infrastructure: in `final-inspection.repository-implementation.ts`, expose the ticked tasks of the plan (from `PlanDocument`) and the changed paths to the use case
+- [x] app-domain: in `InspectWorkOrderUseCase.execute`, build one `TaskProofValueObject` per ticked task from the backticked file paths in its text (those containing `/` or ending in a known extension) and pass them to the certificate
+- [x] adapters: in `quality-certificate-file.adapter.ts`, write a `## Tasks` section to `evidence.md` with one row per ticked task: task, paths checked, result
+- [x] app-domain: write the outline "a ticked task naming `<named>`…" with its givens `tickedTaskNaming` and `namedPathState` in `test/schemas/implementer/task-proof.ts`, imported by `test/schemas/implementer.test.ts`
+- [x] app-domain: write `test/unit/inspection/domain/value-objects/task-proof.value-object.test.ts` with the case under **Tests**
+- [x] app-domain: add the unproved-task cases to `test/unit/inspection/domain/aggregates/quality-certificate.aggregate.test.ts`
+- [x] infrastructure: add the `changedPaths` case to `test/integration/inspection/final-inspection-repository.test.ts`
+- [x] app-domain: add to `schemas/shared/phases/verify/SKILL.md`, step 4, that a `not verified` naming a task means the task's named file did not change, and that the fix is to do the task or correct the plan through feedback
+- [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
 
@@ -124,6 +124,10 @@ changedPaths(root: string): string[]; // files that differ from the merge base w
   - The other open changes are `ready`.
 - The outline "a task the decision model holds at `<confidence>`…" names the task `app-domain: write the five sagas`. Its step writes it as "app-domain: write the five sagas in `factory/floor/sagas`": the folder in backticks only satisfies `task-names-target`, so the task stays broad and the model's judgement alone decides the outcome.
 - **the implement phase**: Phase 2's task that wrote 'the unit, aggregate and integration tests' named no target, so the new task-names-target rule refused the plan. It is split into one task per test file, each named in backticks. No phase undone.
+- **the implement phase**: The seam changedPaths(root) made the repository implementation hold the root, which repository-depends-on-adapter-interface refuses: a repository takes only adapter interfaces. The adapter already holds its root, as for its other methods, so the seam becomes changedPaths(): string[]. No phase undone.
+- The delta spec of verify is `specs/implementer/spec.md`, whose scenarios the repository's suite `test/schemas/implementer.test.ts` proves, not the generated `inspect-work-order.feature.test.ts`. The outline "a ticked task naming `<named>`…" is proved by `test/schemas/implementer/task-proof.ts`, which drives `InspectWorkOrderUseCase` through the in-memory repository; the steps `tickedTaskNaming` and `namedPathState` live there as its two givens, and `gauge make` generates nothing new for it.
+- With no merge base with `main` (no git, or no `main`), `changedPaths` returns `undefined` and verify checks no task: failing every ticked task of a project it cannot compare would block verify for a reason no task can fix. The integration fixtures of `stage-start-repository.test.ts` and `standardization-repository.test.ts` run such projects.
+- **the implement phase**: The task that wrote the steps tickedTaskNaming and namedPathState named inspect-work-order.feature.steps.ts, which the implementer delta never reaches; it now names test/schemas/implementer/task-proof.ts, where the outline is proved. No phase undone.
 
 ## Next step
 

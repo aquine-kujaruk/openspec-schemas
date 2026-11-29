@@ -13,5 +13,6 @@ export interface FinalInspectionRepositoryInterface {
   findWorkstream(file: string): Promise<string | undefined>;
   runAudit(): Promise<string[]>;
   readDigest(name: string): Promise<string>;
+  changedPaths(): Promise<string[] | undefined>;
   saveCertificate(certificate: QualityCertificateAggregate): Promise<void>;
 }

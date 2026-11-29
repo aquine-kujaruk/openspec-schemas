@@ -14,6 +14,7 @@ type Seed = {
   workstreamOwners: Map<string, string>;
   endToEnd: E2eResult[];
   warnings: string[];
+  changed?: string[];
 };
 const pass: ResourceRun = { status: 0, output: "" };
 
@@ -65,6 +66,10 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
   async runAudit(): Promise<string[]> {
     if (this.auditUnavailable) throw new QualityException("incomplete: the model failed", { cause: this.auditUnavailable });
     return this.data.warnings;
+  }
+
+  async changedPaths(): Promise<string[] | undefined> {
+    return this.data.changed;
   }
 
   async readDigest(name: string): Promise<string> {

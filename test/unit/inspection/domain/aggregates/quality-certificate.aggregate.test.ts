@@ -32,4 +32,18 @@ describe("quality certificates", () => {
     expect(certificate({ procedures: [{ slug: "check", env: "local", treatment: "executed", outcome: "failed" }] }).verdict)
       .toBe("not verified");
   });
+
+  it("fails an unproved task and raises it on its workstream, or on the change when it names none", () => {
+    const task = (workstream?: string) => ({ task: "write `src/money.ts`", workstream, paths: ["src/money.ts"], unchanged: ["src/money.ts"] });
+
+    expect(certificate({ tasks: [{ ...task("app-domain"), unchanged: [] }] }).verdict).toBe("verified");
+
+    const owned = certificate({ tasks: [task("app-domain")] });
+    expect(owned.verdict).toBe("not verified");
+    expect(owned.feedbackFindings("app-domain")).toMatchObject([{ source: "the verify phase", names: "app-domain" }]);
+    expect(owned.feedbackFindings("app-domain")[0]?.findings[0]).toContain("`src/money.ts`");
+
+    expect(certificate({ tasks: [task()] }).feedbackFindings("app-domain")).toMatchObject([{ names: "add-orders" }]);
+  });
 });
+

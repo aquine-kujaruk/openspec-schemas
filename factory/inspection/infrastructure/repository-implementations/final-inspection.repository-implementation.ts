@@ -68,9 +68,13 @@ export class FinalInspectionRepositoryImplementation implements FinalInspectionR
     return this.records.digest(name);
   }
 
-  saveCertificate(certificate: QualityCertificateAggregate) {
-    const { change, verdict, digest, scenarios, failing, review, procedures, e2e } = certificate;
+  async changedPaths() {
+    return this.records.changedPaths();
+  }
 
-    return this.records.save({ change, verdict, digest, scenarios, failing, review, procedures, e2e });
+  saveCertificate(certificate: QualityCertificateAggregate) {
+    const { change, verdict, digest, scenarios, failing, review, procedures, e2e, tasks } = certificate;
+
+    return this.records.save({ change, verdict, digest, scenarios, failing, review, procedures, e2e, tasks });
   }
 }

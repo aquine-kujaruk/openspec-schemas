@@ -89,6 +89,17 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     return result.output.split("\n").filter((line) => /^S\d{2} p=/.test(line));
   }
 
+  changedPaths(): string[] | undefined {
+    const git = (...args: string[]) => capture("git", args, { cwd: this.root });
+    const base = git("merge-base", "HEAD", "main");
+    if (base.status !== 0) return undefined;
+
+    const diffed = git("diff", "--name-only", base.stdout.trim());
+    const untracked = git("ls-files", "--others", "--exclude-standard");
+
+    return [...new Set(`${diffed.stdout}\n${untracked.stdout}`.split("\n").map((line) => line.trim()).filter(Boolean))];
+  }
+
   digest(name: string): Promise<string> {
     return this.certificates.digestOf(name);
   }
