@@ -253,6 +253,29 @@ const tasksBelong: Rule = (c) => [
   ),
 ];
 
+const taskTargets = (text: string): string[] =>
+  [...text.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!.trim()).filter(Boolean);
+
+const taskNamesTarget: Rule = (c) =>
+  c.plan.phases.flatMap((phase) =>
+    phase.tasks.filter((task) => !taskTargets(task.text).length).map((task) => ({
+      rule: "task-names-target",
+      message: `the task "${task.text}" of ${phase.title} names no target: put the file, object or command it changes in backticks`,
+    })),
+  );
+
+const PHASE_COMMAND = /^(?:pnpm|node|npx|git|apm)(?:\s|$)/;
+
+const phaseClosesWithCommand: Rule = (c) =>
+  c.plan.phases.flatMap((phase) =>
+    taskTargets(phase.tasks.at(-1)?.text ?? "").some((target) => PHASE_COMMAND.test(target))
+      ? []
+      : [{
+          rule: "phase-closes-with-command",
+          message: `${phase.title} has no verifying command in its last task: name the command in backticks`,
+        }],
+  );
+
 const deltaSpecsOrNoBehaviour: Rule = (c) => {
   const specs = c.change.deltaSpecs.length;
   if (specs && !c.change.noBehaviour) return [];
@@ -348,10 +371,20 @@ const NO_FORK =
 const PRECEDENT =
   "An agent took the architecture decision below without asking the person, following the earlier decision quoted after it. Does the earlier decision settle the same kind of choice, so that this decision follows it rather than opening a new one?";
 
+const ONE_STEP =
+  "Is this task one step a verifier can check against the repository on its own: does it change one file, one object or one command's behaviour, or run one command, and say what is true once it is done?";
+
+const taskJudgements = (c: Omit<Candidate, "judged">): JudgementRequest[] =>
+  c.plan.phases.flatMap((phase, p) => phase.tasks.map((task, t) => ({
+    block: `task:${p + 1}.${t + 1}`,
+    state: `${phase.title}\n\n${task.text}`,
+    instructions: ONE_STEP,
+  })));
+
 const stateOf = (b: Block) => `### Decision: ${b.slug} · ${b.title}\n\n${b.body}`;
 
 /** One question to the decision model per architecture decision the agent took with a basis. */
-const judgements = (c: Omit<Candidate, "judged">): JudgementRequest[] =>
+const decisionJudgements = (c: Omit<Candidate, "judged">): JudgementRequest[] =>
   c.plan.decisions.flatMap((b) => {
     const basis = basisOf(c, b);
     if (!basis) return [];
@@ -366,12 +399,32 @@ const judgements = (c: Omit<Candidate, "judged">): JudgementRequest[] =>
     ];
   });
 
+const judgements = (c: Omit<Candidate, "judged">): JudgementRequest[] =>
+  [...decisionJudgements(c), ...taskJudgements(c)];
+
 /** The decision model holds an agent's basis at this probability or more; below it, the person decides. */
 const SURE = 0.9;
 
+const taskIsOneStep: Rule = (c) =>
+  c.judged.configured
+    ? taskJudgements(c).flatMap(({ block, state }) => {
+        const answer = c.judged.answers.get(block);
+        const fail = (reason: string): Finding[] => [{
+          rule: "task-is-one-step",
+          block,
+          message: `${reason} for ${state.replace("\n\n", " — ")}: split the task into one task per file, object or command`,
+        }];
+
+        if (answer === undefined) return fail("the decision model gave no answer");
+        if (typeof answer !== "number") return fail(`the decision model could not judge (${answer.error})`);
+
+        return answer >= SURE ? [] : fail(`the decision model is ${Math.round(answer * 100)} % sure this is one checkable step`);
+      })
+    : [];
+
 const decisionBasisHolds: Rule = (c) =>
   c.judged.configured
-    ? judgements(c).flatMap(({ block }) => {
+    ? decisionJudgements(c).flatMap(({ block }) => {
         const answer = c.judged.answers.get(block);
         const fail = (message: string): Finding[] => [{ rule: "decision-basis-holds", block, tag: "@basis", message }];
         if (answer === undefined) return fail(`the decision model did not judge the architecture decision ${block}: validate again`);
@@ -409,6 +462,9 @@ const RULES: Rule[] = [
   screenApproved,
   noCredentialInProcedure,
   tasksBelong,
+  taskNamesTarget,
+  phaseClosesWithCommand,
+  taskIsOneStep,
   deltaSpecsOrNoBehaviour,
   decisionAuthored,
   decisionBasis,

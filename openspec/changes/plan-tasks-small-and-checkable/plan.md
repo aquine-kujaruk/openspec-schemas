@@ -57,12 +57,12 @@ const taskJudgements: (c: Omit<Candidate, "judged">) => JudgementRequest[]; // o
 - `schemas/spec-plan/validators/standard/plan-validation.feature.test.ts`, regenerated. It runs the outlines "a task written `<task>` as `<position>`…" and "a task the decision model holds at `<confidence>`…".
 - `test/schemas/plan-instruction.test.ts` (new): the plan instruction of `clean-cli`, `clean-lambda`, `clean-react` and `spec-plan` says to write one task per file, object or command, and holds the split example.
 
-- [ ] app-domain: write `taskNamesTarget` in `validator.ts`: a task with no backticked text is a finding naming the task and its phase
-- [ ] app-domain: write `phaseClosesWithCommand` in `validator.ts`: a phase whose last task holds no backticked command (text starting with `pnpm`, `node`, `npx`, `git` or `apm`) is a finding naming the phase
-- [ ] app-domain: write `taskJudgements` in `validator.ts`, returning one `JudgementRequest` per task with block `task:<phase>.<task>`, state `<phase title>\n\n<task text>` and the question under Decisions
-- [ ] app-domain: make the exported `judgements` return the decision judgements followed by `taskJudgements`
-- [ ] app-domain: write `taskIsOneStep` in `validator.ts`, mirroring `decisionBasisHolds`: no answer, an error or an answer under `SURE` is a finding telling the agent to split the task into one task per file, object or command
-- [ ] app-domain: add the three rules to `RULES` after `tasksBelong`
+- [x] app-domain: write `taskNamesTarget` in `validator.ts`: a task with no backticked text is a finding naming the task and its phase
+- [x] app-domain: write `phaseClosesWithCommand` in `validator.ts`: a phase whose last task holds no backticked command (text starting with `pnpm`, `node`, `npx`, `git` or `apm`) is a finding naming the phase
+- [x] app-domain: write `taskJudgements` in `validator.ts`, returning one `JudgementRequest` per task with block `task:<phase>.<task>`, state `<phase title>\n\n<task text>` and the question under Decisions
+- [x] app-domain: make the exported `judgements` return the decision judgements followed by `taskJudgements`
+- [x] app-domain: write `taskIsOneStep` in `validator.ts`, mirroring `decisionBasisHolds`: no answer, an error or an answer under `SURE` is a finding telling the agent to split the task into one task per file, object or command
+- [x] app-domain: add the three rules to `RULES` after `tasksBelong`
 - [ ] app-domain: write the steps `phaseTaskAt` and `taskJudgedAt` in `plan-validation.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
 - [ ] app-domain: rewrite `PHASES` in `schemas/spec-plan/schema.ts` to say a task names in backticks the one file, object or command it changes, and a phase's last task names its verifying command, with the example: broad "Model Plant, Line and WorkOrder" split into "write `PlantEntity` in `…/plant.entity.ts`", "write `LineEntity` in `…/line.entity.ts`" and "write `WorkOrderEntity` in `…/work-order.entity.ts`"
 - [ ] app-domain: rewrite `PHASES` in `schemas/clean-cli/schema.ts` the same way, keeping `<workstream>: <task>`
