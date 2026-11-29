@@ -73,22 +73,43 @@ An identifier SHALL spell whole words and be at least three characters long, exc
 - The generated suites of `modules`, `domain` and `infrastructure` run the new cases `one-letter-parameter`, `two-letter-schema-field`, `inferred-type-props`, `inferred-type-bare-name` and `adapter-returns-record`, and the reference module of each layer keeps every rule.
 - The rubric evidence records S29 (`abbreviated-names` yes, `spelled-names` no) and S30 (`state-named-as-noun` yes, `members-read-as-acts` no).
 
-- [ ] modules: write `identifiers-are-words` in `modules.rules.ts`, running oxlint `id-length` with `min: 3` and exceptions `i`, `j`, `id` over the configured core and framework folders
-- [ ] modules: write the cases `one-letter-parameter` and `two-letter-schema-field` under `## identifiers-are-words` in `modules.examples.md`, each with its `expect` block
-- [ ] app-domain: write `inferred-type-ends-in-params` in `domain.rules.ts`: an exported type whose right side is `z.infer`, `z.input` or `z.output` ends in `Params`
-- [ ] app-domain: write the cases `inferred-type-props` and `inferred-type-bare-name` under `## inferred-type-ends-in-params` in `domain.examples.md`
-- [ ] infrastructure: write `adapter-response-ends-in-response` in `infrastructure.rules.ts`: a type or schema exported from `adapter-interfaces` and used as a method's return ends in `Response` (`ResponseSchema` for the schema)
-- [ ] infrastructure: write the case `adapter-returns-record` under `## adapter-response-ends-in-response` in `infrastructure.examples.md`
-- [ ] app-domain: rename `Props` to `Params` in every scaffold and example of `schemas/shared/cores/clean-core/workstreams/**/*.examples.md`, `schemas/clean-react/workstreams/react-framework/*.examples.md` and the reference modules, so every reference keeps the new rules
-- [ ] infrastructure: rename the adapter-interface record types to `…Response` in `infrastructure.examples.md` and `adapters.examples.md`
-- [ ] modules: add row S29 to `schemas/shared/cores/clean-core/review/RUBRIC.md` with the question in the modules delta, layers `domain, application, infrastructure, framework`
-- [ ] modules: write the cases `S29 · abbreviated-names` (expect yes) and `S29 · spelled-names` (expect no) in `modules.examples.md`
-- [ ] app-domain: add row S30 to `RUBRIC.md`: "Read only the names of the public members of this entity, aggregate or value object. Does any of them fail to say what the real thing does or is: a verb for an action, is/has/can for a state, a noun for what it holds?", layers `domain/entities, domain/aggregates, domain/value-objects`
-- [ ] app-domain: write the cases `S30 · state-named-as-noun` (a `touched` getter and a `summary()` that builds text, expect yes) and `S30 · members-read-as-acts` (expect no) in `domain.examples.md`
-- [ ] modules: run `pnpm run factory:dev gauge make` and `pnpm run factory:dev expect modules`, `expect domain` and `expect infrastructure`, and read the recorded diff: each new case names its intended file and tool
-- [ ] modules: record the rubric evidence with `pnpm run factory:dev expect modules --case S29/abbreviated-names --changed` and the three other cases, and check each confidence is 95 % or more
-- [ ] app-domain: teach the three rules and S29/S30 in the `app-domain`, `infrastructure` and `modules` skills (`SKILL.md`), one sentence each with its slug
-- [ ] modules: verify the phase: `pnpm run test -- schemas/shared/cores/clean-core`
+- [ ] modules: write `identifiers-are-words` in `schemas/shared/cores/clean-core/workstreams/modules/modules.rules.ts`, running oxlint `id-length` with `min: 3` and exceptions `i`, `j` and `id` over the configured core and framework folders, so a name shorter than three characters there is a finding
+- [ ] modules: write the case `one-letter-parameter` under `## identifiers-are-words` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, whose `expect` block says the rule flags it
+- [ ] modules: write the case `two-letter-schema-field` under `## identifiers-are-words` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, whose `expect` block says the rule flags it
+- [ ] app-domain: write `inferred-type-ends-in-params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so an exported type whose right side is `z.infer`, `z.input` or `z.output` and whose name does not end in `Params` is a finding
+- [ ] app-domain: write the case `inferred-type-props` under `## inferred-type-ends-in-params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [ ] app-domain: write the case `inferred-type-bare-name` under `## inferred-type-ends-in-params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [ ] infrastructure: write `adapter-response-ends-in-response` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.rules.ts`, so a type or schema exported from `adapter-interfaces` that a method returns and whose name does not end in `Response` (`ResponseSchema` for the schema) is a finding
+- [ ] infrastructure: write the case `adapter-returns-record` under `## adapter-response-ends-in-response` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.examples.md`, whose `expect` block says the rule flags it
+- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/acceptance.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/unit.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/clean-react/workstreams/react-framework/framework.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/clean-react/workstreams/react-framework/ui.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [ ] infrastructure: rename the adapter-interface record types returned by a method to `…Response` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.examples.md`, so its reference keeps `adapter-response-ends-in-response`
+- [ ] infrastructure: rename the adapter-interface record types returned by a method to `…Response` in `schemas/shared/cores/clean-core/workstreams/adapters/adapters.examples.md`, so its reference keeps `adapter-response-ends-in-response`
+- [ ] modules: add row S29 to `schemas/shared/cores/clean-core/review/RUBRIC.md` with the question in the modules delta and the layers `domain, application, infrastructure, framework`
+- [ ] modules: write the case `S29 · abbreviated-names` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, expecting `yes`
+- [ ] modules: write the case `S29 · spelled-names` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, expecting `no`
+- [ ] app-domain: add row S30 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Read only the names of the public members of this entity, aggregate or value object. Does any of them fail to say what the real thing does or is: a verb for an action, is/has/can for a state, a noun for what it holds?", with the layers `domain/entities, domain/aggregates, domain/value-objects`
+- [ ] app-domain: write the case `S30 · state-named-as-noun` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md` (a `touched` getter and a `summary()` that builds text), expecting `yes`
+- [ ] app-domain: write the case `S30 · members-read-as-acts` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, expecting `no`
+- [ ] modules: regenerate `schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the two new `identifiers-are-words` cases
+- [ ] modules: refresh `schemas/shared/cores/clean-core/workstreams/modules/modules.scores.json` with `pnpm run factory:dev expect modules`
+- [ ] app-domain: refresh `schemas/shared/cores/clean-core/workstreams/app-domain/domain.scores.json` with `pnpm run factory:dev expect domain`
+- [ ] infrastructure: refresh `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.scores.json` with `pnpm run factory:dev expect infrastructure`
+- [ ] modules: record in `modules.scores.json` the score of `S29/abbreviated-names`, measured with `pnpm run factory:dev expect modules --case S29/abbreviated-names --changed`, at 95 % or more
+- [ ] modules: record in `modules.scores.json` the score of `S29/spelled-names`, measured with `pnpm run factory:dev expect modules --case S29/spelled-names --changed`, at 95 % or more
+- [ ] app-domain: record in `domain.scores.json` the score of `S30/state-named-as-noun`, measured with `pnpm run factory:dev expect domain --case S30/state-named-as-noun --changed`, at 95 % or more
+- [ ] app-domain: record in `domain.scores.json` the score of `S30/members-read-as-acts`, measured with `pnpm run factory:dev expect domain --case S30/members-read-as-acts --changed`, at 95 % or more
+- [ ] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching `inferred-type-ends-in-params`
+- [ ] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching rubric row S30
+- [ ] infrastructure: add to `schemas/shared/cores/clean-core/workstreams/infrastructure/SKILL.md` one sentence teaching `adapter-response-ends-in-response`
+- [ ] modules: add to `schemas/shared/cores/clean-core/workstreams/modules/SKILL.md` one sentence teaching `identifiers-are-words`
+- [ ] modules: add to `schemas/shared/cores/clean-core/workstreams/modules/SKILL.md` one sentence teaching rubric row S29
+- [ ] modules: verify the phase: run `pnpm run test -- schemas/shared/cores/clean-core`; it exits 0
 
 ### Phase 2: The factory's types end in Params and Response
 
@@ -106,18 +127,133 @@ export type WriteBoundaryRecordResponse = z.infer<typeof WriteBoundaryRecordResp
 
 - No new suite: `pnpm run factory:dev line check` keeps `inferred-type-ends-in-params` and `adapter-response-ends-in-response` on every module.
 
-- [ ] app-domain: rename the 9 inferred types of `factory/audit` to `…Params`, with their imports
-- [ ] app-domain: rename the 13 inferred types of `factory/change-control` to `…Params`
-- [ ] app-domain: rename the 10 inferred types of `factory/engineering` to `…Params`
-- [ ] app-domain: rename the 10 inferred types of `factory/floor` to `…Params`
-- [ ] app-domain: rename the 31 inferred types of `factory/inspection` to `…Params`
-- [ ] app-domain: rename the 12 inferred types of `factory/maintenance` to `…Params`
-- [ ] app-domain: rename the 6 inferred types of `factory/planning` to `…Params`
-- [ ] app-domain: rename the 22 inferred types of `factory/shared` to `…Params`, `factory/sdk.ts`'s re-exports included
-- [ ] app-domain: rename the 2 inferred types of `factory/standardization` to `…Params`
-- [ ] infrastructure: rename every type and schema returned by a method of `factory/*/infrastructure/adapter-interfaces/*.ts` and `factory/shared/infrastructure/adapter-interfaces/*.ts` to `…Response` / `…ResponseSchema`
-- [ ] modules: update the imports of `schemas/**`, `packages/**` and `test/**` that name a renamed type exported by `factory/sdk.ts`
-- [ ] modules: verify the phase: `pnpm run factory:dev line check`
+- [ ] app-domain: rename the type `AuditFindingProps` declared in `factory/audit/domain/schemas/audit-finding.schema.ts` to `AuditFindingParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `AuditLedgerProps` declared in `factory/audit/domain/schemas/audit-ledger.schema.ts` to `AuditLedgerParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `AuditFile` declared in `factory/audit/domain/schemas/audit-material.schema.ts` to `AuditFileParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `AuditPass` declared in `factory/audit/domain/schemas/audit-material.schema.ts` to `AuditPassParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `AuditQuestion` declared in `factory/audit/domain/schemas/audit-material.schema.ts` to `AuditQuestionParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `AuditRow` declared in `factory/audit/domain/schemas/audit-material.schema.ts` to `AuditRowParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `AuditRubric` declared in `factory/audit/domain/schemas/audit-material.schema.ts` to `AuditRubricParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `AuditSource` declared in `factory/audit/domain/schemas/audit-material.schema.ts` to `AuditSourceParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `LoadedAuditRow` declared in `factory/audit/domain/schemas/audit-material.schema.ts` to `LoadedAuditRowParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `AuthorizationProps` declared in `factory/change-control/domain/schemas/authorization.schema.ts` to `AuthorizationParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Refusal` declared in `factory/change-control/domain/schemas/authorization.schema.ts` to `RefusalParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `LineProps` declared in `factory/change-control/domain/schemas/line.schema.ts` to `LineParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `PlantProps` declared in `factory/change-control/domain/schemas/plant.schema.ts` to `PlantParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `ProtectedAreaProps` declared in `factory/change-control/domain/schemas/protected-area.schema.ts` to `ProtectedAreaParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `RestrictedAreaProps` declared in `factory/change-control/domain/schemas/restricted-area.schema.ts` to `RestrictedAreaParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `WorkOrderProps` declared in `factory/change-control/domain/schemas/work-order.schema.ts` to `WorkOrderParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `PathResolution` declared in `factory/change-control/domain/schemas/write-boundary.schema.ts` to `PathResolutionParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `ReleasedWorkOrder` declared in `factory/change-control/domain/schemas/write-boundary.schema.ts` to `ReleasedWorkOrderParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `WritableLine` declared in `factory/change-control/domain/schemas/write-boundary.schema.ts` to `WritableLineParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `WriteBoundary` declared in `factory/change-control/domain/schemas/write-boundary.schema.ts` to `WriteBoundaryParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `WriteBoundaryAggregateProps` declared in `factory/change-control/domain/schemas/write-boundary.schema.ts` to `WriteBoundaryAggregateParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `WriteRequest` declared in `factory/change-control/domain/schemas/write-request.schema.ts` to `WriteRequestParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `PartProps` declared in `factory/engineering/domain/schemas/part.schema.ts` to `PartParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Folders` declared in `factory/engineering/domain/schemas/process.schema.ts` to `FoldersParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `ProcessProps` declared in `factory/engineering/domain/schemas/process.schema.ts` to `ProcessParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `ProcessRecord` declared in `factory/engineering/domain/schemas/process.schema.ts` to `ProcessRecordParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Defect` declared in `factory/engineering/domain/schemas/sample.schema.ts` to `DefectParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `SampleProps` declared in `factory/engineering/domain/schemas/sample.schema.ts` to `SampleParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `StandardId` declared in `factory/engineering/domain/schemas/standard-id.schema.ts` to `StandardIdParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `StandardProps` declared in `factory/engineering/domain/schemas/standard.schema.ts` to `StandardParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `WorkCenterId` declared in `factory/engineering/domain/schemas/work-center-id.schema.ts` to `WorkCenterIdParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `WorkCenterProps` declared in `factory/engineering/domain/schemas/work-center.schema.ts` to `WorkCenterParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Day` declared in `factory/floor/domain/schemas/day.schema.ts` to `DayParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `DecidedBy` declared in `factory/floor/domain/schemas/decision.schema.ts` to `DecidedByParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `DecisionProps` declared in `factory/floor/domain/schemas/decision.schema.ts` to `DecisionParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `DrawingRevisionProps` declared in `factory/floor/domain/schemas/drawing-revision.schema.ts` to `DrawingRevisionParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `RequirementChange` declared in `factory/floor/domain/schemas/drawing-revision.schema.ts` to `RequirementChangeParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `FeedbackProps` declared in `factory/floor/domain/schemas/feedback.schema.ts` to `FeedbackParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `OperationProps` declared in `factory/floor/domain/schemas/operation.schema.ts` to `OperationParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `PlanProps` declared in `factory/floor/domain/schemas/plan.schema.ts` to `PlanParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `StageProps` declared in `factory/floor/domain/schemas/stage.schema.ts` to `StageParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `WorkOrderProps` declared in `factory/floor/domain/schemas/work-order.schema.ts` to `WorkOrderParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `DefectProps` declared in `factory/inspection/domain/schemas/defect.schema.ts` to `DefectParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `DrawingProps` declared in `factory/inspection/domain/schemas/drawing.schema.ts` to `DrawingParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `DrawingRecord` declared in `factory/inspection/domain/schemas/drawing.schema.ts` to `DrawingRecordParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Scenario` declared in `factory/inspection/domain/schemas/drawing.schema.ts` to `ScenarioParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `GaugeProps` declared in `factory/inspection/domain/schemas/gauge.schema.ts` to `GaugeParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `FinalInspection` declared in `factory/inspection/domain/schemas/inspect-work-order.schema.ts` to `FinalInspectionParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Finding` declared in `factory/inspection/domain/schemas/inspect-work-order.schema.ts` to `FindingParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `GaugeReport` declared in `factory/inspection/domain/schemas/inspect-work-order.schema.ts` to `GaugeReportParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `InspectionDrawings` declared in `factory/inspection/domain/schemas/inspect-work-order.schema.ts` to `InspectionDrawingsParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `ResourceRun` declared in `factory/inspection/domain/schemas/inspect-work-order.schema.ts` to `ResourceRunParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Workstream` declared in `factory/inspection/domain/schemas/inspect-work-order.schema.ts` to `WorkstreamParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `CheckFailure` declared in `factory/inspection/domain/schemas/quality-certificate.schema.ts` to `CheckFailureParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `E2eResult` declared in `factory/inspection/domain/schemas/quality-certificate.schema.ts` to `E2eResultParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `InspectionVerdict` declared in `factory/inspection/domain/schemas/quality-certificate.schema.ts` to `InspectionVerdictParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `ProcedureEvidence` declared in `factory/inspection/domain/schemas/quality-certificate.schema.ts` to `ProcedureEvidenceParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `QualityCertificateProps` declared in `factory/inspection/domain/schemas/quality-certificate.schema.ts` to `QualityCertificateParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `QualityControlRunProps` declared in `factory/inspection/domain/schemas/quality-control-run.schema.ts` to `QualityControlRunParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `QualityControlRunRecord` declared in `factory/inspection/domain/schemas/quality-control-run.schema.ts` to `QualityControlRunRecordParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `RuleConformance` declared in `factory/inspection/domain/schemas/rules-ledger.schema.ts` to `RuleConformanceParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `RulesLedger` declared in `factory/inspection/domain/schemas/rules-ledger.schema.ts` to `RulesLedgerParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `ScenarioResultProps` declared in `factory/inspection/domain/schemas/scenario-result.schema.ts` to `ScenarioResultParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `ClassDecl` declared in `factory/inspection/domain/schemas/source-shape.schema.ts` to `ClassDeclParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Import` declared in `factory/inspection/domain/schemas/source-shape.schema.ts` to `ImportParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Param` declared in `factory/inspection/domain/schemas/source-shape.schema.ts` to `ParamParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `BuildingStage` declared in `factory/inspection/domain/schemas/stage-hold.schema.ts` to `BuildingStageParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `StageHoldProps` declared in `factory/inspection/domain/schemas/stage-hold.schema.ts` to `StageHoldParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `StageRecord` declared in `factory/inspection/domain/schemas/stage-hold.schema.ts` to `StageRecordParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `TaskProofProps` declared in `factory/inspection/domain/schemas/task-proof.schema.ts` to `TaskProofParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `EquipmentNotes` declared in `factory/maintenance/domain/schemas/equipment-reading.schema.ts` to `EquipmentNotesParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `EquipmentPlace` declared in `factory/maintenance/domain/schemas/equipment-reading.schema.ts` to `EquipmentPlaceParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `EquipmentReading` declared in `factory/maintenance/domain/schemas/equipment-reading.schema.ts` to `EquipmentReadingParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `EquipmentRepair` declared in `factory/maintenance/domain/schemas/equipment-reading.schema.ts` to `EquipmentRepairParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `EquipmentProps` declared in `factory/maintenance/domain/schemas/equipment.schema.ts` to `EquipmentParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `EquipmentRecord` declared in `factory/maintenance/domain/schemas/equipment.schema.ts` to `EquipmentRecordParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `MaintenanceItemProps` declared in `factory/maintenance/domain/schemas/maintenance-item.schema.ts` to `MaintenanceItemParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `MaintenanceReportProps` declared in `factory/maintenance/domain/schemas/maintenance-report.schema.ts` to `MaintenanceReportParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `EquipmentProcedure` declared in `factory/maintenance/domain/schemas/procedure-reading.schema.ts` to `EquipmentProcedureParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `ProcedureNeed` declared in `factory/maintenance/domain/schemas/procedure-reading.schema.ts` to `ProcedureNeedParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `ProcedureRun` declared in `factory/maintenance/domain/schemas/procedure-reading.schema.ts` to `ProcedureRunParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `RuleConformance` declared in `factory/maintenance/domain/schemas/rule-conformance.schema.ts` to `RuleConformanceParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `PlanFeedback` declared in `factory/planning/domain/schemas/plan-text.schema.ts` to `PlanFeedbackParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `PlanTextProps` declared in `factory/planning/domain/schemas/plan-text.schema.ts` to `PlanTextParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Finding` declared in `factory/planning/domain/schemas/work-order-assessment.schema.ts` to `FindingParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Judged` declared in `factory/planning/domain/schemas/work-order-assessment.schema.ts` to `JudgedParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `JudgementRequest` declared in `factory/planning/domain/schemas/work-order-assessment.schema.ts` to `JudgementRequestParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Verdict` declared in `factory/planning/domain/schemas/work-order-assessment.schema.ts` to `VerdictParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Change` declared in `factory/shared/domain/schemas/change-record.schema.ts` to `ChangeParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Runner` declared in `factory/shared/domain/schemas/configuration.schema.ts` to `RunnerParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `LineName` declared in `factory/shared/domain/schemas/line-name.schema.ts` to `LineNameParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `LineRootsProps` declared in `factory/shared/domain/schemas/line-roots.schema.ts` to `LineRootsParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `LineProps` declared in `factory/shared/domain/schemas/line.schema.ts` to `LineParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Fallow` declared in `factory/shared/domain/schemas/line-types.schema.ts` to `FallowParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `LanguageServer` declared in `factory/shared/domain/schemas/line-types.schema.ts` to `LanguageServerParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Topology` declared in `factory/shared/domain/schemas/line-types.schema.ts` to `TopologyParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Vetoed` declared in `factory/shared/domain/schemas/line-types.schema.ts` to `VetoedParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Block` declared in `factory/shared/domain/schemas/plan-document.schema.ts` to `BlockParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `DeltaRequirement` declared in `factory/shared/domain/schemas/plan-document.schema.ts` to `DeltaRequirementParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Plan` declared in `factory/shared/domain/schemas/plan-document.schema.ts` to `PlanParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Tag` declared in `factory/shared/domain/schemas/plan-document.schema.ts` to `TagParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `PlantProps` declared in `factory/shared/domain/schemas/plant.schema.ts` to `PlantParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `PlantRecord` declared in `factory/shared/domain/schemas/plant.schema.ts` to `PlantRecordParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Platform` declared in `factory/shared/domain/schemas/platform.schema.ts` to `PlatformParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `ProcessName` declared in `factory/shared/domain/schemas/process-name.schema.ts` to `ProcessNameParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Review` declared in `factory/shared/domain/schemas/review.schema.ts` to `ReviewParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Consolidated` declared in `factory/shared/domain/schemas/standing-record.schema.ts` to `ConsolidatedParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `Standing` declared in `factory/shared/domain/schemas/standing-record.schema.ts` to `StandingParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `WorkOrderName` declared in `factory/shared/domain/schemas/work-order-name.schema.ts` to `WorkOrderNameParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `WorkOrderRecord` declared in `factory/shared/domain/schemas/work-order-record.schema.ts` to `WorkOrderRecordParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `StandardizationProps` declared in `factory/standardization/domain/schemas/standardization.schema.ts` to `StandardizationParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the type `StandingRecordProps` declared in `factory/standardization/domain/schemas/standing-record.schema.ts` to `StandingRecordParams` with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `WriteBoundaryRecord` declared in `factory/change-control/infrastructure/adapter-interfaces/write-boundary.adapter-interface.ts` to `WriteBoundaryRecordResponse`, and its schema to `WriteBoundaryRecordResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `EndToEndRecord` declared in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts` to `EndToEndRecordResponse`, and its schema to `EndToEndRecordResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `FileGaugeRecord` declared in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts` to `FileGaugeRecordResponse`, and its schema to `FileGaugeRecordResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `FinalInspectionRecord` declared in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts` to `FinalInspectionRecordResponse`, and its schema to `FinalInspectionRecordResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `InspectionCertificateRecord` declared in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts` to `InspectionCertificateRecordResponse`, and its schema to `InspectionCertificateRecordResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `InspectionRun` declared in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts` to `InspectionRunResponse`, and its schema to `InspectionRunResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `GaugeRunRecord` declared in `factory/inspection/infrastructure/adapter-interfaces/gherkin.adapter-interface.ts` to `GaugeRunRecordResponse`, and its schema to `GaugeRunRecordResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `InspectionRecord` declared in `factory/inspection/infrastructure/adapter-interfaces/lint.adapter-interface.ts` to `InspectionRecordResponse`, and its schema to `InspectionRecordResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `RubricObservation` declared in `factory/inspection/infrastructure/adapter-interfaces/rubric-evidence.adapter-interface.ts` to `RubricObservationResponse`, and its schema to `RubricObservationResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `GateRecord` declared in `factory/inspection/infrastructure/adapter-interfaces/stage-hold.adapter-interface.ts` to `GateRecordResponse`, and its schema to `GateRecordResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `EquipmentInstallation` declared in `factory/maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts` to `EquipmentInstallationResponse`, and its schema to `EquipmentInstallationResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `RuleConformanceRecord` declared in `factory/maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts` to `RuleConformanceRecordResponse`, and its schema to `RuleConformanceRecordResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `Raised` declared in `factory/shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts` to `RaisedResponse`, and its schema to `RaisedResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] infrastructure: rename the type `StartedChange` declared in `factory/shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts` to `StartedChangeResponse`, and its schema to `StartedChangeResponseSchema`, with a symbol rename; afterwards `pnpm run typecheck` passes
+- [ ] modules: verify the phase: run `pnpm run factory:dev line check`; it exits 0
 
 ### Phase 3: The factory's names are words
 
@@ -131,22 +267,86 @@ export type WriteBoundaryRecordResponse = z.infer<typeof WriteBoundaryRecordResp
 
 - No new suite: `identifiers-are-words` keeps on every module and rubric rows S29 and S30 raise no warning in `pnpm run factory:dev line audit`.
 
-- [ ] app-domain: in `factory/audit/domain/schemas/audit-finding.schema.ts`, rename `p` to `probability`, `from` to `firstLine` and `to` to `lastLine`, with every reader
-- [ ] app-domain: in `factory/audit/application/use-cases/audit.use-case.ts`, rename `byRange`'s `(a, b)` to `(first, second)`
-- [ ] app-domain: in `factory/audit/domain/entities/audit-ledger.entity.ts`, rename `touched` to `isTouched` and the summary method to `generateSummary`, with every caller
-- [ ] app-domain: fix every `identifiers-are-words` finding in `factory/audit`
-- [ ] app-domain: fix every `identifiers-are-words` finding in `factory/change-control`
-- [ ] app-domain: fix every `identifiers-are-words` finding in `factory/engineering`
-- [ ] app-domain: fix every `identifiers-are-words` finding in `factory/floor`
-- [ ] app-domain: fix every `identifiers-are-words` finding in `factory/inspection`
-- [ ] app-domain: fix every `identifiers-are-words` finding in `factory/maintenance`
-- [ ] app-domain: fix every `identifiers-are-words` finding in `factory/planning`
-- [ ] app-domain: fix every `identifiers-are-words` finding in `factory/shared`
-- [ ] app-domain: fix every `identifiers-are-words` finding in `factory/standardization` and in `factory/*.ts`
-- [ ] app-domain: run `pnpm run factory:dev line audit` with the key set, and correct or justify under Feedback every S29 and S30 warning
-- [ ] modules: verify the phase: `pnpm run check`
+- [ ] app-domain: rename the field `p` of `AuditFindingSchema` in `factory/audit/domain/schemas/audit-finding.schema.ts` to `probability`; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the field `from` of `AuditFindingSchema` in `factory/audit/domain/schemas/audit-finding.schema.ts` to `firstLine`; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: rename the field `to` of `AuditFindingSchema` in `factory/audit/domain/schemas/audit-finding.schema.ts` to `lastLine`; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: in `factory/audit/application/use-cases/audit.use-case.ts`, rename the parameters `(a, b)` of `byRange` to `(first, second)`
+- [ ] app-domain: in `factory/audit/domain/entities/audit-ledger.entity.ts`, rename the getter `touched` to `isTouched`, with every caller
+- [ ] app-domain: in `factory/audit/domain/entities/audit-ledger.entity.ts`, rename the summary method to `generateSummary`, with every caller
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/application/use-cases/audit.use-case.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/entities/audit-ledger.entity.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/schemas/audit-finding.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/schemas/audit-material.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/services/audit-funnel.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/services/audit-rubric.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/audit/domain/value-objects/audit-finding.value-object.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/audit/framework/audit.composition.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/audit/framework/controllers/audit.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/audit/infrastructure/adapters/typescript.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/audit/infrastructure/repository-implementations/audit.repository-implementation.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/change-control/framework/controllers/change-control.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/engineering/domain/aggregates/process.aggregate.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/engineering/framework/controllers/engineering.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapter-interfaces/plant.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapters/catalog.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/engineering/infrastructure/adapters/plant.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/aggregates/work-order.aggregate.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/schemas/decision.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/schemas/drawing-revision.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/floor/domain/value-objects/decision.value-object.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/floor/framework/controllers/floor.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/entities/final-inspection.entity.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/schemas/scenario-result.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/services/architecture-standards.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/services/rule-conformance.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/inspection/domain/value-objects/scenario-result.value-object.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/inspection/framework/controllers/inspection.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/inspection/framework/inspection.composition.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/architecture-samples.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/lint.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapter-interfaces/rubric-evidence.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/architecture-samples.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/drawing-projection.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/gauge-run.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/gherkin.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/lint.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/inspection/infrastructure/adapters/rubric-evidence.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/maintenance/domain/services/equipment-inspection.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/maintenance/domain/services/suspect-procedure.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/maintenance/framework/controllers/maintenance.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/maintenance/infrastructure/adapters/equipment.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/maintenance/infrastructure/repository-implementations/equipment.repository-implementation.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/planning/application/use-cases/assess-work-order.use-case.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/planning/domain/entities/plan-text.entity.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/planning/domain/services/work-order-assessment.service.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/planning/framework/controllers/planning.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/planning/infrastructure/adapters/decision-judge.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/configuration.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/io.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/line-types.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/plan-document.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/standing-record.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/shared/domain/schemas/validation.schema.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/shared/framework/command.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/shared/framework/router/cli.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] infrastructure: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapter-interfaces/terminal.adapter-interface.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/decision-model.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/environment.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/file-system.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/openspec.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/process.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] adapters: rename the identifiers shorter than three characters in `factory/shared/infrastructure/adapters/terminal.adapter.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: rename the identifiers shorter than three characters in `factory/standardization/domain/aggregates/standardization.aggregate.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/standardization/framework/controllers/standardization.controller.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] cli-framework: rename the identifiers shorter than three characters in `factory/standardization/framework/sagas/standardize.saga.ts` to words, so `identifiers-are-words` reports nothing there
+- [ ] app-domain: confirm that `pnpm run factory:dev line audit`, run with the key set, prints no S29 or S30 warning
+- [ ] modules: verify the phase: run `pnpm run check`; it exits 0
 
 ## Feedback
+
+- **the person**: The decision model refused 31 of 42 tasks under task-is-one-step. Edgar chose to split the plan: one task per file, rename or command, each naming what is true once done. Phase 2's renames are listed per schema file and adapter interface from the code; Phase 3 has one task per file that oxlint id-length flags (402 findings in 70 files). Goal and Decisions are unchanged.
 
 ## Next step
 
