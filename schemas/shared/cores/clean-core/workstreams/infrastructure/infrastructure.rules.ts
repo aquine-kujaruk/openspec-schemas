@@ -44,6 +44,32 @@ const reachesInterface = (
   return reachesInterface(base, classes, seen);
 };
 
+/** What the module's `infrastructure/adapter-interfaces` of `path` export: each type, interface or const, by name. */
+const adapterInterfaceExports = (path: string): Map<string, string> => {
+  const moduleDir = path.replace(/\/infrastructure\/adapter-interfaces\/.*$/, "");
+  const exported = new Map<string, string>();
+  for (const file of globSync(`${moduleDir}/infrastructure/adapter-interfaces/**/*.ts`).sort()) {
+    const code = codeOnly(readFileSync(file, "utf8"));
+    for (const [, name] of code.matchAll(/\bexport\s+(?:declare\s+)?(?:type|interface|const)\s+(\w+)/g))
+      if (!exported.has(name!)) exported.set(name!, code);
+  }
+  return exported;
+};
+
+/** The names an adapter interface's methods return that it exports and that do not end in Response, or whose schema does not end in ResponseSchema. */
+const unnamedResponses = (path: string, content: string): string[] => {
+  const exported = adapterInterfaceExports(path);
+  const returned = new Set<string>();
+  for (const [, body] of codeOnly(content).matchAll(/\binterface\s+\w+[^{]*\{([\s\S]*?)\n\}/g))
+    for (const [, type] of body!.matchAll(/\)\s*:\s*([^;{}\n]+);/g))
+      for (const [name] of type!.matchAll(/\b[A-Z]\w*/g)) if (exported.has(name)) returned.add(name);
+  return [...returned].flatMap((name) => {
+    if (!name.endsWith("Response")) return [name];
+    const schema = new RegExp(`\\btype\\s+${name}\\s*=\\s*z\\.(?:infer|input|output)\\s*<\\s*typeof\\s+(\\w+)`).exec(exported.get(name)!)?.[1];
+    return schema && !schema.endsWith("ResponseSchema") ? [schema] : [];
+  });
+};
+
 /** The subfolder of infrastructure the adapters layer owns; this layer's rules stop there. */
 const ADAPTERS = "infrastructure/adapters";
 
@@ -169,6 +195,20 @@ export const infrastructure = (o: Options): Layer => {
             .check(ctx.opts),
       },
       {
+        id: "adapter-response-ends-in-response",
+        title: "what an adapter interface's methods return, when it declares it, ends in Response (its schema in ResponseSchema)",
+        check: () =>
+          ctx
+            .files()
+            .inFolder(`${o.modules}/infrastructure/adapter-interfaces/**`)
+            .should()
+            .adhereTo(
+              (f) => unnamedResponses(f.path, f.content).length === 0,
+              "[adapter-response-ends-in-response] name the type an adapter interface declares for what its methods return `XResponse`, and its schema `XResponseSchema` (`InvoiceRecordResponse`, `InvoiceRecordResponseSchema`), as a schema-inferred type of the domain ends in Params",
+            )
+            .check(ctx.opts),
+      },
+      {
         id: "repository-returns-records",
         title: "repository implementations return records and build no entity, aggregate or value object",
         check: () =>
@@ -178,7 +218,7 @@ export const infrastructure = (o: Options): Layer => {
             .should()
             .adhereTo(
               (f) => !DOMAIN_OBJECT.test(codeOnly(f.content)) && !DOMAIN_OBJECT_IMPORT.test(f.content),
-              "[repository-returns-records] return the record the adapter interface validated (`InvoiceProps`) and let the use case hydrate it through the domain (`InvoiceEntity.from(record)`); a repository builds no entity, aggregate or value object",
+              "[repository-returns-records] return the record the adapter interface validated (`InvoiceParams`) and let the use case hydrate it through the domain (`InvoiceEntity.from(record)`); a repository builds no entity, aggregate or value object",
             )
             .check(ctx.opts),
       },
@@ -192,7 +232,7 @@ export const infrastructure = (o: Options): Layer => {
             .should()
             .adhereTo(
               (f) => !PARSE_CALL.test(codeOnly(f.content)),
-              "[repository-parses-nothing] parse the record in the adapter, with the schema of its adapter interface (`return InvoiceRecordSchema.parse(raw)`)",
+              "[repository-parses-nothing] parse the record in the adapter, with the schema of its adapter interface (`return InvoiceRecordResponseSchema.parse(raw)`)",
             )
             .check(ctx.opts),
       },

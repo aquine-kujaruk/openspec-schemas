@@ -325,6 +325,22 @@ export const domain = (o: Options): Layer => {
             .check(ctx.opts),
       },
       {
+        id: "inferred-type-ends-in-params",
+        title: "every type the domain infers from a schema (`z.infer`, `z.input`, `z.output`) ends in Params",
+        check: () =>
+          ctx
+            .files()
+            .inFolder(`${o.modules}/domain/**`)
+            .should()
+            .adhereTo(
+              (f) =>
+                [...codeOnly(f.content).matchAll(/\bexport\s+type\s+(\w+)\s*=\s*z\.(?:infer|input|output)\s*</g)]
+                  .every(([, name]) => name!.endsWith("Params")),
+              "[inferred-type-ends-in-params] name a type inferred from a schema `XParams` (`export type InvoiceParams = z.infer<typeof InvoiceSchema>`), so a reader knows it comes from a schema; the constructor parameter stays `props`",
+            )
+            .check(ctx.opts),
+      },
+      {
         id: "value-object-holds-several-values",
         title: "the z.object a value object validates with is not one of a single key",
         check: () =>

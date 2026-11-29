@@ -339,8 +339,22 @@ describe('Feature: Build the infrastructure layer', () => {
     })
   })
 
+  describe('Rule: adapter-response-ends-in-response · what an adapter interface returns ends in Response', () => {
+    // Line 193
+    test('`adapter-returns-record` breaks adapter-response-ends-in-response', async () => {
+      const steps = createSteps()
+
+      // Given the example `adapter-returns-record`
+      await steps.exampleFolder('adapter-returns-record')
+      // When rule `adapter-response-ends-in-response` is checked
+      await steps.ruleChecked('adapter-response-ends-in-response')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 189
+    // Line 204
     test('rubric S05 / domain-return is yes', async () => {
       const steps = createSteps()
 
@@ -352,7 +366,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 189
+    // Line 204
     test('rubric S05 / reference is no', async () => {
       const steps = createSteps()
 
@@ -364,7 +378,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 189
+    // Line 204
     test('rubric S10 / unparsed-record is yes', async () => {
       const steps = createSteps()
 
@@ -376,7 +390,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 189
+    // Line 204
     test('rubric S10 / reference is no', async () => {
       const steps = createSteps()
 
@@ -388,7 +402,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 189
+    // Line 204
     test('rubric S14 / three-resource-clients is yes', async () => {
       const steps = createSteps()
 
@@ -400,7 +414,7 @@ describe('Feature: Build the infrastructure layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 189
+    // Line 204
     test('rubric S14 / reference is no', async () => {
       const steps = createSteps()
 

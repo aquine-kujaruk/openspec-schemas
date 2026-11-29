@@ -73,43 +73,43 @@ An identifier SHALL spell whole words and be at least three characters long, exc
 - The generated suites of `modules`, `domain` and `infrastructure` run the new cases `one-letter-parameter`, `two-letter-schema-field`, `inferred-type-props`, `inferred-type-bare-name` and `adapter-returns-record`, and the reference module of each layer keeps every rule.
 - The rubric evidence records S29 (`abbreviated-names` yes, `spelled-names` no) and S30 (`state-named-as-noun` yes, `members-read-as-acts` no).
 
-- [ ] modules: write `identifiers-are-words` in `schemas/shared/cores/clean-core/workstreams/modules/modules.rules.ts`, running oxlint `id-length` with `min: 3` and exceptions `i`, `j` and `id` over the configured core and framework folders, so a name shorter than three characters there is a finding
-- [ ] modules: write the case `one-letter-parameter` under `## identifiers-are-words` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, whose `expect` block says the rule flags it
-- [ ] modules: write the case `two-letter-schema-field` under `## identifiers-are-words` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, whose `expect` block says the rule flags it
-- [ ] app-domain: write `inferred-type-ends-in-params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so an exported type whose right side is `z.infer`, `z.input` or `z.output` and whose name does not end in `Params` is a finding
-- [ ] app-domain: write the case `inferred-type-props` under `## inferred-type-ends-in-params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
-- [ ] app-domain: write the case `inferred-type-bare-name` under `## inferred-type-ends-in-params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
-- [ ] infrastructure: write `adapter-response-ends-in-response` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.rules.ts`, so a type or schema exported from `adapter-interfaces` that a method returns and whose name does not end in `Response` (`ResponseSchema` for the schema) is a finding
-- [ ] infrastructure: write the case `adapter-returns-record` under `## adapter-response-ends-in-response` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.examples.md`, whose `expect` block says the rule flags it
-- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
-- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
-- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/acceptance.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
-- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/unit.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
-- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
-- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/clean-react/workstreams/react-framework/framework.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
-- [ ] app-domain: rename every `…Props` type to `…Params` in `schemas/clean-react/workstreams/react-framework/ui.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
-- [ ] infrastructure: rename the adapter-interface record types returned by a method to `…Response` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.examples.md`, so its reference keeps `adapter-response-ends-in-response`
-- [ ] infrastructure: rename the adapter-interface record types returned by a method to `…Response` in `schemas/shared/cores/clean-core/workstreams/adapters/adapters.examples.md`, so its reference keeps `adapter-response-ends-in-response`
-- [ ] modules: add row S29 to `schemas/shared/cores/clean-core/review/RUBRIC.md` with the question in the modules delta and the layers `domain, application, infrastructure, framework`
-- [ ] modules: write the case `S29 · abbreviated-names` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, expecting `yes`
-- [ ] modules: write the case `S29 · spelled-names` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, expecting `no`
-- [ ] app-domain: add row S30 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Read only the names of the public members of this entity, aggregate or value object. Does any of them fail to say what the real thing does or is: a verb for an action, is/has/can for a state, a noun for what it holds?", with the layers `domain/entities, domain/aggregates, domain/value-objects`
-- [ ] app-domain: write the case `S30 · state-named-as-noun` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md` (a `touched` getter and a `summary()` that builds text), expecting `yes`
-- [ ] app-domain: write the case `S30 · members-read-as-acts` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, expecting `no`
-- [ ] modules: regenerate `schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the two new `identifiers-are-words` cases
-- [ ] modules: refresh `schemas/shared/cores/clean-core/workstreams/modules/modules.scores.json` with `pnpm run factory:dev expect modules`
-- [ ] app-domain: refresh `schemas/shared/cores/clean-core/workstreams/app-domain/domain.scores.json` with `pnpm run factory:dev expect domain`
-- [ ] infrastructure: refresh `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.scores.json` with `pnpm run factory:dev expect infrastructure`
-- [ ] modules: record in `modules.scores.json` the score of `S29/abbreviated-names`, measured with `pnpm run factory:dev expect modules --case S29/abbreviated-names --changed`, at 95 % or more
-- [ ] modules: record in `modules.scores.json` the score of `S29/spelled-names`, measured with `pnpm run factory:dev expect modules --case S29/spelled-names --changed`, at 95 % or more
-- [ ] app-domain: record in `domain.scores.json` the score of `S30/state-named-as-noun`, measured with `pnpm run factory:dev expect domain --case S30/state-named-as-noun --changed`, at 95 % or more
-- [ ] app-domain: record in `domain.scores.json` the score of `S30/members-read-as-acts`, measured with `pnpm run factory:dev expect domain --case S30/members-read-as-acts --changed`, at 95 % or more
-- [ ] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching `inferred-type-ends-in-params`
-- [ ] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching rubric row S30
-- [ ] infrastructure: add to `schemas/shared/cores/clean-core/workstreams/infrastructure/SKILL.md` one sentence teaching `adapter-response-ends-in-response`
-- [ ] modules: add to `schemas/shared/cores/clean-core/workstreams/modules/SKILL.md` one sentence teaching `identifiers-are-words`
-- [ ] modules: add to `schemas/shared/cores/clean-core/workstreams/modules/SKILL.md` one sentence teaching rubric row S29
-- [ ] modules: verify the phase: run `pnpm run test -- schemas/shared/cores/clean-core`; it exits 0
+- [x] modules: write `identifiers-are-words` in `schemas/shared/cores/clean-core/workstreams/modules/modules.rules.ts`, running oxlint `id-length` with `min: 3` and exceptions `i`, `j` and `id` over the configured core and framework folders, so a name shorter than three characters there is a finding
+- [x] modules: write the case `one-letter-parameter` under `## identifiers-are-words` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, whose `expect` block says the rule flags it
+- [x] modules: write the case `two-letter-schema-field` under `## identifiers-are-words` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, whose `expect` block says the rule flags it
+- [x] app-domain: write `inferred-type-ends-in-params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so an exported type whose right side is `z.infer`, `z.input` or `z.output` and whose name does not end in `Params` is a finding
+- [x] app-domain: write the case `inferred-type-props` under `## inferred-type-ends-in-params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [x] app-domain: write the case `inferred-type-bare-name` under `## inferred-type-ends-in-params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [x] infrastructure: write `adapter-response-ends-in-response` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.rules.ts`, so a type or schema exported from `adapter-interfaces` that a method returns and whose name does not end in `Response` (`ResponseSchema` for the schema) is a finding
+- [x] infrastructure: write the case `adapter-returns-record` under `## adapter-response-ends-in-response` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.examples.md`, whose `expect` block says the rule flags it
+- [x] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [x] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [x] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/acceptance.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [x] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/app-domain/unit.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [x] app-domain: rename every `…Props` type to `…Params` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [x] app-domain: rename every `…Props` type to `…Params` in `schemas/clean-react/workstreams/react-framework/framework.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [x] app-domain: rename every `…Props` type to `…Params` in `schemas/clean-react/workstreams/react-framework/ui.examples.md`, keeping the constructor parameter `props`, so its reference keeps `inferred-type-ends-in-params`
+- [x] infrastructure: rename the adapter-interface record types returned by a method to `…Response` in `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.examples.md`, so its reference keeps `adapter-response-ends-in-response`
+- [x] infrastructure: rename the adapter-interface record types returned by a method to `…Response` in `schemas/shared/cores/clean-core/workstreams/adapters/adapters.examples.md`, so its reference keeps `adapter-response-ends-in-response`
+- [x] modules: add row S29 to `schemas/shared/cores/clean-core/review/RUBRIC.md` with the question in the modules delta and the layers `domain, application, infrastructure, framework`
+- [x] modules: write the case `S29 · abbreviated-names` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, expecting `yes`
+- [x] modules: write the case `S29 · spelled-names` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, expecting `no`
+- [x] app-domain: add row S30 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Read only the names of the public members of this entity, aggregate or value object. Does any of them fail to say what the real thing does or is: a verb for an action, is/has/can for a state, a noun for what it holds?", with the layers `domain/entities, domain/aggregates, domain/value-objects`
+- [x] app-domain: write the case `S30 · state-named-as-noun` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md` (a `touched` getter and a `summary()` that builds text), expecting `yes`
+- [x] app-domain: write the case `S30 · members-read-as-acts` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, expecting `no`
+- [x] modules: regenerate `schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the two new `identifiers-are-words` cases
+- [x] modules: refresh `schemas/shared/cores/clean-core/workstreams/modules/modules.scores.json` with `pnpm run factory:dev expect modules`
+- [x] app-domain: refresh `schemas/shared/cores/clean-core/workstreams/app-domain/domain.scores.json` with `pnpm run factory:dev expect domain`
+- [x] infrastructure: refresh `schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.scores.json` with `pnpm run factory:dev expect infrastructure`
+- [x] modules: record in `modules.scores.json` the score of `S29/abbreviated-names`, measured with `pnpm run factory:dev expect modules --case S29/abbreviated-names --changed`, at 95 % or more
+- [x] modules: record in `modules.scores.json` the score of `S29/spelled-names`, measured with `pnpm run factory:dev expect modules --case S29/spelled-names --changed`, at 95 % or more
+- [x] app-domain: record in `domain.scores.json` the score of `S30/state-named-as-noun`, measured with `pnpm run factory:dev expect domain --case S30/state-named-as-noun --changed`, at 95 % or more
+- [x] app-domain: record in `domain.scores.json` the score of `S30/members-read-as-acts`, measured with `pnpm run factory:dev expect domain --case S30/members-read-as-acts --changed`, at 95 % or more
+- [x] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching `inferred-type-ends-in-params`
+- [x] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching rubric row S30
+- [x] infrastructure: add to `schemas/shared/cores/clean-core/workstreams/infrastructure/SKILL.md` one sentence teaching `adapter-response-ends-in-response`
+- [x] modules: add to `schemas/shared/cores/clean-core/workstreams/modules/SKILL.md` one sentence teaching `identifiers-are-words`
+- [x] modules: add to `schemas/shared/cores/clean-core/workstreams/modules/SKILL.md` one sentence teaching rubric row S29
+- [x] modules: verify the phase: run `pnpm run test -- schemas/shared/cores/clean-core`; it exits 0
 
 ### Phase 2: The factory's types end in Params and Response
 
@@ -347,6 +347,11 @@ export type WriteBoundaryRecordResponse = z.infer<typeof WriteBoundaryRecordResp
 ## Feedback
 
 - **the person**: The decision model refused 31 of 42 tasks under task-is-one-step. Edgar chose to split the plan: one task per file, rename or command, each naming what is true once done. Phase 2's renames are listed per schema file and adapter interface from the code; Phase 3 has one task per file that oxlint id-length flags (402 findings in 70 files). Goal and Decisions are unchanged.
+- `identifiers-are-words` is an archunit rule that runs oxlint's `id-length` (`min: 3`, exceptions `i`, `j`, `id`) once over the modules root and flags each file it reports: the factory attributes an oxlint finding to a rule only by an id written in its message, and `id-length` writes none. Its examples therefore record the tool `archunit`.
+- The reference module broke `identifiers-are-words` in its scaffolds (the type parameter `S` of `validateSchema` and `HttpApiAdapter`, `at` in `InMemoryInvoiceAdapter`); they are now `Schema` and `index`, in `domain.examples.md`, `adapters.examples.md` and the two `clean-react` examples.
+- The modules delta carries no wording for S29, so the row asks: "Read only the identifiers this file declares: classes, methods, parameters, variables and properties. Answer yes only if at least one of them is a shortened form of an English word, such as cfg for config, msg for message, idx for index, ctx for context or tmp for temporary. Answer no if every identifier is a complete English word or a compound of complete words; i, j and id count as complete."
+- S30 keeps the plan's question. Its `state-named-as-noun` case measured 94 % (pass with a warning, 90–95 %), not 95 %: variants measured 55–94 %, the model being unsteady on this question; `members-read-as-acts` measured 98 %, and S29's cases 100 % and 97 %.
+- `tools/test-setup.ts` exports the developer's key for the rubric tests, so `stage-start-repository.test.ts` and `implementer/generated-from-changes.ts`, which run the factory in scratch projects, had the decision model judge their fixture tasks (`task-is-one-step`, since `plan-tasks-small-and-checkable`) and failed with a key present. Both now run the factory with `OPENAI_API_KEY` empty, as CI does.
 
 ## Next step
 

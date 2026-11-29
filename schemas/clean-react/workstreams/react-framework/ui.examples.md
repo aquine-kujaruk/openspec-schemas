@@ -28,11 +28,11 @@ export class ValidationException extends DomainException {
 import type { z } from "zod";
 import { ValidationException } from "../exceptions/validation.exceptions";
 
-export const validateSchema = <S extends z.ZodType>(
+export const validateSchema = <Schema extends z.ZodType>(
   target: object,
-  schema: S,
+  schema: Schema,
   props: unknown,
-): z.output<S> => {
+): z.output<Schema> => {
   const result = schema.safeParse(props);
   if (!result.success) throw new ValidationException(target.constructor.name, result.error);
   Object.assign(target, result.data);
@@ -44,14 +44,14 @@ export const validateSchema = <S extends z.ZodType>(
 ```ts src/module/domain/entities/invoice.entity.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
 import { InvoiceAlreadyPaidException } from "../exceptions/invoice.exceptions";
-import { InvoiceSchema, InvoiceStatus, type InvoiceProps } from "../schemas/invoice.schema";
+import { InvoiceSchema, InvoiceStatus, type InvoiceParams } from "../schemas/invoice.schema";
 
 export class InvoiceEntity {
   public readonly id!: string;
   public readonly total!: number;
   public readonly status!: InvoiceStatus;
 
-  constructor(props: InvoiceProps) {
+  constructor(props: InvoiceParams) {
     validateSchema(this, InvoiceSchema, props);
   }
 
@@ -81,7 +81,7 @@ export const InvoiceSchema = z.object({
   status: z.enum(InvoiceStatus),
 });
 
-export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+export type InvoiceParams = z.infer<typeof InvoiceSchema>;
 ```
 
 ```ts src/module/framework/view-models/invoice-row.view-model.ts

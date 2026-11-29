@@ -1,24 +1,24 @@
 {
   "S08/cross-module-import": [
     {
+      "score": 0.2,
       "model": "gpt-6-luna",
       "question": "056b1e363e64de2b334757c3499a46ea9b3d8f321bf98bf2774e3440bf9b283c",
       "case": "416b27898c16b314447da64ae6efedc0cfbf6969689289f731f5118b7d52bc52",
-      "score": 0.2,
       "date": "2026-11-18T12:23:42.854Z"
     },
     {
+      "score": 0.2,
       "model": "gpt-6-luna",
       "question": "056b1e363e64de2b334757c3499a46ea9b3d8f321bf98bf2774e3440bf9b283c",
       "case": "416b27898c16b314447da64ae6efedc0cfbf6969689289f731f5118b7d52bc52",
-      "score": 0.2,
       "date": "2026-11-18T12:23:43.267Z"
     },
     {
+      "score": 0.98,
       "model": "gpt-6-luna",
       "question": "056b1e363e64de2b334757c3499a46ea9b3d8f321bf98bf2774e3440bf9b283c",
       "case": "afe9228c1ea390eec942aef7088cfd54638503ad5833810171cac2ba3bf32383",
-      "score": 0.98,
       "date": "2026-11-18T12:39:42.787Z",
       "baseline": {
         "by": "person",
@@ -26,20 +26,115 @@
       }
     },
     {
+      "score": 0.98,
       "model": "gpt-6-luna",
       "question": "056b1e363e64de2b334757c3499a46ea9b3d8f321bf98bf2774e3440bf9b283c",
       "case": "afe9228c1ea390eec942aef7088cfd54638503ad5833810171cac2ba3bf32383",
-      "score": 0.98,
       "date": "2026-11-18T12:39:43.080Z"
+    },
+    {
+      "score": 0.98,
+      "model": "gpt-6-luna",
+      "question": "056b1e363e64de2b334757c3499a46ea9b3d8f321bf98bf2774e3440bf9b283c",
+      "case": "afe9228c1ea390eec942aef7088cfd54638503ad5833810171cac2ba3bf32383",
+      "date": "2026-11-29T22:11:42.023Z"
+    },
+    {
+      "score": 0.98,
+      "model": "gpt-6-luna",
+      "question": "056b1e363e64de2b334757c3499a46ea9b3d8f321bf98bf2774e3440bf9b283c",
+      "case": "afe9228c1ea390eec942aef7088cfd54638503ad5833810171cac2ba3bf32383",
+      "date": "2026-11-29T22:12:19.092Z"
     }
   ],
   "S08/reference": [
     {
+      "score": 0,
       "model": "gpt-6-luna",
       "question": "056b1e363e64de2b334757c3499a46ea9b3d8f321bf98bf2774e3440bf9b283c",
       "case": "54b46f19903fa45adb69a1a4ed2d8b8e94a3f3d19df062ee86669ba0bb2e6f53",
-      "score": 0,
       "date": "2026-11-18T12:23:43.724Z"
+    },
+    {
+      "score": 0,
+      "model": "gpt-6-luna",
+      "question": "056b1e363e64de2b334757c3499a46ea9b3d8f321bf98bf2774e3440bf9b283c",
+      "case": "54b46f19903fa45adb69a1a4ed2d8b8e94a3f3d19df062ee86669ba0bb2e6f53",
+      "date": "2026-11-29T22:11:42.286Z"
+    },
+    {
+      "score": 0,
+      "model": "gpt-6-luna",
+      "question": "056b1e363e64de2b334757c3499a46ea9b3d8f321bf98bf2774e3440bf9b283c",
+      "case": "54b46f19903fa45adb69a1a4ed2d8b8e94a3f3d19df062ee86669ba0bb2e6f53",
+      "date": "2026-11-29T22:12:19.386Z"
+    }
+  ],
+  "S29/abbreviated-names": [
+    {
+      "score": 1,
+      "model": "gpt-6-luna",
+      "question": "9a31df0b87ace37d2999246d41dc1de5269fde21351d79ae90496886ea4684ca",
+      "case": "19b297708ab49d7ff4e6a73105e78fb003b5324f00b2071ea9ca33e765512fa4",
+      "date": "2026-11-29T22:10:01.722Z"
+    },
+    {
+      "score": 1,
+      "model": "gpt-6-luna",
+      "question": "01c60c1ac37374147750a0f64cc5f1999164f15ad00e398b88a6009a2ecf50e6",
+      "case": "19b297708ab49d7ff4e6a73105e78fb003b5324f00b2071ea9ca33e765512fa4",
+      "date": "2026-11-29T22:10:30.648Z"
+    },
+    {
+      "score": 1,
+      "model": "gpt-6-luna",
+      "question": "01c60c1ac37374147750a0f64cc5f1999164f15ad00e398b88a6009a2ecf50e6",
+      "case": "19b297708ab49d7ff4e6a73105e78fb003b5324f00b2071ea9ca33e765512fa4",
+      "date": "2026-11-29T22:11:42.706Z"
+    },
+    {
+      "score": 1,
+      "model": "gpt-6-luna",
+      "question": "01c60c1ac37374147750a0f64cc5f1999164f15ad00e398b88a6009a2ecf50e6",
+      "case": "19b297708ab49d7ff4e6a73105e78fb003b5324f00b2071ea9ca33e765512fa4",
+      "date": "2026-11-29T22:12:19.692Z"
+    }
+  ],
+  "S29/spelled-names": [
+    {
+      "score": 0.41,
+      "model": "gpt-6-luna",
+      "question": "9a31df0b87ace37d2999246d41dc1de5269fde21351d79ae90496886ea4684ca",
+      "case": "6d4a8386d12be8a783c3d434cc41a5d1577f7b5e3d622c92b7703e42ae184bb6",
+      "date": "2026-11-29T22:10:03.894Z"
+    },
+    {
+      "score": 0.41,
+      "model": "gpt-6-luna",
+      "question": "9a31df0b87ace37d2999246d41dc1de5269fde21351d79ae90496886ea4684ca",
+      "case": "6d4a8386d12be8a783c3d434cc41a5d1577f7b5e3d622c92b7703e42ae184bb6",
+      "date": "2026-11-29T22:10:04.422Z"
+    },
+    {
+      "score": 0.03,
+      "model": "gpt-6-luna",
+      "question": "01c60c1ac37374147750a0f64cc5f1999164f15ad00e398b88a6009a2ecf50e6",
+      "case": "6d4a8386d12be8a783c3d434cc41a5d1577f7b5e3d622c92b7703e42ae184bb6",
+      "date": "2026-11-29T22:10:28.506Z"
+    },
+    {
+      "score": 0.03,
+      "model": "gpt-6-luna",
+      "question": "01c60c1ac37374147750a0f64cc5f1999164f15ad00e398b88a6009a2ecf50e6",
+      "case": "6d4a8386d12be8a783c3d434cc41a5d1577f7b5e3d622c92b7703e42ae184bb6",
+      "date": "2026-11-29T22:11:43.015Z"
+    },
+    {
+      "model": "gpt-6-luna",
+      "question": "01c60c1ac37374147750a0f64cc5f1999164f15ad00e398b88a6009a2ecf50e6",
+      "case": "6d4a8386d12be8a783c3d434cc41a5d1577f7b5e3d622c92b7703e42ae184bb6",
+      "score": 0.03,
+      "date": "2026-11-29T22:12:19.961Z"
     }
   ]
 }
