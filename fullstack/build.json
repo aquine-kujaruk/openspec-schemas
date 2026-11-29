@@ -1,6 +1,6 @@
 {
   "package": "fullstack",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "agents": [
     "claude",
     "codex"
@@ -74,7 +74,7 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-1.0.1.tgz",
+  "command": "factory-1.0.2.tgz",
   "resources": {
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "111b5ae01a67a97aa1d577a2ba7c34cf2d85fd1e175f458799eb7a2342e2ef0c",
     "factory/audit/application/use-cases/audit.use-case.ts": "9c23d15a9eda5f86562d33e257b98c985f3bf9b907febf4cc306c8846ee714b6",
@@ -350,7 +350,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "1292f2c0e62b54a7903fbeb5c3156c2a45a18e148ea858aebda1035bf96fbd0b",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "6ac08b4cea81871d692b1a852137e52e0669c814ca988cdb2a4031ce25c4924a",
+    "package.json": "50bfa02814c5753a3e860b745f33c045cb0b2cc416be3c795c8c8ac64fbe815b",
     "packages/fullstack.ts": "51def8d48869d90435f64123911589a88642012e074f12055b801122a0a42685",
     "schemas/clean-cli/schema.ts": "733a1dad4ed140614f3c97da67b1b64f82d30b1fe183a6168e535b87b19dc3f4",
     "schemas/clean-cli/workstreams/cli-framework/controllers.rules.ts": "d0ecb02735e7f1e891c9119fec320c94bb4cdfd0a32bb9057f1e0753eafd3e7e",
