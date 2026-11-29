@@ -150,7 +150,7 @@ const runFactory = (
   args: string[],
   env: NodeJS.ProcessEnv = process.env,
 ): { status: number; output: string } => {
-  const cli = join(PACKAGE_ROOT, "factory", `main${SOURCE_EXT}`);
+  const cli = join(FACTORY_REPOSITORY, "factory", DEVELOPING ? "main.ts" : `main${SOURCE_EXT}`);
   const r = captureProcess(process.execPath, [cli, ...args], { cwd: root, env });
 
   const output = `${r.stdout}${r.stderr}`
