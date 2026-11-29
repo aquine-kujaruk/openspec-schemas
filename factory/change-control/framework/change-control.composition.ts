@@ -18,7 +18,12 @@ export function composeChangeControl(products: PlantProducts, building: PlantBui
         name: line.name, folder: line.root, roots: products.productRoots(line.config), acceptance: line.config.acceptance,
       }));
 
-      return { root, lines, protectedAreas: protectedAreas(lines.map(({ acceptance }) => acceptance), config?.protectedAreas) };
+      return {
+        root,
+        lines,
+        protectedAreas: protectedAreas(lines.map(({ acceptance }) => acceptance), config?.protectedAreas),
+        restrictedAreas: config?.restrictedAreas ?? [],
+      };
     },
     async released(root) {
       return (await building(root)).map(({ name, schema, product, builds }) => ({

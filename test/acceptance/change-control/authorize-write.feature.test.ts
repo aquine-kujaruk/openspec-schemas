@@ -491,10 +491,46 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       // And the work orders are read `1` time(s)
       await steps.workOrdersRead('1')
     })
+
+    // Line 159
+    test('with `rules at schemas` restricted, a write to `schemas/clean-cli/schema.ts` reads the work orders `1` time(s)', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `factory/*`
+      await steps.productRoots('factory/*')
+      // And the project restricts the area `rules at schemas`
+      await steps.projectRestrictsArea('rules at schemas')
+      // And `1` change(s) in implementation
+      await steps.changesInImplementation('1')
+      // When an agent is about to write `schemas/clean-cli/schema.ts`
+      await steps.aboutToWrite('schemas/clean-cli/schema.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+      // And the work orders are read `1` time(s)
+      await steps.workOrdersRead('1')
+    })
+
+    // Line 159
+    test('with `rules at schemas` restricted, a write to `README.md` reads the work orders `0` time(s)', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `factory/*`
+      await steps.productRoots('factory/*')
+      // And the project restricts the area `rules at schemas`
+      await steps.projectRestrictsArea('rules at schemas')
+      // And `1` change(s) in implementation
+      await steps.changesInImplementation('1')
+      // When an agent is about to write `README.md`
+      await steps.aboutToWrite('README.md')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+      // And the work orders are read `0` time(s)
+      await steps.workOrdersRead('0')
+    })
   })
 
   describe('Rule: A project protects more of its tree and unprotects none', () => {
-    // Line 165
+    // Line 178
     test('with `infra/terraform` added, writing `infra/terraform/main.tf` is `refused`', async () => {
       const steps = createSteps()
 
@@ -510,7 +546,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 165
+    // Line 178
     test('with `nothing` added, writing `infra/terraform/main.tf` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -526,7 +562,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 177
+    // Line 190
     test('removing `consolidated procedures` leaves `openspec/runbooks/diagnose/logs.md` `refused`', async () => {
       const steps = createSteps()
 
@@ -540,6 +576,106 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.aboutToWrite('openspec/runbooks/diagnose/logs.md')
       // Then the write is `refused`
       await steps.writeVerdict('refused')
+    })
+  })
+
+  describe('Rule: A project restricts parts of its tree to a change in implementation', () => {
+    // Line 207
+    test('with `rules at schemas` restricted and `0` change(s) of `none` in implementation, writing `schemas/clean-cli/schema.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `factory/*`
+      await steps.productRoots('factory/*')
+      // And the project restricts the area `rules at schemas`
+      await steps.projectRestrictsArea('rules at schemas')
+      // And `0` change(s) in implementation made with the schema `none`
+      await steps.changesInImplementationWithSchema('0', 'none')
+      // When an agent is about to write `schemas/clean-cli/schema.ts`
+      await steps.aboutToWrite('schemas/clean-cli/schema.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 207
+    test('with `rules at schemas` restricted and `1` change(s) of `spec-plan` in implementation, writing `schemas/clean-cli/schema.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `factory/*`
+      await steps.productRoots('factory/*')
+      // And the project restricts the area `rules at schemas`
+      await steps.projectRestrictsArea('rules at schemas')
+      // And `1` change(s) in implementation made with the schema `spec-plan`
+      await steps.changesInImplementationWithSchema('1', 'spec-plan')
+      // When an agent is about to write `schemas/clean-cli/schema.ts`
+      await steps.aboutToWrite('schemas/clean-cli/schema.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 207
+    test('with `rules at schemas` restricted and `1` change(s) of `clean-cli` in implementation, writing `schemas/clean-cli/schema.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `factory/*`
+      await steps.productRoots('factory/*')
+      // And the project restricts the area `rules at schemas`
+      await steps.projectRestrictsArea('rules at schemas')
+      // And `1` change(s) in implementation made with the schema `clean-cli`
+      await steps.changesInImplementationWithSchema('1', 'clean-cli')
+      // When an agent is about to write `schemas/clean-cli/schema.ts`
+      await steps.aboutToWrite('schemas/clean-cli/schema.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 207
+    test('with `rules at schemas` restricted and `0` change(s) of `none` in implementation, writing `README.md` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `factory/*`
+      await steps.productRoots('factory/*')
+      // And the project restricts the area `rules at schemas`
+      await steps.projectRestrictsArea('rules at schemas')
+      // And `0` change(s) in implementation made with the schema `none`
+      await steps.changesInImplementationWithSchema('0', 'none')
+      // When an agent is about to write `README.md`
+      await steps.aboutToWrite('README.md')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 207
+    test('with `skills at .claude/skills` restricted and `1` change(s) of `clean-cli` in implementation, writing `.claude/skills/plan/SKILL.md` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `factory/*`
+      await steps.productRoots('factory/*')
+      // And the project restricts the area `skills at .claude/skills`
+      await steps.projectRestrictsArea('skills at .claude/skills')
+      // And `1` change(s) in implementation made with the schema `clean-cli`
+      await steps.changesInImplementationWithSchema('1', 'clean-cli')
+      // When an agent is about to write `.claude/skills/plan/SKILL.md`
+      await steps.aboutToWrite('.claude/skills/plan/SKILL.md')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 222
+    test('a refused write to the restricted `schemas/clean-cli/schema.ts` names `rules` and the `plan` phase', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `factory/*`
+      await steps.productRoots('factory/*')
+      // And the project restricts the area `rules at schemas`
+      await steps.projectRestrictsArea('rules at schemas')
+      // And `0` change(s) in implementation
+      await steps.changesInImplementation('0')
+      // When an agent is about to write `schemas/clean-cli/schema.ts`
+      await steps.aboutToWrite('schemas/clean-cli/schema.ts')
+      // Then the refusal names the area `rules`
+      await steps.refusalNamesArea('rules')
+      // And the refusal names the `plan` phase
+      await steps.refusalNamesPhase('plan')
     })
   })
 })

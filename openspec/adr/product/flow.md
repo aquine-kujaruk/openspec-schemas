@@ -47,3 +47,11 @@ The plan SHALL end with the person's approval as its last open question, shown w
 The artifacts of `openspec/` SHALL stay in English in the repository. When a language other than English is configured, by the project or by the person's environment, every artifact the agent shows the person SHALL be shown as a copy translated into that language, kept under the system's temporary folder and never in the repository, translated by a small, fast model, with code, identifiers, names, tags and the specs' keywords left in English.
 
 **Why** The person reviews plans and specs in their own language, while the specs stay convertible and shared in one language.
+
+### Decision: archive-is-history · Consolidated artifacts are the reference; archived changes are context
+
+@origin:2026-11-29-the-archive-is-history @applies:flow @enforced:plan-skill,write-guard @by:person
+
+Planning and exploration SHALL take as reference only the consolidated specs, decisions and procedures. Archived changes SHALL be immutable and read only for context. Between two archived changes that disagree on something never consolidated, the newer SHALL win. A change that disagrees with something consolidated SHALL modify it.
+
+**Why** Citing archived plans as rules lets history that was never consolidated steer new work, and hides where the standard really stands (the person, 2026-11-29).

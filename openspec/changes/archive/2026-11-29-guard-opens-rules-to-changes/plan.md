@@ -71,15 +71,15 @@ export const PathKind: { Harness: "harness"; Restricted: "restricted"; Outside: 
 - `test/unit/change-control/domain/aggregates/write-boundary.aggregate.test.ts`: four new cases. A restricted path is refused with 0 started orders, allowed with one `spec-plan` order and allowed with one `clean-cli` order. A path in both a protected and a restricted area is refused as harness.
 - `test/acceptance/change-control/authorize-write.feature.test.ts`, regenerated from the delta spec. It runs the two new outlines and the modified "reads no work order" outline.
 
-- [ ] app-domain: write `RestrictedAreaSchema` and `RestrictedAreaProps` in `factory/change-control/domain/schemas/restricted-area.schema.ts`
-- [ ] app-domain: write `RestrictedAreaValueObject` with `covers(path)` in `factory/change-control/domain/value-objects/restricted-area.value-object.ts`, matching paths as `ProtectedAreaValueObject.covers` does
-- [ ] app-domain: add `Restricted` to `PathKind` and to `PathResolutionSchema` (carrying the area), and `restrictedAreas` to `WriteBoundarySchema` and `WriteBoundaryAggregateSchema`, in `write-boundary.schema.ts`
-- [ ] app-domain: in `WriteBoundaryAggregate.from`, build each `RestrictedAreaValueObject` from the record
-- [ ] app-domain: in `WriteBoundaryAggregate.resolve`, return `Restricted` for a path a restricted area covers, after the harness check and before the line lookup
-- [ ] app-domain: make `needsReleasedWorkOrders` return true for a `Restricted` path as well as a `Product` one
-- [ ] app-domain: in `refusalOf`, refuse a `Restricted` path only when no order is started, with the reason `<path> belongs to <area> and no change is in implementation: start with the \`plan\` phase. <guidance>`
-- [ ] app-domain: write `restricted-area.value-object.test.ts` and the four aggregate cases under **Tests**
-- [ ] app-domain: verify the phase: `pnpm run test -- test/unit/change-control`
+- [x] app-domain: write `RestrictedAreaSchema` and `RestrictedAreaProps` in `factory/change-control/domain/schemas/restricted-area.schema.ts`
+- [x] app-domain: write `RestrictedAreaValueObject` with `covers(path)` in `factory/change-control/domain/value-objects/restricted-area.value-object.ts`, matching paths as `ProtectedAreaValueObject.covers` does
+- [x] app-domain: add `Restricted` to `PathKind` and to `PathResolutionSchema` (carrying the area), and `restrictedAreas` to `WriteBoundarySchema` and `WriteBoundaryAggregateSchema`, in `write-boundary.schema.ts`
+- [x] app-domain: in `WriteBoundaryAggregate.from`, build each `RestrictedAreaValueObject` from the record
+- [x] app-domain: in `WriteBoundaryAggregate.resolve`, return `Restricted` for a path a restricted area covers, after the harness check and before the line lookup
+- [x] app-domain: make `needsReleasedWorkOrders` return true for a `Restricted` path as well as a `Product` one
+- [x] app-domain: in `refusalOf`, refuse a `Restricted` path only when no order is started, with the reason `<path> belongs to <area> and no change is in implementation: start with the \`plan\` phase. <guidance>`
+- [x] app-domain: write `restricted-area.value-object.test.ts` and the four aggregate cases under **Tests**
+- [x] app-domain: verify the phase: `pnpm run test -- test/unit/change-control`
 
 ### Phase 2: The configuration reaches the guard
 
@@ -95,13 +95,13 @@ export const PathKind: { Harness: "harness"; Restricted: "restricted"; Outside: 
 - `test/integration/change-control/write-boundary-repository.test.ts`: a configuration with `restrictedAreas` yields a boundary record holding them, and one without yields `[]`.
 - `test/schemas/config.test.ts`: `defineFactory` keeps `restrictedAreas` as written.
 
-- [ ] app-domain: add `RestrictedAreaAddition` and `restrictedAreas?` to `ProjectConfig` in `factory/shared/domain/schemas/configuration.schema.ts`, and exclude it from the merged defaults the way `protectedAreas` is
-- [ ] infrastructure: add `restrictedAreas` to the record of `write-boundary.adapter-interface.ts`, and parse it in `write-boundary.repository-implementation.ts`
-- [ ] cli-framework: in `change-control.composition.ts`, pass `config?.restrictedAreas ?? []` into the configuration the controller reads, beside `protectedAreas`
-- [ ] app-domain: write the steps `projectRestrictsArea`, `changesInImplementationWithSchema` and `refusalNamesArea` in `test/acceptance/change-control/authorize-write.feature.steps.ts`
-- [ ] app-domain: regenerate the gauge with `pnpm run factory:dev gauge make` (or `pnpm exec factory gauge make` if `factory-runs-on-its-last-release` is not yet merged) and confirm the three outlines run
-- [ ] infrastructure: add the two integration cases and the `config.test.ts` case under **Tests**
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: add `RestrictedAreaAddition` and `restrictedAreas?` to `ProjectConfig` in `factory/shared/domain/schemas/configuration.schema.ts`, and exclude it from the merged defaults the way `protectedAreas` is
+- [x] infrastructure: add `restrictedAreas` to the record of `write-boundary.adapter-interface.ts`, and parse it in `write-boundary.repository-implementation.ts`
+- [x] cli-framework: in `change-control.composition.ts`, pass `config?.restrictedAreas ?? []` into the configuration the controller reads, beside `protectedAreas`
+- [x] app-domain: write the steps `projectRestrictsArea`, `changesInImplementationWithSchema` and `refusalNamesArea` in `test/acceptance/change-control/authorize-write.feature.steps.ts`
+- [x] app-domain: regenerate the gauge with `pnpm run factory:dev gauge make` (or `pnpm exec factory gauge make` if `factory-runs-on-its-last-release` is not yet merged) and confirm the three outlines run
+- [x] infrastructure: add the two integration cases and the `config.test.ts` case under **Tests**
+- [x] modules: verify the phase: `pnpm run check`
 
 ### Phase 3: This repository restricts its rules
 
@@ -121,12 +121,21 @@ restrictedAreas: [
 
 - `test/schemas/config.test.ts`: this repository's `factory.config.ts` declares those four restricted areas.
 
-- [ ] modules: ask Edgar to add the `restrictedAreas` above to `factory.config.ts`, and wait for that edit, because the guard refuses the file to agents
-- [ ] modules: add the check of this repository's four restricted areas to `test/schemas/config.test.ts`
-- [ ] modules: with the working tree's guard (`pnpm run factory:dev write authorize` fed a hook input for `schemas/clean-cli/schema.ts`), confirm it refuses with no change in implementation and allows while this change is in implementation; record both outputs under Feedback
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] modules: ask Edgar to add the `restrictedAreas` above to `factory.config.ts`, and wait for that edit, because the guard refuses the file to agents
+- [x] modules: add the check of this repository's four restricted areas to `test/schemas/config.test.ts`
+- [x] modules: with the working tree's guard (`pnpm run factory:dev write authorize` fed a hook input for `schemas/clean-cli/schema.ts`), confirm it refuses with no change in implementation and allows while this change is in implementation; record both outputs under Feedback
+- [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- Phase 3 hook probe for `schemas/clean-cli/schema.ts` using `pnpm run factory:dev write authorize`:
+  - Without a change in implementation, in a temporary project with the same configuration, exit 2:
+
+    ```text
+    schemas/clean-cli/schema.ts belongs to rules and no change is in implementation: start with the `plan` phase. a rule changes through a change: plan it first
+    ```
+
+  - With `guard-opens-rules-to-changes` in implementation, exit 0 with no guard message.
 
 ## Next step
 

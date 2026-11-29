@@ -121,6 +121,7 @@ describe("the project write boundary repository", () => {
       }],
       root,
       protectedAreas: [],
+      restrictedAreas: [],
     };
     const boundary = new WriteBoundaryRepositoryImplementation(
       new WriteBoundaryAdapter(root, join(root, "apps/api"), config),
@@ -130,5 +131,23 @@ describe("the project write boundary repository", () => {
     expect(boundary.findProjectPath("src/order.ts")).toBe("apps/api/src/order.ts");
     expect(boundary.findProjectPath(join(root, "factory.config.ts"))).toBe("factory.config.ts");
     expect(boundary.findProjectPath("../../../other-project/file.ts")).toBeNull();
+  });
+
+  const restrictedAreas = [{ name: "rules", paths: ["schemas"], guidance: "plan the rule change" }];
+
+  it.each([
+    { name: "preserves configured restricted areas", addition: { restrictedAreas }, expected: restrictedAreas },
+    { name: "returns an empty list when no restricted areas are configured", addition: {}, expected: [] },
+  ])("$name", async ({ addition, expected }) => {
+    const root = "/plant";
+    const config = {
+      root,
+      lines: [{ name: "", folder: ".", roots: ["src"], acceptance: "test/acceptance" }],
+      protectedAreas: [],
+      ...addition,
+    };
+    const boundary = new WriteBoundaryRepositoryImplementation(new WriteBoundaryAdapter(root, root, config));
+
+    expect(await boundary.getBoundary()).toEqual({ ...config, restrictedAreas: expected });
   });
 });
