@@ -1,7 +1,7 @@
 ---
 change: the-archive-is-history
 verdict: verified
-digest: 10cc6e2204fba34e747cd4cf518c688b6ae8f6ad344726424ca4fa63ab7170ae
+digest: 5ade6a49eec4af57a348eadb29073106a0337bfd743662a139a26c84078f93c3
 ---
 
 # Evidence of the-archive-is-history

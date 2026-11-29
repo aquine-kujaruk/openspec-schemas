@@ -60,6 +60,8 @@ Planning and exploration SHALL take as reference only the consolidated specs, de
 
 ## Feedback
 
+- **the verify phase**: openspec/schemas/clean-react was stale after the orchestrator's wording fix to the plan skill; pnpm run factory:dev gauge make regenerates it. No phase undone.
+
 ## Next step
 
 Implement every phase in order, after the changes before it in the implementation order.
