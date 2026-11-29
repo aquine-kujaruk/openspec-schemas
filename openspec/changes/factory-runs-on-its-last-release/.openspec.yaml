@@ -1,0 +1,4 @@
+schema: clean-cli
+created: 2026-11-29
+skip_specs: true
+x-linked: [guard-opens-rules-to-changes, plan-tasks-small-and-checkable, names-say-what-they-are, domain-rules-catch-corruption, controllers-only-translate, checks-see-what-the-editor-sees, adapters-parse-what-they-read, plant-owns-its-areas, process-owns-its-work-centers, audit-without-services, factory-knows-no-schema]

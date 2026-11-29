@@ -1,0 +1,204 @@
+---
+name: factory-runs-on-its-last-release
+description: This repository installs its own last release with APM, like any project, builds the next one under that release's skills, guards and gates, reinstalls after each release, and doctor reads pnpm 12's multi-document lockfile.
+created_at: 2026-11-29
+created_by: Edgar
+schema: clean-cli
+approved_at: 2026-11-29
+---
+
+# The factory runs on its last release
+
+## Goal
+
+This repository is installed like M·A·U: `apm.yml` pins the last published `backend` package, and its skills, write guard and completion gate are committed in `.claude/`, `.agents/` and `.codex/`. `pnpm exec factory` runs that release. The code under construction checks itself through the working tree. After each release, the repository installs that release before the next change starts. An agent that edits the factory's code cannot change the guard that is judging it, because the guard runs from the release. The release workflow installs each new release in the repository by itself. `factory doctor` reads the lockfile pnpm 12 writes as several YAML documents.
+
+## Findings
+
+- `main` has no `.claude/`, `.agents/`, `.codex/`, `apm.yml` or `apm.lock.yaml`, and `pnpm exec factory equipment inspect` prints `no installed package found`. Source: `ls -a`, the command, 2026-11-29.
+- Installing in a worktree was deliberate and never reached `main`. Commit `f38ac96` says: "Not to be merged: main keeps `factory` linked to itself and carries no skills". Later `worktree-only` commits (`00f5032`, `1f3307c`, `35a8615`) pinned checkers the same way. Source: `git log -- .claude apm.yml`, 2026-11-29.
+- M·A·U tracks `apm.yml`, `apm.lock.yaml`, `.claude/{apm-hooks.json,settings.json,rules,skills}`, `.agents/skills` and `.codex/{apm-hooks.json,hooks.json}`, and ignores `apm_modules/`. It updates them with commits such as `chore: update openspec-schemas fullstack to 0.15.3`. Source: `git ls-files` and `git log -- apm.yml` in `~/Documents/dev/personal/mau`, 2026-11-29.
+- `factory` resolves to the working tree through `"factory": "link:."` in `devDependencies` and the `paths` entry for `factory/sdk` in `tsconfig.json`. 41 files under `schemas/`, `packages/`, `factory/` and `factory.config.ts` import `factory` or `factory/sdk`. Source: `grep -rln 'from "factory'`, 2026-11-29.
+- Node's package self-reference keeps the two apart. A scratch package named `factory` that exports `./sdk` and depends on `"factory": "file:./factory-1.0.0.tgz"` imported `factory/sdk` from its own tree (`import resolves to dev`), while `pnpm exec factory --version` printed `1.0.0`. `tsc` (module `nodenext`) type-checked the same import against the package's own declarations. Source: probe in the scratchpad `selfref/`, 2026-11-29.
+- The built command already relies on self-reference: its `package.json` is named `factory` and exports `./sdk`, and the compiled schemas import `factory/sdk`. Source: `tools/build.ts` lines 294–350, 2026-11-29.
+- `apm install` of `aquine-kujaruk/openspec-schemas/backend#packages-v1.0.0` (targets `claude`, `codex`) answered. It installed 6 skills into `.claude/skills` and `.agents/skills`, `setup/assets/factory-1.0.0.tgz`, the LSP plugin, and the hooks `PreToolUse: pnpm exec factory write authorize`, `Stop: pnpm exec factory stage hold` and `SubagentStop: pnpm exec factory stage hold --helper`. Source: probe in the scratchpad `apmprobe/` with APM 0.35.1, 2026-11-29.
+- The last published packages are `packages-v1.0.0`, from source tag `v1.0.0` (`6124b70`, the current `main`). Source: `git ls-remote origin`, 2026-11-29.
+- Local pnpm is 11.22.0, the version CI pins. Source: `pnpm -v`, `.github/workflows/release.yml`, 2026-11-29.
+- `factory doctor` fails with `YAMLParseError: MULTIPLE_DOCS` in a project on pnpm 12. pnpm 12 writes `pnpm-lock.yaml` as several YAML documents (the first holds `devEngines`' `packageManager`), and `EquipmentAdapter.pinnedVersion` reads it through `fromYAML`, which calls `parse` from `yaml`, and `parse` accepts one document. Seen on 2026-11-26 installing `fullstack` 0.15.0 in `~/Documents/dev/personal/mau` with pnpm 12.23.0. Source: `AGENTS.md` pending note; `factory/maintenance/infrastructure/adapters/equipment.adapter.ts` lines 21–47, 2026-11-29.
+- The existing requirement "Setup pins the command at the version the skills name" already covers reading the pinned version from the lockfile, so the pnpm 12 failure is a defect against it, not new behaviour. Source: `openspec/specs/factory/maintenance/maintain-equipment/spec.md`, 2026-11-29.
+- Three places run the factory to check the product, so they would run the release once `factory` is pinned to it: the `check` script (`pnpm exec factory gauge make --check`), the release workflow (`pnpm exec factory gauge make`) and the `maintain-architecture-rules` procedure (`pnpm exec factory gauge make`, `expect`, `line check`, `line audit`). `tools/expect.ts` already runs `factory/main.ts` by path. Source: `package.json`, `.github/workflows/release.yml`, `openspec/runbooks/operate/clean-core.md`, 2026-11-29.
+- The write guard sorts a path as protected area, product (a line's root) or outside. `schemas/`, `packages/` and `tools/` are ignored by `factory.config.ts`, so they fall outside and any agent writes them freely. Source: `factory/change-control/domain/aggregates/write-boundary.aggregate.ts`, `factory.config.ts`, 2026-11-29.
+
+## Decisions
+
+- The repository installs the `backend` package: it builds the factory with `clean-cli` and plans with `spec-plan`, and `backend` carries both. `fullstack` was discarded because this repository has no React product. @by:agent
+- The installation follows the last release, never the working tree. A worktree-only install pinned to an older tarball was discarded because it never reached `main`. @by:person
+- What checks the product calls the working tree, through a `factory:dev` script (`node factory/main.ts`). Calling `pnpm exec factory` there was discarded: it would check today's code with the previous release's gauges and rubrics. @by:agent
+- The release workflow installs each release it publishes and commits `chore(deps): install factory <version> [skip ci]` to `main`, as it already commits `chore(release)`. Doing it in the next change's first commit was discarded: it depends on someone remembering it. @by:person
+- The change is made with `clean-cli`, because fixing doctor writes `factory/maintenance`. It needs no delta spec: the fix restores behaviour the standing spec requires. @by:person
+- Doctor parses every document of the lockfile and reads the one holding `importers`. Reading only the last document was discarded: pnpm may change the order. @by:agent
+- `schemas/`, `packages/` and `tools/` stay outside the guard in this change; the linked change `guard-opens-rules-to-changes` opens them only to a change in implementation. Adding them now as protected areas was discarded, because that would block them even for `implement`. @by:person
+- The pending notes Edgar keeps in `AGENTS.md`, outside the `apm` markers, stay uncommitted and outside this change. @by:agent
+
+## Open questions
+
+## Architecture decisions
+
+### Decision: runs-on-last-release · The repository builds the next release under the last one
+
+@adds @area:production @topic:release @applies:repository,ci @enforced:self-install-test,equipment-inspect @by:person
+
+The repository SHALL install its own last published package with APM, as any project does, and SHALL commit what the installation writes. `pnpm exec factory` SHALL run that release, which drives the skills, guards and gates. What checks the code under construction SHALL run the working tree. After each release, the repository SHALL install that release before the next change is planned.
+
+**Why** With no installation on `main`, the agent that built the last change worked without skills, a write guard or a completion gate, and the person saw rules skipped (capture 20261129-120647, 00:24). A guard run from the working tree can be edited by the change it judges.
+
+**Alternatives** Keep `main` linked to itself and install only in worktrees: discarded, because it never reached `main` and left later sessions without rails. Run the harness from the working tree: discarded, because one edit disables it.
+
+**Consequences** A change that alters a skill, a guard or a gate only takes effect on this repository one release later. The root package is named `factory` so that the code imports itself by self-reference while the `factory` dependency is the release.
+
+## Procedures
+
+### Procedure: cambio-secuencial · Open, integrate and close one repository change
+
+@modifies:cambio-secuencial @base:2026-11-28-automate-semantic-releases @purpose:operate @topic:delivery @env:local,prod @by:agent
+
+**When** Starting a change or resuming an interrupted integration.
+
+**Requires** Git, OpenSpec, APM and the `github-personal` access.
+
+**Steps**
+
+1. Fetch origin. Inspect active changes, worktrees, pull requests to main, the previous closure and pending decisions. Resume the first unfinished delivery. If there is no new intention, propose the first pending decision.
+2. Fast-forward local main, confirm it equals origin/main and create a change branch from the clean checkout.
+3. Confirm `apm.yml` pins the highest `packages-v<version>` on origin and `pnpm exec factory --version` prints that version; the release workflow commits that install. When its install step failed, point `apm.yml` at the highest, run `apm install` and `pnpm exec factory doctor --fix`, and commit `chore(deps): install factory <version>` as the first commit of the branch.
+4. Plan the change and obtain approval. Record approval, validate and commit the plan and its artifacts. Start implementation from a clean tree.
+5. Implement, verify and archive. Review the consolidated artifacts and update any pending decision the change enforces. Commit the result separately from the approved plan.
+6. Push the branch, open or resume its PR and merge with the commits intact when the required checks and approvals hold. Confirm the integration commit is on origin/main.
+7. Fetch and fast-forward local main. For package publication follow the release procedure.
+
+**Verification** The PR is merged, the approved plan and the implementation are in history, the OpenSpec change is archived and local main matches origin/main. `apm.yml` names the highest published package. Review pending decisions at the start of the next session.
+
+### Procedure: maintain-architecture-rules · Read, change and verify a Clean Core rule
+
+@modifies:maintain-architecture-rules @base:2026-11-28-change-control-review-fixes @purpose:operate @topic:architecture-rules @env:local @by:agent
+
+**When** A maintainer investigates a diagnostic or adds, tightens, relaxes or retires an architectural rule.
+
+**Requires** This repository with its dependencies. Deterministic and semantic cases run with Vitest. Live evidence uses the configured evaluator and its credentials. Follow the decision model access procedure when you need live access. Every command below runs the working tree through `pnpm run factory:dev`; `pnpm exec factory` is the installed release and does not see the rule being changed.
+
+**Steps**
+
+1. Locate the layer and its requirement under `openspec/specs/architecture/<layer>/spec.md`, or the rubric row under the core's or schema's `review/RUBRIC.md`. Search the slug or row id under `schemas/shared/cores/clean-core/workstreams/` or in the framework workstream of its owning schema. Read the requirement, the rule in `<layer>.rules.ts` or the row's question, its cases and their `expect` blocks in `<layer>.examples.md`, and the valid reference in the same file. For example, `adapter-interface-paired` has an `adapter-interface-without-adapter` case: ArchUnit identifies `src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts`.
+2. Follow the sequential change runbook. In the delta, give the rule a stable slug. Show the smallest case that breaks it and the closest valid case. Include the imported files for checks that resolve imports. For a relaxed rule, exercise the newly accepted example and a nearby violation that should still fail. For a retired rule, remove its requirement, registration, cases and outcome together, and verify neighbouring rules.
+3. Choose a reproducible check where the facts permit it. Fallow can examine references across resolved files, Oxlint can inspect syntax, imports and globals, and ArchUnit can check conventions and relationships specific to the architecture. Keep a rubric row for what only interpretation decides. Reproduce the missed violation before changing the check, and keep a legitimate near miss in the reference.
+4. For a deterministic rule, add the check in the owning layer and run `pnpm run factory:dev gauge make` and `pnpm run factory:dev expect <layer>`. Inspect the recorded diff: the new example must identify the intended file and tool.
+5. For a rubric row, write its binary question and, under `## <row> · <slug>` in the layer's `examples.md`, a counterexample and a closely matched valid case with every file the judgement needs, such as two independent cycle detections against one detection and a caller that delegates to it. Declare `yes` or `no` in each case's `expect` block. Configure the evaluator separately. Run `pnpm run factory:dev expect <layer> --case <row>/<case> --changed` to refresh the matching evidence in `<layer>.scores.json`. Read confidence in the expected answer (p for yes, 1−p for no). At 95% or above the case passes. From 90% inclusive to below 95% it passes with a warning. Below 90%, inspect the mismatch before changing the example or question.
+6. Run the generated Vitest suite for the layer, the slug/case consistency tests and `pnpm run factory:dev line check` on Factory, then `pnpm run factory:dev line audit` with the key set when the change requires a live product audit. Read the judgement report: compare each raw score with the mean of all its earlier observations. A shift of at least 20 points raises a warning even when confidence passes. Inspect the named model, question or file changes and retain all observations. A review that reports itself incomplete is rerun once the cause is fixed. Follow the configuration through the consuming schema and the built package; Clean Core is shared by `clean-cli`, `clean-lambda` and `clean-react`.
+7. Resolve findings within the existing workflow: the person decides at planning or reviews and gives feedback at verification. Record a correction or an evidenced justification for every review warning before closing.
+
+**Verification** A maintainer can find the slug or row, reproduce the diagnostic or judgement and verify the reference. A semantic refresh only changes execution evidence. The layer replays offline when the matching evidence exists. For a live product audit, the evidence records its completion and the disposition of every warning.
+
+## Screens
+
+## Phases
+
+### Phase 1: Doctor reads a multi-document lockfile
+
+**Seams**
+
+```ts
+// factory/maintenance/infrastructure/adapters/equipment.adapter.ts
+private lockOf(path: string): unknown; // the document of pnpm-lock.yaml that holds `importers`, or {}
+```
+
+**Tests**
+
+- `test/integration/maintenance/equipment-repository.test.ts` gains two cases: a lockfile written as two YAML documents (the first `packageManager: pnpm@12.23.0`, the second the importers and packages) yields the pinned version, and the single-document lockfile still does.
+
+- [ ] adapters: write `lockOf(path)` in `EquipmentAdapter` with `parseAllDocuments` from `yaml`, returning the first document whose content has `importers`, or `{}`
+- [ ] adapters: make `EquipmentAdapter.pinnedVersion` parse the lockfile with `lockOf` instead of `fromYAML`
+- [ ] infrastructure: add the two cases under **Tests** to `test/integration/maintenance/equipment-repository.test.ts`
+- [ ] adapters: verify the phase: `pnpm run test -- test/integration/maintenance`
+
+### Phase 2: The code imports itself while `factory` names a release
+
+**Seams**
+
+```ts
+// no new signature: configuration and workflow only
+```
+
+**Tests**
+
+- `tools/self-install.test.ts` (new) checks three things. The root `package.json` is named `factory` and exports `./sdk`. Importing `factory/sdk` from `schemas/` resolves to `factory/sdk.ts` in the working tree. The `factory:dev` script runs `node factory/main.ts`.
+
+- [ ] modules: rename the root package in `package.json` from `openspec-schemas` to `factory`, keeping `bin`, `exports` and `version` unchanged
+- [ ] modules: add the script `"factory:dev": "node factory/main.ts"` to `package.json`
+- [ ] modules: change the `check` script to `pnpm run typecheck && pnpm run factory:dev gauge make --check && pnpm run test`
+- [ ] modules: remove the `paths` entry for `factory/sdk` from `tsconfig.json` and confirm `pnpm run typecheck` resolves `factory/sdk` and `factory` by self-reference
+- [ ] modules: change the release workflow step `pnpm exec factory gauge make` to `pnpm run factory:dev gauge make` in `.github/workflows/release.yml`
+- [ ] modules: search `tools/`, `test/` and `docs/` for `pnpm exec factory` used to check this repository's own code, and change each hit to `pnpm run factory:dev`; list in the commit message the hits left alone because they describe a consumer project
+- [ ] modules: write `tools/self-install.test.ts` with the three checks under **Tests**
+- [ ] modules: confirm the release build still self-references: run `pnpm run test -- tools/build.test.ts` and check that the built `package.json` is still named `factory`
+- [ ] modules: verify the phase: `pnpm run check` passes while `devDependencies.factory` is still `link:.`
+
+### Phase 3: The last release is installed and pinned
+
+**Seams**
+
+```ts
+// no new signature: configuration and workflow only
+```
+
+**Tests**
+
+- `tools/self-install.test.ts` gains three checks (Phase 3). `devDependencies.factory` is a `file:` tarball under `.claude/skills/setup/assets/` whose version matches the `packages-v<version>` in `apm.yml`. `apm.yml` names `aquine-kujaruk/openspec-schemas/backend`. `pnpm exec factory --version` prints that version.
+
+- [ ] modules: write `apm.yml` with name `openspec-schemas`, targets `claude` and `codex`, the dependency `aquine-kujaruk/openspec-schemas/backend#packages-v1.0.0`, `includes: auto` and the `agents_md` managed section between `<!-- apm:start -->` and `<!-- apm:end -->`
+- [ ] modules: run `apm install` and `apm compile`; confirm that `.gitignore` gains `apm_modules/` and that `AGENTS.md` changes only between the `apm` markers
+- [ ] modules: pin the command: `pnpm add -D ./.claude/skills/setup/assets/factory-1.0.0.tgz`, which replaces `link:.`
+- [ ] modules: run `pnpm exec factory doctor --fix`, then `pnpm exec factory equipment inspect`, and record under Feedback every line it prints as `missing`, `drift`, `note` or `suspect`, with what was done about it
+- [ ] modules: probe the write guard: with no change in implementation, an `Edit` to a file under `factory/` is refused with the product-code message, and an `Edit` to `.claude/skills/plan/SKILL.md` is refused as `agent skills`; record both answers under Feedback
+- [ ] modules: probe the completion gate: `pnpm exec factory stage hold` with no change in implementation lets the turn end; record its output under Feedback
+- [ ] modules: add the Phase 3 checks to `tools/self-install.test.ts`
+- [ ] modules: stage `apm.yml`, `apm.lock.yaml`, `.gitignore`, `.claude/`, `.agents/`, `.codex/`, `package.json`, `pnpm-lock.yaml` and the `apm` section of `AGENTS.md`, leaving Edgar's pending notes in `AGENTS.md` unstaged
+- [ ] modules: verify the phase: `pnpm run check` passes and `pnpm exec factory --version` prints `1.0.0`
+
+### Phase 4: CI installs what the repository pinned
+
+**Seams**
+
+```ts
+// no new signature: configuration and workflow only
+```
+
+**Tests**
+
+- The release workflow runs on the pull request's head and stays green. No new suite.
+
+- [ ] modules: in a fresh clone of the branch, run `pnpm install --frozen-lockfile` and `pnpm run check`, and confirm `factory` installs from the committed tarball without APM
+- [ ] modules: confirm `pnpm exec factory gauge make` no longer appears in `.github/workflows/release.yml`, and that the workflow needs no APM step
+- [ ] modules: verify the phase: the pull request's checks pass
+
+### Phase 5: The release installs itself
+
+**Seams**
+
+```ts
+// no new signature: configuration and workflow only
+```
+
+**Tests**
+
+- `tools/release.feature.test.ts` gains a case: after a release the workflow's install step names the version it just published.
+
+- [ ] modules: add a step after "Release from Conventional Commits" in `.github/workflows/release.yml` that installs APM `0.35.1`, sets `apm.yml` to the new `packages-v<version>`, runs `apm install`, runs `pnpm add -D ./.claude/skills/setup/assets/factory-<version>.tgz`, and commits `chore(deps): install factory <version> [skip ci]` to `main`
+- [ ] modules: make that step skip when no release was cut, reading semantic-release's output in `.github/release/config.mjs`
+- [ ] modules: add the case under **Tests** to `tools/release.feature.steps.ts` and run `pnpm run factory:dev gauge make`
+- [ ] modules: verify the phase: `pnpm run test -- tools/release.feature.test.ts`
+
+## Feedback
+
+## Next step
+
+Implement every phase in order.
