@@ -53,12 +53,14 @@ Planning and exploration SHALL take as reference only the consolidated specs, de
 
 - `test/schemas/flow-plan.test.ts` (or the checked-in suite `flow/plan` already uses): one `describe("Rule: Planning stands on what is consolidated, and the archive is history")` with one test per example of the delta. Each test checks that the plan skill and the plan instruction say the matching sentence.
 
-- [ ] add to step 5 of `schemas/shared/phases/plan/SKILL.md`: take as reference only what stands; read `openspec/changes/archive` only for context; never cite an archived change as the rule; when two archived changes disagree on something never consolidated, the newer wins; when the topic is consolidated, the consolidated artifact governs and a disagreeing change modifies it; the guard refuses every write to the archive
-- [ ] add the same rule, in one paragraph, to `planInstruction` in `schemas/spec-plan/schema.ts`, before "Architecture decisions and procedures are durable"
-- [ ] find the checked-in suite of `flow/plan` (`grep -rln "flow/plan" test/schemas`) and add the `Rule:` block under **Tests** there
-- [ ] verify the phase: `pnpm exec vitest run test/schemas`
+- [x] add to step 5 of `schemas/shared/phases/plan/SKILL.md`: take as reference only what stands; read `openspec/changes/archive` only for context; never cite an archived change as the rule; when two archived changes disagree on something never consolidated, the newer wins; when the topic is consolidated, the consolidated artifact governs and a disagreeing change modifies it; the guard refuses every write to the archive
+- [x] add the same rule, in one paragraph, to `planInstruction` in `schemas/spec-plan/schema.ts`, before "Architecture decisions and procedures are durable"
+- [x] find the checked-in suite of `flow/plan` (`grep -rln "flow/plan" test/schemas`) and add the `Rule:` block under **Tests** there
+- [x] verify the phase: `pnpm exec vitest run test/schemas`
 
 ## Feedback
+
+- **the verify phase**: openspec/schemas/clean-react was stale after the orchestrator's wording fix to the plan skill; pnpm run factory:dev gauge make regenerates it. No phase undone.
 
 ## Next step
 
