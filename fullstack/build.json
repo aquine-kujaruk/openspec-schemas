@@ -1,6 +1,6 @@
 {
   "package": "fullstack",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "agents": [
     "claude",
     "codex"
@@ -74,7 +74,7 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-1.0.2.tgz",
+  "command": "factory-1.0.3.tgz",
   "resources": {
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "111b5ae01a67a97aa1d577a2ba7c34cf2d85fd1e175f458799eb7a2342e2ef0c",
     "factory/audit/application/use-cases/audit.use-case.ts": "9c23d15a9eda5f86562d33e257b98c985f3bf9b907febf4cc306c8846ee714b6",
@@ -334,7 +334,7 @@
     "factory/shared/infrastructure/adapters/environment.adapter.ts": "6ad2c91954576fba8eb28703142f2ac58ea0759df9eb9dac4d93df87e0950782",
     "factory/shared/infrastructure/adapters/file-system.adapter.ts": "cfc0e9a6383f5a16e171e808f5f607104fb244e0c2ec848875225f7be9d960ce",
     "factory/shared/infrastructure/adapters/openspec.adapter.ts": "ca5e2e95d0238daf0c1b49b641f736e94c5894239ea6edd80371c5bc82507aac",
-    "factory/shared/infrastructure/adapters/process.adapter.ts": "c7db8707778961d0dbf1dfc10fee0a937472656e2adba78e268d54ec90415174",
+    "factory/shared/infrastructure/adapters/process.adapter.ts": "4d63cc2270620dd51de7249d6be9f61186ffb8a05b580d6df4723282be61d80e",
     "factory/shared/infrastructure/adapters/terminal.adapter.ts": "075b514fddea3de5a106c06ca8f0c6bd1607b65737ac830c5708d262df878b21",
     "factory/standardization/application/repository-interfaces/standardization.repository-interface.ts": "47a870cb0dc0c2d26800c077aeb76ba6ac76f2c62d694f2388391434ee6c2b7b",
     "factory/standardization/application/use-cases/standardize-work-order.use-case.ts": "0bc0ca243c3e838d8528e668f53d8864b0d81efb6aba6f0ce625892bfd3ce73f",
@@ -350,7 +350,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "1292f2c0e62b54a7903fbeb5c3156c2a45a18e148ea858aebda1035bf96fbd0b",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "50bfa02814c5753a3e860b745f33c045cb0b2cc416be3c795c8c8ac64fbe815b",
+    "package.json": "6036ced5dfad6eeb62d4df6de1e8d53b03f344dd8b0c8474936525e96af80ac4",
     "packages/fullstack.ts": "51def8d48869d90435f64123911589a88642012e074f12055b801122a0a42685",
     "schemas/clean-cli/schema.ts": "733a1dad4ed140614f3c97da67b1b64f82d30b1fe183a6168e535b87b19dc3f4",
     "schemas/clean-cli/workstreams/cli-framework/controllers.rules.ts": "d0ecb02735e7f1e891c9119fec320c94bb4cdfd0a32bb9057f1e0753eafd3e7e",
@@ -413,7 +413,7 @@
     "schemas/shared/instructions/flow.md": "5aefd347391db901a8f397d62443c52dd09da04f0924e5d3efcb3baffea90a4e",
     "schemas/shared/phases/archive/SKILL.md": "fc6d5a9b637e659bcedd90cee7f4f34a00966daa352ab3b591cdee2399bfc0d1",
     "schemas/shared/phases/feedback/SKILL.md": "7b923b8affe48edd8bbb5baa9a572a0654aa3932f30e714679772d43a505db36",
-    "schemas/shared/phases/implement/SKILL.md": "73a15251b14cd8d5440d767141b3c1a00e78b92af3efda7e337eeb4803c3a1ee",
+    "schemas/shared/phases/implement/SKILL.md": "f50bcc75b7cfc590c4a23dd5a9e036f15fd020bd2e47ea3414aa7ba17377b9d1",
     "schemas/shared/phases/plan/references/spike.md": "b9cf97ea0fe47d5a3f00cfa8fe7b2987c4c7f0ecbdcc72be2d953fff6c14399c",
     "schemas/shared/phases/plan/SKILL.md": "3757cbfba7a296d26cd0413648f7e8e127885ef537de392e478cb8b5a03d05d0",
     "schemas/shared/phases/verify/SKILL.md": "c9423fc7d4f6f4397f6ee580d80bb60eea30b71dcc069180388390bfe216e947",
