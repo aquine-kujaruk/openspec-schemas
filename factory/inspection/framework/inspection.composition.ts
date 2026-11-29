@@ -7,7 +7,7 @@ import { GherkinAdapter } from "../infrastructure/adapters/gherkin.adapter.ts";
 import { GaugeRunAdapter } from "../infrastructure/adapters/gauge-run.adapter.ts";
 import { fileSystem } from "../../shared/infrastructure/adapters/file-system.adapter.ts";
 import * as path from "node:path";
-import { projectFiles, clearGraphCache } from "archunit";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { createHash } from "node:crypto";
 import { runtime } from "../../shared/infrastructure/adapters/process.adapter.ts";
@@ -34,13 +34,16 @@ import type { EnvironmentAdapter } from "../../shared/infrastructure/adapters/en
 import { CHANGES, GATE, type OpenSpecAdapterInterface, type Raised } from "../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering } from "../../plant-types.ts";
 
+/** archunit checks for vitest globals as it loads, so it is loaded only when a rule runs, not when the plant is composed. */
+const archunit = (): typeof import("archunit") => createRequire(import.meta.url)("archunit");
+
 export function composeInspection(
   workOrders: OpenSpecAdapterInterface,
   { graph, products, project, schema, schemaYaml }: PlantEngineering,
   doctor: PlantDoctor,
   environment: EnvironmentAdapter,
   building: PlantBuildingWorkOrders,
-  ready: (root: string, name: string) => Promise<boolean>,
+  inImplementation: (root: string, name: string) => Promise<boolean>,
   recordFeedback: (root: string, name: string, finding: Raised) => void,
 ) {
   const generated = GherkinAdapter.layout({
@@ -50,7 +53,7 @@ export function composeInspection(
       join: path.join,
       relative: path.relative,
       ARCHITECTURE_SPECS: paths.ARCHITECTURE_SPECS,
-      PACKAGE_ROOT: paths.PACKAGE_ROOT,
+      FACTORY_REPOSITORY: paths.FACTORY_REPOSITORY,
       SOURCE_EXT: paths.SOURCE_EXT,
       productOf: products.productOf,
       holderNames: schema.holderNames,
@@ -61,7 +64,7 @@ export function composeInspection(
     existsSync: fileSystem.existsSync,
     writeFileSync: fileSystem.writeFileSync,
     join: path.join,
-    projectFiles,
+    projectFiles: (...args) => archunit().projectFiles(...args),
     withUpstream: graph.withUpstream,
     cacheDir: paths.cacheDir,
     product: project.product,
@@ -79,7 +82,7 @@ export function composeInspection(
       basename: path.basename,
       dirname: path.dirname,
       join: path.join,
-      clearGraphCache,
+      clearGraphCache: () => archunit().clearGraphCache(),
       withUpstream: graph.withUpstream,
       archunitRules: rules.archunitRules,
       idsInMessages: rules.idsInMessages,
@@ -114,6 +117,7 @@ export function composeInspection(
   const generate =
     new GherkinAdapter({
       existsSync: fileSystem.existsSync,
+      lstatSync: fileSystem.lstatSync,
       globSync: fileSystem.globSync,
       mkdirSync: fileSystem.mkdirSync,
       readFileSync: fileSystem.readFileSync,
@@ -142,7 +146,7 @@ export function composeInspection(
         ].join("\n");
       },
       productTestOf: generated.productTestOf,
-      mergedSpecs: (at) => controller.projectDrawings(at, (name) => ready(at, name)),
+      mergedSpecs: (at) => controller.projectDrawings(at, (name) => inImplementation(at, name)),
       DEVELOPING: paths.DEVELOPING,
       PROJECT_ROOT: paths.PROJECT_ROOT,
       runTool: paths.runTool,

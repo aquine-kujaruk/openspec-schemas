@@ -1,0 +1,127 @@
+---
+name: adapters-parse-what-they-read
+description: Adapters parse what they read with their interface's response schema instead of casting it, and an adapter file reads top-down with nothing after its class.
+created_at: 2026-11-29
+created_by: Edgar
+schema: clean-cli
+---
+
+# Adapters parse what they read
+
+## Goal
+
+What an adapter reads from outside the code (a file, a process, an API) is parsed with the response schema its adapter interface declares. No adapter casts it with `as`. An adapter file reads top-down: imports, then the constants and types its class uses, then the class, with nothing after it. The factory's nine casting adapters and six disordered adapter files follow.
+
+## Findings
+
+- `AuditAdapter.readPass` returns `JSON.parse(readFileSync(file, "utf8")) as Partial<ReturnType<AuditAdapterInterface["readPass"]>>`, and `listPackageNames` casts `package.json` with `as { dependencies?: …; devDependencies?: … }`. The person asked why there is no schema anywhere when there are transformations, and said the transformations always happen in the adapter, whose interface says, as Zod schemas and method types, what it expects. Source: frame 2542 (capture 20261129-120647, 25:42), capture 25:29–26:14; `factory/audit/infrastructure/adapters/audit.adapter.ts`, 2026-11-29.
+- The person praised `write-boundary.adapter-interface.ts`, which declares `WriteBoundaryRecordSchema`, and `write-boundary.adapter.ts`, which parses with it, as how it should look. Source: capture, 26:33–28:01, frames 2635 and 2765.
+- Nine adapter files cast what they read: `audit.adapter.ts` 2, `typescript.adapter.ts` 2, `catalog.adapter.ts` 2, `lint.adapter.ts` 3, `stage-hold.adapter.ts` 1, `decision-model.adapter.ts` 2, `openspec.adapter.ts` 2, `process.adapter.ts` 2, `terminal.adapter.ts` 4. Source: `grep -rnE 'JSON\.parse\(.*\) as|as \{|as Partial'` over the adapters, 2026-11-29.
+- Rubric row S10 already asks whether raw external data goes beyond the adapter interface without being validated, but nothing deterministic enforces it. Source: `RUBRIC.md`, 2026-11-29.
+- In `plant.adapter.ts` a module-level `const { existsSync, mkdirSync } = fileSystem` sits between the imports and the class, and a constant, a type and the exported function `prepareRoots(cwd, o)` follow the class. The person asked why things are declared down there: "in TypeScript you don't usually write it like that". Source: frame 3807 (capture, 38:41), capture 38:27–39:00; `factory/engineering/infrastructure/adapters/plant.adapter.ts`, 2026-11-29.
+- Declarations follow the class in `plant.adapter.ts` (3), `rubric-evidence.adapter.ts` (10), `environment.adapter.ts` (1), `file-system.adapter.ts` (1), `process.adapter.ts` (2) and `terminal.adapter.ts` (1). Source: awk over `factory/**/infrastructure/adapters/*.ts`, 2026-11-29.
+- `adapter-imports-no-domain-schema` forbids an adapter from importing domain schemas, so response schemas live in the adapter interface. Source: `openspec/specs/architecture/adapters/spec.md`, 2026-11-29.
+
+## Decisions
+
+- `adapter-casts-nothing` forbids `as` in adapters except `as const`. Allowing casts to `unknown` was discarded: `JSON.parse` already returns `any`, which the response schema's `parse` takes. @by:agent
+- The shared singletons exported after a class (`fileSystem`, the process constants) become instances built where they are used, or methods of their adapter. Keeping a module-level singleton was discarded, because it is how `plant.adapter.ts` came to destructure one at the top of a file. @by:agent
+- The response schemas take the names `names-say-what-they-are` sets (`…ResponseSchema`), so this change comes after it. @by:agent
+
+## Open questions
+
+## Architecture decisions
+
+## Procedures
+
+## Screens
+
+## Phases
+
+### Phase 1: The rules
+
+**Seams**
+
+```ts
+// schemas/shared/cores/clean-core/workstreams/adapters/adapters.rules.ts
+{ id: "adapter-casts-nothing" }        // no `as` but `as const` in infrastructure/adapters
+{ id: "adapter-file-reads-top-down" }  // no top-level statement after the class
+```
+
+**Tests**
+
+- The generated `adapters` suite runs `adapter-casts-json`, `adapter-casts-partial`, `function-after-class` and `constant-after-class`, and the adapters reference keeps both rules.
+
+- [ ] adapters: write `adapter-casts-nothing` in `adapters.rules.ts`
+- [ ] adapters: write the cases `adapter-casts-json` and `adapter-casts-partial` under `## adapter-casts-nothing` in `adapters.examples.md`, each with the valid twin parsing with a `…ResponseSchema`
+- [ ] adapters: write `adapter-file-reads-top-down` in `adapters.rules.ts`
+- [ ] adapters: write the cases `function-after-class` and `constant-after-class` under `## adapter-file-reads-top-down` in `adapters.examples.md`
+- [ ] adapters: run `pnpm run factory:dev gauge make` and `pnpm run factory:dev expect adapters`, and read the recorded diff
+- [ ] adapters: teach both rules in `schemas/shared/cores/clean-core/workstreams/adapters/SKILL.md`, one sentence each with its slug
+- [ ] adapters: verify the phase: `pnpm run test -- schemas/shared/cores/clean-core/workstreams/adapters`
+
+### Phase 2: The factory's adapters parse
+
+**Seams**
+
+```ts
+// e.g. factory/audit/infrastructure/adapter-interfaces/audit.adapter-interface.ts
+export const AuditPassResponseSchema: z.ZodObject<{ rubric: z.ZodOptional<z.ZodString>; files: z.ZodRecord<z.ZodString, z.ZodString> }>;
+export const PackageManifestResponseSchema: z.ZodObject<{ dependencies: z.ZodOptional<…>; devDependencies: z.ZodOptional<…> }>;
+```
+
+**Tests**
+
+- Each repository's integration test under `test/integration/<module>/` gains one case where the adapter reads malformed content and the repository receives a domain exception, not a half-typed object.
+
+- [ ] infrastructure: declare `AuditPassResponseSchema` and `PackageManifestResponseSchema` in `audit.adapter-interface.ts`
+- [ ] adapters: parse with them in `audit.adapter.ts` and remove both casts
+- [ ] infrastructure: declare the response schemas `typescript.adapter.ts` needs in `typescript.adapter-interface.ts`
+- [ ] adapters: parse with them in `typescript.adapter.ts` and remove both casts
+- [ ] infrastructure: declare the response schemas `catalog.adapter.ts` needs in `catalog.adapter-interface.ts`
+- [ ] adapters: parse with them in `catalog.adapter.ts` and remove both casts
+- [ ] infrastructure: declare the response schemas `lint.adapter.ts` needs in `lint.adapter-interface.ts`
+- [ ] adapters: parse with them in `lint.adapter.ts` and remove the three casts
+- [ ] infrastructure: declare the response schema `stage-hold.adapter.ts` needs in `stage-hold.adapter-interface.ts`
+- [ ] adapters: parse with it in `stage-hold.adapter.ts` and remove the cast
+- [ ] infrastructure: declare the response schemas of the decision model's answers in `factory/shared/infrastructure/adapter-interfaces/` for `decision-model.adapter.ts`
+- [ ] adapters: parse with them in `decision-model.adapter.ts` and remove both casts
+- [ ] infrastructure: declare the response schemas `openspec.adapter.ts` needs in `openspec.adapter-interface.ts`
+- [ ] adapters: parse with them in `openspec.adapter.ts` and remove both casts
+- [ ] infrastructure: declare the response schemas `process.adapter.ts` needs in `process.adapter-interface.ts`
+- [ ] adapters: parse with them in `process.adapter.ts` and remove both casts
+- [ ] infrastructure: declare the response schemas `terminal.adapter.ts` needs in `terminal.adapter-interface.ts`
+- [ ] adapters: parse with them in `terminal.adapter.ts` and remove the four casts
+- [ ] infrastructure: add the malformed-content case to each affected integration test under **Tests**
+- [ ] modules: verify the phase: `pnpm run factory:dev line check`
+
+### Phase 3: The factory's adapter files read top-down
+
+**Seams**
+
+```ts
+// factory/engineering/infrastructure/adapters/plant.adapter.ts
+export class PlantAdapter implements PlantAdapterInterface {
+  prepareRoots(root: string, roots: RootsResponse): Promise<string[]>; // the former free function, now a method
+}
+```
+
+**Tests**
+
+- No new suite: `adapter-file-reads-top-down` keeps on every module.
+
+- [ ] adapters: in `plant.adapter.ts`, move `DEFAULT_BASE` and `Roots` above the class, make `prepareRoots` a method with `o` renamed `roots`, use `fileSystem` without the top-level destructuring, and update the callers of the free `prepareRoots`
+- [ ] adapters: in `rubric-evidence.adapter.ts`, move the 10 declarations after the class above it or into private methods
+- [ ] adapters: in `environment.adapter.ts`, replace the declaration after the class
+- [ ] adapters: in `file-system.adapter.ts`, replace the exported `fileSystem` singleton after the class with instances built by its users
+- [ ] adapters: in `process.adapter.ts`, replace the two declarations after the class, moving `PACKAGE_ROOT`, `PROJECT_ROOT` and `SOURCE_EXT` above it
+- [ ] adapters: in `terminal.adapter.ts`, replace the declaration after the class
+- [ ] modules: verify the phase: `pnpm run check`
+
+## Feedback
+
+- `factory-runs-on-its-last-release`, 2026-11-29: Edgar approved this plan on 2026-11-29. `approved_at` is held back until release 1.0.1 is installed, because release 1.0.0 generates tests from every ready change and its completion gate held the first change to this change's scenarios. Restore `approved_at: 2026-11-29` when this change starts.
+
+## Next step
+
+Implement every phase in order, after the changes before it in the implementation order.

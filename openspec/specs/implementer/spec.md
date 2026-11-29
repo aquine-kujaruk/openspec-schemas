@@ -365,9 +365,11 @@ The rules that relate modules to one another (`modules-are-isolated`, `shared-im
   | 1       |
   | 3       |
 
-### Requirement: The command's own tests are generated from its specs as ready changes leave them
+### Requirement: The command's own tests are generated from its specs as changes in implementation leave them
 
-In the repository the command is developed in, generation SHALL write the tests of each spec as that spec will stand once the changes validation reports ready are archived, so that a delta spec of a ready change has its tests without being copied into the consolidated specs.
+`@by:agent`
+
+In the repository the command is developed in, generation SHALL write the tests of each spec as that spec will stand once the changes in implementation are archived, so that a delta spec of a change being built has its tests without being copied into the consolidated specs. A change that is ready but whose implementation has not started SHALL NOT change the generated tests.
 
 #### Scenario Outline: a `<readiness>` change adding `<added>` scenario(s) to `<spec>` leaves `<generated>` generated for it
 
@@ -378,10 +380,11 @@ In the repository the command is developed in, generation SHALL write the tests 
 
 ##### Examples:
 
-  | standing | readiness | added | spec        | generated |
-  | -------- | --------- | ----- | ----------- | --------- |
-  | 2        | ready     | 1     | flow/verify | 3         |
-  | 2        | not ready | 1     | flow/verify | 2         |
+  | standing | readiness          | added | spec        | generated |
+  | -------- | ------------------ | ----- | ----------- | --------- |
+  | 2        | in implementation  | 1     | flow/verify | 3         |
+  | 2        | ready, not started | 1     | flow/verify | 2         |
+  | 2        | not ready          | 1     | flow/verify | 2         |
 
 ### Requirement: Every scaffold renders into a file its layer accepts
 

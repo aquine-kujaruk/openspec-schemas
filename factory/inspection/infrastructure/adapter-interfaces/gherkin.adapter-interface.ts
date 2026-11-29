@@ -11,6 +11,7 @@ export const GaugeRunRecordSchema: z.ZodType<GaugeRunRecord> = z.object({
 
 export type DrawingTools<Loaded> = {
   existsSync: (typeof import("node:fs"))["existsSync"];
+  lstatSync: (typeof import("node:fs"))["lstatSync"];
   globSync: (typeof import("node:fs"))["globSync"];
   mkdirSync: (typeof import("node:fs"))["mkdirSync"];
   readFileSync: (typeof import("node:fs"))["readFileSync"];
@@ -65,7 +66,7 @@ export type GeneratedPorts = {
   join: (typeof import("node:path"))["join"];
   relative: (typeof import("node:path"))["relative"];
   ARCHITECTURE_SPECS: string;
-  PACKAGE_ROOT: string;
+  FACTORY_REPOSITORY: string;
   SOURCE_EXT: string;
   productOf(root: string, named?: string): Promise<{ name: string; config: { acceptance: string } }>;
   holderNames(root: string): Promise<string[]>;

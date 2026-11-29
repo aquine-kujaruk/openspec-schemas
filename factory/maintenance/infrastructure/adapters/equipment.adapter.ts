@@ -1,6 +1,6 @@
 import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { dirname, join, relative } from "node:path";
-import { parse, parseDocument } from "yaml";
+import { parse, parseAllDocuments, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 
 import { EquipmentManifestSchema, InstalledRecordSchema, PackageVersionRecordSchema, PLACES, RepairKind,
@@ -44,7 +44,14 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     const own = manifest(root);
     if (!own.devDependencies?.[COMMAND] || !existsSync(lock)) return undefined;
 
-    return this.authority.pinnedVersion(COMMAND, own, VersionLockSchema.parse(fromYAML(lock)));
+    return this.authority.pinnedVersion(COMMAND, own, VersionLockSchema.parse(this.lockOf(lock)));
+  }
+
+  private lockOf(path: string): unknown {
+    const documents = parseAllDocuments(text(path) ?? "");
+    const contents = (Array.isArray(documents) ? documents : [documents]).map((document) => document.toJS());
+
+    return contents.find((content) => typeof content === "object" && content !== null && "importers" in content) ?? {};
   }
 
   schemaLinkHolds(root: string, schema: string): boolean {

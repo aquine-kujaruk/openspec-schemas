@@ -87,6 +87,44 @@ it("returns no equipment when an agent does not hold the package manifest", () =
   expect(repository().findEquipment(root)).toBeNull();
 });
 
+const PINNED = `file:./${ASSETS}/factory-${VERSION}.tgz`;
+
+const LOCK_BODY = [
+  "lockfileVersion: '9.0'",
+  "importers:",
+  "  .:",
+  "    devDependencies:",
+  "      factory:",
+  `        specifier: ${PINNED}`,
+  `        version: ${PINNED}`,
+  "packages:",
+  `  factory@${PINNED}:`,
+  `    version: ${VERSION}`,
+];
+
+it.each([
+  ["one YAML document", LOCK_BODY],
+  ["several YAML documents, as pnpm 12 writes it", ["---", "packageManager: pnpm@12.23.0", "---", ...LOCK_BODY]],
+])("reads the pinned command from a lockfile written as %s", (_shape, lock) => {
+  write("package.json", JSON.stringify({ name: "test-project", devDependencies: { factory: PINNED } }));
+  write("pnpm-lock.yaml", `${lock.join("\n")}\n`);
+
+  const adapter = new EquipmentAdapter({
+    readProcedures: () => new Map(),
+    listProductRoots: async () => [],
+    hasWebProduct: async () => false,
+    environment: () => ({}),
+    nodeVersion: "22.22.3",
+    loadEnv: (_root, env) => env,
+    run: () => ({ status: 0, stdout: "", stderr: "" }),
+    withSection: (own, instructions) => installation.withSection(own, instructions),
+    pinnedVersion: (command, manifest, lockfile) => installation.pinnedVersion(command, manifest, lockfile),
+    readRules: async () => [],
+  });
+
+  expect(adapter.pinnedVersion(root)).toBe(VERSION);
+});
+
 it.each([undefined, "1.1.0"])(
   "repairs the pin from %s, links the installed schema, and preserves project instructions",
   async (before) => {

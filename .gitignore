@@ -3,3 +3,7 @@ dist/
 .env
 .factory-review.json
 openspec/schemas/
+
+
+# APM dependencies
+apm_modules/

@@ -33,7 +33,7 @@ const createGenerated = ({
   join,
   relative,
   ARCHITECTURE_SPECS,
-  PACKAGE_ROOT,
+  FACTORY_REPOSITORY,
   SOURCE_EXT,
   productOf,
   holderNames,
@@ -55,7 +55,7 @@ const createGenerated = ({
     const { config, name } = await productOf(root, named);
     const { acceptance } = config;
 
-    if (root !== PACKAGE_ROOT)
+    if (root !== FACTORY_REPOSITORY)
       return {
         repository: false,
         acceptance,
@@ -106,6 +106,7 @@ const createGenerated = ({
 
 const createGenerate = <Loaded>({
   existsSync,
+  lstatSync,
   globSync,
   mkdirSync,
   readFileSync,
@@ -172,6 +173,8 @@ const createGenerate = <Loaded>({
       for (const name of schemaNames()) {
         const schema = await loadSchema(name);
         const dir = join(PROJECT_ROOT, "openspec/schemas", name);
+
+        if (existsSync(dir) && lstatSync(dir).isSymbolicLink()) continue;
 
         if (!check) {
           rmSync(dir, { recursive: true, force: true });

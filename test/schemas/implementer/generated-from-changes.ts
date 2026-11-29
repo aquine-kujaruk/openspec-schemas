@@ -1,14 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
-import { change, delta } from "./support/factory-fixtures.ts";
+import { beforeAll, describe, expect, it } from "vitest";
+import { change, delta } from "../support/factory-fixtures.ts";
 
-/** Spec: `implementer`, "The command's own tests are generated from its specs as ready changes leave them". */
-describe("in the command's repository, a ready change's delta has its tests before it is archived", () => {
-  const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
+/** Spec: `implementer`, "The command's own tests are generated from its specs as changes in implementation leave them". */
+describe("Rule: The command's own tests are generated from its specs as changes in implementation leave them", () => {
+  const REPOSITORY = fileURLToPath(new URL("../../..", import.meta.url));
   const GENERATED = "schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts";
 
   const copy = (): string => {
@@ -46,19 +46,39 @@ describe("in the command's repository, a ready change's delta has its tests befo
       .filter((l) => /^\s*test\(/.test(l)).length;
   };
 
-  it("generates the scenario a ready change adds, and none for a change that is not ready", () => {
+  const counts = { standing: 0, notReady: 0, readyNotStarted: 0, inImplementation: 0 };
+
+  beforeAll(() => {
     const cwd = copy();
-    const standing = scenarios(cwd);
+
+    counts.standing = scenarios(cwd);
     change(cwd, "probe", {
       schema: "spec-plan",
       deltas: { "architecture/modules": delta() },
       parts: { questions: ["Which one?"] },
     });
-    expect(scenarios(cwd)).toBe(standing);
+    counts.notReady = scenarios(cwd);
     change(cwd, "probe", {
       schema: "spec-plan",
       deltas: { "architecture/modules": delta() },
     });
-    expect(scenarios(cwd)).toBe(standing + 1);
-  }, 300_000); // Runs the repository generator three times.
+    counts.readyNotStarted = scenarios(cwd);
+    writeFileSync(
+      join(cwd, "openspec/changes/probe/gate.json"),
+      JSON.stringify({ phase: "Phase 1: Step 1 works", failures: 0, waitingFor: "the agent", findings: [] }),
+    );
+    counts.inImplementation = scenarios(cwd);
+  }, 600_000); // Runs the repository generator four times.
+
+  it("a `in implementation` change adding `1` scenario(s) to `flow/verify` leaves `3` generated for it", () => {
+    expect(counts.inImplementation).toBe(counts.standing + 1);
+  });
+
+  it("a `ready, not started` change adding `1` scenario(s) to `flow/verify` leaves `2` generated for it", () => {
+    expect(counts.readyNotStarted).toBe(counts.standing);
+  });
+
+  it("a `not ready` change adding `1` scenario(s) to `flow/verify` leaves `2` generated for it", () => {
+    expect(counts.notReady).toBe(counts.standing);
+  });
 });

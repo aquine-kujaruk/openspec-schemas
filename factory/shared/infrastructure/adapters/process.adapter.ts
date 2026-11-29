@@ -26,7 +26,19 @@ export const COMMAND = "factory";
 export const SETUP_ASSETS = "setup/assets";
 export const INSTALLED = "manifest.json";
 
-export const DEVELOPING = PROJECT_ROOT === PACKAGE_ROOT;
+/** The factory's own repository: it imports itself as `factory` and holds the command's source, whether the command runs from it or from an installed release. */
+const isFactoryRepository = (root: string): boolean => {
+  try {
+    return JSON.parse(readFileSync(join(root, "package.json"), "utf8")).name === COMMAND && existsSync(join(root, "factory", "main.ts"));
+  } catch {
+    return false;
+  }
+};
+
+export const DEVELOPING = PROJECT_ROOT === PACKAGE_ROOT || isFactoryRepository(PROJECT_ROOT);
+
+/** The root whose own specs, workstreams and checked-in tests the generator treats as the factory's. */
+export const FACTORY_REPOSITORY: string = DEVELOPING ? PROJECT_ROOT : PACKAGE_ROOT;
 
 export const ARCHITECTURE_SPECS = "openspec/specs/architecture";
 

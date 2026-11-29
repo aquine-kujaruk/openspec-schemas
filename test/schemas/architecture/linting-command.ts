@@ -1,4 +1,4 @@
-import { existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { sdkExpectations } from "../../../factory/plant.ts";
@@ -103,7 +103,7 @@ function layerFixture() {
   mkdirSync(output);
   const messages: string[] = [];
   const gauges = new GherkinAdapter({
-    existsSync, globSync, mkdirSync, readFileSync, rmSync, basename, dirname, join, relative,
+    existsSync, lstatSync, globSync, mkdirSync, readFileSync, rmSync, basename, dirname, join, relative,
     async layoutOf() {
       return { repository: true, acceptance: "test/acceptance", adapterFolders: () => [output] };
     },

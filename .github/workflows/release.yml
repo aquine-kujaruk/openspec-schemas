@@ -48,7 +48,7 @@ jobs:
           node-version: 22.22.3
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec factory gauge make
+      - run: pnpm run factory:dev gauge make
       - run: pnpm run check
 
       - name: Configure Git identity
@@ -61,6 +61,12 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: .github/release/node_modules/.bin/semantic-release
+
+      - name: Install the published release in this repository
+        if: github.event_name == 'push'
+        run: |
+          pipx install apm-cli==0.35.1
+          bash .github/scripts/install-release.sh
 
       - name: Recover package publication
         if: github.event_name == 'workflow_dispatch'

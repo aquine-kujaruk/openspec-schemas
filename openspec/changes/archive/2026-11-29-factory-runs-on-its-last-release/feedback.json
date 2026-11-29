@@ -1,0 +1,9 @@
+[
+  {
+    "source": "the completion gate",
+    "names": "factory-runs-on-its-last-release",
+    "findings": [
+      "factory configuration: factory.config.ts differs from what is committed; the person edits and commits it, an agent restores it"
+    ]
+  }
+]

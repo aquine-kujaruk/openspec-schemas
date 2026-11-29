@@ -12,10 +12,10 @@ import { layersOf } from "../../factory/inspection/infrastructure/adapters/lint.
 import { rules as architecturerules } from "../../factory/plant.ts";
 const { ownRuleIds } = architecturerules;
 import { merged as flowmerged } from "../../factory/plant.ts";
-const { specsAsReadyChangesLeaveThem } = flowmerged;
+const { specsAsChangesInImplementationLeaveThem } = flowmerged;
 
-/** The layer specs as ready changes leave them, so a layer a change adds is held to its spec before the archive. */
-const specs = await specsAsReadyChangesLeaveThem(PACKAGE_ROOT);
+/** The layer specs as the changes in implementation leave them, so a layer a change adds is held to its spec before the archive. */
+const specs = await specsAsChangesInImplementationLeaveThem(PACKAGE_ROOT);
 afterAll(specs.dispose);
 
 /** The specs of the layers the workstreams own; a capability of the harness itself (`review`) names no linter rule. */

@@ -70,7 +70,7 @@ export function createSteps() {
       packages = list(manifests);
       writeFileSync(
         join(root, "package.json"),
-        JSON.stringify({ name: "fixture", version }),
+        JSON.stringify({ name: "fixture", version, scripts: { "factory:dev": `node ${join(PACKAGE_ROOT, "factory", "main.ts")}` } }),
       );
       mkdirSync(join(root, "packages"), { recursive: true });
       for (const name of packages)

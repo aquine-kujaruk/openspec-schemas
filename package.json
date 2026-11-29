@@ -1,5 +1,5 @@
 {
-  "name": "openspec-schemas",
+  "name": "factory",
   "version": "1.0.0",
   "private": true,
   "description": "OpenSpec schemas, the resources they are built from and the packages built from them.",
@@ -15,7 +15,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "pnpm run typecheck && pnpm exec factory gauge make --check && pnpm run test"
+    "factory:dev": "node factory/main.ts",
+    "check": "pnpm run typecheck && pnpm run factory:dev gauge make --check && pnpm run test"
   },
   "dependencies": {
     "@cucumber/gherkin": "42.0.1",
@@ -34,7 +35,7 @@
     "@types/ejs": "3.1.5",
     "@types/node": "26.6.5",
     "ejs": "7.0.2",
-    "factory": "link:.",
+    "factory": "file:.claude/skills/setup/assets/factory-1.0.0.tgz",
     "vitest": "5.0.5"
   },
   "engines": {
