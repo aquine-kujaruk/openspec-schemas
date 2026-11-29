@@ -203,26 +203,27 @@ export const merged: { specsAsChangesInImplementationLeaveThem(root: string): Pr
 
 - The release workflow runs on the pull request's head and stays green. No new suite.
 
-- [ ] modules: in a fresh clone of the branch, run `pnpm install --frozen-lockfile` and `pnpm run check`, and confirm `factory` installs from the committed tarball without APM
-- [ ] modules: confirm `pnpm exec factory gauge make` no longer appears in `.github/workflows/release.yml`, and that the workflow needs no APM step
+- [x] modules: in a fresh clone of the branch, run `pnpm install --frozen-lockfile`, `pnpm run factory:dev gauge make` and `pnpm run check`, as the workflow does, and confirm `factory` installs from the committed tarball without APM
+- [x] modules: confirm `pnpm exec factory gauge make` no longer appears in `.github/workflows/release.yml`, and that the workflow needs no APM step
 - [ ] modules: verify the phase: the pull request's checks pass
 
 ### Phase 6: The release installs itself
 
 **Seams**
 
-```ts
-// no new signature: configuration and workflow only
+```bash
+# .github/scripts/install-release.sh — run by the release workflow after semantic-release
+# installs packages-v<package.json version> when apm.yml pins an older one and that package is published
 ```
 
 **Tests**
 
-- `tools/release.feature.test.ts` gains a case: after a release the workflow's install step names the version it just published.
+- `tools/install-release.test.ts` (new) runs the script in a scratch repository with logging fakes of `apm` and `pnpm`. A newer published version is installed, pinned and committed to `main` as `chore(deps): install factory <version> [skip ci]`. Nothing happens when `apm.yml` already installs it, or when its package is not published.
 
-- [ ] modules: add a step after "Release from Conventional Commits" in `.github/workflows/release.yml` that installs APM `0.35.1`, sets `apm.yml` to the new `packages-v<version>`, runs `apm install`, runs `pnpm add -D ./.claude/skills/setup/assets/factory-<version>.tgz`, and commits `chore(deps): install factory <version> [skip ci]` to `main`
-- [ ] modules: make that step skip when no release was cut, reading semantic-release's output in `.github/release/config.mjs`
-- [ ] modules: add the case under **Tests** to `tools/release.feature.steps.ts` and run `pnpm run factory:dev gauge make`
-- [ ] modules: verify the phase: `pnpm run test -- tools/release.feature.test.ts`
+- [x] modules: write `.github/scripts/install-release.sh`: read the version from `package.json`, stop when `apm.yml` already pins it or `packages-v<version>` is not on origin, else point `apm.yml` at it, run `apm install`, `apm compile`, `pnpm add -w -D ./.claude/skills/setup/assets/factory-<version>.tgz` and `pnpm exec factory equipment inspect --fix`, commit `chore(deps): install factory <version> [skip ci]` and push to `main`
+- [x] modules: add the step "Install the published release in this repository" after "Release from Conventional Commits" in `.github/workflows/release.yml`, installing APM with `pipx install apm-cli==0.35.1` and running the script, on push only
+- [x] modules: write `tools/install-release.test.ts` with the three cases under **Tests**
+- [x] modules: verify the phase: `pnpm exec vitest run tools/install-release.test.ts`
 
 ## Feedback
 

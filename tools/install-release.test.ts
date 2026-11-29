@@ -1,0 +1,104 @@
+import { execFileSync, spawnSync } from "node:child_process";
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
+
+/** The release workflow installs the release it just published in this repository. */
+const SCRIPT = fileURLToPath(new URL("../.github/scripts/install-release.sh", import.meta.url));
+
+const folders: string[] = [];
+
+afterEach(() => {
+  for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
+});
+
+const scratch = (): string => {
+  const folder = mkdtempSync(join(tmpdir(), "install-release-"));
+
+  folders.push(folder);
+
+  return folder;
+};
+
+const git = (cwd: string, ...args: string[]): string => execFileSync("git", args, { cwd, encoding: "utf8" }).trim();
+
+/** A repository at `version` whose apm.yml installs `pinned`, a remote holding `published`, and logging fakes of apm and pnpm. */
+const repository = (version: string, pinned: string, published: string[]) => {
+  const remote = scratch();
+  const root = scratch();
+  const bin = scratch();
+  const log = join(bin, "calls.log");
+
+  git(remote, "init", "--quiet", "--bare", "--initial-branch=main");
+  git(root, "init", "--quiet", "--initial-branch=main");
+  git(root, "config", "user.email", "bot@example.com");
+  git(root, "config", "user.name", "bot");
+  writeFileSync(join(root, "package.json"), JSON.stringify({ name: "factory", version }));
+  writeFileSync(join(root, "apm.yml"), `dependencies:\n  apm:\n  - aquine-kujaruk/openspec-schemas/backend#packages-v${pinned}\n`);
+  for (const file of ["apm.lock.yaml", "AGENTS.md", "pnpm-lock.yaml", ".claude/settings.json", ".agents/skills/setup/SKILL.md", ".codex/hooks.json"]) {
+    mkdirSync(join(root, file, ".."), { recursive: true });
+    writeFileSync(join(root, file), `${file} at ${pinned}\n`);
+  }
+  git(root, "add", ".");
+  git(root, "commit", "--quiet", "-m", "chore: seed");
+  git(root, "remote", "add", "origin", remote);
+  git(root, "push", "--quiet", "origin", "main");
+
+  for (const tag of published) {
+    git(root, "tag", tag);
+    git(root, "push", "--quiet", "origin", tag);
+  }
+
+  for (const tool of ["apm", "pnpm"]) {
+    writeFileSync(join(bin, tool), `#!/bin/sh\necho "${tool} $*" >> "${log}"\n`);
+    chmodSync(join(bin, tool), 0o755);
+  }
+
+  const run = () => spawnSync("bash", [SCRIPT], {
+    cwd: root, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+  });
+
+  const calls = (): string[] => {
+    try {
+      return readFileSync(log, "utf8").trim().split("\n");
+    } catch {
+      return [];
+    }
+  };
+
+  return { root, remote, run, calls };
+};
+
+describe("the release workflow installs the release it published", () => {
+  it("points apm.yml at the new release, installs it, pins it and commits to main", () => {
+    const { root, remote, run, calls } = repository("1.1.0", "1.0.0", ["packages-v1.1.0"]);
+    const result = run();
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(readFileSync(join(root, "apm.yml"), "utf8")).toContain("backend#packages-v1.1.0");
+    expect(calls()).toEqual([
+      "apm install",
+      "apm compile",
+      "pnpm add -w -D ./.claude/skills/setup/assets/factory-1.1.0.tgz",
+      "pnpm exec factory equipment inspect --fix",
+    ]);
+    expect(git(remote, "log", "-1", "--format=%s", "main")).toBe("chore(deps): install factory 1.1.0 [skip ci]");
+  });
+
+  it("does nothing when apm.yml already installs the version", () => {
+    const { run, calls, remote } = repository("1.0.0", "1.0.0", ["packages-v1.0.0"]);
+
+    expect(run().status).toBe(0);
+    expect(calls()).toEqual([]);
+    expect(git(remote, "log", "-1", "--format=%s", "main")).toBe("chore: seed");
+  });
+
+  it("does nothing when no package was published for the version", () => {
+    const { run, calls } = repository("1.1.0", "1.0.0", []);
+
+    expect(run().status).toBe(0);
+    expect(calls()).toEqual([]);
+  });
+});

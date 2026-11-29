@@ -62,6 +62,12 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: .github/release/node_modules/.bin/semantic-release
 
+      - name: Install the published release in this repository
+        if: github.event_name == 'push'
+        run: |
+          pipx install apm-cli==0.35.1
+          bash .github/scripts/install-release.sh
+
       - name: Recover package publication
         if: github.event_name == 'workflow_dispatch'
         env:
