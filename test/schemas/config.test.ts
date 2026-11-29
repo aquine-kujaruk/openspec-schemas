@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import projectConfig from "../../factory.config.ts";
 import { project as architectureproject } from "../../factory/plant.ts";
 const { DEFAULTS } = architectureproject;
 import { defineFactory, resolveConfig } from "../../factory/shared/domain/schemas/configuration.schema.ts";
@@ -59,4 +60,13 @@ it("preserves restricted areas in the project configuration", () => {
 
   expect(config.restrictedAreas).toEqual(restrictedAreas);
   expect(resolveConfig(DEFAULTS, config)).not.toHaveProperty("restrictedAreas");
+});
+
+it("restricts this repository's rules, packages, build tools and release", () => {
+  expect(projectConfig).toHaveProperty("restrictedAreas", [
+    { name: "rules", paths: ["schemas"], guidance: "a rule changes through a change: plan it first" },
+    { name: "packages", paths: ["packages"], guidance: "a package changes through a change: plan it first" },
+    { name: "build tools", paths: ["tools", "install.sh"], guidance: "the build changes through a change: plan it first" },
+    { name: "release", paths: [".github"], guidance: "the release changes through a change: plan it first" },
+  ]);
 });

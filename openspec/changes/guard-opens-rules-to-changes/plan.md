@@ -121,12 +121,21 @@ restrictedAreas: [
 
 - `test/schemas/config.test.ts`: this repository's `factory.config.ts` declares those four restricted areas.
 
-- [ ] modules: ask Edgar to add the `restrictedAreas` above to `factory.config.ts`, and wait for that edit, because the guard refuses the file to agents
-- [ ] modules: add the check of this repository's four restricted areas to `test/schemas/config.test.ts`
-- [ ] modules: with the working tree's guard (`pnpm run factory:dev write authorize` fed a hook input for `schemas/clean-cli/schema.ts`), confirm it refuses with no change in implementation and allows while this change is in implementation; record both outputs under Feedback
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] modules: ask Edgar to add the `restrictedAreas` above to `factory.config.ts`, and wait for that edit, because the guard refuses the file to agents
+- [x] modules: add the check of this repository's four restricted areas to `test/schemas/config.test.ts`
+- [x] modules: with the working tree's guard (`pnpm run factory:dev write authorize` fed a hook input for `schemas/clean-cli/schema.ts`), confirm it refuses with no change in implementation and allows while this change is in implementation; record both outputs under Feedback
+- [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- Phase 3 hook probe for `schemas/clean-cli/schema.ts` using `pnpm run factory:dev write authorize`:
+  - Without a change in implementation, in a temporary project with the same configuration, exit 2:
+
+    ```text
+    schemas/clean-cli/schema.ts belongs to rules and no change is in implementation: start with the `plan` phase. a rule changes through a change: plan it first
+    ```
+
+  - With `guard-opens-rules-to-changes` in implementation, exit 0 with no guard message.
 
 ## Next step
 
