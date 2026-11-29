@@ -109,11 +109,15 @@ changedPaths(root: string): string[]; // files that differ from the merge base w
 - [ ] app-domain: in `InspectWorkOrderUseCase.execute`, build one `TaskProofValueObject` per ticked task from the backticked file paths in its text (those containing `/` or ending in a known extension) and pass them to the certificate
 - [ ] adapters: in `quality-certificate-file.adapter.ts`, write a `## Tasks` section to `evidence.md` with one row per ticked task: task, paths checked, result
 - [ ] app-domain: write the steps `tickedTaskNaming` and `namedPathState` in `inspect-work-order.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
-- [ ] app-domain: write the unit, aggregate and integration tests under **Tests**
+- [ ] app-domain: write `test/unit/inspection/domain/value-objects/task-proof.value-object.test.ts` with the case under **Tests**
+- [ ] app-domain: add the unproved-task cases to `test/unit/inspection/domain/aggregates/quality-certificate.aggregate.test.ts`
+- [ ] infrastructure: add the `changedPaths` case to `test/integration/inspection/final-inspection-repository.test.ts`
 - [ ] app-domain: add to `schemas/shared/phases/verify/SKILL.md`, step 4, that a `not verified` naming a task means the task's named file did not change, and that the fix is to do the task or correct the plan through feedback
 - [ ] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the implement phase**: Phase 2's task that wrote 'the unit, aggregate and integration tests' named no target, so the new task-names-target rule refused the plan. It is split into one task per test file, each named in backticks. No phase undone.
 
 ## Next step
 
