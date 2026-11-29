@@ -40,7 +40,7 @@ export function composeInspection(
   doctor: PlantDoctor,
   environment: EnvironmentAdapter,
   building: PlantBuildingWorkOrders,
-  ready: (root: string, name: string) => Promise<boolean>,
+  inImplementation: (root: string, name: string) => Promise<boolean>,
   recordFeedback: (root: string, name: string, finding: Raised) => void,
 ) {
   const generated = GherkinAdapter.layout({
@@ -142,7 +142,7 @@ export function composeInspection(
         ].join("\n");
       },
       productTestOf: generated.productTestOf,
-      mergedSpecs: (at) => controller.projectDrawings(at, (name) => ready(at, name)),
+      mergedSpecs: (at) => controller.projectDrawings(at, (name) => inImplementation(at, name)),
       DEVELOPING: paths.DEVELOPING,
       PROJECT_ROOT: paths.PROJECT_ROOT,
       runTool: paths.runTool,

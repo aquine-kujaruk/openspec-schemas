@@ -1,13 +1,13 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { change, delta } from "./support/factory-fixtures.ts";
 
-/** Spec: `implementer`, "The command's own tests are generated from its specs as ready changes leave them". */
-describe("in the command's repository, a ready change's delta has its tests before it is archived", () => {
+/** Spec: `implementer`, "The command's own tests are generated from its specs as changes in implementation leave them". */
+describe("in the command's repository, the delta of a change in implementation has its tests before it is archived", () => {
   const REPOSITORY = fileURLToPath(new URL("../..", import.meta.url));
   const GENERATED = "schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts";
 
@@ -46,7 +46,7 @@ describe("in the command's repository, a ready change's delta has its tests befo
       .filter((l) => /^\s*test\(/.test(l)).length;
   };
 
-  it("generates the scenario a ready change adds, and none for a change that is not ready", () => {
+  it("generates the scenario a change in implementation adds, and none for a change that is only ready or not ready", () => {
     const cwd = copy();
     const standing = scenarios(cwd);
     change(cwd, "probe", {
@@ -59,6 +59,11 @@ describe("in the command's repository, a ready change's delta has its tests befo
       schema: "spec-plan",
       deltas: { "architecture/modules": delta() },
     });
+    expect(scenarios(cwd)).toBe(standing);
+    writeFileSync(
+      join(cwd, "openspec/changes/probe/gate.json"),
+      JSON.stringify({ phase: "Phase 1: Step 1 works", failures: 0, waitingFor: "the agent", findings: [] }),
+    );
     expect(scenarios(cwd)).toBe(standing + 1);
-  }, 300_000); // Runs the repository generator three times.
+  }, 400_000); // Runs the repository generator three times.
 });

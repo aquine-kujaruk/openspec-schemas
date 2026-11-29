@@ -47,8 +47,10 @@ const floor = composeFloor(documents, engineering, knownOrder, findings);
 const building = floor.buildingWorkOrders.bind(floor);
 const recordFeedback = planning.recordFeedback.bind(planning);
 
+const inImplementation = async (root: string, name: string) => (await building(root)).some((order) => order.name === name);
+
 const inspection = composeInspection(documents, engineering, maintenance.doctor, environment, building,
-  async (root, name) => Boolean((await knownOrder(root, name))?.ready), recordFeedback);
+  inImplementation, recordFeedback);
 
 const audit = composeAudit(engineering.project, environment, inspection.exampleFile.parseExampleFile, inspection.judgementCases);
 composeStandardization(documents, inspection, findings, recordFeedback, floor.archiveOrder.bind(floor));
@@ -67,8 +69,8 @@ export const consolidated = {
 };
 
 export const merged = {
-  async specsAsReadyChangesLeaveThem(root: string) {
-    const projection = await inspection.projectDrawings(root, async (name) => Boolean((await knownOrder(root, name))?.ready));
+  async specsAsChangesInImplementationLeaveThem(root: string) {
+    const projection = await inspection.projectDrawings(root, (name) => inImplementation(root, name));
 
     return projection ? { base: projection.root, dispose: projection.dispose } : { base: root, dispose: () => {} };
   },

@@ -11,10 +11,10 @@ const { EXAMPLE_FILES } = architectureproject;
 import { exampleFile as architectureexampleFile } from "../../factory/plant.ts";
 const { parseExampleFile } = architectureexampleFile;
 import { merged as flowmerged } from "../../factory/plant.ts";
-const { specsAsReadyChangesLeaveThem } = flowmerged;
+const { specsAsChangesInImplementationLeaveThem } = flowmerged;
 
-/** The layer specs as ready changes leave them, so a layer a change adds is held to its spec before the archive. */
-const specs = await specsAsReadyChangesLeaveThem(PACKAGE_ROOT);
+/** The layer specs as the changes in implementation leave them, so a layer a change adds is held to its spec before the archive. */
+const specs = await specsAsChangesInImplementationLeaveThem(PACKAGE_ROOT);
 afterAll(specs.dispose);
 
 /** `(rule, case)` pairs of the Examples rows `| <case> | <rule> |` in a layer spec. */

@@ -35,7 +35,8 @@ This repository is installed like M·A·U: `apm.yml` pins the last published `ba
 - The installation follows the last release, never the working tree. A worktree-only install pinned to an older tarball was discarded because it never reached `main`. @by:person
 - What checks the product calls the working tree, through a `factory:dev` script (`node factory/main.ts`). Calling `pnpm exec factory` there was discarded: it would check today's code with the previous release's gauges and rubrics. @by:agent
 - The release workflow installs each release it publishes and commits `chore(deps): install factory <version> [skip ci]` to `main`, as it already commits `chore(release)`. Doing it in the next change's first commit was discarded: it depends on someone remembering it. @by:person
-- The change is made with `clean-cli`, because fixing doctor writes `factory/maintenance`. It needs no delta spec: the fix restores behaviour the standing spec requires. @by:person
+- The change is made with `clean-cli`, because fixing doctor writes `factory/maintenance`. The doctor fix needs no delta spec: it restores behaviour the standing spec requires. @by:person
+- Generated tests project the deltas of changes in implementation only, not of every ready change, so that approving several changes at once, as the person now works, does not hold the first one to the rules of the others. Projecting ready changes was discarded: twelve approved changes made 72 tests fail on rules nobody had started. @by:agent
 - Doctor parses every document of the lockfile and reads the one holding `importers`. Reading only the last document was discarded: pnpm may change the order. @by:agent
 - `schemas/`, `packages/` and `tools/` stay outside the guard in this change; the linked change `guard-opens-rules-to-changes` opens them only to a change in implementation. Adding them now as protected areas was discarded, because that would block them even for `implement`. @by:person
 - The pending notes Edgar keeps in `AGENTS.md`, outside the `apm` markers, stay uncommitted and outside this change. @by:agent
@@ -115,12 +116,35 @@ private lockOf(path: string): unknown; // the document of pnpm-lock.yaml that ho
 
 - `test/integration/maintenance/equipment-repository.test.ts` gains two cases: a lockfile written as two YAML documents (the first `packageManager: pnpm@12.23.0`, the second the importers and packages) yields the pinned version, and the single-document lockfile still does.
 
-- [ ] adapters: write `lockOf(path)` in `EquipmentAdapter` with `parseAllDocuments` from `yaml`, returning the first document whose content has `importers`, or `{}`
-- [ ] adapters: make `EquipmentAdapter.pinnedVersion` parse the lockfile with `lockOf` instead of `fromYAML`
-- [ ] infrastructure: add the two cases under **Tests** to `test/integration/maintenance/equipment-repository.test.ts`
-- [ ] adapters: verify the phase: `pnpm run test -- test/integration/maintenance`
+- [x] adapters: write `lockOf(path)` in `EquipmentAdapter` with `parseAllDocuments` from `yaml`, returning the first document whose content has `importers`, or `{}`
+- [x] adapters: make `EquipmentAdapter.pinnedVersion` parse the lockfile with `lockOf` instead of `fromYAML`
+- [x] infrastructure: add the two cases under **Tests** to `test/integration/maintenance/equipment-repository.test.ts`
+- [x] adapters: verify the phase: `pnpm exec vitest run test/integration/maintenance`
 
-### Phase 2: The code imports itself while `factory` names a release
+### Phase 2: Only changes in implementation shape the generated tests
+
+**Seams**
+
+```ts
+// factory/plant.ts
+export const merged: { specsAsChangesInImplementationLeaveThem(root: string): Promise<{ base: string; dispose(): void }> };
+// factory/inspection/framework/inspection.composition.ts — mergedSpecs projects the changes `building(root)` lists
+```
+
+**Tests**
+
+- `test/schemas/generate.test.ts` (the implementer spec's checked-in test): a change in implementation adds its scenarios, a ready change not started adds none.
+- `pnpm run test` passes with the eleven later changes ready and not started.
+
+- [x] modules: in `factory/plant.ts`, rename `merged.specsAsReadyChangesLeaveThem` to `specsAsChangesInImplementationLeaveThem` and project only the names `building(root)` returns
+- [x] modules: in `factory/inspection/framework/inspection.composition.ts`, make `mergedSpecs` project only the names `building(at)` returns, instead of `ready(at, name)`
+- [x] modules: rename the callers of `specsAsReadyChangesLeaveThem` in `test/schemas/case-ids.test.ts` and `test/schemas/rule-ids.test.ts`, with their comments
+- [x] modules: in `test/schemas/generate.test.ts`, the checked-in test of the implementer spec, assert that a ready change adds no scenario until its `gate.json` marks it in implementation
+- [x] adapters: in `factory/floor/infrastructure/adapters/stage-start.adapter.ts`, write `gate.json` before `line prepare` and `gauge make` run, so the change being started counts as in implementation while its tests are generated, and restore the previous gate (or remove it) when a step fails
+- [x] modules: regenerate with `pnpm exec factory gauge make` and confirm the outline runs
+- [x] modules: verify the phase: `pnpm run test`
+
+### Phase 3: The code imports itself while `factory` names a release
 
 **Seams**
 
@@ -142,7 +166,7 @@ private lockOf(path: string): unknown; // the document of pnpm-lock.yaml that ho
 - [ ] modules: confirm the release build still self-references: run `pnpm run test -- tools/build.test.ts` and check that the built `package.json` is still named `factory`
 - [ ] modules: verify the phase: `pnpm run check` passes while `devDependencies.factory` is still `link:.`
 
-### Phase 3: The last release is installed and pinned
+### Phase 4: The last release is installed and pinned
 
 **Seams**
 
@@ -152,7 +176,7 @@ private lockOf(path: string): unknown; // the document of pnpm-lock.yaml that ho
 
 **Tests**
 
-- `tools/self-install.test.ts` gains three checks (Phase 3). `devDependencies.factory` is a `file:` tarball under `.claude/skills/setup/assets/` whose version matches the `packages-v<version>` in `apm.yml`. `apm.yml` names `aquine-kujaruk/openspec-schemas/backend`. `pnpm exec factory --version` prints that version.
+- `tools/self-install.test.ts` gains three checks (Phase 4). `devDependencies.factory` is a `file:` tarball under `.claude/skills/setup/assets/` whose version matches the `packages-v<version>` in `apm.yml`. `apm.yml` names `aquine-kujaruk/openspec-schemas/backend`. `pnpm exec factory --version` prints that version.
 
 - [ ] modules: write `apm.yml` with name `openspec-schemas`, targets `claude` and `codex`, the dependency `aquine-kujaruk/openspec-schemas/backend#packages-v1.0.0`, `includes: auto` and the `agents_md` managed section between `<!-- apm:start -->` and `<!-- apm:end -->`
 - [ ] modules: run `apm install` and `apm compile`; confirm that `.gitignore` gains `apm_modules/` and that `AGENTS.md` changes only between the `apm` markers
@@ -160,11 +184,11 @@ private lockOf(path: string): unknown; // the document of pnpm-lock.yaml that ho
 - [ ] modules: run `pnpm exec factory doctor --fix`, then `pnpm exec factory equipment inspect`, and record under Feedback every line it prints as `missing`, `drift`, `note` or `suspect`, with what was done about it
 - [ ] modules: probe the write guard: with no change in implementation, an `Edit` to a file under `factory/` is refused with the product-code message, and an `Edit` to `.claude/skills/plan/SKILL.md` is refused as `agent skills`; record both answers under Feedback
 - [ ] modules: probe the completion gate: `pnpm exec factory stage hold` with no change in implementation lets the turn end; record its output under Feedback
-- [ ] modules: add the Phase 3 checks to `tools/self-install.test.ts`
+- [ ] modules: add the Phase 4 checks to `tools/self-install.test.ts`
 - [ ] modules: stage `apm.yml`, `apm.lock.yaml`, `.gitignore`, `.claude/`, `.agents/`, `.codex/`, `package.json`, `pnpm-lock.yaml` and the `apm` section of `AGENTS.md`, leaving Edgar's pending notes in `AGENTS.md` unstaged
 - [ ] modules: verify the phase: `pnpm run check` passes and `pnpm exec factory --version` prints `1.0.0`
 
-### Phase 4: CI installs what the repository pinned
+### Phase 5: CI installs what the repository pinned
 
 **Seams**
 
@@ -180,7 +204,7 @@ private lockOf(path: string): unknown; // the document of pnpm-lock.yaml that ho
 - [ ] modules: confirm `pnpm exec factory gauge make` no longer appears in `.github/workflows/release.yml`, and that the workflow needs no APM step
 - [ ] modules: verify the phase: the pull request's checks pass
 
-### Phase 5: The release installs itself
+### Phase 6: The release installs itself
 
 **Seams**
 
@@ -198,6 +222,8 @@ private lockOf(path: string): unknown; // the document of pnpm-lock.yaml that ho
 - [ ] modules: verify the phase: `pnpm run test -- tools/release.feature.test.ts`
 
 ## Feedback
+
+- **the implement phase**: With all twelve changes approved and ready at once, the generated tests project every ready change's delta, so 72 tests fail on rules of changes not yet started (case-ids, rule-ids, controllers and handlers suites). Only changes in implementation must shape the generated tests; a new phase 2 changes that, and phase 1's verification runs only its own suite.
 
 ## Next step
 
