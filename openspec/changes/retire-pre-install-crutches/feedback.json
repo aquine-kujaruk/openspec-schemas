@@ -1,9 +1,0 @@
-[
-  {
-    "source": "the implement phase",
-    "names": "adapters: write `process.adapter.test.ts` with the two cases under **Tests**",
-    "findings": [
-      "Which path should hold the adapter test? Both cases pass at the approved path, but the working-tree modules check and installed stage hold reject test/unit/shared/infrastructure/adapters/process.adapter.test.ts under unit-test-targets-core-file and unit-imports-only-the-core. Approve test/schemas/process.adapter.test.ts or specify another path compatible with the checks."
-    ]
-  }
-]
