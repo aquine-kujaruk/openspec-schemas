@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { project as architectureproject } from "../../factory/plant.ts";
 const { DEFAULTS } = architectureproject;
-import { resolveConfig } from "../../factory/shared/domain/schemas/configuration.schema.ts";
+import { defineFactory, resolveConfig } from "../../factory/shared/domain/schemas/configuration.schema.ts";
 
 /** Spec: `implementer`, "Project configuration overrides the implementer's defaults". */
 const at = (o: object, path: string): unknown =>
@@ -51,4 +51,12 @@ it("ignores the obsolete review root while preserving the product root and other
   expect(config.modules).toBe("factory/*");
   expect(config.review).not.toHaveProperty("modules");
   expect(config.review.threshold).toBe(0.9);
+});
+
+it("preserves restricted areas in the project configuration", () => {
+  const restrictedAreas = [{ name: "build tools", paths: ["tools", "install.sh"], guidance: "plan the build change" }];
+  const config = defineFactory({ restrictedAreas });
+
+  expect(config.restrictedAreas).toEqual(restrictedAreas);
+  expect(resolveConfig(DEFAULTS, config)).not.toHaveProperty("restrictedAreas");
 });

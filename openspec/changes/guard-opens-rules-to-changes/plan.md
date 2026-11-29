@@ -95,13 +95,13 @@ export const PathKind: { Harness: "harness"; Restricted: "restricted"; Outside: 
 - `test/integration/change-control/write-boundary-repository.test.ts`: a configuration with `restrictedAreas` yields a boundary record holding them, and one without yields `[]`.
 - `test/schemas/config.test.ts`: `defineFactory` keeps `restrictedAreas` as written.
 
-- [ ] app-domain: add `RestrictedAreaAddition` and `restrictedAreas?` to `ProjectConfig` in `factory/shared/domain/schemas/configuration.schema.ts`, and exclude it from the merged defaults the way `protectedAreas` is
-- [ ] infrastructure: add `restrictedAreas` to the record of `write-boundary.adapter-interface.ts`, and parse it in `write-boundary.repository-implementation.ts`
-- [ ] cli-framework: in `change-control.composition.ts`, pass `config?.restrictedAreas ?? []` into the configuration the controller reads, beside `protectedAreas`
-- [ ] app-domain: write the steps `projectRestrictsArea`, `changesInImplementationWithSchema` and `refusalNamesArea` in `test/acceptance/change-control/authorize-write.feature.steps.ts`
-- [ ] app-domain: regenerate the gauge with `pnpm run factory:dev gauge make` (or `pnpm exec factory gauge make` if `factory-runs-on-its-last-release` is not yet merged) and confirm the three outlines run
-- [ ] infrastructure: add the two integration cases and the `config.test.ts` case under **Tests**
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: add `RestrictedAreaAddition` and `restrictedAreas?` to `ProjectConfig` in `factory/shared/domain/schemas/configuration.schema.ts`, and exclude it from the merged defaults the way `protectedAreas` is
+- [x] infrastructure: add `restrictedAreas` to the record of `write-boundary.adapter-interface.ts`, and parse it in `write-boundary.repository-implementation.ts`
+- [x] cli-framework: in `change-control.composition.ts`, pass `config?.restrictedAreas ?? []` into the configuration the controller reads, beside `protectedAreas`
+- [x] app-domain: write the steps `projectRestrictsArea`, `changesInImplementationWithSchema` and `refusalNamesArea` in `test/acceptance/change-control/authorize-write.feature.steps.ts`
+- [x] app-domain: regenerate the gauge with `pnpm run factory:dev gauge make` (or `pnpm exec factory gauge make` if `factory-runs-on-its-last-release` is not yet merged) and confirm the three outlines run
+- [x] infrastructure: add the two integration cases and the `config.test.ts` case under **Tests**
+- [x] modules: verify the phase: `pnpm run check`
 
 ### Phase 3: This repository restricts its rules
 

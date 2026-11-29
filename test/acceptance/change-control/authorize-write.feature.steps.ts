@@ -5,6 +5,7 @@ import { protectedAreas } from "../../../factory/change-control/framework/layout
 import { AuthorizeWriteUseCase } from "../../../factory/change-control/application/use-cases/authorize-write.use-case.ts";
 import { AuthorizeWriteSaga } from "../../../factory/change-control/framework/sagas/authorize-write.saga.ts";
 import type { WritableLine } from "../../../factory/change-control/domain/schemas/write-boundary.schema.ts";
+import type { RestrictedAreaProps } from "../../../factory/change-control/domain/schemas/restricted-area.schema.ts";
 import type { AuthorizationValueObject } from "../../../factory/change-control/domain/value-objects/authorization.value-object.ts";
 import { InMemoryWriteBoundaryRepository } from "./repositories/in-memory-write-boundary.repository.ts";
 
@@ -20,11 +21,17 @@ export function createSteps() {
   let declared: Array<WritableLine & { process: string }> = [];
   let implicitRoots = configuredRoots;
   const additions: unknown[] = [];
+  const restrictedAreas: RestrictedAreaProps[] = [];
   let authorization: AuthorizationValueObject;
 
   const judge = async (files: string[]): Promise<void> => {
     const lines = declared.length ? declared : [{ name: "", folder: ".", roots: implicitRoots, acceptance: "test/acceptance" }];
-    boundary.seed({ root: "/plant", lines, protectedAreas: protectedAreas(lines.map(({ acceptance }) => acceptance), additions) });
+    boundary.seed({
+      root: "/plant",
+      lines,
+      protectedAreas: protectedAreas(lines.map(({ acceptance }) => acceptance), additions),
+      restrictedAreas,
+    });
     const orders = Array.from({ length: building }, (_, i) => ({
       name: i === 0 && active ? active : `change-${i + 1}`,
       process: made,
@@ -45,7 +52,7 @@ export function createSteps() {
     // Context
     productRoots(roots: string): void {
       implicitRoots = roots.split(", ").map((root) => root.replace(/\/\*$/, ""));
-      for (const root of implicitRoots) expect(configuredRoots).toContain(root);
+      for (const root of implicitRoots) expect([...configuredRoots, "factory"]).toContain(root);
     },
     changesInImplementation(changes: string): void {
       building = Number(changes);
@@ -78,11 +85,22 @@ export function createSteps() {
       line = changeProduct;
       made = product!.process;
     },
+    projectRestrictsArea(restricted: string): void {
+      const declaration = /^(.+) at (\S+)$/.exec(restricted);
+      expect(declaration, restricted).not.toBeNull();
+      const [, name, path] = declaration!;
+
+      restrictedAreas.push({ name: name!, paths: [path!], guidance: "open a change for this area" });
+    },
     projectAddsProtectedArea(added: string): void {
       if (added !== "nothing") additions.push({ name: added, paths: [added], guidance: "the person handles infrastructure" });
     },
     projectRemovesHarnessPart(removed: string): void {
       additions.push({ name: removed, paths: [], guidance: "remove this protection", remove: true });
+    },
+    changesInImplementationWithSchema(changes: string, schema: string): void {
+      building = Number(changes);
+      made = schema;
     },
 
     // Action
@@ -107,6 +125,9 @@ export function createSteps() {
     },
     workOrdersRead(reads: string): void {
       expect(releasedOrderReads).toBe(Number(reads));
+    },
+    refusalNamesArea(area: string): void {
+      expect(authorization.refusals.map(({ reason }) => reason).join("\n")).toContain(` belongs to ${area} and `);
     },
   };
 }

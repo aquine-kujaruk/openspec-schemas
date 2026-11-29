@@ -8,6 +8,7 @@ const boundary = {
     lines: [{ name: "", folder: ".", roots: ["src"], acceptance: "test/acceptance" }],
     root: "/project",
     protectedAreas: [],
+    restrictedAreas: [],
   }),
   findProjectPath: (file: string) => file,
 };
