@@ -83,9 +83,9 @@ How a change reaches `main` SHALL be configured by each project, not shipped by 
 
 - No suite: the rule is read by agents. The verification task reads it back.
 
-- [ ] write `.claude/rules/branches.md` with the rule: fresh branch from an up-to-date `main`; archiving is the approval; deliver right after archiving through a PR against `main`, merged with commits intact once `check` passes, without asking, unless the plan records that the person reviews it; while planning, ask whether they want to review it; after delivery, follow step 2 of `cambio-secuencial` to pull and reinstall
-- [ ] delete the section "Pendiente: archivar es entregar a `main`, sin preguntar" from `AGENTS.md`, keeping Edgar's other notes
-- [ ] verify the phase: `git ls-files .claude/rules/branches.md` lists it and `apm install` leaves it unchanged (`git diff --exit-code .claude/rules/branches.md`)
+- [x] write `.claude/rules/branches.md` with the rule: fresh branch from an up-to-date `main`; archiving is the approval; deliver right after archiving through a PR against `main`, merged with commits intact once `check` passes, without asking, unless the plan records that the person reviews it; while planning, ask whether they want to review it; after delivery, follow step 2 of `cambio-secuencial` to pull and reinstall
+- [x] delete the section "Pendiente: archivar es entregar a `main`, sin preguntar" from `AGENTS.md`, keeping Edgar's other notes
+- [x] verify the phase: `git ls-files .claude/rules/branches.md` lists it and `apm install` leaves it unchanged (`git diff --exit-code .claude/rules/branches.md`)
 
 ### Phase 2: Pull requests run the checks
 
@@ -93,9 +93,9 @@ How a change reaches `main` SHALL be configured by each project, not shipped by 
 
 - `test/schemas/release-workflow.test.ts` (new): `check.yml` runs on pull requests against `main` with the same install, gauge and check steps as `release.yml`.
 
-- [ ] write `.github/workflows/check.yml`: on pull requests against `main`, pnpm 11.22.0 and Node 22.22.3, `pnpm install --frozen-lockfile`, `pnpm run factory:dev gauge make`, `pnpm run check`
-- [ ] write `test/schemas/release-workflow.test.ts` comparing those steps with `release.yml`'s
-- [ ] verify the phase: `pnpm exec vitest run test/schemas/release-workflow.test.ts`
+- [x] write `.github/workflows/check.yml`: on pull requests against `main`, pnpm 11.22.0 and Node 22.22.3, `pnpm install --frozen-lockfile`, `pnpm run factory:dev gauge make`, `pnpm run check`
+- [x] write `test/schemas/release-workflow.test.ts` comparing those steps with `release.yml`'s
+- [x] verify the phase: `pnpm exec vitest run test/schemas/release-workflow.test.ts`
 
 ### Phase 3: The release installs itself on a fresh checkout
 
@@ -103,10 +103,10 @@ How a change reaches `main` SHALL be configured by each project, not shipped by 
 
 - `tools/install-release.test.ts`: the logged calls become `apm install --force`, `apm compile`, `pnpm install`, `pnpm exec factory equipment inspect --fix`, and `package.json` names the new tarball.
 
-- [ ] change `apm install` to `apm install --force` in `.github/scripts/install-release.sh`
-- [ ] replace `pnpm add -w -D …` in `install-release.sh` with setting `devDependencies.factory` to `file:.claude/skills/setup/assets/factory-<version>.tgz` (with `node -e`) followed by `pnpm install`
-- [ ] update the expected calls and add the `package.json` check in `tools/install-release.test.ts`
-- [ ] verify the phase: `pnpm exec vitest run tools/install-release.test.ts`
+- [x] change `apm install` to `apm install --force` in `.github/scripts/install-release.sh`
+- [x] replace `pnpm add -w -D …` in `install-release.sh` with setting `devDependencies.factory` to `file:.claude/skills/setup/assets/factory-<version>.tgz` (with `node -e`) followed by `pnpm install`
+- [x] update the expected calls and add the `package.json` check in `tools/install-release.test.ts`
+- [x] verify the phase: `pnpm exec vitest run tools/install-release.test.ts`
 
 ## Feedback
 
