@@ -4,6 +4,7 @@ description: Adapters parse what they read with their interface's response schem
 created_at: 2026-11-29
 created_by: Edgar
 schema: clean-cli
+approved_at: 2026-11-29
 ---
 
 # Adapters parse what they read
@@ -119,8 +120,6 @@ export class PlantAdapter implements PlantAdapterInterface {
 - [ ] modules: verify the phase: `pnpm run check`
 
 ## Feedback
-
-- `factory-runs-on-its-last-release`, 2026-11-29: Edgar approved this plan on 2026-11-29. `approved_at` is held back until release 1.0.1 is installed, because release 1.0.0 generates tests from every ready change and its completion gate held the first change to this change's scenarios. Restore `approved_at: 2026-11-29` when this change starts.
 
 ## Next step
 
