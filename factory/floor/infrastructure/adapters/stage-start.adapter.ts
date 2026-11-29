@@ -21,24 +21,33 @@ export class StageStartAdapter implements StageStartAdapterInterface {
   }
 
   async prepareStage(name: string, phase: string, { code, line }: StagePreparation): Promise<{ success: boolean; output: string }> {
-    const prep = line ? ["line", "prepare", "--product", line] : ["line", "prepare"];
-
     const gate = join(this.directory, name, this.gate);
     const before = existsSync(gate) ? readFileSync(gate, "utf8") : undefined;
 
     writeFileSync(gate, `${JSON.stringify({ phase, failures: 0, waitingFor: "the agent", findings: [] }, null, 2)}\n`);
 
+    const prep = line ? ["line", "prepare", "--product", line] : ["line", "prepare"];
+
     for (const step of code ? [prep, ["gauge", "make"]] : [["gauge", "make"]]) {
       const { status, output } = this.run(step);
 
       if (status !== 0) {
-        if (before === undefined) rmSync(gate);
-        else writeFileSync(gate, before);
+        this.restoreGate(gate, before);
 
         return { success: false, output };
       }
     }
 
     return { success: true, output: "" };
+  }
+
+  private restoreGate(gate: string, before: string | undefined): void {
+    if (before === undefined) {
+      rmSync(gate);
+
+      return;
+    }
+
+    writeFileSync(gate, before);
   }
 }

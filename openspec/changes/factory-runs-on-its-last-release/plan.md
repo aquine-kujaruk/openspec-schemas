@@ -36,6 +36,7 @@ This repository is installed like M·A·U: `apm.yml` pins the last published `ba
 - What checks the product calls the working tree, through a `factory:dev` script (`node factory/main.ts`). Calling `pnpm exec factory` there was discarded: it would check today's code with the previous release's gauges and rubrics. @by:agent
 - The release workflow installs each release it publishes and commits `chore(deps): install factory <version> [skip ci]` to `main`, as it already commits `chore(release)`. Doing it in the next change's first commit was discarded: it depends on someone remembering it. @by:person
 - The change is made with `clean-cli`, because fixing doctor writes `factory/maintenance`. The doctor fix needs no delta spec: it restores behaviour the standing spec requires. @by:person
+- This change is verified with the working tree's `work-order inspect` (`pnpm run factory:dev`), because the release it installs cannot recognise this repository; the next release can. Verifying with the release was discarded: it can neither match the implementer's test nor take the person's attestation. @by:agent
 - Generated tests project the deltas of changes in implementation only, not of every ready change, so that approving several changes at once, as the person now works, does not hold the first one to the rules of the others. Projecting ready changes was discarded: twelve approved changes made 72 tests fail on rules nobody had started. @by:agent
 - Doctor parses every document of the lockfile and reads the one holding `importers`. Reading only the last document was discarded: pnpm may change the order. @by:agent
 - `schemas/`, `packages/` and `tools/` stay outside the guard in this change; the linked change `guard-opens-rules-to-changes` opens them only to a change in implementation. Adding them now as protected areas was discarded, because that would block them even for `implement`. @by:person
@@ -205,7 +206,8 @@ export const merged: { specsAsChangesInImplementationLeaveThem(root: string): Pr
 
 - [x] modules: in a fresh clone of the branch, run `pnpm install --frozen-lockfile`, `pnpm run factory:dev gauge make` and `pnpm run check`, as the workflow does, and confirm `factory` installs from the committed tarball without APM
 - [x] modules: confirm `pnpm exec factory gauge make` no longer appears in `.github/workflows/release.yml`, and that the workflow needs no APM step
-- [ ] modules: verify the phase: the pull request's checks pass
+- [x] modules: load `archunit` lazily in `factory/inspection/framework/inspection.composition.ts`, so that a suite importing `factory/plant.ts` runs under `gauge run integration`, which sets no vitest globals
+- [x] modules: verify the phase: the pull request's checks pass
 
 ### Phase 6: The release installs itself
 
@@ -225,15 +227,38 @@ export const merged: { specsAsChangesInImplementationLeaveThem(root: string): Pr
 - [x] modules: write `tools/install-release.test.ts` with the three cases under **Tests**
 - [x] modules: verify the phase: `pnpm exec vitest run tools/install-release.test.ts`
 
+### Phase 7: The factory knows its own repository when it runs as a release
+
+**Seams**
+
+```ts
+// factory/shared/infrastructure/adapters/process.adapter.ts
+export const DEVELOPING: boolean;          // PROJECT_ROOT === PACKAGE_ROOT, or the project is the factory's repository
+export const FACTORY_REPOSITORY: string;   // the root the generator treats as the factory's own
+// factory/inspection/infrastructure/adapter-interfaces/gherkin.adapter-interface.ts — GeneratedPorts takes FACTORY_REPOSITORY instead of PACKAGE_ROOT
+```
+
+**Tests**
+
+- `pnpm run factory:dev work-order inspect factory-runs-on-its-last-release` matches the implementer delta's three scenarios to `test/schemas/implementer.test.ts`, which the installed 1.0.0 could not do.
+
+- [x] adapters: recognise the factory's repository in `factory/shared/infrastructure/adapters/process.adapter.ts` by `package.json` named `factory` and a `factory/main.ts`, and set `DEVELOPING` and `FACTORY_REPOSITORY` from it
+- [x] adapters: make `GherkinAdapter.layout` compare the root with `FACTORY_REPOSITORY` instead of `PACKAGE_ROOT`, in `gherkin.adapter.ts`, its adapter interface and `inspection.composition.ts`
+- [x] modules: verify the phase: `pnpm run factory:dev work-order inspect factory-runs-on-its-last-release --procedure cambio-secuencial@local=passed --procedure maintain-architecture-rules@local=passed`
+
 ## Feedback
 
 - Phase 4, `pnpm exec factory equipment inspect --fix` (release 1.0.0), 2026-11-29: it refused to start until `factory.config.ts` named `schema: "clean-cli"`, which Edgar added. It then reported the three `openspec/schemas` folders as missing schema links. They were folders the working tree's `gauge make` wrote, so `gauge make` now leaves a schema link alone (`factory/inspection/infrastructure/adapters/gherkin.adapter.ts`), and doctor linked them. It ends with `nothing is lacking` and three notes for the person: APM lists approvals as pending; TypeScript 6.0.3 is older than the 7.0.2 the language server needs (it belongs to `checks-see-what-the-editor-sees`); Codex runs the guards only in a trusted project after `/hooks` review.
 - Phase 4, guard probe, 2026-11-29: with this change in implementation, `factory/plant.ts` is allowed (exit 0); `.claude/skills/plan/SKILL.md` is refused as "agent skills" and `factory.config.ts` as "factory configuration" (exit 2). With no change in implementation, `factory/plant.ts` is refused with "is product code and no change is in implementation: start with the `plan` phase" (exit 2).
 - Phase 4, gate probe, 2026-11-29: `pnpm exec factory stage hold` with no change in implementation exits 0 and lets the turn end.
 - Phase 4, completion gate of release 1.0.0, 2026-11-29: it held the turn twice because 1.0.0 still generates tests from every ready change (the defect phase 2 fixes), so it wanted the scenarios of `guard-opens-rules-to-changes` and `domain-rules-catch-corruption`. The eleven later plans hold back `approved_at` until 1.0.1 is installed; each records the person's approval under its Feedback.
+- Phase 5, 2026-11-29: the repository has no workflow that runs on pull requests (`.github/workflows/` holds only `release.yml`, on push to `main`), so the phase's checks are the fresh-clone run of the workflow's own steps, which passed with 1202 tests.
+- Verify, release 1.0.0's `work-order inspect`, 2026-11-29: not verified. (1) The implementer scenarios matched no test, because the test of the renamed requirement lived in `test/schemas/generate.test.ts`, outside `test/schemas/implementer.test.ts`, under no `Rule:` name; it moved to `test/schemas/implementer/generated-from-changes.ts` with one test per example. (2) `infrastructure` failed: `write-boundary-repository.test.ts` and `standardization-repository.test.ts` import `factory/plant.ts`, whose inspection composition imported `archunit`, and archunit refuses to load without vitest globals, which `gauge run integration` does not set. It failed the same way at `6124b70`; `archunit` now loads lazily. (3) Review warnings: S24 on `stage-start.adapter.ts` was corrected by extracting `restoreGate`. The S24 warnings at `equipment.adapter.ts` lines 132–149 and 173–189, and the S10 warnings at `equipment.adapter.ts:21` (`fromYAML`) and `gherkin.adapter.ts:8–26`, are in code this change did not write. S10 belongs to `adapters-parse-what-they-read`, and S24 to the code-breathes rule the factory already keeps elsewhere; they are left for those changes.
+- Verify with the working tree, 2026-11-29: verified, 3 of 3 implementer scenarios matched (so a delta with `RENAMED` and `MODIFIED` compiles). Review warnings: S10 at `gherkin.adapter.ts:8–26` and `process.adapter.ts:145–146` (`jsonOf`), and S24 at `process.adapter.ts:135–143` and `148–161`, are in code this change did not write; S10 belongs to `adapters-parse-what-they-read`.
 - Phase 4, APM 0.35.1, 2026-11-29: a package listed under `executables.allow` in `apm.yml` had its hooks parked even after `apm approve`; with no `executables` block the hooks install. pnpm kept `factory` linked to the repository root from a stale lockfile entry until that entry was removed.
 
 - **the implement phase**: With all twelve changes approved and ready at once, the generated tests project every ready change's delta, so 72 tests fail on rules of changes not yet started (case-ids, rule-ids, controllers and handlers suites). Only changes in implementation must shape the generated tests; a new phase 2 changes that, and phase 1's verification runs only its own suite.
+- **the verify phase**: Release 1.0.0 treats this repository as a consumer project because it recognises the factory's own repository only when the command runs from it (PROJECT_ROOT === PACKAGE_ROOT). Run as an installed release, it finds no checked-in test for the implementer spec and refuses the person's --proved. A new phase 7 recognises the repository by its package name and its factory/main.ts.
 
 ## Next step
 

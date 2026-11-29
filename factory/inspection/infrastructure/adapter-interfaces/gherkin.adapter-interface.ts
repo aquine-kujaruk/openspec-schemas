@@ -66,7 +66,7 @@ export type GeneratedPorts = {
   join: (typeof import("node:path"))["join"];
   relative: (typeof import("node:path"))["relative"];
   ARCHITECTURE_SPECS: string;
-  PACKAGE_ROOT: string;
+  FACTORY_REPOSITORY: string;
   SOURCE_EXT: string;
   productOf(root: string, named?: string): Promise<{ name: string; config: { acceptance: string } }>;
   holderNames(root: string): Promise<string[]>;

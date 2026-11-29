@@ -33,7 +33,7 @@ const createGenerated = ({
   join,
   relative,
   ARCHITECTURE_SPECS,
-  PACKAGE_ROOT,
+  FACTORY_REPOSITORY,
   SOURCE_EXT,
   productOf,
   holderNames,
@@ -55,7 +55,7 @@ const createGenerated = ({
     const { config, name } = await productOf(root, named);
     const { acceptance } = config;
 
-    if (root !== PACKAGE_ROOT)
+    if (root !== FACTORY_REPOSITORY)
       return {
         repository: false,
         acceptance,
