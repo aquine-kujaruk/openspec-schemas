@@ -68,10 +68,10 @@ In the factory's own repository, the installed release SHALL keep deciding throu
 
 - `test/schemas/contributing.test.ts` (new): `CONTRIBUTING.md` no longer says that the repository's changes are opened with `spec-plan`, and names `pnpm exec factory equipment inspect --fix` as the step after cloning. The implement skill no longer names "the factory source repository".
 
-- [ ] modules: remove "In the factory source repository, follow CONTRIBUTING.md." from line 10 of `schemas/shared/phases/implement/SKILL.md`, keeping the consumer sentence for every project
-- [ ] modules: rewrite the end of line 81 of `CONTRIBUTING.md`: after cloning, `pnpm install` and `pnpm exec factory equipment inspect --fix` link `openspec/schemas` to the installed release; changes go through the five skills, with `clean-cli` for `factory/` and the schema the intention calls for otherwise
-- [ ] modules: write `test/schemas/contributing.test.ts` with the checks under **Tests**
-- [ ] modules: verify the phase: `pnpm exec vitest run test/schemas/contributing.test.ts`
+- [x] modules: remove "In the factory source repository, follow CONTRIBUTING.md." from line 10 of `schemas/shared/phases/implement/SKILL.md`, keeping the consumer sentence for every project
+- [x] modules: rewrite the end of line 81 of `CONTRIBUTING.md`: after cloning, `pnpm install` and `pnpm exec factory equipment inspect --fix` link `openspec/schemas` to the installed release; changes go through the five skills, with `clean-cli` for `factory/` and the schema the intention calls for otherwise
+- [x] modules: write `test/schemas/contributing.test.ts` with the checks under **Tests**
+- [x] modules: verify the phase: `pnpm exec vitest run test/schemas/contributing.test.ts`
 
 ### Phase 2: The release measures the factory's repository with the working tree
 
@@ -85,12 +85,12 @@ const runFactory: (root: string, args: string[], env?: NodeJS.ProcessEnv) => { s
 
 **Tests**
 
-- `test/unit/shared/infrastructure/adapters/process.adapter.test.ts` (new): in a scratch project named `factory` holding `factory/main.ts`, `self` runs that file; in a scratch project named otherwise, it runs the installed command.
+- `test/schemas/process.adapter.test.ts` (new): in a scratch project named `factory` holding `factory/main.ts`, `self` runs that file; in a scratch project named otherwise, it runs the installed command.
 
-- [ ] adapters: make `runFactory` in `process.adapter.ts` run the working tree's `factory/main.ts` when `DEVELOPING`, and the installed command otherwise
-- [ ] adapters: write `process.adapter.test.ts` with the two cases under **Tests**
-- [ ] modules: confirm with `pnpm exec factory stage hold` (release 1.0.1 or later, installed) that the gate's generated-tests check now agrees with `pnpm run factory:dev gauge make --check`, and record its output under Feedback
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] adapters: make `runFactory` in `process.adapter.ts` run the working tree's `factory/main.ts` when `DEVELOPING`, and the installed command otherwise
+- [x] adapters: write `test/schemas/process.adapter.test.ts` with the two cases under **Tests**
+- [x] modules: confirm with `pnpm exec factory stage hold` (release 1.0.1 or later, installed) that the gate's generated-tests check now agrees with `pnpm run factory:dev gauge make --check`, and record its output under Feedback
+- [x] modules: verify the phase: `pnpm run check`
 
 ### Phase 3: The transition's workarounds are undone
 
@@ -104,12 +104,18 @@ const runFactory: (root: string, args: string[], env?: NodeJS.ProcessEnv) => { s
 
 - `pnpm exec factory work-order validate <change>` prints `ready` for each of the eleven restored changes.
 
-- [ ] modules: confirm `pnpm exec factory --version` prints `1.0.1` or later before restoring anything
-- [ ] modules: restore `approved_at: 2026-11-29` in the front matter of the plans of `guard-opens-rules-to-changes`, `plan-tasks-small-and-checkable`, `names-say-what-they-are`, `domain-rules-catch-corruption`, `controllers-only-translate`, `checks-see-what-the-editor-sees`, `adapters-parse-what-they-read`, `plant-owns-its-areas`, `process-owns-its-work-centers`, `audit-without-services` and `factory-knows-no-schema`, and remove from each the Feedback line that held it back
-- [ ] modules: delete the section "Pendiente: avisar a Edgar al empezar" (the pnpm 12 failure) from `AGENTS.md`, keeping Edgar's other notes uncommitted
-- [ ] modules: verify the phase: `pnpm exec factory work-order validate guard-opens-rules-to-changes` prints `ready`
+- [x] modules: confirm `pnpm exec factory --version` prints `1.0.1` or later before restoring anything
+- [x] modules: restore `approved_at: 2026-11-29` in the front matter of the plans of `guard-opens-rules-to-changes`, `plan-tasks-small-and-checkable`, `names-say-what-they-are`, `domain-rules-catch-corruption`, `controllers-only-translate`, `checks-see-what-the-editor-sees`, `adapters-parse-what-they-read`, `plant-owns-its-areas`, `process-owns-its-work-centers`, `audit-without-services` and `factory-knows-no-schema`, and remove from each the Feedback line that held it back
+- [x] modules: delete the section "Pendiente: avisar a Edgar al empezar" (the pnpm 12 failure) from `AGENTS.md`, keeping Edgar's other notes uncommitted
+- [x] modules: verify the phase: `pnpm exec factory work-order validate guard-opens-rules-to-changes` prints `ready`
 
 ## Feedback
+
+- `pnpm exec factory stage hold` (1.0.2) exited 2 and reported `the check of modules fails`. Fallow reported `test/unit/shared/infrastructure/adapters/process.adapter.test.ts: unit → adapters` and ArchUnit reported `unit-test-targets-core-file`. The gate reported no generated-test findings. `pnpm run factory:dev gauge make --check` passed after `pnpm run factory:dev gauge make` generated the missing local `clean-react` schema. Release 1.0.2 still runs its packaged CLI for the gate check.
+- **the implement phase**: The adapter test cannot live under test/unit: the modules check (unit-test-targets-core-file, unit → adapters) admits only domain and application files there, and the adapters workstream has no product tests. It moves to test/schemas/process.adapter.test.ts, where the repository's other process.adapter tests already live.
+- After moving the test, `pnpm exec factory stage hold` (1.0.2) exited 2 with its continuation message below. It reported zero generated-test findings, matching `pnpm run factory:dev gauge make --check` (exit 0). Release 1.0.2 ran its packaged generator.
+
+  > retire-pre-install-crutches: continue Phase 2: The release measures the factory's repository with the working tree — modules: confirm with `pnpm exec factory stage hold` (release 1.0.1 or later, installed) that the gate's generated-tests check now agrees with `pnpm run factory:dev gauge make --check`, and record its output under Feedback
 
 ## Next step
 
