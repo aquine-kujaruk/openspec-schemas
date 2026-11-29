@@ -1,7 +1,7 @@
 ---
 change: plan-tasks-small-and-checkable
-verdict: not verified
-digest: 4da10407491f2ff10aff7987f2ffb1b3b0a6106f851e057abf7d156d3fb28203
+verdict: verified
+digest: 0f1d103c56fa3051181c754c7889e88b531b62d97ad6eed18885647206ca65a9
 ---
 
 # Evidence of plan-tasks-small-and-checkable
@@ -112,62 +112,46 @@ digest: 4da10407491f2ff10aff7987f2ffb1b3b0a6106f851e057abf7d156d3fb28203
 | flow/plan-validation | The decision model judges whether each task is one checkable step | a task the decision model holds at `0.40` with the key `configured` is `not ready` | passed |
 | flow/plan-validation | The decision model judges whether each task is one checkable step | a task the decision model holds at `unreachable` with the key `configured` is `not ready` | passed |
 | flow/plan-validation | The decision model judges whether each task is one checkable step | a task the decision model holds at `unreachable` with the key `absent` is `ready` | passed |
-| flow/plan | A plan lists one task per step a verifier checks | the plan instruction teaches small tasks | missing |
+| flow/plan | A plan lists one task per step a verifier checks | the plan instruction teaches small tasks | passed |
 | implementer | Verify checks every path a ticked task names | a ticked task naming ``src/orders/domain/value-objects/money.value-object.ts`` that is `changed` on the branch makes the change `verified` | passed |
 | implementer | Verify checks every path a ticked task names | a ticked task naming ``src/orders/domain/value-objects/money.value-object.ts`` that is `unchanged` on the branch makes the change `not verified` | passed |
 | implementer | Verify checks every path a ticked task names | a ticked task naming ``src/orders/domain/value-objects/money.value-object.ts`` that is `absent` on the branch makes the change `not verified` | passed |
 
 ## Checks
 
-### app-domain fails
-
-```
-the generated tests are not fresh:
-Checked 1 Features · 13 scenarios · 8 steps (vitest)
-Checked 1 Features · 18 scenarios · 6 steps (vitest)
-Checked 1 Features · 28 scenarios · 8 steps (vitest)
-Checked 1 Features · 9 scenarios · 3 steps (vitest)
-Checked 1 Features · 9 scenarios · 3 steps (vitest)
-Checked 1 Features · 55 scenarios · 8 steps (vitest)
-Checked 1 Features · 35 scenarios · 8 steps (vitest)
-Checked 1 Features · 4 scenarios · 3 steps (vitest)
-Checked 1 Features · 4 scenarios · 3 steps (vitest)
-Checked 1 Features · 32 scenarios · 8 steps (vitest)
-Checked 1 Features · 4 scenarios · 6 steps (vitest)
-Checked 1 Features · 2 scenarios · 3 steps (vitest)
-Checked 1 Features · 27 scenarios · 12 steps (vitest)
-Checked 1 Features · 10 scenarios · 8 steps (vitest)
-Checked 1 Features · 6 scenarios · 6 steps (vitest)
-Checked 1 Features · 26 scenarios · 36 steps (vitest)
-Checked 1 Features · 43 scenarios · 17 steps (vitest)
-Checked 1 Features · 11 scenarios · 11 steps (vitest)
-Checked 1 Features · 23 scenarios · 16 steps (vitest)
-Checked 1 Features · 42 scenarios · 34 steps (vitest)
-Checked 1 Features · 46 scenarios · 31 steps (vitest)
-Checked 1 Features · 12 scenarios · 7 steps (vitest)
-Checked 1 Features · 12 scenarios · 15 steps (vitest)
-Checked 1 Features · 27 scenarios · 31 steps (vitest)
-Checked 1 Features · 5 scenarios · 3 steps (vitest)
-Checked 1 Features · 14 scenarios · 10 steps (vitest)
-Checked 1 Features · 39 scenarios · 28 steps (vitest)
-Checked 1 Features · 10 scenarios · 11 steps (vitest)
-Checked 1 Features · 26 scenarios · 36 steps (vitest)
-Checked 1 Features · 43 scenarios · 17 steps (vitest)
-Checked 1 Features · 11 scenarios · 11 steps (vitest)
-Checked 1 Features · 23 scenarios · 16 steps (vitest)
-Checked 1 Features · 42 scenarios · 34 steps (vitest)
-Checked 1 Features · 46 scenarios · 31 steps (vitest)
-Checked 1 Features · 12 scenarios · 7 steps (vitest)
-Checked 1 Features · 12 scenarios · 15 steps (vitest)
-Checked 1 Features · 27 scenarios · 31 steps (vitest)
-Error [CHECK_FAILED]: Regenerate this Feature:
-out of date: schemas/spec-plan/validators/standard/plan-validation.feature.test.ts
-out of date: schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts
-```
+Every check passes.
 
 ## Review
 
 Skipped: the project configures no OPENAI_API_KEY.
+
+## Tasks
+
+| Task | Paths checked | Result |
+| --- | --- | --- |
+| app-domain: write `taskNamesTarget` in `validator.ts`: a task with no backticked text is a finding naming the task and its phase | `validator.ts` | changed |
+| app-domain: write `phaseClosesWithCommand` in `validator.ts`: a phase whose last task holds no backticked command (text starting with `pnpm`, `node`, `npx`, `git` or `apm`) is a finding naming the phase | `validator.ts` | changed |
+| app-domain: write `taskJudgements` in `validator.ts`, returning one `JudgementRequest` per task with block `task:<phase>.<task>`, state `<phase title>\n\n<task text>` and the question under Decisions | `validator.ts` | changed |
+| app-domain: write `taskIsOneStep` in `validator.ts`, mirroring `decisionBasisHolds`: no answer, an error or an answer under `SURE` is a finding telling the agent to split the task into one task per file, object or command | `validator.ts` | changed |
+| app-domain: write the steps `phaseTaskAt` and `taskJudgedAt` in `plan-validation.feature.steps.ts`, and run `pnpm run factory:dev gauge make` | `plan-validation.feature.steps.ts` | changed |
+| app-domain: rewrite `PHASES` in `schemas/spec-plan/schema.ts` to say a task names in backticks the one file, object or command it changes, and a phase's last task names its verifying command, with the example: broad "Model Plant, Line and WorkOrder" split into "write `PlantEntity` in `…/plant.entity.ts`", "write `LineEntity` in `…/line.entity.ts`" and "write `WorkOrderEntity` in `…/work-order.entity.ts`" | `schemas/spec-plan/schema.ts` | changed |
+| app-domain: rewrite `PHASES` in `schemas/clean-cli/schema.ts` the same way, keeping `<workstream>: <task>` | `schemas/clean-cli/schema.ts` | changed |
+| app-domain: rewrite `PHASES` in `schemas/clean-react/schema.ts` the same way, keeping its spike sentence | `schemas/clean-react/schema.ts` | changed |
+| app-domain: rewrite `PHASES` in `schemas/clean-lambda/schema.ts` the same way | `schemas/clean-lambda/schema.ts` | changed |
+| app-domain: update the template's task lines in `schemas/spec-plan/templates/plan.md` to `- [ ] <workstream>: <one step, naming in backticks the file, object or command it changes>` and `- [ ] <workstream>: verify the phase: \`<command>\`` | `schemas/spec-plan/templates/plan.md` | changed |
+| app-domain: write `test/schemas/flow/plan-instruction.ts` with the checks under **Tests**, imported by `test/schemas/flow/plan.test.ts` | `test/schemas/flow/plan-instruction.ts`, `test/schemas/flow/plan.test.ts` | changed |
+| app-domain: write `TaskProofSchema` and `TaskProofProps` in `factory/inspection/domain/schemas/task-proof.schema.ts` | `factory/inspection/domain/schemas/task-proof.schema.ts` | changed |
+| app-domain: write `TaskProofValueObject` with `proved` in `factory/inspection/domain/value-objects/task-proof.value-object.ts` | `factory/inspection/domain/value-objects/task-proof.value-object.ts` | changed |
+| app-domain: add `tasks: TaskProofProps[]` to `QualityCertificateSchema` in `quality-certificate.schema.ts` | `quality-certificate.schema.ts` | changed |
+| infrastructure: add `changedPaths(root)` to `final-inspection.adapter-interface.ts` | `final-inspection.adapter-interface.ts` | changed |
+| adapters: implement `changedPaths` in `final-inspection.adapter.ts` with `git diff --name-only $(git merge-base HEAD main)` plus untracked files | `final-inspection.adapter.ts` | changed |
+| infrastructure: in `final-inspection.repository-implementation.ts`, expose the ticked tasks of the plan (from `PlanDocument`) and the changed paths to the use case | `final-inspection.repository-implementation.ts` | changed |
+| adapters: in `quality-certificate-file.adapter.ts`, write a `## Tasks` section to `evidence.md` with one row per ticked task: task, paths checked, result | `quality-certificate-file.adapter.ts`, `evidence.md` | changed |
+| app-domain: write the outline "a ticked task naming `<named>`…" with its givens `tickedTaskNaming` and `namedPathState` in `test/schemas/implementer/task-proof.ts`, imported by `test/schemas/implementer.test.ts` | `test/schemas/implementer/task-proof.ts`, `test/schemas/implementer.test.ts` | changed |
+| app-domain: write `test/unit/inspection/domain/value-objects/task-proof.value-object.test.ts` with the case under **Tests** | `test/unit/inspection/domain/value-objects/task-proof.value-object.test.ts` | changed |
+| app-domain: add the unproved-task cases to `test/unit/inspection/domain/aggregates/quality-certificate.aggregate.test.ts` | `test/unit/inspection/domain/aggregates/quality-certificate.aggregate.test.ts` | changed |
+| infrastructure: add the `changedPaths` case to `test/integration/inspection/final-inspection-repository.test.ts` | `test/integration/inspection/final-inspection-repository.test.ts` | changed |
+| app-domain: add to `schemas/shared/phases/verify/SKILL.md`, step 4, that a `not verified` naming a task means the task's named file did not change, and that the fix is to do the task or correct the plan through feedback | `schemas/shared/phases/verify/SKILL.md` | changed |
 
 ## Procedures
 
