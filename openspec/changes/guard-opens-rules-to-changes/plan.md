@@ -71,15 +71,15 @@ export const PathKind: { Harness: "harness"; Restricted: "restricted"; Outside: 
 - `test/unit/change-control/domain/aggregates/write-boundary.aggregate.test.ts`: four new cases. A restricted path is refused with 0 started orders, allowed with one `spec-plan` order and allowed with one `clean-cli` order. A path in both a protected and a restricted area is refused as harness.
 - `test/acceptance/change-control/authorize-write.feature.test.ts`, regenerated from the delta spec. It runs the two new outlines and the modified "reads no work order" outline.
 
-- [ ] app-domain: write `RestrictedAreaSchema` and `RestrictedAreaProps` in `factory/change-control/domain/schemas/restricted-area.schema.ts`
-- [ ] app-domain: write `RestrictedAreaValueObject` with `covers(path)` in `factory/change-control/domain/value-objects/restricted-area.value-object.ts`, matching paths as `ProtectedAreaValueObject.covers` does
-- [ ] app-domain: add `Restricted` to `PathKind` and to `PathResolutionSchema` (carrying the area), and `restrictedAreas` to `WriteBoundarySchema` and `WriteBoundaryAggregateSchema`, in `write-boundary.schema.ts`
-- [ ] app-domain: in `WriteBoundaryAggregate.from`, build each `RestrictedAreaValueObject` from the record
-- [ ] app-domain: in `WriteBoundaryAggregate.resolve`, return `Restricted` for a path a restricted area covers, after the harness check and before the line lookup
-- [ ] app-domain: make `needsReleasedWorkOrders` return true for a `Restricted` path as well as a `Product` one
-- [ ] app-domain: in `refusalOf`, refuse a `Restricted` path only when no order is started, with the reason `<path> belongs to <area> and no change is in implementation: start with the \`plan\` phase. <guidance>`
-- [ ] app-domain: write `restricted-area.value-object.test.ts` and the four aggregate cases under **Tests**
-- [ ] app-domain: verify the phase: `pnpm run test -- test/unit/change-control`
+- [x] app-domain: write `RestrictedAreaSchema` and `RestrictedAreaProps` in `factory/change-control/domain/schemas/restricted-area.schema.ts`
+- [x] app-domain: write `RestrictedAreaValueObject` with `covers(path)` in `factory/change-control/domain/value-objects/restricted-area.value-object.ts`, matching paths as `ProtectedAreaValueObject.covers` does
+- [x] app-domain: add `Restricted` to `PathKind` and to `PathResolutionSchema` (carrying the area), and `restrictedAreas` to `WriteBoundarySchema` and `WriteBoundaryAggregateSchema`, in `write-boundary.schema.ts`
+- [x] app-domain: in `WriteBoundaryAggregate.from`, build each `RestrictedAreaValueObject` from the record
+- [x] app-domain: in `WriteBoundaryAggregate.resolve`, return `Restricted` for a path a restricted area covers, after the harness check and before the line lookup
+- [x] app-domain: make `needsReleasedWorkOrders` return true for a `Restricted` path as well as a `Product` one
+- [x] app-domain: in `refusalOf`, refuse a `Restricted` path only when no order is started, with the reason `<path> belongs to <area> and no change is in implementation: start with the \`plan\` phase. <guidance>`
+- [x] app-domain: write `restricted-area.value-object.test.ts` and the four aggregate cases under **Tests**
+- [x] app-domain: verify the phase: `pnpm run test -- test/unit/change-control`
 
 ### Phase 2: The configuration reaches the guard
 
