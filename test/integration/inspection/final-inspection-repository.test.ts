@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -5,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { QualityCertificateAggregate } from "../../../factory/inspection/domain/aggregates/quality-certificate.aggregate.ts";
 import { ScenarioResultValueObject } from "../../../factory/inspection/domain/value-objects/scenario-result.value-object.ts";
 import { FileGaugeReportSchema, type FinalInspectionAdapterInterface } from "../../../factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts";
+import { FinalInspectionAdapter } from "../../../factory/inspection/infrastructure/adapters/final-inspection.adapter.ts";
 import { QualityCertificateFileAdapter } from "../../../factory/inspection/infrastructure/adapters/quality-certificate-file.adapter.ts";
 import { FinalInspectionRepositoryImplementation } from "../../../factory/inspection/infrastructure/repository-implementations/final-inspection.repository-implementation.ts";
 
@@ -52,6 +54,7 @@ describe("the final inspection repository", () => {
         async findWorkstream() { return undefined; },
         async audit() { return []; },
         digest: (name) => files.digestOf(name),
+        changedPaths: () => [],
         async save(record) { files.writeEvidence(record); },
       };
       const inspections = new FinalInspectionRepositoryImplementation(adapter);
@@ -86,6 +89,43 @@ describe("the final inspection repository", () => {
       expect(readFileSync(code, "utf8")).toBe("export const orders = [];\n");
       writeFileSync(code, "export const orders = [1];\n");
       expect(await inspections.readDigest(NAME)).not.toBe(digest);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("lists the files changed on the branch and omits one only committed on main", async () => {
+    const root = mkdtempSync(join(tmpdir(), "changed-paths-"));
+    const git = (...args: string[]) => expect(spawnSync("git", args, { cwd: root, encoding: "utf8" }).status).toBe(0);
+    const commit = (file: string) => {
+      writeFileSync(join(root, file), `export const ${file.replace(/\W/g, "")} = 1;\n`);
+      git("add", file);
+      git("commit", "--quiet", "-m", file);
+    };
+
+    try {
+      git("init", "--quiet", "--initial-branch=main");
+      git("config", "user.email", "bot@example.com");
+      git("config", "user.name", "bot");
+      commit("base.ts");
+      git("switch", "--quiet", "-c", "change/add-orders");
+      commit("branch.ts");
+      git("switch", "--quiet", "main");
+      commit("main-only.ts");
+      git("switch", "--quiet", "change/add-orders");
+      writeFileSync(join(root, "untracked.ts"), "export const untracked = 1;\n");
+
+      const files = new QualityCertificateFileAdapter(root, ORDERS, async () => []);
+      const adapter = new FinalInspectionAdapter(root, {
+        snapshot: {
+          name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],
+          platform: "node", review: { hasRubric: false, keyVariable: "REVIEW_API_KEY", configured: false },
+        },
+        auditEnvironment: {},
+        findWorkstream: () => undefined,
+      }, files);
+
+      expect((await new FinalInspectionRepositoryImplementation(adapter).changedPaths())?.sort()).toEqual(["branch.ts", "untracked.ts"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

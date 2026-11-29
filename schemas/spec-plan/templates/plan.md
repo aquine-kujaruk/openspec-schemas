@@ -91,8 +91,8 @@ Only in a schema with a spike workstream (a web frontend): one block per screen 
 
 <!-- The suites this phase adds or changes, and what each covers. -->
 
-- [ ] <workstream>: <task>
-- [ ] <workstream>: verify the phase
+- [ ] <workstream>: <one step, naming in backticks the file, object or command it changes>
+- [ ] <workstream>: verify the phase: `<command>`
 
 ## Feedback
 

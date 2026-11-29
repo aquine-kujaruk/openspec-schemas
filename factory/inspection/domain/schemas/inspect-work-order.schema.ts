@@ -45,6 +45,8 @@ export const FinalInspectionSchema = z.object({
   procedures: z.array(ProcedureSchema),
   platform: z.string(),
   review: z.object({ hasRubric: z.boolean(), keyVariable: z.string(), configured: z.boolean() }),
+  // The ticked tasks of the plan, each proved by the paths it names.
+  tickedTasks: z.array(z.object({ text: z.string(), workstream: z.string().optional() })).default([]),
 });
 
-export type FinalInspection = z.infer<typeof FinalInspectionSchema>;
+export type FinalInspection = z.input<typeof FinalInspectionSchema>;

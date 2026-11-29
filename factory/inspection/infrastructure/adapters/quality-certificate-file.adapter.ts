@@ -61,7 +61,7 @@ export class QualityCertificateFileAdapter implements QualityCertificateFileAdap
   }
 
   writeEvidence(record: InspectionCertificateRecord): void {
-    const { change, verdict, digest, scenarios, failing, review, procedures, e2e = [] } = record;
+    const { change, verdict, digest, scenarios, failing, review, procedures, e2e = [], tasks = [] } = record;
 
     const body = [
       `# Evidence of ${change}`,
@@ -86,6 +86,14 @@ export class QualityCertificateFileAdapter implements QualityCertificateFileAdap
       `## Review\n\n${review.state === InspectionAuditState.Run
         ? `Run: ${review.warnings.length} warning(s).${review.warnings.map((warning) => `\n- ${warning}`).join("")}`
         : `${review.state === InspectionAuditState.Incomplete ? "Incomplete" : "Skipped"}: ${review.note ?? "the project configures no key"}.`}`,
+      `## Tasks\n\n${table(
+        ["Task", "Paths checked", "Result"],
+        tasks.map(({ task, paths, unchanged }) => [
+          task.replaceAll("|", "\\|"),
+          paths.map((path) => `\`${path}\``).join(", "),
+          unchanged.length ? `unchanged: ${unchanged.join(", ")}` : "changed",
+        ]),
+      )}`,
       `## Procedures\n\n${table(
         ["Procedure", "Environment", "Treatment", "Outcome"],
         procedures.map(({ slug, env, treatment, outcome }) => [slug, env, treatment, outcome ?? ""]),

@@ -32,15 +32,17 @@ const standing = (slug: string, origin: string) =>
 /** Where nothing answers: a decision model that cannot be reached. */
 const UNREACHABLE = "http://127.0.0.1:9/";
 
-/** A local decision model that answers every question as the Decisions API does, at one probability. */
-const decisionModelAt = async (probability: number) => {
+/** A local decision model that scores the scenario's subject and accepts the other requests. */
+const decisionModelAt = async (confidence: number, subjects: (state: string) => boolean) => {
   const model = { requests: 0, endpoint: "" };
   const server = createServer((request, response) => {
     let body = "";
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
-      model.requests++;
-      const { questions } = JSON.parse(body) as { questions: { name: string }[] };
+      const { input, questions } = JSON.parse(body) as { input: string; questions: { name: string }[] };
+      const subject = subjects(input);
+      const probability = subject ? confidence : 0.95;
+      if (subject) model.requests++;
       response.setHeader("Content-Type", "application/json");
       response.end(JSON.stringify({ answers: questions.map((q) => ({ type: "predicate", name: q.name, probability })) }));
     });
@@ -59,7 +61,9 @@ export function createSteps() {
   const procedures: string[] = [];
   const screens: Array<{ name: string; tags: string[] }> = [];
   let made = "clean-cli";
-  let phaseTasks = ["app-domain: write the use case", "modules: verify the phase"];
+  const verify = "verify the phase: `pnpm run test`";
+  const useCase = "write `ListOrdersUseCase`";
+  let phaseTasks = [`app-domain: ${useCase}`, `modules: ${verify}`];
   let strayTasks: string[] = [];
   let specCount = 1;
   let noBehaviour = false;
@@ -168,15 +172,15 @@ export function createSteps() {
     async schemaWorkstreams(workstreams: string): Promise<void> {
       if (workstreams === "none") {
         made = "spec-plan";
-        phaseTasks = ["write the use case", "verify the phase"];
+        phaseTasks = [useCase, verify];
       }
       expect((await loadSchema(made)).definition.workstreams.join(", ") || "none").toBe(
         workstreams,
       );
     },
     async taskNamingWorkstreamPlaced(workstream: string, placement: string): Promise<void> {
-      const task = workstream === "none" ? "write the use case" : `${workstream}: write the use case`;
-      if (placement === "inside a phase") phaseTasks = [task];
+      const task = workstream === "none" ? useCase : `${workstream}: ${useCase}`;
+      if (placement === "inside a phase") phaseTasks[0] = task;
       else if (placement === "outside a phase") strayTasks = [task];
       else throw new Error(`unknown placement: ${placement}`);
     },
@@ -190,7 +194,7 @@ export function createSteps() {
     async changeNamesProduct(schema: string, named: string): Promise<void> {
       made = schema;
       if ((await loadSchema(made)).definition.workstreams.length === 0)
-        phaseTasks = ["write the use case", "verify the phase"];
+        phaseTasks = [useCase, verify];
       product = named === "none" ? undefined : named;
     },
     async changeLinks(change: string, linked: string): Promise<void> {
@@ -233,7 +237,7 @@ export function createSteps() {
       } else throw new Error(`unknown spike: ${spike}`);
     },
     async planSpikeTasks(tasks: string): Promise<void> {
-      if (Number(tasks)) phaseTasks = ["react-framework: build the orders list page", ...phaseTasks];
+      if (Number(tasks)) phaseTasks = ["react-framework: build `OrdersListPage`", ...phaseTasks];
     },
     async decisionOfKindTaggedBy(kind: string, name: string, by: string): Promise<void> {
       const tags = by === "none" ? [] : by.split(" ");
@@ -262,13 +266,23 @@ export function createSteps() {
       const precedent = tags.find((t) => t.startsWith("@basis:precedent:"))?.slice("@basis:precedent:".length);
       if (precedent) files["openspec/adr/product/money.md"] = standing(precedent, ORIGIN);
       decisions.push(decision("money-in-cents", ["@adds", ...without(DECISION_TAGS, "@by"), ...tags]));
-      decisionModel = confidence === "unreachable" ? undefined : await decisionModelAt(Number(confidence));
+      decisionModel = confidence === "unreachable" ? undefined : await decisionModelAt(Number(confidence), (state) => state.startsWith("### Decision:"));
     },
     async changeValidatedOnce(): Promise<void> {
       await validate();
     },
     async decisionTextAfterJudgement(text: string): Promise<void> {
       if (text === "changes") decisions[decisions.length - 1] = decisions.at(-1)!.replace("The system SHALL keep this rule.", "The system SHALL keep this rule in every store.");
+    },
+    phaseTaskAt(position: string, task: string): void {
+      if (position === "first") phaseTasks[0] = task;
+      else if (position === "last") phaseTasks[phaseTasks.length - 1] = task;
+      else throw new Error(`unknown position: ${position}`);
+    },
+    async taskJudgedAt(confidence: string): Promise<void> {
+      // The five sagas stay one broad task; the folder in backticks only satisfies task-names-target, so the model's judgement decides.
+      phaseTasks[0] = "app-domain: write the five sagas in `factory/floor/sagas`";
+      decisionModel = confidence === "unreachable" ? undefined : await decisionModelAt(Number(confidence), (state) => state.includes("write the five sagas"));
     },
 
     // Action

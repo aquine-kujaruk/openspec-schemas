@@ -77,7 +77,7 @@ const planText = (name: string, parts: PlanParts = {}): string =>
     ...(parts.phases ?? [false]).map((done, i) =>
       [
         `### Phase ${i + 1}: Step ${i + 1} works`,
-        `- [${done ? "x" : " "}] ${parts.bare ? "" : "app-domain: "}build step ${i + 1}\n- [${done ? "x" : " "}] ${parts.bare ? "" : "modules: "}verify the phase`,
+        `- [${done ? "x" : " "}] ${parts.bare ? "" : "app-domain: "}build \`step${i + 1}.ts\`\n- [${done ? "x" : " "}] ${parts.bare ? "" : "modules: "}verify the phase: \`pnpm run test\``,
       ].join("\n\n"),
     ),
     [

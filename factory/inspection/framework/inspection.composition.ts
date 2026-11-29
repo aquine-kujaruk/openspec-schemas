@@ -272,6 +272,7 @@ export function composeInspection(
         })),
         platform: product.config.platform.name,
         review: { hasRubric: lineProcess.rubrics.length > 0, keyVariable, configured: Boolean(key) },
+        tickedTasks: plan.parsePlan(order.plan ?? "").phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({ text, workstream }))),
       },
     }, certificateFiles(root));
 

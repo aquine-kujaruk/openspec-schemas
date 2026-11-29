@@ -3,7 +3,7 @@ import { FinalInspectionSchema } from "../../domain/schemas/inspect-work-order.s
 
 export const FinalInspectionRecordSchema = FinalInspectionSchema;
 
-export type FinalInspectionRecord = z.infer<typeof FinalInspectionRecordSchema>;
+export type FinalInspectionRecord = z.input<typeof FinalInspectionRecordSchema>;
 export type InspectionRun = { status: number | null; output: string };
 
 const FileGaugeRecordSchema = z.object({
@@ -26,6 +26,7 @@ export interface FinalInspectionAdapterInterface {
   findWorkstream(file: string): Promise<string | undefined>;
   audit(): Promise<string[]>;
   digest(name: string): Promise<string>;
+  changedPaths(): string[] | undefined;
   save(record: InspectionCertificateRecord): Promise<void>;
 }
 
@@ -40,4 +41,5 @@ export type InspectionCertificateRecord = {
   review: { state: (typeof InspectionAuditState)[keyof typeof InspectionAuditState]; warnings: string[]; note?: string };
   procedures: { slug: string; env: string; treatment: string; outcome?: string }[];
   e2e?: EndToEndRecord[];
+  tasks?: { task: string; workstream?: string; paths: string[]; unchanged: string[] }[];
 };
