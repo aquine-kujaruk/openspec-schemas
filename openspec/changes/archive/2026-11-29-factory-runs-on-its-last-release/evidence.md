@@ -1,7 +1,7 @@
 ---
 change: factory-runs-on-its-last-release
 verdict: verified
-digest: 5c4b5e5ab4da6818b5671a607fa5ad5d7694ae72782f07e0cf1114c6a663dcf1
+digest: 6d989b5abb69b824a65b8d143b47905b3613d8aedb633933f182b5bf28f56a8e
 ---
 
 # Evidence of factory-runs-on-its-last-release
@@ -20,11 +20,7 @@ Every check passes.
 
 ## Review
 
-Run: 4 warning(s).
-- S10 p=0.87 factory/inspection/infrastructure/adapters/gherkin.adapter.ts:8-26 — Raw external data is typed as an unknown record until the adapter interface validates it
-- S24 p=0.95 factory/shared/infrastructure/adapters/process.adapter.ts:135-143 — Separate distinct logical steps with a blank line
-- S10 p=0.85 factory/shared/infrastructure/adapters/process.adapter.ts:145-146 — Raw external data is typed as an unknown record until the adapter interface validates it
-- S24 p=0.88 factory/shared/infrastructure/adapters/process.adapter.ts:148-161 — Separate distinct logical steps with a blank line
+Run: 0 warning(s).
 
 ## Procedures
 
