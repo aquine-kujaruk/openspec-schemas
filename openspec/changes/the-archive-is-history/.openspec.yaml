@@ -1,0 +1,3 @@
+schema: spec-plan
+created: 2026-11-29
+x-linked: [archive-delivers-and-reinstalls, retire-pre-install-crutches]

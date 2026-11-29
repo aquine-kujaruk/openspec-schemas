@@ -1,0 +1,4 @@
+schema: spec-plan
+created: 2026-11-29
+skip_specs: true
+x-linked: [retire-pre-install-crutches, the-archive-is-history]
