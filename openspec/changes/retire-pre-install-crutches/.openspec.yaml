@@ -1,0 +1,4 @@
+schema: clean-cli
+created: 2026-11-29
+skip_specs: true
+x-linked: [archive-delivers-and-reinstalls, the-archive-is-history]
