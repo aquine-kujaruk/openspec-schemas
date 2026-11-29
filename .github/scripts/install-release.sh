@@ -17,9 +17,16 @@ if [[ -z "$(git ls-remote --tags origin "refs/tags/packages-v$version")" ]]; the
 fi
 
 sed -i "s|openspec-schemas/backend#packages-v$pinned|openspec-schemas/backend#packages-v$version|" apm.yml
-apm install
+apm install --force
 apm compile
-pnpm add -w -D "./.claude/skills/setup/assets/factory-$version.tgz"
+node -e '
+  const { readFileSync, writeFileSync } = require("node:fs");
+  const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+  manifest.devDependencies.factory = `file:.claude/skills/setup/assets/factory-${process.argv[1]}.tgz`;
+  writeFileSync("package.json", JSON.stringify(manifest, null, 2) + "\n");
+' "$version"
+# The new tarball pin requires a lockfile update even in CI.
+pnpm_config_frozen_lockfile=false pnpm install
 pnpm exec factory equipment inspect --fix
 
 git add apm.yml apm.lock.yaml AGENTS.md package.json pnpm-lock.yaml .claude .agents .codex

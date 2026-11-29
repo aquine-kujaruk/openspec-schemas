@@ -35,7 +35,11 @@ const repository = (version: string, pinned: string, published: string[]) => {
   git(root, "init", "--quiet", "--initial-branch=main");
   git(root, "config", "user.email", "bot@example.com");
   git(root, "config", "user.name", "bot");
-  writeFileSync(join(root, "package.json"), JSON.stringify({ name: "factory", version }));
+  writeFileSync(join(root, "package.json"), JSON.stringify({
+    name: "factory",
+    version,
+    devDependencies: { factory: `file:.claude/skills/setup/assets/factory-${pinned}.tgz`, vitest: "5.0.5" },
+  }));
   writeFileSync(join(root, "apm.yml"), `dependencies:\n  apm:\n  - aquine-kujaruk/openspec-schemas/backend#packages-v${pinned}\n`);
   for (const file of ["apm.lock.yaml", "AGENTS.md", "pnpm-lock.yaml", ".claude/settings.json", ".agents/skills/setup/SKILL.md", ".codex/hooks.json"]) {
     mkdirSync(join(root, file, ".."), { recursive: true });
@@ -52,12 +56,15 @@ const repository = (version: string, pinned: string, published: string[]) => {
   }
 
   for (const tool of ["apm", "pnpm"]) {
-    writeFileSync(join(bin, tool), `#!/bin/sh\necho "${tool} $*" >> "${log}"\n`);
+    const requireWritableLockfile = tool === "pnpm"
+      ? 'if [ "$1" = install ] && [ "$pnpm_config_frozen_lockfile" != false ]; then exit 1; fi\n'
+      : "";
+    writeFileSync(join(bin, tool), `#!/bin/sh\n${requireWritableLockfile}echo "${tool} $*" >> "${log}"\n`);
     chmodSync(join(bin, tool), 0o755);
   }
 
   const run = () => spawnSync("bash", [SCRIPT], {
-    cwd: root, encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    cwd: root, encoding: "utf8", env: { ...process.env, CI: "true", PATH: `${bin}:${process.env.PATH}` },
   });
 
   const calls = (): string[] => {
@@ -78,10 +85,14 @@ describe("the release workflow installs the release it published", () => {
 
     expect(result.status, result.stderr).toBe(0);
     expect(readFileSync(join(root, "apm.yml"), "utf8")).toContain("backend#packages-v1.1.0");
+    expect(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).devDependencies).toEqual({
+      factory: "file:.claude/skills/setup/assets/factory-1.1.0.tgz",
+      vitest: "5.0.5",
+    });
     expect(calls()).toEqual([
-      "apm install",
+      "apm install --force",
       "apm compile",
-      "pnpm add -w -D ./.claude/skills/setup/assets/factory-1.1.0.tgz",
+      "pnpm install",
       "pnpm exec factory equipment inspect --fix",
     ]);
     expect(git(remote, "log", "-1", "--format=%s", "main")).toBe("chore(deps): install factory 1.1.0 [skip ci]");
