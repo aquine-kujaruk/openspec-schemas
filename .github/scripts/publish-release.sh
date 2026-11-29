@@ -21,4 +21,4 @@ if [[ -n "$published" ]]; then
   exit 0
 fi
 
-pnpm exec factory release --push origin
+pnpm run factory:dev release --push origin

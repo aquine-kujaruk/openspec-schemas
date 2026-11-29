@@ -156,15 +156,16 @@ export const merged: { specsAsChangesInImplementationLeaveThem(root: string): Pr
 
 - `tools/self-install.test.ts` (new) checks three things. The root `package.json` is named `factory` and exports `./sdk`. Importing `factory/sdk` from `schemas/` resolves to `factory/sdk.ts` in the working tree. The `factory:dev` script runs `node factory/main.ts`.
 
-- [ ] modules: rename the root package in `package.json` from `openspec-schemas` to `factory`, keeping `bin`, `exports` and `version` unchanged
-- [ ] modules: add the script `"factory:dev": "node factory/main.ts"` to `package.json`
-- [ ] modules: change the `check` script to `pnpm run typecheck && pnpm run factory:dev gauge make --check && pnpm run test`
-- [ ] modules: remove the `paths` entry for `factory/sdk` from `tsconfig.json` and confirm `pnpm run typecheck` resolves `factory/sdk` and `factory` by self-reference
-- [ ] modules: change the release workflow step `pnpm exec factory gauge make` to `pnpm run factory:dev gauge make` in `.github/workflows/release.yml`
-- [ ] modules: search `tools/`, `test/` and `docs/` for `pnpm exec factory` used to check this repository's own code, and change each hit to `pnpm run factory:dev`; list in the commit message the hits left alone because they describe a consumer project
-- [ ] modules: write `tools/self-install.test.ts` with the three checks under **Tests**
-- [ ] modules: confirm the release build still self-references: run `pnpm run test -- tools/build.test.ts` and check that the built `package.json` is still named `factory`
-- [ ] modules: verify the phase: `pnpm run check` passes while `devDependencies.factory` is still `link:.`
+- [x] modules: rename the root package in `package.json` from `openspec-schemas` to `factory`, keeping `bin`, `exports` and `version` unchanged
+- [x] modules: add the script `"factory:dev": "node factory/main.ts"` to `package.json`
+- [x] modules: change the `check` script to `pnpm run typecheck && pnpm run factory:dev gauge make --check && pnpm run test`
+- [x] modules: remove the `paths` entry for `factory/sdk` from `tsconfig.json` and confirm `pnpm run typecheck` resolves `factory/sdk` and `factory` by self-reference
+- [x] modules: change the release workflow step `pnpm exec factory gauge make` to `pnpm run factory:dev gauge make` in `.github/workflows/release.yml`
+- [x] modules: change `pnpm exec factory release --push origin` to `pnpm run factory:dev release --push origin` in `.github/scripts/publish-release.sh`, so packages are built by the working tree
+- [x] modules: search `tools/`, `test/` and `docs/` for `pnpm exec factory` used to check this repository's own code, and change each hit to `pnpm run factory:dev`; list in the commit message the hits left alone because they describe a consumer project
+- [x] modules: write `tools/self-install.test.ts` with the three checks under **Tests**
+- [x] modules: confirm the release build still self-references: run `pnpm run test -- tools/build.test.ts` and check that the built `package.json` is still named `factory`
+- [x] modules: verify the phase: `pnpm run check` passes while `devDependencies.factory` is still `link:.`
 
 ### Phase 4: The last release is installed and pinned
 
