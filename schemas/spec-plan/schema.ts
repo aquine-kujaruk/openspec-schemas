@@ -8,7 +8,7 @@ import type {
 } from "factory/sdk";
 
 /** What a plan says about its phases when its tasks name no workstream. */
-const PHASES = `A phase is a part of the change worth having on its own. It declares its tests and its tasks. Only tasks are checkboxes, and the last task of a phase verifies it. A change that builds nothing has no phase.`;
+const PHASES = `A phase is a part of the change worth having on its own. It declares its tests and its tasks. Only tasks are checkboxes. Write one task per file, object or command the phase changes. Each task names in backticks the one thing it changes and says what is true once it is done, and the last task of a phase names in backticks the command that verifies it. A task that would change several objects is split into one task per object: "Model Plant, Line and WorkOrder" is too broad, and becomes "write \`PlantEntity\` in \`…/plant.entity.ts\`", "write \`LineEntity\` in \`…/line.entity.ts\`" and "write \`WorkOrderEntity\` in \`…/work-order.entity.ts\`". A change that builds nothing has no phase.`;
 
 /** The instruction of the plan, around the paragraph on phases a schema writes for itself. */
 export const planInstruction = (phases = PHASES): string => `

@@ -274,6 +274,16 @@ export function createSteps() {
     async decisionTextAfterJudgement(text: string): Promise<void> {
       if (text === "changes") decisions[decisions.length - 1] = decisions.at(-1)!.replace("The system SHALL keep this rule.", "The system SHALL keep this rule in every store.");
     },
+    phaseTaskAt(position: string, task: string): void {
+      if (position === "first") phaseTasks[0] = task;
+      else if (position === "last") phaseTasks[phaseTasks.length - 1] = task;
+      else throw new Error(`unknown position: ${position}`);
+    },
+    async taskJudgedAt(confidence: string): Promise<void> {
+      // The five sagas stay one broad task; the folder in backticks only satisfies task-names-target, so the model's judgement decides.
+      phaseTasks[0] = "app-domain: write the five sagas in `factory/floor/sagas`";
+      decisionModel = confidence === "unreachable" ? undefined : await decisionModelAt(Number(confidence), (state) => state.includes("write the five sagas"));
+    },
 
     // Action
     async validateChange(): Promise<void> {

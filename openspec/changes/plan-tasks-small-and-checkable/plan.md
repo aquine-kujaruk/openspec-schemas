@@ -63,15 +63,15 @@ const taskJudgements: (c: Omit<Candidate, "judged">) => JudgementRequest[]; // o
 - [x] app-domain: make the exported `judgements` return the decision judgements followed by `taskJudgements`
 - [x] app-domain: write `taskIsOneStep` in `validator.ts`, mirroring `decisionBasisHolds`: no answer, an error or an answer under `SURE` is a finding telling the agent to split the task into one task per file, object or command
 - [x] app-domain: add the three rules to `RULES` after `tasksBelong`
-- [ ] app-domain: write the steps `phaseTaskAt` and `taskJudgedAt` in `plan-validation.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
-- [ ] app-domain: rewrite `PHASES` in `schemas/spec-plan/schema.ts` to say a task names in backticks the one file, object or command it changes, and a phase's last task names its verifying command, with the example: broad "Model Plant, Line and WorkOrder" split into "write `PlantEntity` in `…/plant.entity.ts`", "write `LineEntity` in `…/line.entity.ts`" and "write `WorkOrderEntity` in `…/work-order.entity.ts`"
-- [ ] app-domain: rewrite `PHASES` in `schemas/clean-cli/schema.ts` the same way, keeping `<workstream>: <task>`
-- [ ] app-domain: rewrite `PHASES` in `schemas/clean-react/schema.ts` the same way, keeping its spike sentence
-- [ ] app-domain: rewrite `PHASES` in `schemas/clean-lambda/schema.ts` the same way
-- [ ] app-domain: update the template's task lines in `schemas/spec-plan/templates/plan.md` to `- [ ] <workstream>: <one step, naming in backticks the file, object or command it changes>` and `- [ ] <workstream>: verify the phase: \`<command>\``
-- [ ] app-domain: write `test/schemas/plan-instruction.test.ts` with the checks under **Tests**
-- [ ] app-domain: run `pnpm run factory:dev work-order validate` on each open change of this repository and record under Feedback every task the new rules refuse
-- [ ] app-domain: verify the phase: `pnpm run test -- schemas/spec-plan test/schemas/plan-instruction.test.ts`
+- [x] app-domain: write the steps `phaseTaskAt` and `taskJudgedAt` in `plan-validation.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
+- [x] app-domain: rewrite `PHASES` in `schemas/spec-plan/schema.ts` to say a task names in backticks the one file, object or command it changes, and a phase's last task names its verifying command, with the example: broad "Model Plant, Line and WorkOrder" split into "write `PlantEntity` in `…/plant.entity.ts`", "write `LineEntity` in `…/line.entity.ts`" and "write `WorkOrderEntity` in `…/work-order.entity.ts`"
+- [x] app-domain: rewrite `PHASES` in `schemas/clean-cli/schema.ts` the same way, keeping `<workstream>: <task>`
+- [x] app-domain: rewrite `PHASES` in `schemas/clean-react/schema.ts` the same way, keeping its spike sentence
+- [x] app-domain: rewrite `PHASES` in `schemas/clean-lambda/schema.ts` the same way
+- [x] app-domain: update the template's task lines in `schemas/spec-plan/templates/plan.md` to `- [ ] <workstream>: <one step, naming in backticks the file, object or command it changes>` and `- [ ] <workstream>: verify the phase: \`<command>\``
+- [x] app-domain: write `test/schemas/plan-instruction.test.ts` with the checks under **Tests**
+- [x] app-domain: run `pnpm run factory:dev work-order validate` on each open change of this repository and record under Feedback every task the new rules refuse
+- [x] app-domain: verify the phase: `pnpm run test -- schemas/spec-plan test/schemas/plan-instruction.test.ts`
 
 ### Phase 2: Verify checks what each ticked task names
 
@@ -117,6 +117,12 @@ changedPaths(root: string): string[]; // files that differ from the merge base w
 
 ## Feedback
 
+- The new rules, run with `pnpm run factory:dev work-order validate` on every open change, refuse these tasks (each is fixed through feedback when its change starts):
+  - `adapters-parse-what-they-read`, Phase 2: "infrastructure: add the malformed-content case to each affected integration test under **Tests**" names no target.
+  - `domain-rules-catch-corruption`, Phase 3: the four "modules: write the checklist of S11/S12/S25/S28: …" tasks name no target.
+  - `factory-knows-no-schema`, Phase 3: "infrastructure: add the two integration cases under **Tests**" names no target.
+  - The other open changes are `ready`.
+- The outline "a task the decision model holds at `<confidence>`…" names the task `app-domain: write the five sagas`. Its step writes it as "app-domain: write the five sagas in `factory/floor/sagas`": the folder in backticks only satisfies `task-names-target`, so the task stays broad and the model's judgement alone decides the outcome.
 - **the implement phase**: Phase 2's task that wrote 'the unit, aggregate and integration tests' named no target, so the new task-names-target rule refused the plan. It is split into one task per test file, each named in backticks. No phase undone.
 
 ## Next step

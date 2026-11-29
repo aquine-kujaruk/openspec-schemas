@@ -75,7 +75,7 @@ describe("stage start repository", () => {
     expect(isStarted(root, name)).toBe(true);
     expect(run(root, "stage", "hold")).toEqual({
       status: 2,
-      output: "record-outage: continue Phase 1: Step 1 works — build step 1",
+      output: "record-outage: continue Phase 1: Step 1 works — build `step1.ts`",
     });
     expect(isStarted(root, name)).toBe(true);
 

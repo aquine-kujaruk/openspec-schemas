@@ -1332,4 +1332,112 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.decisionModelAsked('twice')
     })
   })
+
+  describe('Rule: Every task names what it changes', () => {
+    // Line 351
+    test('a task written `app-domain: write `RestrictedAreaValueObject` with `covers(path)`` as `first` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose plan has a phase whose `first` task is `app-domain: write `RestrictedAreaValueObject` with `covers(path)``
+      await steps.phaseTaskAt('first', 'app-domain: write `RestrictedAreaValueObject` with `covers(path)`')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 351
+    test('a task written `app-domain: model the plant and its lines` as `first` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose plan has a phase whose `first` task is `app-domain: model the plant and its lines`
+      await steps.phaseTaskAt('first', 'app-domain: model the plant and its lines')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 351
+    test('a task written `app-domain: verify the phase: `pnpm run test -- test/unit/change-control`` as `last` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose plan has a phase whose `last` task is `app-domain: verify the phase: `pnpm run test -- test/unit/change-control``
+      await steps.phaseTaskAt('last', 'app-domain: verify the phase: `pnpm run test -- test/unit/change-control`')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 351
+    test('a task written `app-domain: verify the phase` as `last` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose plan has a phase whose `last` task is `app-domain: verify the phase`
+      await steps.phaseTaskAt('last', 'app-domain: verify the phase')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+  })
+
+  describe('Rule: The decision model judges whether each task is one checkable step', () => {
+    // Line 369
+    test('a task the decision model holds at `0.95` with the key `configured` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the decision model key is `configured`
+      await steps.decisionModelKey('configured')
+      // And a task `app-domain: write the five sagas` that the decision model holds as one checkable step at `0.95`
+      await steps.taskJudgedAt('0.95')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 369
+    test('a task the decision model holds at `0.40` with the key `configured` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the decision model key is `configured`
+      await steps.decisionModelKey('configured')
+      // And a task `app-domain: write the five sagas` that the decision model holds as one checkable step at `0.40`
+      await steps.taskJudgedAt('0.40')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 369
+    test('a task the decision model holds at `unreachable` with the key `configured` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the decision model key is `configured`
+      await steps.decisionModelKey('configured')
+      // And a task `app-domain: write the five sagas` that the decision model holds as one checkable step at `unreachable`
+      await steps.taskJudgedAt('unreachable')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 369
+    test('a task the decision model holds at `unreachable` with the key `absent` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the decision model key is `absent`
+      await steps.decisionModelKey('absent')
+      // And a task `app-domain: write the five sagas` that the decision model holds as one checkable step at `unreachable`
+      await steps.taskJudgedAt('unreachable')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
 })
