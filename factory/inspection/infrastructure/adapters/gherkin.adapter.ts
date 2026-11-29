@@ -106,6 +106,7 @@ const createGenerated = ({
 
 const createGenerate = <Loaded>({
   existsSync,
+  lstatSync,
   globSync,
   mkdirSync,
   readFileSync,
@@ -172,6 +173,8 @@ const createGenerate = <Loaded>({
       for (const name of schemaNames()) {
         const schema = await loadSchema(name);
         const dir = join(PROJECT_ROOT, "openspec/schemas", name);
+
+        if (existsSync(dir) && lstatSync(dir).isSymbolicLink()) continue;
 
         if (!check) {
           rmSync(dir, { recursive: true, force: true });

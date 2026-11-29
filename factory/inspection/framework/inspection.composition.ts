@@ -114,6 +114,7 @@ export function composeInspection(
   const generate =
     new GherkinAdapter({
       existsSync: fileSystem.existsSync,
+      lstatSync: fileSystem.lstatSync,
       globSync: fileSystem.globSync,
       mkdirSync: fileSystem.mkdirSync,
       readFileSync: fileSystem.readFileSync,

@@ -1,0 +1,17 @@
+{
+  "name": "apm-lsp",
+  "lspServers": {
+    "typescript": {
+      "command": "pnpm",
+      "args": [
+        "exec",
+        "tsc",
+        "--lsp",
+        "--stdio"
+      ],
+      "extensionToLanguage": {
+        ".ts": "typescript"
+      }
+    }
+  }
+}

@@ -24,3 +24,23 @@ describe("the repository resolves itself and its release apart", () => {
     expect(manifest.scripts["factory:dev"]).toBe("node factory/main.ts");
   });
 });
+
+describe("the repository installs its last release", () => {
+  const apm = readFileSync(join(REPOSITORY, "apm.yml"), "utf8");
+  const release = /aquine-kujaruk\/openspec-schemas\/backend#packages-v(\d+\.\d+\.\d+)/.exec(apm)?.[1];
+
+  it("names the backend package in apm.yml", () => {
+    expect(release).toBeDefined();
+  });
+
+  it("pins the command from that release's setup skill", () => {
+    expect(manifest.devDependencies.factory).toBe(`file:.claude/skills/setup/assets/factory-${release}.tgz`);
+  });
+
+  it("runs that release as pnpm exec factory", () => {
+    const installed = JSON.parse(readFileSync(join(REPOSITORY, "node_modules/factory/package.json"), "utf8"));
+
+    expect(installed.version).toBe(release);
+    expect(installed.private).toBeUndefined();
+  });
+});

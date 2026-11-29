@@ -71,7 +71,7 @@ The repository SHALL install its own last published package with APM, as any pro
 
 1. Fetch origin. Inspect active changes, worktrees, pull requests to main, the previous closure and pending decisions. Resume the first unfinished delivery. If there is no new intention, propose the first pending decision.
 2. Fast-forward local main, confirm it equals origin/main and create a change branch from the clean checkout.
-3. Confirm `apm.yml` pins the highest `packages-v<version>` on origin and `pnpm exec factory --version` prints that version; the release workflow commits that install. When its install step failed, point `apm.yml` at the highest, run `apm install` and `pnpm exec factory doctor --fix`, and commit `chore(deps): install factory <version>` as the first commit of the branch.
+3. Confirm `apm.yml` pins the highest `packages-v<version>` on origin and `pnpm exec factory --version` prints that version; the release workflow commits that install. When its install step failed, point `apm.yml` at the highest, run `apm install` and `pnpm exec factory equipment inspect --fix`, and commit `chore(deps): install factory <version>` as the first commit of the branch.
 4. Plan the change and obtain approval. Record approval, validate and commit the plan and its artifacts. Start implementation from a clean tree.
 5. Implement, verify and archive. Review the consolidated artifacts and update any pending decision the change enforces. Commit the result separately from the approved plan.
 6. Push the branch, open or resume its PR and merge with the commits intact when the required checks and approvals hold. Confirm the integration commit is on origin/main.
@@ -179,15 +179,17 @@ export const merged: { specsAsChangesInImplementationLeaveThem(root: string): Pr
 
 - `tools/self-install.test.ts` gains three checks (Phase 4). `devDependencies.factory` is a `file:` tarball under `.claude/skills/setup/assets/` whose version matches the `packages-v<version>` in `apm.yml`. `apm.yml` names `aquine-kujaruk/openspec-schemas/backend`. `pnpm exec factory --version` prints that version.
 
-- [ ] modules: write `apm.yml` with name `openspec-schemas`, targets `claude` and `codex`, the dependency `aquine-kujaruk/openspec-schemas/backend#packages-v1.0.0`, `includes: auto` and the `agents_md` managed section between `<!-- apm:start -->` and `<!-- apm:end -->`
-- [ ] modules: run `apm install` and `apm compile`; confirm that `.gitignore` gains `apm_modules/` and that `AGENTS.md` changes only between the `apm` markers
-- [ ] modules: pin the command: `pnpm add -D ./.claude/skills/setup/assets/factory-1.0.0.tgz`, which replaces `link:.`
-- [ ] modules: run `pnpm exec factory doctor --fix`, then `pnpm exec factory equipment inspect`, and record under Feedback every line it prints as `missing`, `drift`, `note` or `suspect`, with what was done about it
-- [ ] modules: probe the write guard: with no change in implementation, an `Edit` to a file under `factory/` is refused with the product-code message, and an `Edit` to `.claude/skills/plan/SKILL.md` is refused as `agent skills`; record both answers under Feedback
-- [ ] modules: probe the completion gate: `pnpm exec factory stage hold` with no change in implementation lets the turn end; record its output under Feedback
-- [ ] modules: add the Phase 4 checks to `tools/self-install.test.ts`
-- [ ] modules: stage `apm.yml`, `apm.lock.yaml`, `.gitignore`, `.claude/`, `.agents/`, `.codex/`, `package.json`, `pnpm-lock.yaml` and the `apm` section of `AGENTS.md`, leaving Edgar's pending notes in `AGENTS.md` unstaged
-- [ ] modules: verify the phase: `pnpm run check` passes and `pnpm exec factory --version` prints `1.0.0`
+- [x] modules: write `apm.yml` with name `openspec-schemas`, targets `claude` and `codex`, the dependency `aquine-kujaruk/openspec-schemas/backend#packages-v1.0.0`, `includes: auto` and the `agents_md` managed section between `<!-- apm:start -->` and `<!-- apm:end -->`, with no `executables` block (APM 0.35.1 parks the hooks of a package listed there)
+- [x] modules: run `apm install` and `apm compile`; confirm that `.gitignore` gains `apm_modules/` and that `AGENTS.md` changes only between the `apm` markers
+- [x] modules: pin the command: `pnpm add -D ./.claude/skills/setup/assets/factory-1.0.0.tgz`, which replaces `link:.`
+- [x] modules: ask Edgar to add `schema: "clean-cli"` to `factory.config.ts`, because `backend` ships two schemas that build code and the release refuses to guess, and wait for that edit
+- [x] adapters: make the working tree's `gauge make` leave an `openspec/schemas/<name>` that is a link to the installed command, in `factory/inspection/infrastructure/adapters/gherkin.adapter.ts`
+- [x] modules: run `pnpm exec factory equipment inspect --fix`, then `pnpm exec factory equipment inspect`, and record under Feedback every line it prints as `missing`, `drift`, `note` or `suspect`, with what was done about it
+- [x] modules: probe the write guard: with no change in implementation, an `Edit` to a file under `factory/` is refused with the product-code message, and an `Edit` to `.claude/skills/plan/SKILL.md` is refused as `agent skills`; record both answers under Feedback
+- [x] modules: probe the completion gate: `pnpm exec factory stage hold` with no change in implementation lets the turn end; record its output under Feedback
+- [x] modules: add the Phase 4 checks to `tools/self-install.test.ts`
+- [x] modules: stage `apm.yml`, `apm.lock.yaml`, `.gitignore`, `.claude/`, `.agents/`, `.codex/`, `package.json`, `pnpm-lock.yaml` and the `apm` section of `AGENTS.md`, leaving Edgar's pending notes in `AGENTS.md` unstaged
+- [x] modules: verify the phase: `pnpm run check` passes and `pnpm exec factory --version` prints `1.0.0`
 
 ### Phase 5: CI installs what the repository pinned
 
@@ -223,6 +225,12 @@ export const merged: { specsAsChangesInImplementationLeaveThem(root: string): Pr
 - [ ] modules: verify the phase: `pnpm run test -- tools/release.feature.test.ts`
 
 ## Feedback
+
+- Phase 4, `pnpm exec factory equipment inspect --fix` (release 1.0.0), 2026-11-29: it refused to start until `factory.config.ts` named `schema: "clean-cli"`, which Edgar added. It then reported the three `openspec/schemas` folders as missing schema links. They were folders the working tree's `gauge make` wrote, so `gauge make` now leaves a schema link alone (`factory/inspection/infrastructure/adapters/gherkin.adapter.ts`), and doctor linked them. It ends with `nothing is lacking` and three notes for the person: APM lists approvals as pending; TypeScript 6.0.3 is older than the 7.0.2 the language server needs (it belongs to `checks-see-what-the-editor-sees`); Codex runs the guards only in a trusted project after `/hooks` review.
+- Phase 4, guard probe, 2026-11-29: with this change in implementation, `factory/plant.ts` is allowed (exit 0); `.claude/skills/plan/SKILL.md` is refused as "agent skills" and `factory.config.ts` as "factory configuration" (exit 2). With no change in implementation, `factory/plant.ts` is refused with "is product code and no change is in implementation: start with the `plan` phase" (exit 2).
+- Phase 4, gate probe, 2026-11-29: `pnpm exec factory stage hold` with no change in implementation exits 0 and lets the turn end.
+- Phase 4, completion gate of release 1.0.0, 2026-11-29: it held the turn twice because 1.0.0 still generates tests from every ready change (the defect phase 2 fixes), so it wanted the scenarios of `guard-opens-rules-to-changes` and `domain-rules-catch-corruption`. The eleven later plans hold back `approved_at` until 1.0.1 is installed; each records the person's approval under its Feedback.
+- Phase 4, APM 0.35.1, 2026-11-29: a package listed under `executables.allow` in `apm.yml` had its hooks parked even after `apm approve`; with no `executables` block the hooks install. pnpm kept `factory` linked to the repository root from a stale lockfile entry until that entry was removed.
 
 - **the implement phase**: With all twelve changes approved and ready at once, the generated tests project every ready change's delta, so 72 tests fail on rules of changes not yet started (case-ids, rule-ids, controllers and handlers suites). Only changes in implementation must shape the generated tests; a new phase 2 changes that, and phase 1's verification runs only its own suite.
 

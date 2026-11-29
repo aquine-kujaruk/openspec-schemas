@@ -11,6 +11,7 @@ export const GaugeRunRecordSchema: z.ZodType<GaugeRunRecord> = z.object({
 
 export type DrawingTools<Loaded> = {
   existsSync: (typeof import("node:fs"))["existsSync"];
+  lstatSync: (typeof import("node:fs"))["lstatSync"];
   globSync: (typeof import("node:fs"))["globSync"];
   mkdirSync: (typeof import("node:fs"))["mkdirSync"];
   readFileSync: (typeof import("node:fs"))["readFileSync"];

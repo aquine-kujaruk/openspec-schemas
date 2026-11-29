@@ -1,0 +1,18 @@
+name: openspec-schemas
+version: 1.0.0
+description: The factory installs its own last release, like any project
+author: aquine-kujaruk
+targets:
+- claude
+- codex
+dependencies:
+  apm:
+  - aquine-kujaruk/openspec-schemas/backend#packages-v1.0.0
+  mcp: []
+includes: auto
+scripts: {}
+compilation:
+  agents_md:
+    mode: managed_section
+    start_marker: <!-- apm:start -->
+    end_marker: <!-- apm:end -->
