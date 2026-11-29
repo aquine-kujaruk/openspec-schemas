@@ -54,7 +54,7 @@ describe("Rule: Planning stands on what is consolidated, and the archive is hist
     for (const text of guidance) {
       expect(text).toContain("Read archived changes under `openspec/changes/archive` only for context");
       expect(text).toContain("Never cite an archived change as the rule a change follows.");
-      expect(text).toContain("When two archived changes disagree on something that was never consolidated, use the newer one as context.");
+      expect(text).toContain("When two archived changes disagree on something that was never consolidated, the newer one wins, because it was written knowing the older; cite it as context.");
       expect(text).toContain("Archived changes are immutable. The write guard refuses every write to the archive.");
     }
   });
