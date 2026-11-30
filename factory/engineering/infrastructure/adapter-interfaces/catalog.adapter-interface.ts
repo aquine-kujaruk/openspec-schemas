@@ -32,13 +32,13 @@ export type MisplacedResource = {
 };
 
 
-export { ProcessRecordSchema } from "../../domain/schemas/process.schema.ts";
+export { ProcessRecordSchema as ProcessResponseSchema } from "../../domain/schemas/process.schema.ts";
 import type { ProcessRecordParams } from "../../domain/schemas/process.schema.ts";
 
-export type { ProcessRecordParams };
+export type ProcessResponse = ProcessRecordParams;
 
 export interface CatalogAdapterInterface {
-  listProcesses(active?: string[]): Promise<ProcessRecordParams[]>;
+  listProcesses(active?: string[]): Promise<ProcessResponse[]>;
   schemaFiles(schema: CatalogSchema): Record<string, string>;
   emitSchema(schema: CatalogSchema, directory: string): string[];
 }

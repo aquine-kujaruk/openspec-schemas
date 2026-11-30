@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import { stringify } from "yaml";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
-import { ProcessRecordSchema, type CatalogAdapterInterface, type ProcessRecordParams } from "../adapter-interfaces/catalog.adapter-interface.ts";
+import { ProcessResponseSchema, type CatalogAdapterInterface, type ProcessResponse } from "../adapter-interfaces/catalog.adapter-interface.ts";
 
 import type {
   ActiveProjectDefinitions, Architecture, BuildWorkstreams, FactoryConfig, Product,
@@ -852,7 +852,7 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
     writeFileSync(join(root, "factory.config.ts"), `export default ${JSON.stringify({ products: productsOf(declarations) })};\n`);
   }
 
-  async listProcesses(active?: string[]): Promise<ProcessRecordParams[]> {
+  async listProcesses(active?: string[]): Promise<ProcessResponse[]> {
     const available = this.schema.schemaNames();
 
     try {
@@ -860,6 +860,7 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
         const definition = await this.schema.loadDefinition(name);
 
         return {
+          id: name,
           name,
           base: definition.core,
           description: definition.description,
@@ -870,7 +871,7 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
         };
       }));
 
-      return ProcessRecordSchema.array().parse(records);
+      return ProcessResponseSchema.array().parse(records);
     } catch (cause) {
       throw new EngineeringException("The process definitions could not be loaded", { cause });
     }

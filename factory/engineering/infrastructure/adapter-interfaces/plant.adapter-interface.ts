@@ -27,7 +27,7 @@ export type {
   FoldersParams as WorkCenterFolders,
 } from "../../domain/schemas/process.schema.ts";
 
-export type BuildWorkstreams = typeof import("../../domain/aggregates/process.aggregate.ts").ProcessAggregate.loadWorkstreams;
+export type BuildWorkstreams = typeof import("../../domain/entities/process.entity.ts").ProcessEntity.loadWorkstreams;
 
 export type ActiveProjectDefinitions<Validator> = {
   loadHolder(name: string): Promise<CatalogSchema<Validator, SchemaDefinition>>;

@@ -2,38 +2,42 @@ import { validateSchema } from "../../../shared/domain/schemas/validation.schema
 
 import type {
   Options,
-  TopologyParams,
+  TopologyParams as Topology,
   Workstream,
   WorkstreamDeclaration,
 } from "../../../shared/domain/schemas/line-types.schema.ts";
 
-import { WorkCenterEntity } from "../entities/work-center.entity.ts";
+import { WorkCenterValueObject } from "../value-objects/work-center.value-object.ts";
 import { EngineeringException } from "../exceptions/engineering.exceptions.ts";
-import { ProcessRecordSchema, ProcessSchema, type ProcessParams, type ProcessRecordParams } from "../schemas/process.schema.ts";
+import { ProcessRecordSchema, ProcessSchema, type ProcessParams, type ProcessRecordParams as ProcessResponse } from "../schemas/process.schema.ts";
 import { PartValueObject } from "../value-objects/part.value-object.ts";
 import { StandardValueObject } from "../value-objects/standard.value-object.ts";
 import type { FoldersParams } from "../schemas/process.schema.ts";
 
-export class ProcessAggregate {
+export class ProcessEntity {
+  readonly id!: string;
   readonly name!: string;
   readonly base?: string;
   readonly description?: string;
   readonly pilot?: string;
-  readonly workCenters!: WorkCenterEntity[];
+  readonly workCenters!: WorkCenterValueObject[];
+
+  #workstreams: Workstream[] = [];
 
   constructor(props: ProcessParams) {
     validateSchema(this, ProcessSchema, props);
   }
 
-  static from(record: ProcessRecordParams): ProcessAggregate {
-    const { name, base, description, pilot, workCenters } = ProcessRecordSchema.parse(record);
+  static from(record: ProcessResponse): ProcessEntity {
+    const { id, name, base, description, pilot, workCenters } = ProcessRecordSchema.parse(record);
 
-    return new ProcessAggregate({
+    return new ProcessEntity({
+      id,
       name,
       base: base || undefined,
       description,
       pilot: pilot || undefined,
-      workCenters: workCenters.map((center) => new WorkCenterEntity({
+      workCenters: workCenters.map((center) => new WorkCenterValueObject({
         id: center.id,
         waitsFor: center.waitsFor,
         parts: center.parts.map((part) => new PartValueObject({
@@ -44,11 +48,12 @@ export class ProcessAggregate {
     });
   }
 
-  static ofTopology(name: string, topology: TopologyParams): ProcessAggregate {
-    return new ProcessAggregate({
+  static ofTopology(name: string, topology: Topology): ProcessEntity {
+    return new ProcessEntity({
+      id: name,
       name,
       workCenters: Object.entries(topology).map(
-        ([id, { dependsOn }]) => new WorkCenterEntity({ id, parts: [], waitsFor: dependsOn }),
+        ([id, { dependsOn }]) => new WorkCenterValueObject({ id, parts: [], waitsFor: dependsOn }),
       ),
     });
   }
@@ -56,7 +61,7 @@ export class ProcessAggregate {
   static loadWorkstreams(
     declarations: Record<string, WorkstreamDeclaration>,
     folders: FoldersParams,
-    topology: TopologyParams,
+    topology: Topology,
     options: Options,
   ): Workstream[] {
     const errors: string[] = [];
@@ -94,46 +99,46 @@ export class ProcessAggregate {
       for (const layer of layerFiles)
         if (!owners.has(layer)) errors.push(`layer ${layer}: ${id}/${layer}.rules.ts is owned by no workstream`);
 
-    const cycle = unknown.length ? undefined : ProcessAggregate.ofTopology("workstreams", topology).cycle();
+    const cycle = unknown.length ? undefined : ProcessEntity.ofTopology("workstreams", topology).cycle();
     if (cycle) errors.push(`workstream cycle: ${cycle.join(" → ")}`);
     if (errors.length) throw new EngineeringException(`the implementer does not load:\n  ${errors.join("\n  ")}`);
 
     return workstreams;
   }
 
-  private static ofWorkstreams(workstreams: Workstream[]): ProcessAggregate {
-    return ProcessAggregate.ofTopology(
+  static ofWorkstreams(workstreams: Workstream[]): ProcessEntity {
+    const process = ProcessEntity.ofTopology(
       "workstreams",
-      Object.fromEntries(workstreams.map((workstream) => [workstream.id, { dependsOn: workstream.dependsOn }])),
+      Object.fromEntries(workstreams.map(({ id, dependsOn }) => [id, { dependsOn }])),
     );
+
+    process.#workstreams = [...workstreams];
+
+    return process;
   }
 
-  static upstream(workstreams: Workstream[], id: string): string[] {
-    return ProcessAggregate.ofWorkstreams(workstreams).prerequisites(id).map((center) => center.id);
+  upstreamOf(workCenter: string): string[] {
+    return this.prerequisites(workCenter).map((center) => center.id);
   }
 
-  static runOrder(workstreams: Workstream[]): string[] {
-    return ProcessAggregate.ofWorkstreams(workstreams).executionOrder().map((center) => center.id);
+  runOrder(): string[] {
+    return this.executionOrder().map((center) => center.id);
   }
 
-  static mayRunTogether(workstreams: Workstream[], firstId: string, secondId: string): boolean {
-    return ProcessAggregate.ofWorkstreams(workstreams).mayRunTogether(firstId, secondId);
+  ownerOf(layer: string): Workstream | undefined {
+    return this.#workstreams.find(({ layers }) => layers.some(({ name }) => name === layer));
   }
 
-  static ownerOf(workstreams: Workstream[], layer: string): Workstream | undefined {
-    return workstreams.find((workstream) => workstream.layers.some((eachLayer) => eachLayer.name === layer));
-  }
+  withUpstream(workCenter: string): Workstream[] {
+    const ids = new Set([workCenter, ...this.upstreamOf(workCenter)]);
 
-  static withUpstream(workstreams: Workstream[], id: string): Workstream[] {
-    const ids = new Set([id, ...ProcessAggregate.upstream(workstreams, id)]);
-
-    return workstreams.filter((workstream) => ids.has(workstream.id));
+    return this.#workstreams.filter(({ id }) => ids.has(id));
   }
 
   cycle(): string[] | undefined {
     const done = new Set<string>();
 
-    const visit = (center: WorkCenterEntity, path: string[]): string[] | undefined => {
+    const visit = (center: WorkCenterValueObject, path: string[]): string[] | undefined => {
       if (done.has(center.id)) return undefined;
       const index = path.indexOf(center.id);
       if (index !== -1) return [...path.slice(index), center.id];
@@ -156,12 +161,12 @@ export class ProcessAggregate {
     return undefined;
   }
 
-  executionOrder(): WorkCenterEntity[] {
+  executionOrder(): WorkCenterValueObject[] {
     const cycle = this.cycle();
     if (cycle) throw new EngineeringException(`Work centers form a cycle at ${cycle[0]}`);
-    const ordered = new Set<WorkCenterEntity>();
+    const ordered = new Set<WorkCenterValueObject>();
 
-    const visit = (center: WorkCenterEntity): void => {
+    const visit = (center: WorkCenterValueObject): void => {
       if (ordered.has(center)) return;
       for (const id of center.waitsFor) visit(this.workCenter(id));
       ordered.add(center);
@@ -172,10 +177,10 @@ export class ProcessAggregate {
     return [...ordered];
   }
 
-  prerequisites(id: string): WorkCenterEntity[] {
-    const upstream = new Set<WorkCenterEntity>();
+  prerequisites(id: string): WorkCenterValueObject[] {
+    const upstream = new Set<WorkCenterValueObject>();
 
-    const collect = (center: WorkCenterEntity): void => {
+    const collect = (center: WorkCenterValueObject): void => {
       for (const dependencyId of center.waitsFor) {
         const dependency = this.workCenter(dependencyId);
         if (upstream.has(dependency)) continue;
@@ -196,7 +201,7 @@ export class ProcessAggregate {
     return !this.prerequisites(left).includes(later) && !this.prerequisites(right).includes(earlier);
   }
 
-  private workCenter(id: string): WorkCenterEntity {
+  private workCenter(id: string): WorkCenterValueObject {
     const center = this.workCenters.find((current) => current.id === id);
     if (!center) throw new EngineeringException(`Unknown work center ${id}`);
 
