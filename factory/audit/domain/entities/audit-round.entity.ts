@@ -1,10 +1,12 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
+
 import type {
   AuditAnswers as AuditAnswersResponse,
   AuditFileParams,
   AuditQuestionParams,
   AuditSpan as AuditSpanParams,
 } from "../schemas/audit-material.schema.ts";
+
 import { AuditRoundSchema, type AuditQuestionBatchParams, type AuditRoundParams, type AuditSettingsParams } from "../schemas/audit-round.schema.ts";
 import { AuditFindingValueObject } from "../value-objects/audit-finding.value-object.ts";
 import type { RubricRowValueObject } from "../value-objects/rubric-row.value-object.ts";
@@ -26,6 +28,7 @@ export class AuditRoundEntity {
 
   static open(rubric: RubricEntity, files: AuditFileParams[], settings: AuditSettingsParams): AuditRoundEntity {
     const round = new AuditRoundEntity({ id: JSON.stringify([rubric.id, settings.commit]), files, settings });
+    round.warnings.push(...rubric.missingEntities(settings.domainFiles.map((file) => file.path)));
     round.sequence = round.inspect(rubric);
     round.pending = round.sequence.next().value ?? undefined;
 
@@ -107,6 +110,7 @@ export class AuditRoundEntity {
 
             rowIds.push(row.id);
             locations.push(file.path);
+
             questions.push({
               name: `${row.id}_f${index}`,
               instructions: `Consider only the file ${file.path}. ${row.questionForModel()}`,

@@ -118,13 +118,15 @@ export class AuditUseCase {
 - `test/acceptance/audit/audit.feature.test.ts` passes unchanged.
 - `test/integration/audit/audit-repository.test.ts` passes unchanged.
 
-- [ ] app-domain: rewrite `AuditUseCase.execute`: check `RubricEntity.precondition`, read the rubrics, packages and files, hydrate `RubricEntity`, `AuditScopeValueObject` and `AuditLedgerEntity`, loop `AuditRoundEntity.nextQuestions` → `repository.askQuestions` → `record` until `isFinished`, save the pass, and return `AuditResultParams`
-- [ ] app-domain: remove the `funnel` and `rubric` fields and the `byRange` helper from `AuditUseCase`, moving the ordering of findings to `AuditRoundEntity.findings`
-- [ ] cli-framework: build the report lines in `AuditController` from `AuditResultParams` (each finding's `format()`, the ledger's `generateSummary`, the incomplete reasons), returning them as `ControllerResult.lines`
-- [ ] app-domain: run `pnpm run factory:dev line audit --full` with the key set and confirm S12, S25, S28, S31 and S32 raise no warning on `factory/audit`, recording any under Feedback
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: rewrite `AuditUseCase.execute`: check `RubricEntity.precondition`, read the rubrics, packages and files, hydrate `RubricEntity`, `AuditScopeValueObject` and `AuditLedgerEntity`, loop `AuditRoundEntity.nextQuestions` → `repository.askQuestions` → `record` until `isFinished`, save the pass, and return `AuditResultParams`
+- [x] app-domain: remove the `funnel` and `rubric` fields and the `byRange` helper from `AuditUseCase`, moving the ordering of findings to `AuditRoundEntity.findings`
+- [x] cli-framework: build the report lines in `AuditController` from `AuditResultParams` (each finding's `format()`, the ledger's `generateSummary`, the incomplete reasons), returning them as `ControllerResult.lines`
+- [x] app-domain: run `pnpm run factory:dev line audit --full` with the key set and confirm S12, S25, S28, S31 and S32 raise no warning on `factory/audit`, recording any under Feedback
+- [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- The live full audit judged 269 core files. S12, S25, S28, S31 and S32 raised no warning on `factory/audit`. S10 flagged `factory/audit/infrastructure/repository-implementations/audit.repository-implementation.ts` at lines 25–27 and 41–47.
 
 ## Next step
 

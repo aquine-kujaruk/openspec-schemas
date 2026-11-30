@@ -1,24 +1,28 @@
 import type { ReviewParams } from "../../../shared/domain/schemas/line-types.schema.ts";
-import { AuditRoundEntity } from "../../domain/entities/audit-round.entity.ts";
-import type { AuditAnswers, AuditFileParams, AuditSpan } from "../../domain/schemas/audit-material.schema.ts";
 import { AuditLedgerEntity } from "../../domain/entities/audit-ledger.entity.ts";
+import { AuditRoundEntity } from "../../domain/entities/audit-round.entity.ts";
 import { RubricEntity } from "../../domain/entities/rubric.entity.ts";
-import { AuditScopeValueObject } from "../../domain/value-objects/audit-scope.value-object.ts";
+import type { AuditAnswers, AuditSpan } from "../../domain/schemas/audit-material.schema.ts";
 import type { AuditFindingValueObject } from "../../domain/value-objects/audit-finding.value-object.ts";
+import { AuditScopeValueObject } from "../../domain/value-objects/audit-scope.value-object.ts";
 import type { AuditRepositoryInterface } from "../repository-interfaces/audit.repository-interface.ts";
 
-export type AuditInput = { root: string; modules: string; config: ReviewParams; rubrics: string[]; key?: string; full?: boolean };
+export type AuditInputParams = { root: string; modules: string; config: ReviewParams; rubrics: string[]; key?: string; full?: boolean };
 
-export type AuditReport =
-  | { code: 0; findings: AuditFindingValueObject[]; lines: string[] }
+type Coverage = { judged: number; selected: number };
+
+export type AuditResultParams =
+  | {
+    code: 0;
+    findings: AuditFindingValueObject[];
+    counts: Coverage;
+    ledger: AuditLedgerEntity;
+    rubric: string;
+    skippedRows: string[];
+    full: boolean;
+  }
   | { code: 2 | 3; issue: string }
-  | { code: 4; incomplete: string[]; findings: AuditFindingValueObject[]; lines: string[] };
-
-const byRange = (first: AuditFindingValueObject, second: AuditFindingValueObject): number =>
-  first.file.localeCompare(second.file) ||
-  (first.firstLine ?? 0) - (second.firstLine ?? 0) ||
-  (first.lastLine ?? 0) - (second.lastLine ?? 0) ||
-  first.row.localeCompare(second.row);
+  | { code: 4; incomplete: string[]; findings: AuditFindingValueObject[]; counts?: Coverage };
 
 export class AuditUseCase {
   private readonly repository: AuditRepositoryInterface;
@@ -27,34 +31,23 @@ export class AuditUseCase {
     this.repository = repository;
   }
 
-  async execute({ root, modules, config, rubrics, key, full = false }: AuditInput): Promise<AuditReport> {
+  async execute({ root, modules, config, rubrics, key, full = false }: AuditInputParams): Promise<AuditResultParams> {
     const issue = RubricEntity.precondition(key, rubrics, config.keyVariable);
     if (issue) return { code: 2, issue };
 
-    const incomplete: string[] = [];
-
-    const reportIncomplete = (findings: AuditFindingValueObject[] = [], coverage?: string): AuditReport => ({
-      code: 4, incomplete, findings,
-      lines: [
-        ...findings.map(finding => finding.format()),
-        ...(coverage ? [coverage] : []),
-        ...incomplete.map(reason => `incomplete: ${reason}`),
-      ],
-    });
+    let round: AuditRoundEntity | undefined;
 
     try {
-      const hashContent = (text: string) => this.repository.hashContent(text);
+      const hashContent = (content: string) => this.repository.hashContent(content);
+
       const rubric = RubricEntity.fromDocuments(
         this.repository.listRubrics(root, rubrics),
         this.repository.listPackageNames(root),
         hashContent,
       );
 
-      const accepted = rubric.rows.filter((row) => row.verdict === "accepted");
-      const asked = rubric.askedRows();
-      const folders = [...new Set(asked.flatMap((row) => row.folders))];
+      const folders = rubric.askedFolders();
       const all = this.repository.listCoreFiles(root, modules, folders);
-      const inventoryRow = rubric.inventoryRow();
 
       const domainInventory = AuditScopeValueObject.needsDomainInventory(rubric, folders)
         ? this.repository.listCoreFiles(root, modules, ["domain"])
@@ -69,75 +62,45 @@ export class AuditUseCase {
         hashes: new Map(all.map(({ content }) => [content, hashContent(content)])),
       });
 
-      const domain = scope.domainFiles;
-      const inventoryFindings = rubric.missingEntities(domain.map((file) => file.path));
-      const coreCount = scope.coreCount;
-      const selectedCount = asked.length || !inventoryRow ? all.length : coreCount;
-      incomplete.push(...rubric.gapsFor(selectedCount, coreCount));
-      if (incomplete.length) return reportIncomplete(inventoryFindings);
+      const gaps = rubric.gapsFor(scope.selectionCount(rubric), scope.coreCount);
+      if (gaps.length) return { code: 4, incomplete: gaps, findings: rubric.missingEntities(scope.domainFiles.map((file) => file.path)) };
 
       const ledger = new AuditLedgerEntity({ root: root || ".", pass: this.repository.readPass(root) });
-      const fingerprint = rubric.id;
       const files = scope.toJudge(ledger, rubric, full);
-
       const commit = this.repository.findCommit(root);
-      const round = AuditRoundEntity.open(rubric, files, { ...config, domainFiles: domain, commit });
-      const warnings = await this.askRound(round, files, incomplete);
-      const findings = [...inventoryFindings, ...warnings].sort(byRange);
+      round = AuditRoundEntity.open(rubric, files, { ...config, domainFiles: scope.domainFiles, commit });
 
-      const crossFile = accepted.filter((row) => row.crossFile && row !== inventoryRow).map((row) => row.id);
-      const judged = new Set(files.map((file) => file.path));
-      const selected = new Set(all.map((file) => file.path));
+      let outline: AuditSpan[][] | undefined;
 
-      if (incomplete.length) return reportIncomplete(findings,
-        `${findings.length} partial warnings; ${judged.size} of ${selected.size} distinct core files submitted`);
+      while (!round.isFinished) {
+        const next = round.nextQuestions()!;
+        let answers: AuditAnswers;
 
-      this.repository.savePass(root, ledger.recordPass(
-        files, commit, fingerprint, hashContent,
-      ));
+        try {
+          answers = await this.repository.askQuestions(next.state, next.questions);
+        } catch (cause) {
+          const reason = cause instanceof Error ? cause.message : String(cause);
 
-      return {
-        code: 0,
-        findings,
-        lines: [
-          ...findings.map((finding) => finding.format()),
-          ...ledger.generateSummary(findings.length, judged.size, selected.size, fingerprint, crossFile, full),
-        ],
-      };
+          return { code: 4, incomplete: [...round.incompleteReasons, `the model failed: ${reason}`], findings: [] };
+        }
+
+        outline ??= files.map((file) => this.repository.outlineSource(file));
+        round.record(answers, outline);
+      }
+
+      const findings = round.findings();
+      const counts = scope.coverage(files);
+      const incomplete = round.incompleteReasons;
+      if (incomplete.length) return { code: 4, incomplete, findings, counts };
+
+      this.repository.savePass(root, ledger.recordPass(files, commit, rubric.id, hashContent));
+
+      return { code: 0, findings, counts, ledger, rubric: rubric.id, skippedRows: rubric.skippedRows(), full };
     } catch (cause) {
-      if (incomplete.length) return reportIncomplete();
+      const incomplete = round?.incompleteReasons ?? [];
+      if (incomplete.length) return { code: 4, incomplete, findings: [] };
 
       return { code: 3, issue: cause instanceof Error ? cause.message : String(cause) };
     }
-  }
-
-  private async askRound(round: AuditRoundEntity, files: AuditFileParams[], incomplete: string[]): Promise<AuditFindingValueObject[]> {
-    let outline: AuditSpan[][] | undefined;
-    let next = round.nextQuestions();
-
-    while (next) {
-      let answers: AuditAnswers;
-
-      try {
-        answers = await this.repository.askQuestions(next.state, next.questions);
-      } catch (error) {
-        incomplete.push(`the model failed: ${error instanceof Error ? error.message : String(error)}`);
-
-        throw error;
-      }
-
-      outline ??= files.map((file) => this.repository.outlineSource(file));
-      const received = round.incompleteReasons.length;
-
-      try {
-        round.record(answers, outline);
-      } finally {
-        incomplete.push(...round.incompleteReasons.slice(received));
-      }
-
-      next = round.nextQuestions();
-    }
-
-    return round.findings();
   }
 }

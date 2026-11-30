@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 2: The scope and the rounds replace the funnel",
+  "phase": "Phase 3: The use case only orchestrates",
   "failures": 0,
   "waitingFor": "the agent",
   "findings": []

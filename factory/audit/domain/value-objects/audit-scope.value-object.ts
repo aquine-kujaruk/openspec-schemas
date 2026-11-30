@@ -31,6 +31,17 @@ export class AuditScopeValueObject {
     return this.files.length || this.domainFiles.length || this.fallbackCoreCount;
   }
 
+  selectionCount(rubric: RubricEntity): number {
+    return rubric.askedRows().length || !rubric.inventoryRow() ? this.files.length : this.coreCount;
+  }
+
+  coverage(judged: AuditFileParams[]): { judged: number; selected: number } {
+    return {
+      judged: new Set(judged.map((file) => file.path)).size,
+      selected: new Set(this.files.map((file) => file.path)).size,
+    };
+  }
+
   toJudge(ledger: AuditLedgerEntity, rubric: RubricEntity, full: boolean): AuditFileParams[] {
     return full ? this.files : ledger.selectTouched(this.files, rubric.id, (content) => this.hashes.get(content)!);
   }

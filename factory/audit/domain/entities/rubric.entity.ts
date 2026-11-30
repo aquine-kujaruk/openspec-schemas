@@ -40,6 +40,18 @@ export class RubricEntity {
     return this.rows.filter((row) => row.verdict === "accepted" && !row.crossFile);
   }
 
+  askedFolders(): string[] {
+    return [...new Set(this.askedRows().flatMap((row) => row.folders))];
+  }
+
+  skippedRows(): string[] {
+    const inventory = this.inventoryRow();
+
+    return this.rows
+      .filter((row) => row.verdict === "accepted" && row.crossFile && row !== inventory)
+      .map((row) => row.id);
+  }
+
   inventoryRow(): RubricRowValueObject | undefined {
     return this.rows.find((row) => row.verdict === "accepted" && row.id === "S27" && row.crossFile);
   }
