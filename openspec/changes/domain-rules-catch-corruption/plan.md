@@ -202,6 +202,7 @@ static review(options?: { full?: boolean }): Promise<number>;
 - `pnpm run factory:dev line audit --full` judged all 267 core files and raised no S31 or S32 warning: asked directly, the model holds `WriteBoundaryAggregate` at 0.19 and `ProcessAggregate` at 0.06 on S31. There is nothing to record for `plant-owns-its-areas`, `process-owns-its-work-centers` or `audit-without-services`.
 - **the implement phase**: S31's question had the inverse polarity of the rubric and of the plan's own cases; it now asks whether the object is a container made for the code. No phase undone.
 - **the verify phase**: Verify read the layer names domain/schemas and application/use-cases in backticks as file paths; the two tasks now write them without backticks. No phase undone.
+- The full review raised 51 warnings in code this change does not remodel: 19 S24 (blank lines) and 19 S10 (raw records in adapters), 4 S25 in `dispatch-work-order`, `start-stage` and `hold-stage` use cases, 4 S12 in `work-order-assessment.service.ts`, 2 S26 in `equipment.schema.ts` (whose only edit here is an inlined field), 2 S19, 1 S18. S28 no longer warns now that its checklist narrows it. Each holds on main; they are left to `controllers-only-translate`, `adapters-parse-what-they-read`, `plant-owns-its-areas`, `process-owns-its-work-centers` and `audit-without-services`, whose topics they are.
 
 ## Next step
 
