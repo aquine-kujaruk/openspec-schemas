@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { writeRequestOfHook } from "../../../../../factory/change-control/domain/schemas/write-request.schema.ts";
+import { filesOfHook } from "../../factory/shared/framework/hook-input.ts";
 
-const filesOf = (input: unknown) => writeRequestOfHook(input);
 const PATCH = [
   "*** Begin Patch",
   "*** Add File: src/orders/domain/order.entity.ts",
@@ -37,13 +36,13 @@ describe("the files a tool call is about to write", () => {
     ["a patch handed as arguments", { command: ["apply_patch", PATCH] }, 4],
     ["a shell command that is no patch", { command: "ls -la src" }, []],
   ])("%s", (_what, tool_input, expected) => {
-    const files = filesOf({ tool_name: "any", tool_input });
+    const files = filesOfHook({ tool_name: "any", tool_input });
     if (typeof expected === "number") expect(files).toHaveLength(expected);
     else expect(files).toEqual(expected);
   });
 
   it("is none when the hook hands nothing to judge", () => {
-    expect(filesOf({})).toEqual([]);
-    expect(filesOf(undefined)).toEqual([]);
+    expect(filesOfHook({})).toEqual([]);
+    expect(filesOfHook(undefined)).toEqual([]);
   });
 });

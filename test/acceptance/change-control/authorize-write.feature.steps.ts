@@ -4,21 +4,21 @@ import { expect } from "vitest";
 import { protectedAreas } from "../../../factory/change-control/framework/layout.schema.ts";
 import { AuthorizeWriteUseCase } from "../../../factory/change-control/application/use-cases/authorize-write.use-case.ts";
 import { AuthorizeWriteSaga } from "../../../factory/change-control/framework/sagas/authorize-write.saga.ts";
-import type { WritableLineParams } from "../../../factory/change-control/domain/schemas/write-boundary.schema.ts";
+import type { LineParams } from "../../../factory/change-control/domain/schemas/line.schema.ts";
 import type { RestrictedAreaParams } from "../../../factory/change-control/domain/schemas/restricted-area.schema.ts";
 import type { AuthorizationValueObject } from "../../../factory/change-control/domain/value-objects/authorization.value-object.ts";
-import { InMemoryWriteBoundaryRepository } from "./repositories/in-memory-write-boundary.repository.ts";
+import { InMemoryPlantRepository } from "./repositories/in-memory-plant.repository.ts";
 
 export function createSteps() {
-  const boundary = new InMemoryWriteBoundaryRepository();
-  const authorize = new AuthorizeWriteUseCase(boundary);
+  const plant = new InMemoryPlantRepository();
+  const authorize = new AuthorizeWriteUseCase(plant);
   const configuredRoots = ["src", "test/acceptance", "test/integration", "test/unit"];
   let building = 0;
   let releasedOrderReads = 0;
   let made = "clean-cli";
   let active: string | undefined;
   let line: string | undefined;
-  let declared: Array<WritableLineParams & { process: string }> = [];
+  let declared: Array<LineParams & { process: string }> = [];
   let implicitRoots = configuredRoots;
   const additions: unknown[] = [];
   const restrictedAreas: RestrictedAreaParams[] = [];
@@ -26,7 +26,7 @@ export function createSteps() {
 
   const judge = async (files: string[]): Promise<void> => {
     const lines = declared.length ? declared : [{ name: "", folder: ".", roots: implicitRoots, acceptance: "test/acceptance" }];
-    boundary.seed({
+    plant.seed({
       root: "/plant",
       lines,
       protectedAreas: protectedAreas(lines.map(({ acceptance }) => acceptance), additions),

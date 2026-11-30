@@ -1,12 +1,13 @@
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
+import { filesOfHook } from "../../../shared/framework/hook-input.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { FactoryConfig } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { ProjectConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
 import { AuthorizeWriteUseCase } from "../../application/use-cases/authorize-write.use-case.ts";
-import { writeRequestOfHook } from "../../domain/schemas/write-request.schema.ts";
-import type { ReleasedWorkOrderParams, WriteBoundaryParams } from "../../domain/schemas/write-boundary.schema.ts";
-import { WriteBoundaryAdapter } from "../../infrastructure/adapters/write-boundary.adapter.ts";
-import { WriteBoundaryRepositoryImplementation } from "../../infrastructure/repository-implementations/write-boundary.repository-implementation.ts";
+import type { WorkOrderParams } from "../../domain/schemas/work-order.schema.ts";
+import type { PlantResponse } from "../../domain/schemas/plant.schema.ts";
+import { PlantAdapter } from "../../infrastructure/adapters/plant.adapter.ts";
+import { PlantRepositoryImplementation } from "../../infrastructure/repository-implementations/plant.repository-implementation.ts";
 import { protectedAreas } from "../layout.schema.ts";
 import { AuthorizeWriteSaga } from "../sagas/authorize-write.saga.ts";
 
@@ -26,9 +27,9 @@ export class ChangeControlController extends BaseController {
 
     const saga = new AuthorizeWriteSaga({
       prepare: async () => {
-        const boundary = new WriteBoundaryRepositoryImplementation(new WriteBoundaryAdapter(root, cwd, await this.configuration(root)));
+        const plant = new PlantRepositoryImplementation(new PlantAdapter(root, cwd, await this.configuration(root)));
 
-        return new AuthorizeWriteUseCase(boundary).prepare(paths);
+        return new AuthorizeWriteUseCase(plant).prepare(paths);
       },
       listReleased: () => this.released(root),
     });
@@ -40,7 +41,7 @@ export class ChangeControlController extends BaseController {
       : { data: { refusals } };
   }
 
-  private static async configuration(root: string): Promise<WriteBoundaryParams> {
+  private static async configuration(root: string): Promise<PlantResponse> {
     const products = this.plant<Products>("products");
     const [registered, config] = await Promise.all([products.projectProducts(root), products.readProjectConfig(root)]);
 
@@ -56,7 +57,7 @@ export class ChangeControlController extends BaseController {
     };
   }
 
-  private static async released(root: string): Promise<ReleasedWorkOrderParams[]> {
+  private static async released(root: string): Promise<WorkOrderParams[]> {
     return (await this.plant<Building>("buildingWorkOrders")(root)).map(({ name, schema, product, builds }) => ({
       name, process: schema, line: product, builds,
     }));
@@ -67,7 +68,7 @@ export class ChangeControlController extends BaseController {
   }
 
   private static filesOf(request: CliRequest): string[] {
-    return request.args.length ? request.args : writeRequestOfHook(this.hookInput(request));
+    return request.args.length ? request.args : filesOfHook(this.hookInput(request));
   }
 
   private static projectOf(request: CliRequest): string {

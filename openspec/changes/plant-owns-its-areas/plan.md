@@ -61,13 +61,13 @@ export class PlantAggregate {
 - `test/unit/change-control/domain/aggregates/plant.aggregate.test.ts` takes over every case of `write-boundary.aggregate.test.ts`, renamed, and the file it replaces is deleted.
 - `test/acceptance/change-control/authorize-write.feature.test.ts` passes unchanged.
 
-- [ ] app-domain: write `PlantSchema` with `root`, `lines`, `protectedAreas` and `restrictedAreas` in `factory/change-control/domain/schemas/plant.schema.ts`, replacing its current content
-- [ ] app-domain: write `PlantAggregate` in `factory/change-control/domain/aggregates/plant.aggregate.ts`, moving `authorize`, `needsReleasedWorkOrders`, the path resolution and the refusals from `WriteBoundaryAggregate`, and `manufactureAt` from `PlantEntity` as a private method
-- [ ] app-domain: make private every member of `PlantAggregate` that no other file calls, checked with `grep` over `factory/` and `test/`
-- [ ] app-domain: delete `write-boundary.aggregate.ts`, `write-boundary.schema.ts` and `factory/change-control/domain/entities/plant.entity.ts`, moving `PathKind` and `PathResolution` into `plant.schema.ts`
-- [ ] app-domain: make `AuthorizeWriteUseCase` hydrate `PlantAggregate.from(response)` and ask it to authorize
-- [ ] app-domain: move the cases of `test/unit/change-control/domain/aggregates/write-boundary.aggregate.test.ts` to `plant.aggregate.test.ts` and delete the old file
-- [ ] app-domain: verify the phase: `pnpm run test -- test/unit/change-control test/acceptance/change-control`
+- [x] app-domain: write `PlantSchema` with `root`, `lines`, `protectedAreas` and `restrictedAreas` in `factory/change-control/domain/schemas/plant.schema.ts`, replacing its current content
+- [x] app-domain: write `PlantAggregate` in `factory/change-control/domain/aggregates/plant.aggregate.ts`, moving `authorize`, `needsReleasedWorkOrders`, the path resolution and the refusals from `WriteBoundaryAggregate`, and `manufactureAt` from `PlantEntity` as a private method
+- [x] app-domain: make private every member of `PlantAggregate` that no other file calls, checked with `grep` over `factory/` and `test/`
+- [x] app-domain: delete `write-boundary.aggregate.ts`, `write-boundary.schema.ts` and `factory/change-control/domain/entities/plant.entity.ts`, moving `PathKind` and `PathResolution` into `plant.schema.ts`
+- [x] app-domain: make `AuthorizeWriteUseCase` hydrate `PlantAggregate.from(response)` and ask it to authorize
+- [x] app-domain: move the cases of `test/unit/change-control/domain/aggregates/write-boundary.aggregate.test.ts` to `plant.aggregate.test.ts` and delete the old file
+- [x] app-domain: verify the phase: `pnpm run test -- test/unit/change-control test/acceptance/change-control`
 
 ### Phase 2: The plant is read as a plant, and the hook leaves the domain
 
@@ -85,14 +85,14 @@ export const filesOfHook: (input: unknown) => string[];
 - `test/integration/change-control/plant-repository.test.ts` (renamed from `write-boundary-repository.test.ts`) passes with the new names.
 - `test/unit/shared/framework/hook-input.test.ts` (moved from `test/unit/change-control/domain/schemas/write-request.schema.test.ts`) keeps every case of `writeRequestOfHook` for `filesOfHook`.
 
-- [ ] infrastructure: rename `write-boundary.repository-interface.ts` to `plant.repository-interface.ts` with `PlantRepositoryInterface.readPlant`
-- [ ] infrastructure: rename `write-boundary.adapter-interface.ts` to `plant.adapter-interface.ts`, with `PlantResponseSchema` and `PlantResponse`
-- [ ] adapters: rename `write-boundary.adapter.ts` to `plant.adapter.ts` with `PlantAdapter`
-- [ ] infrastructure: rename `write-boundary.repository-implementation.ts` to `plant.repository-implementation.ts` with `PlantRepositoryImplementation`
-- [ ] infrastructure: rename the integration test to `test/integration/change-control/plant-repository.test.ts` and the in-memory repository under `test/acceptance/change-control/repositories/`
-- [ ] cli-framework: move `writeRequestOfHook` from `factory/change-control/domain/schemas/write-request.schema.ts` to `filesOfHook` in `factory/shared/framework/hook-input.ts`, delete `write-request.schema.ts`, and call it from `ChangeControlController`
-- [ ] cli-framework: move `write-request.schema.test.ts` to `test/unit/shared/framework/hook-input.test.ts`
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] infrastructure: rename `write-boundary.repository-interface.ts` to `plant.repository-interface.ts` with `PlantRepositoryInterface.readPlant`
+- [x] infrastructure: rename `write-boundary.adapter-interface.ts` to `plant.adapter-interface.ts`, with `PlantResponseSchema` and `PlantResponse`
+- [x] adapters: rename `write-boundary.adapter.ts` to `plant.adapter.ts` with `PlantAdapter`
+- [x] infrastructure: rename `write-boundary.repository-implementation.ts` to `plant.repository-implementation.ts` with `PlantRepositoryImplementation`
+- [x] infrastructure: rename the integration test to `test/integration/change-control/plant-repository.test.ts` and the in-memory repository under `test/acceptance/change-control/repositories/`
+- [x] cli-framework: move `writeRequestOfHook` from `factory/change-control/domain/schemas/write-request.schema.ts` to `filesOfHook` in `factory/shared/framework/hook-input.ts`, delete `write-request.schema.ts`, and call it from `ChangeControlController`
+- [x] cli-framework: move `write-request.schema.test.ts` to `test/unit/shared/framework/hook-input.test.ts`
+- [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
 

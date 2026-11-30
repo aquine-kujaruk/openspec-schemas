@@ -1,15 +1,15 @@
 import { stagedSaga } from "../../../shared/framework/saga.ts";
-import type { ReleasedWorkOrderParams } from "../../domain/schemas/write-boundary.schema.ts";
+import type { WorkOrderParams } from "../../domain/schemas/work-order.schema.ts";
 import type { AuthorizationValueObject } from "../../domain/value-objects/authorization.value-object.ts";
 
 type PreparedWrite = {
   needsReleasedWorkOrders: boolean;
-  authorize(orders: ReleasedWorkOrderParams[]): AuthorizationValueObject;
+  authorize(orders: WorkOrderParams[]): AuthorizationValueObject;
 };
 
 type WriteOperations = {
   prepare(): Promise<PreparedWrite>;
-  listReleased(): Promise<ReleasedWorkOrderParams[]>;
+  listReleased(): Promise<WorkOrderParams[]>;
 };
 
 const authorizeWrite = stagedSaga({

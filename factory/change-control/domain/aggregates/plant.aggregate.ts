@@ -3,35 +3,37 @@ import type { RefusalParams } from "../schemas/authorization.schema.ts";
 
 import {
   PathKind,
-  WriteBoundaryAggregateSchema,
   type PathResolutionParams,
-  type ReleasedWorkOrderParams,
-  type WriteBoundaryParams,
-  type WriteBoundaryAggregateParams,
-} from "../schemas/write-boundary.schema.ts";
+  PlantSchema,
+  type PlantParams,
+  type PlantResponse,
+} from "../schemas/plant.schema.ts";
 
 import { AuthorizationValueObject } from "../value-objects/authorization.value-object.ts";
 import { ProtectedAreaValueObject } from "../value-objects/protected-area.value-object.ts";
 import { RestrictedAreaValueObject } from "../value-objects/restricted-area.value-object.ts";
 
-import { PlantEntity } from "../entities/plant.entity.ts";
+import type { WorkOrderParams } from "../schemas/work-order.schema.ts";
+
 import { LineEntity } from "../entities/line.entity.ts";
 import { WorkOrderEntity } from "../entities/work-order.entity.ts";
 
-export class WriteBoundaryAggregate {
-  readonly plant!: PlantEntity;
-  readonly protectedAreas!: ProtectedAreaValueObject[];
-  readonly restrictedAreas!: RestrictedAreaValueObject[];
+export class PlantAggregate {
+  private readonly root!: string;
+  private readonly lines!: LineEntity[];
+  private readonly protectedAreas!: ProtectedAreaValueObject[];
+  private readonly restrictedAreas!: RestrictedAreaValueObject[];
 
-  constructor(props: WriteBoundaryAggregateParams) {
-    validateSchema(this, WriteBoundaryAggregateSchema, props);
+  private constructor(props: PlantParams) {
+    validateSchema(this, PlantSchema, props);
   }
 
-  static from(record: WriteBoundaryParams): WriteBoundaryAggregate {
-    return new WriteBoundaryAggregate({
-      plant: new PlantEntity({ root: record.root, lines: record.lines.map((line) => new LineEntity(line)) }),
-      protectedAreas: record.protectedAreas.map((area) => new ProtectedAreaValueObject(area)),
-      restrictedAreas: record.restrictedAreas.map((area) => new RestrictedAreaValueObject(area)),
+  static from(response: PlantResponse): PlantAggregate {
+    return new PlantAggregate({
+      root: response.root,
+      lines: response.lines.map((line) => new LineEntity(line)),
+      protectedAreas: response.protectedAreas.map((area) => new ProtectedAreaValueObject(area)),
+      restrictedAreas: response.restrictedAreas.map((area) => new RestrictedAreaValueObject(area)),
     });
   }
 
@@ -43,7 +45,7 @@ export class WriteBoundaryAggregate {
     });
   }
 
-  authorize(paths: string[], started: ReleasedWorkOrderParams[]): AuthorizationValueObject {
+  authorize(paths: string[], started: WorkOrderParams[]): AuthorizationValueObject {
     const released = started.map((order) => new WorkOrderEntity(order));
     const refusals = paths.flatMap((path) => this.refusalOf(path, released) ?? []);
     const part = refusals.find((refusal) => refusal.part)?.part;
@@ -71,9 +73,20 @@ export class WriteBoundaryAggregate {
     const restrictedArea = this.restrictedAreas.find((area) => area.covers(path));
     if (restrictedArea) return { kind: PathKind.Restricted, area: restrictedArea };
 
-    const line = this.plant.manufactureAt(path);
+    const line = this.manufactureAt(path);
 
     return line ? { kind: PathKind.Product, ...line } : { kind: PathKind.Outside };
+  }
+
+  private manufactureAt(path: string): { line?: LineEntity } | undefined {
+    if (!this.lines.some(({ name }) => name !== "")) {
+      return this.lines[0]?.makes(path) ? {} : undefined;
+    }
+
+    const line = this.lines.filter((line) => line.occupies(path))
+      .sort((left, right) => right.folder.length - left.folder.length)[0];
+
+    return line ? { line } : undefined;
   }
 
   private harnessRefusal(path: string, area: ProtectedAreaValueObject): RefusalParams {
@@ -95,7 +108,7 @@ export class WriteBoundaryAggregate {
   private productRefusal(path: string, started: WorkOrderEntity[], line?: LineEntity): RefusalParams | undefined {
     const admitted = started.some((order) => order.admits(line));
 
-    return admitted ? undefined : { path, reason: WriteBoundaryAggregate.refusalFor(path, started, line) };
+    return admitted ? undefined : { path, reason: PlantAggregate.refusalFor(path, started, line) };
   }
 
   private static refusalFor(path: string, started: WorkOrderEntity[], line?: LineEntity): string {
