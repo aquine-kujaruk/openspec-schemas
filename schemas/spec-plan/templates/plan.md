@@ -19,7 +19,7 @@ schema: <schema of the change>
 
 ## Decisions
 
-<!-- One line per decision that matters only to this change: what was chosen, the alternative discarded, and who took it: @by:person or @by:agent. -->
+<!-- One line per decision that matters only to this change: what was chosen, the alternative discarded, and who took it: @by:person or @by:agent. A decision decided on its spike names it: `- <decision>. @spike:spikes/<file> @by:person`. -->
 
 ## Open questions
 

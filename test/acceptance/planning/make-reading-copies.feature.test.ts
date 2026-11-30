@@ -208,4 +208,70 @@ describe('Feature: factory/planning/make-reading-copies Specification', () => {
       await steps.readingExitStatus('1')
     })
   })
+
+  describe('Rule: A spike with no text is shown as it is', () => {
+    // Line 72
+    test('the spike `openspec/changes/add-orders/spikes/orders.html` is read through `a copy in es outside the repository`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And the artifact `openspec/changes/add-orders/spikes/orders.html`, whose copy is `missing`
+      await steps.artifactWithCopy('openspec/changes/add-orders/spikes/orders.html', 'missing')
+      // When the reading copies of `openspec/changes/add-orders/spikes/orders.html` are asked for
+      await steps.askReadingCopies('openspec/changes/add-orders/spikes/orders.html')
+      // Then the command names `a copy in es outside the repository`
+      await steps.commandNamesCopy('a copy in es outside the repository')
+    })
+
+    // Line 72
+    test('the spike `openspec/changes/add-orders/spikes/success.mp3` is read through `the artifact as it is`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And the artifact `openspec/changes/add-orders/spikes/success.mp3`, whose copy is `missing`
+      await steps.artifactWithCopy('openspec/changes/add-orders/spikes/success.mp3', 'missing')
+      // When the reading copies of `openspec/changes/add-orders/spikes/success.mp3` are asked for
+      await steps.askReadingCopies('openspec/changes/add-orders/spikes/success.mp3')
+      // Then the command names `the artifact as it is`
+      await steps.commandNamesCopy('the artifact as it is')
+    })
+
+    // Line 72
+    test('the spike `openspec/changes/add-orders/spikes/orders.png` is read through `the artifact as it is`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And the artifact `openspec/changes/add-orders/spikes/orders.png`, whose copy is `missing`
+      await steps.artifactWithCopy('openspec/changes/add-orders/spikes/orders.png', 'missing')
+      // When the reading copies of `openspec/changes/add-orders/spikes/orders.png` are asked for
+      await steps.askReadingCopies('openspec/changes/add-orders/spikes/orders.png')
+      // Then the command names `the artifact as it is`
+      await steps.commandNamesCopy('the artifact as it is')
+    })
+
+    // Line 72
+    test('the spike `openspec/changes/add-orders/spikes/walkthrough.mp4` is read through `the artifact as it is`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And the artifact `openspec/changes/add-orders/spikes/walkthrough.mp4`, whose copy is `missing`
+      await steps.artifactWithCopy('openspec/changes/add-orders/spikes/walkthrough.mp4', 'missing')
+      // When the reading copies of `openspec/changes/add-orders/spikes/walkthrough.mp4` are asked for
+      await steps.askReadingCopies('openspec/changes/add-orders/spikes/walkthrough.mp4')
+      // Then the command names `the artifact as it is`
+      await steps.commandNamesCopy('the artifact as it is')
+    })
+  })
 })

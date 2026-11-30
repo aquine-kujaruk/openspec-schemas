@@ -28,8 +28,9 @@ export function createSteps() {
       if (state === "missing") return;
       expect(["written before the artifact changed", "written after the artifact"]).toContain(state);
       const [pending] = await reading.readingsOf([artifact]);
-      expect(pending).toBeDefined();
-      repository.writeCopy(pending!.copy);
+      expect(pending && "copy" in pending).toBe(true);
+      if (!pending || !("copy" in pending)) return;
+      repository.writeCopy(pending.copy);
       await reading.markWritten([artifact]);
       if (state === "written before the artifact changed") repository.seed(artifact, "edited");
     },
@@ -47,18 +48,27 @@ export function createSteps() {
         expect(response.lines.join("\n")).toContain("show the artifacts as they are");
         return;
       }
+      if (copy === "the artifact as it is") {
+        expect(readings).toEqual([{ source: readings[0]?.source, asIs: true }]);
+        expect(response.lines).toEqual([`${readings[0]!.source} as is`]);
+        return;
+      }
       const language = /^a copy in (\S+) outside the repository$/.exec(copy)?.[1];
       expect(language, copy).toBeDefined();
       expect(readings).toHaveLength(1);
-      expect(readings[0]!.copy.startsWith(`${repository.temporaryFolder}/${language}/`)).toBe(true);
-      expect(response.lines.join("\n")).toContain(readings[0]!.copy);
+      const [named] = readings;
+      expect(named && "copy" in named).toBe(true);
+      if (!named || !("copy" in named)) return;
+      expect(named.copy.startsWith(`${repository.temporaryFolder}/${language}/`)).toBe(true);
+      expect(response.lines.join("\n")).toContain(named.copy);
     },
     copyReported(freshness: string): void {
       if (freshness === "none") {
         expect(readings).toEqual([]);
         return;
       }
-      expect(readings[0]?.fresh ? "fresh" : "stale").toBe(freshness);
+      const [named] = readings;
+      expect(named && "fresh" in named && named.fresh ? "fresh" : "stale").toBe(freshness);
       expect(response.lines.join("\n")).toMatch(new RegExp(` ${freshness}$`));
     },
     readingExitStatus(status: string): void {

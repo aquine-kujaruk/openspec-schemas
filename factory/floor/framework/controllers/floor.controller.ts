@@ -10,7 +10,6 @@ import type { PlantEngineering, PlantFindings, PlantKnownOrder, PlantProducts } 
 import { ArchiveWorkOrderUseCase } from "../../application/use-cases/archive-work-order.use-case.ts";
 import { DispatchWorkOrderUseCase } from "../../application/use-cases/dispatch-work-order.use-case.ts";
 import { ListBuildingWorkOrdersUseCase } from "../../application/use-cases/list-building-work-orders.use-case.ts";
-import { ListReleasedWorkOrdersUseCase } from "../../application/use-cases/list-released-work-orders.use-case.ts";
 import { StartStageUseCase } from "../../application/use-cases/start-stage.use-case.ts";
 import { StageStartAdapter } from "../../infrastructure/adapters/stage-start.adapter.ts";
 import { DispatchRepositoryImplementation } from "../../infrastructure/repository-implementations/dispatch.repository-implementation.ts";
@@ -38,12 +37,6 @@ export class FloorController extends BaseController {
     const data = await archive.execute(name, origin);
 
     return data.success ? { data } : { data, failure: { kind: "broken", message: data.output } };
-  }
-
-  static async releasedWorkOrders(request: CliRequest): Promise<ControllerResult> {
-    const released = new ListReleasedWorkOrdersUseCase(new WorkOrderRepositoryImplementation(this.orders(request.workingDirectory)));
-
-    return { data: await released.execute() };
   }
 
   static async handoff(request: CliRequest): Promise<ControllerResult> {

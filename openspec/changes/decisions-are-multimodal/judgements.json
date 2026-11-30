@@ -1,35 +1,5 @@
 [
   {
-    "block": "task:1.1",
-    "model": "gpt-6-luna",
-    "fingerprint": "6a426535efb14f90f13e29bff433e962b755f6d2e91bddc699699606069e7e8b",
-    "probability": 0.94
-  },
-  {
-    "block": "task:1.2",
-    "model": "gpt-6-luna",
-    "fingerprint": "28229b43ce132e35c5813671015a5049fba591a8fda530aef5facceca52bd611",
-    "probability": 0.95
-  },
-  {
-    "block": "task:1.3",
-    "model": "gpt-6-luna",
-    "fingerprint": "0ae8c9cdbfba4dd805aaef75d0dff157813279b1a611e0385da50dab9e8e98a6",
-    "probability": 0.98
-  },
-  {
-    "block": "task:1.4",
-    "model": "gpt-6-luna",
-    "fingerprint": "60fb97daef903693d15130e4c4d4f0118918601610c9ca18bcc7bc3147d10873",
-    "probability": 0.74
-  },
-  {
-    "block": "task:1.5",
-    "model": "gpt-6-luna",
-    "fingerprint": "855f76e774e4523ca99ae76edb28006908991a1afad66805360b2e18e7021212",
-    "probability": 0.89
-  },
-  {
     "block": "task:1.6",
     "model": "gpt-6-luna",
     "fingerprint": "aaca96fbc0013a9b5a856bed6ccc2dcc5cb4e75630911fac149909f65ce7f819",
@@ -142,5 +112,35 @@
     "model": "gpt-6-luna",
     "fingerprint": "852c566f743f573a53b0030ecf6d87ffac6510a32088d841efdc8e513e5168bb",
     "probability": 0.17
+  },
+  {
+    "block": "task:1.1",
+    "model": "gpt-6-luna",
+    "fingerprint": "dd2294da8b19c1306ec8e4f9d8ef3172f4b867b61e9fdb221dd61773f3ab6dd7",
+    "probability": 0.97
+  },
+  {
+    "block": "task:1.2",
+    "model": "gpt-6-luna",
+    "fingerprint": "730af8b8eccacad72c1ebbe95f1ce82b7cee99d1b02fd273c15ce02dc080dee4",
+    "probability": 0.95
+  },
+  {
+    "block": "task:1.3",
+    "model": "gpt-6-luna",
+    "fingerprint": "dc8a477e3f77271d80a6db5b4e73ba30a0dfe81b38128425abeab0a1186b6251",
+    "probability": 0.9
+  },
+  {
+    "block": "task:1.4",
+    "model": "gpt-6-luna",
+    "fingerprint": "56585b3f47073213cfd7209607c91e5ad7a77d41d46387cfa041dce6e173ed29",
+    "probability": 0.85
+  },
+  {
+    "block": "task:1.5",
+    "model": "gpt-6-luna",
+    "fingerprint": "b756ccc8a0785cf582db73bd6921d572f8468da02bfe6b43f975db8fa2b99047",
+    "probability": 0.52
   }
 ]

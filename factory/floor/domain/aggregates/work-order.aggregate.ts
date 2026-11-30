@@ -64,10 +64,6 @@ export class WorkOrderAggregate {
     return this.currentPlan;
   }
 
-  isReleased(): boolean {
-    return this.plan.releasedOn !== undefined && this.plan.openQuestions.length === 0;
-  }
-
   release(day: string): void {
     if (this.plan.openQuestions.length)
       throw new WorkOrderException("the plan has open questions");

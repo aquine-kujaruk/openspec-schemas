@@ -168,10 +168,10 @@ const procedureProbed: Rule = (c) =>
 
 const APPROVED = /^(?:\d{4}-\d{2}-\d{2}|declined)$/;
 
-/** Whether `path`, relative to the change's folder `dir`, is an HTML file of the change's `spikes/` folder that exists. */
-const isSpike = (dir: string, path: string): boolean => {
+/** Whether `path`, relative to the change's folder `dir`, is a file of the change's `spikes/` folder that exists, ending in `extension` when one is given. */
+const isSpike = (dir: string, path: string, extension?: string): boolean => {
   const at = normalize(path).split("\\").join("/");
-  if (!at.startsWith("spikes/") || !at.endsWith(".html")) return false;
+  if (!at.startsWith("spikes/") || (extension !== undefined && !at.endsWith(extension))) return false;
   const file = join(dir, at);
   return existsSync(file) && statSync(file).isFile();
 };
@@ -210,7 +210,7 @@ const screenApproved: Rule = (c) => {
         message: `the screen ${screen.slug} names no page: tag it with @page:<path of the page the implementation builds>`,
       });
     const spike = tagOf(screen, "spike")?.value;
-    if (!spike || !isSpike(c.change.dir, spike))
+    if (!spike || !isSpike(c.change.dir, spike, ".html"))
       found.push({
         rule: "screen-approved",
         block: screen.slug,
@@ -222,6 +222,20 @@ const screenApproved: Rule = (c) => {
   }
   return found;
 };
+
+/** A decision written as a spike names a file the change holds under its `spikes/` folder, in any medium. */
+const decisionSpikeHeld: Rule = (c) =>
+  c.plan.changeDecisions.flatMap((decision) => {
+    const spike = decision.tags.find((tag) => tag.name === "spike");
+    if (!spike) return [];
+    return spike.value && isSpike(c.change.dir, spike.value)
+      ? []
+      : [{
+          rule: "decision-spike-held",
+          tag: "@spike",
+          message: `the decision "${decision.text.slice(0, 60)}" names the spike ${spike.value ?? "(none)"}, which is not a file under the change's spikes/ folder: write it there, or name the one that shows the decision`,
+        }];
+  });
 
 const noCredentialInProcedure: Rule = (c) =>
   c.plan.procedures
@@ -461,6 +475,7 @@ const RULES: Rule[] = [
   carries("procedure", "procedure-tags", ["purpose", "topic", "env"], { purpose: PURPOSES }),
   procedureProbed,
   screenApproved,
+  decisionSpikeHeld,
   noCredentialInProcedure,
   tasksBelong,
   taskNamesTarget,

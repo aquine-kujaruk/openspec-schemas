@@ -1448,4 +1448,66 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.adviceListed('0')
     })
   })
+
+  describe('Rule: A decision\'s spike is a file the change holds', () => {
+    // Line 389
+    test('a decision whose spike `exists` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose decision names the spike `spikes/success.mp3` that `exists`
+      await steps.decisionSpike('spikes/success.mp3', 'exists')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 389
+    test('a decision whose spike `exists` makes the change `ready` #2', async () => {
+      const steps = createSteps()
+
+      // Given a change whose decision names the spike `spikes/status.html` that `exists`
+      await steps.decisionSpike('spikes/status.html', 'exists')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 389
+    test('a decision whose spike `is named but missing` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose decision names the spike `spikes/map.png` that `is named but missing`
+      await steps.decisionSpike('spikes/map.png', 'is named but missing')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 389
+    test('a decision whose spike `lies outside the change` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose decision names the spike `../other/status.png` that `lies outside the change`
+      await steps.decisionSpike('../other/status.png', 'lies outside the change')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 389
+    test('a decision whose spike `is not named` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose decision names the spike `none` that `is not named`
+      await steps.decisionSpike('none', 'is not named')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
 })
