@@ -1,7 +1,7 @@
 ---
 change: names-say-what-they-are
 verdict: verified
-digest: d5306c6ecb85712a4324e43e6406391e8c6dc9a81dd304b588038028277a6a35
+digest: 841aeec74a104ed1f7e2426c1073cdf91720cf0d34af8bded16c05801067b61e
 ---
 
 # Evidence of names-say-what-they-are
@@ -140,65 +140,7 @@ Every check passes.
 
 ## Review
 
-Run: 58 warning(s).
-- S28 p=1.00 factory/maintenance/domain/services/equipment-inspection.service.ts:14-14 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=1.00 factory/maintenance/domain/services/equipment-inspection.service.ts:22-33 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.99 factory/maintenance/domain/services/equipment-inspection.service.ts:35-42 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.99 factory/maintenance/domain/services/equipment-inspection.service.ts:44-47 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.97 factory/maintenance/domain/services/equipment-inspection.service.ts:49-49 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.99 factory/maintenance/domain/services/equipment-inspection.service.ts:51-54 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.90 factory/maintenance/domain/services/equipment-inspection.service.ts:56-56 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.87 factory/maintenance/domain/services/equipment-inspection.service.ts:58-70 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.91 factory/maintenance/domain/services/equipment-inspection.service.ts:72-73 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.97 factory/maintenance/domain/services/equipment-inspection.service.ts:75-76 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.99 factory/maintenance/domain/services/equipment-inspection.service.ts:78-102 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.97 factory/maintenance/domain/services/equipment-inspection.service.ts:104-104 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.92 factory/maintenance/domain/services/equipment-inspection.service.ts:107-131 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.94 factory/maintenance/domain/services/equipment-inspection.service.ts:133-143 — A domain service outside shared calls for a review of ownership. Consider moving this logic to EquipmentEntity.
-- S28 p=0.99 factory/maintenance/domain/services/equipment-installation.service.ts:1-1 — A domain service outside shared calls for a review of ownership. Consider modelling EquipmentInstallation as the domain object that owns this logic.
-- S28 p=0.93 factory/maintenance/domain/services/equipment-installation.service.ts:3-6 — A domain service outside shared calls for a review of ownership. Consider modelling EquipmentInstallation as the domain object that owns this logic.
-- S28 p=1.00 factory/maintenance/domain/services/equipment-installation.service.ts:8-29 — A domain service outside shared calls for a review of ownership. Consider modelling EquipmentInstallation as the domain object that owns this logic.
-- S28 p=0.95 factory/maintenance/domain/services/suspect-procedure.service.ts:3-7 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=1.00 factory/maintenance/domain/services/suspect-procedure.service.ts:9-13 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=1.00 factory/maintenance/domain/services/suspect-procedure.service.ts:15-15 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.90 factory/maintenance/domain/services/suspect-procedure.service.ts:17-17 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.99 factory/maintenance/domain/services/suspect-procedure.service.ts:18-33 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.99 factory/maintenance/domain/services/suspect-procedure.service.ts:35-37 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.99 factory/maintenance/domain/services/suspect-procedure.service.ts:39-41 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=1.00 factory/maintenance/domain/services/suspect-procedure.service.ts:44-44 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.97 factory/maintenance/domain/services/suspect-procedure.service.ts:45-45 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=1.00 factory/maintenance/domain/services/suspect-procedure.service.ts:46-46 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.98 factory/maintenance/domain/services/suspect-procedure.service.ts:48-49 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=1.00 factory/maintenance/domain/services/suspect-procedure.service.ts:51-52 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=1.00 factory/maintenance/domain/services/suspect-procedure.service.ts:54-63 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.99 factory/maintenance/domain/services/suspect-procedure.service.ts:65-69 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=1.00 factory/maintenance/domain/services/suspect-procedure.service.ts:71-75 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.99 factory/maintenance/domain/services/suspect-procedure.service.ts:77-83 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.99 factory/maintenance/domain/services/suspect-procedure.service.ts:85-88 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.99 factory/maintenance/domain/services/suspect-procedure.service.ts:90-90 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.95 factory/maintenance/domain/services/suspect-procedure.service.ts:92-92 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.97 factory/maintenance/domain/services/suspect-procedure.service.ts:95-107 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.97 factory/maintenance/domain/services/suspect-procedure.service.ts:109-123 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S28 p=0.98 factory/maintenance/domain/services/suspect-procedure.service.ts:125-138 — A domain service outside shared calls for a review of ownership. Consider modelling SuspectProcedure as the domain object that owns this logic.
-- S24 p=0.99 factory/maintenance/infrastructure/adapters/equipment.adapter.ts:132-149 — Separate distinct logical steps with a blank line
-- S24 p=0.88 factory/maintenance/infrastructure/adapters/equipment.adapter.ts:150-157 — Separate distinct logical steps with a blank line
-- S24 p=0.89 factory/maintenance/infrastructure/adapters/equipment.adapter.ts:158-165 — Separate distinct logical steps with a blank line
-- S24 p=0.88 factory/maintenance/infrastructure/adapters/equipment.adapter.ts:167-170 — Separate distinct logical steps with a blank line
-- S24 p=0.96 factory/maintenance/infrastructure/adapters/equipment.adapter.ts:173-189 — Separate distinct logical steps with a blank line
-- S19 p=0.90 factory/planning/application/use-cases/make-reading-copies.use-case.ts:22-43 — The use case hydrates into domain objects what it reads from the repository
-- S28 p=0.98 factory/planning/domain/services/reading-copy.service.ts:3-24 — A domain service outside shared calls for a review of ownership. Consider modelling ReadingCopy as the domain object that owns this logic.
-- S28 p=0.91 factory/planning/domain/services/work-order-assessment.service.ts:6-6 — A domain service outside shared calls for a review of ownership. Consider modelling WorkOrderAssessment as the domain object that owns this logic.
-- S28 p=0.93 factory/planning/domain/services/work-order-assessment.service.ts:53-75 — A domain service outside shared calls for a review of ownership. Consider modelling WorkOrderAssessment as the domain object that owns this logic.
-- S10 p=0.90 factory/planning/infrastructure/repository-implementations/reading-artifact.repository-implementation.ts:5-34 — Raw external data is typed as an unknown record until the adapter interface validates it
-- S24 p=0.94 factory/shared/domain/schemas/plan-document.schema.ts:111-147 — Separate distinct logical steps with a blank line
-- S10 p=0.94 factory/shared/infrastructure/adapters/environment.adapter.ts:6-29 — Raw external data is typed as an unknown record until the adapter interface validates it
-- S24 p=0.92 factory/shared/infrastructure/adapters/openspec.adapter.ts:73-80 — Separate distinct logical steps with a blank line
-- S24 p=0.96 factory/shared/infrastructure/adapters/openspec.adapter.ts:128-136 — Separate distinct logical steps with a blank line
-- S24 p=0.99 factory/shared/infrastructure/adapters/process.adapter.ts:135-143 — Separate distinct logical steps with a blank line
-- S10 p=0.93 factory/shared/infrastructure/adapters/process.adapter.ts:145-146 — Raw external data is typed as an unknown record until the adapter interface validates it
-- S24 p=0.92 factory/standardization/application/use-cases/standardize-work-order.use-case.ts:6-43 — Separate distinct logical steps with a blank line
-- S24 p=0.89 factory/standardization/framework/controllers/standardization.controller.ts:30-48 — Separate distinct logical steps with a blank line
-- S24 p=0.90 factory/standardization/framework/sagas/standardize.saga.ts:23-115 — Separate distinct logical steps with a blank line
+Run: 0 warning(s).
 
 ## Tasks
 
