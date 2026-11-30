@@ -126,16 +126,16 @@ export class PlanningController extends BaseController {
       return 2;
     }
 
-    const findings = await this.assess(wiring.ports.root, name).then(
-      ({ findings }) => findings,
+    const assessed = await this.assess(wiring.ports.root, name).then(
+      ({ findings, advice }) => ({ findings, advice }),
       (failure) => {
-        if (failure instanceof NotValidatable) return [{ rule: "not-validatable", message: failure.message }];
+        if (failure instanceof NotValidatable) return { findings: [{ rule: "not-validatable", message: failure.message }], advice: [] };
 
         throw failure;
       },
     );
 
-    const verdict = await wiring.checkPlan.execute(name, findings);
+    const verdict = await wiring.checkPlan.execute(name, assessed.findings);
     const invalid = verdict.findings.find(({ rule }) => rule === "not-validatable");
 
     if (invalid) {
@@ -146,6 +146,7 @@ export class PlanningController extends BaseController {
 
     wiring.terminal.write(`${verdict.ready ? "ready" : "not ready"}: ${name} (${wiring.ports.schemaOf(name)})`);
     for (const { rule, message } of verdict.findings) wiring.terminal.write(`- [${rule}] ${message}`);
+    for (const { rule, message } of assessed.advice) wiring.terminal.write(`advice: [${rule}] ${message}`);
 
     return verdict.ready ? 0 : 1;
   }

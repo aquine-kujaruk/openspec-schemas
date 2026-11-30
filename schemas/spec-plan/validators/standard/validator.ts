@@ -411,6 +411,7 @@ const taskIsOneStep: Rule = (c) =>
         const answer = c.judged.answers.get(block);
         const fail = (reason: string): FindingParams[] => [{
           rule: "task-is-one-step",
+          advice: true,
           block,
           message: `${reason} for ${state.replace("\n\n", " — ")}: split the task into one task per file, object or command`,
         }];

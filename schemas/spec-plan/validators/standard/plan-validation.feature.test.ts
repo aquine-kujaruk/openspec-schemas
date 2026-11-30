@@ -1396,10 +1396,12 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.validateChange()
       // Then the change is reported `ready`
       await steps.changeReportedAs('ready')
+      // And `0` advice is listed
+      await steps.adviceListed('0')
     })
 
     // Line 369
-    test('a task the decision model holds at `0.40` with the key `configured` is `not ready`', async () => {
+    test('a task the decision model holds at `0.40` with the key `configured` is `ready`', async () => {
       const steps = createSteps()
 
       // Given the decision model key is `configured`
@@ -1408,12 +1410,14 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.taskJudgedAt('0.40')
       // When the change is validated
       await steps.validateChange()
-      // Then the change is reported `not ready`
-      await steps.changeReportedAs('not ready')
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `1` advice is listed
+      await steps.adviceListed('1')
     })
 
     // Line 369
-    test('a task the decision model holds at `unreachable` with the key `configured` is `not ready`', async () => {
+    test('a task the decision model holds at `unreachable` with the key `configured` is `ready`', async () => {
       const steps = createSteps()
 
       // Given the decision model key is `configured`
@@ -1422,8 +1426,10 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.taskJudgedAt('unreachable')
       // When the change is validated
       await steps.validateChange()
-      // Then the change is reported `not ready`
-      await steps.changeReportedAs('not ready')
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `1` advice is listed
+      await steps.adviceListed('1')
     })
 
     // Line 369
@@ -1438,6 +1444,8 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.validateChange()
       // Then the change is reported `ready`
       await steps.changeReportedAs('ready')
+      // And `0` advice is listed
+      await steps.adviceListed('0')
     })
   })
 })

@@ -304,5 +304,10 @@ export function createSteps() {
     async decisionModelAsked(asked: string): Promise<void> {
       expect(decisionModel!.requests).toBe(asked === "once" ? 1 : 2);
     },
+    adviceListed(advice: string): void {
+      // The advice the scenario names is the one about its task; an unreachable model advises on every task.
+      const aboutTask = verdict!.advice.filter(({ rule, message }) => rule === "task-is-one-step" && message.includes("write the five sagas"));
+      expect(aboutTask, verdict!.advice.map(({ message }) => message).join("\n")).toHaveLength(Number(advice));
+    },
   };
 }

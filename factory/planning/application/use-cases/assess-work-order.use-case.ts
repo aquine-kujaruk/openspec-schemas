@@ -38,11 +38,14 @@ export class AssessWorkOrderUseCase {
       ...this.policy.linkFindings(change, (name) => this.records.findWorkOrder(root, name) ?? this.records.findArchivedWorkOrder(root, name)),
     );
 
+    const blocking = findings.filter((finding) => !finding.advice);
+
     return {
       change: name,
       schema: change.schema!,
-      ready: findings.length === 0,
-      findings,
+      ready: blocking.length === 0,
+      findings: blocking,
+      advice: findings.filter((finding) => finding.advice),
     };
   }
 

@@ -29,14 +29,18 @@ describe("Rule: Verify checks every path a ticked task names", () => {
     ["`src/orders/domain/value-objects/money.value-object.ts`", "changed", "verified"],
     ["`src/orders/domain/value-objects/money.value-object.ts`", "unchanged", "not verified"],
     ["`src/orders/domain/value-objects/money.value-object.ts`", "absent", "not verified"],
+    ["`S29/spelled-names`", "absent", "verified"],
+    ["`domain/schemas`", "absent", "verified"],
   ])("a ticked task naming `%s` that is `%s` on the branch makes the change `%s`", async (named, state, verdict) => {
     const { certificate, feedback, path } = await verify(named, state);
 
     expect(certificate.verdict).toBe(verdict);
-    expect(certificate.tasks).toEqual([{
+    // A rubric case or a layer is not a file: the task proves nothing and blocks nothing.
+    const isFile = path.endsWith(".ts");
+    expect(certificate.tasks).toEqual(isFile ? [{
       task: `write \`MoneyValueObject\` in ${named}`, workstream: "app-domain", paths: [path],
       unchanged: verdict === "verified" ? [] : [path],
-    }]);
+    }] : []);
     expect(feedback.map(({ names }) => names)).toEqual(verdict === "verified" ? [] : ["app-domain"]);
   });
 });

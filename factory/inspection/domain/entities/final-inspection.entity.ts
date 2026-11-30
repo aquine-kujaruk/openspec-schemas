@@ -15,7 +15,7 @@ import { ScenarioResultValueObject } from "../value-objects/scenario-result.valu
 
 type EndToEndRun = NonNullable<QualityCertificateParams["e2e"]>[number];
 
-/** A file a task names: no spaces, no placeholder, and a folder or a known extension. */
+/** A file a task names: no spaces, no placeholder, and a known extension or a folder ending in "/". */
 const NAMED_PATH = /^[^\s<>*$…]+$/;
 const KNOWN_EXTENSION = /\.(?:tsx?|jsx?|mts|cts|json|ya?ml|md|sh|feature|html|css)$/;
 
@@ -46,8 +46,10 @@ export class FinalInspectionEntity {
 
   static pathsNamedIn(task: string): string[] {
     return [...new Set([...task.matchAll(/`([^`\n]+)`/g)]
-      .map((match) => match[1]!.trim().replace(/\/$/, ""))
-      .filter((named) => NAMED_PATH.test(named) && (named.includes("/") || KNOWN_EXTENSION.test(named))))];
+      .map((match) => match[1]!.trim())
+      .filter((named) => NAMED_PATH.test(named) && (KNOWN_EXTENSION.test(named) || named.endsWith("/")))
+      .map((named) => named.replace(/\/$/, ""))
+      .filter(Boolean))];
   }
 
   taskProofs(changed: string[] | undefined): TaskProofParams[] {
