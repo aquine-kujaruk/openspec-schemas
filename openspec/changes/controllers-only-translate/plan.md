@@ -30,6 +30,7 @@ A controller receives a plain request, builds its module from its classes, and r
 - What two controllers need alike (the project root from the request, the products loader) goes into `BaseController` as protected static helpers. @by:agent
 - `cli-framework` gains the scaffolds of `shared/framework/router/cli.ts` and `controller-result.ts`, so a new CLI starts from them. @by:agent
 - A framework may hold a `<name>.json` that sets parameters for its module, always beside a Zod schema that validates it on load; `framework-json-has-schema` enforces it and `layout.ts` becomes `layout.schema.ts`. Leaving framework JSON unregulated was discarded. @by:person
+- What crosses modules (floor's `buildingWorkOrders`, planning's `assess` and `recordFeedback`, maintenance's `doctor`, engineering's `products`) and the SDK the schema rules import are built in `factory/plant.ts`, outside the modules, and reach the controllers as named plant services that `BaseController.register(services)` stores once and `BaseController.plant<T>(name)` reads. A controller importing another module was discarded: `modules-are-isolated` holds. @by:person
 
 ## Open questions
 
@@ -74,16 +75,23 @@ export type CliRequest = { command: string; args: string[]; input: Record<string
 - The generated `controllers` and `handlers` suites run `controller-writes-terminal`, `controller-returns-exit-code`, `controller-reads-environment`, `controller-declares-ports`, `controller-mutable-wiring` and `handler-maps-exit-code`, and both references keep every rule.
 
 - [ ] cli-framework: write `controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.rules.ts`: a controller file imports no terminal or `Io`, reads no `process.`, and no static method is typed to return `number`
-- [ ] cli-framework: write the cases `controller-writes-terminal`, `controller-returns-exit-code` and `controller-reads-environment` in `controllers.examples.md`
+- [ ] cli-framework: write the case `controller-writes-terminal` under `## controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
+- [ ] cli-framework: write the case `controller-returns-exit-code` under `## controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
+- [ ] cli-framework: write the case `controller-reads-environment` under `## controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
 - [ ] cli-framework: write `controller-holds-no-wiring` in `controllers.rules.ts`: a controller file declares no exported `…Ports` type, no top-level `let` and no exported `configure…` function
-- [ ] cli-framework: write the cases `controller-declares-ports` and `controller-mutable-wiring` in `controllers.examples.md`
+- [ ] cli-framework: write the case `controller-declares-ports` under `## controller-holds-no-wiring` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
+- [ ] cli-framework: write the case `controller-mutable-wiring` under `## controller-holds-no-wiring` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
 - [ ] cli-framework: write `transport-translates-results` in `schemas/shared/frameworks/backend/handlers.rules.ts`: only `shared/framework/router/<transport>.ts` names a `FailureKind` next to a number or status
-- [ ] cli-framework: write the case `handler-maps-exit-code` in `handlers.examples.md`
-- [ ] cli-framework: update the reference controller in `controllers.examples.md` to return a `ControllerResult`, and add `ejs` scaffolds for `src/shared/framework/router/controller-result.ts` and `src/shared/framework/router/cli.ts`
-- [ ] cli-framework: teach the pattern in `schemas/clean-cli/workstreams/cli-framework/SKILL.md`: request in, `ControllerResult` out, one transport file, with the Express analogy in one sentence
+- [ ] cli-framework: write the case `handler-maps-exit-code` under `## transport-translates-results` in `schemas/shared/frameworks/backend/handlers.examples.md`, whose `expect` block says the rule flags it
+- [ ] cli-framework: make the reference controller in `schemas/shared/frameworks/backend/controllers.examples.md` take a request and return a `ControllerResult`
+- [ ] cli-framework: add to `schemas/shared/frameworks/backend/controllers.examples.md` the `ejs` scaffold of `src/shared/framework/router/controller-result.ts`
+- [ ] cli-framework: add to `schemas/shared/frameworks/backend/handlers.examples.md` the `ejs` scaffold of `src/shared/framework/router/cli.ts`
+- [ ] cli-framework: add to `schemas/clean-cli/workstreams/cli-framework/SKILL.md` the pattern in two sentences: a controller takes a request and returns a `ControllerResult`, and one transport file turns it into output and an exit code, as Express turns a controller's answer into HTTP
 - [ ] cli-framework: teach the same in `schemas/clean-lambda/workstreams/lambda-framework/SKILL.md`, naming `shared/framework/router/lambda.ts` as its transport file
-- [ ] cli-framework: run `pnpm run factory:dev gauge make`, `pnpm run factory:dev expect controllers` and `expect handlers`, and read the recorded diff
-- [ ] cli-framework: verify the phase: `pnpm run test -- schemas/shared/frameworks schemas/clean-cli schemas/clean-lambda`
+- [ ] cli-framework: regenerate `schemas/shared/frameworks/backend/controllers.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the new controller cases
+- [ ] cli-framework: refresh `schemas/shared/frameworks/backend/controllers.scores.json` with `pnpm run factory:dev expect controllers`
+- [ ] cli-framework: refresh `schemas/shared/frameworks/backend/handlers.scores.json` with `pnpm run factory:dev expect handlers`
+- [ ] cli-framework: verify the phase: run `pnpm run test -- schemas/shared/frameworks schemas/clean-cli schemas/clean-lambda`; it exits 0
 
 ### Phase 2: The CLI transport file
 
@@ -102,12 +110,14 @@ export const requestOf: (command: string, args: string[], host: CliHost) => Prom
 
 - [ ] cli-framework: write `factory/shared/framework/router/controller-result.ts` with `FailureKind` and `ControllerResult`
 - [ ] cli-framework: extend `CliRequest` in `factory/shared/framework/router/index.ts` with `input`, `workingDirectory` and `projectDirectory`
-- [ ] cli-framework: write `requestOf` in `cli.ts`, moving there the reading of standard input from `factory/shared/framework/hook-input.ts`, of the working directory, and of `CLAUDE_PROJECT_DIR`
-- [ ] cli-framework: write `answer` in `cli.ts`, the only place mapping a `FailureKind` to an exit code
+- [ ] cli-framework: write `requestOf(command, args, host)` in `factory/shared/framework/router/cli.ts`, returning a `CliRequest` whose `input` is the parsed piped JSON or `{}`
+- [ ] cli-framework: remove from `factory/shared/framework/hook-input.ts` the reading of standard input that `requestOf` now does; afterwards `pnpm run typecheck` passes
+- [ ] cli-framework: write `answer` in `factory/shared/framework/router/cli.ts`, printing `lines` and `warnings`, and returning 0 with no failure, 2 for `refused` or `invalid`, and 1 for `broken`
 - [ ] cli-framework: make the `Router` in `index.ts` pass the whole `CliRequest` to the controller and return its `ControllerResult`
 - [ ] cli-framework: make `runCli` build the request with `requestOf` and return `answer(result, host)`
-- [ ] cli-framework: add the `cli.test.ts` cases under **Tests**
-- [ ] cli-framework: verify the phase: `pnpm run test -- test/schemas/cli.test.ts`
+- [ ] cli-framework: add to `test/schemas/cli.test.ts` one case per exit code `answer` returns: 0, 2, 2 and 1
+- [ ] cli-framework: add to `test/schemas/cli.test.ts` the three cases of `requestOf`: piped JSON, no input, and `CLAUDE_PROJECT_DIR`
+- [ ] cli-framework: verify the phase: run `pnpm run test -- test/schemas/cli.test.ts`; it exits 0
 
 ### Phase 3: Every controller composes and returns
 
@@ -127,20 +137,149 @@ static authorizeWrite(request: CliRequest): Promise<ControllerResult<{ refusals:
 - `test/schemas/change-control-controller.test.ts` and the other controller tests call each method with a `CliRequest` and assert on the `ControllerResult`.
 - The acceptance suites keep passing unchanged: they enter through the use cases.
 
-- [ ] cli-framework: write `BaseController.projectRoot(request)` in `index.ts` from the logic `ChangeControlController` holds today
-- [ ] cli-framework: rewrite `ChangeControlController` to compose `WriteBoundaryAdapter`, `WriteBoundaryRepositoryImplementation`, `AuthorizeWriteUseCase` and `AuthorizeWriteSaga` from the request and return refusals as `warnings` with `failure.kind: "refused"`; delete `ChangeControlPorts` and `configureChangeControlController`
-- [ ] cli-framework: delete `factory/change-control/framework/change-control.composition.ts`, moving what is left into the controller
-- [ ] cli-framework: rewrite `AuditController` the same way and delete `factory/audit/framework/audit.composition.ts`
-- [ ] cli-framework: rewrite `EngineeringController` the same way and delete `factory/engineering/framework/engineering.composition.ts`
-- [ ] cli-framework: rewrite `FloorController` the same way and delete `factory/floor/framework/floor.composition.ts`
-- [ ] cli-framework: rewrite `InspectionController` the same way, deleting `InspectionPorts`, and delete `factory/inspection/framework/inspection.composition.ts`
-- [ ] cli-framework: rewrite `MaintenanceController` the same way and delete `factory/maintenance/framework/maintenance.composition.ts`
-- [ ] cli-framework: rewrite `PlanningController` the same way and delete `factory/planning/framework/planning.composition.ts`
-- [ ] cli-framework: rewrite `StandardizationController` the same way and delete `factory/standardization/framework/standardization.composition.ts`
-- [ ] cli-framework: change each `<module>.handler.ts` to type its router as `Router<CliSource, CliRequest, ControllerResult>`
-- [ ] modules: update `factory/main.ts` so its handler modules return `ControllerResult`
-- [ ] cli-framework: update the controller tests under `test/schemas/` to the new signatures
-- [ ] modules: verify the phase: `pnpm run check`
+- [ ] cli-framework: add the protected static `projectRoot(request)` to `BaseController` in `factory/shared/framework/router/index.ts`, returning the project root `ChangeControlController` computes today
+- [ ] cli-framework: add the static `register(services)` to `BaseController` in `factory/shared/framework/router/index.ts`, storing the plant services once
+- [ ] cli-framework: add the protected static `plant(name)` to `BaseController` in `factory/shared/framework/router/index.ts`, returning the registered plant service of that name
+- [ ] cli-framework: write the private static `configuration` of `ChangeControlController` in `factory/change-control/framework/controllers/change-control.controller.ts`, built as `factory/change-control/framework/change-control.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `released` of `ChangeControlController` in `factory/change-control/framework/controllers/change-control.controller.ts`, built as `factory/change-control/framework/change-control.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `hookInput` of `ChangeControlController` in `factory/change-control/framework/controllers/change-control.controller.ts`, built as `factory/change-control/framework/change-control.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `filesOf` of `ChangeControlController` in `factory/change-control/framework/controllers/change-control.controller.ts`, built as `factory/change-control/framework/change-control.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `projectOf` of `ChangeControlController` in `factory/change-control/framework/controllers/change-control.controller.ts`, built as `factory/change-control/framework/change-control.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `workingDirectory` of `ChangeControlController` in `factory/change-control/framework/controllers/change-control.controller.ts`, built as `factory/change-control/framework/change-control.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `projectDirectory` of `ChangeControlController` in `factory/change-control/framework/controllers/change-control.controller.ts`, built as `factory/change-control/framework/change-control.composition.ts` builds that port today
+- [ ] cli-framework: make `ChangeControlController.authorizeWrite` in `factory/change-control/framework/controllers/change-control.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: delete the `wiring`, the ports type and the `configure` function of `ChangeControlController` in `factory/change-control/framework/controllers/change-control.controller.ts`
+- [ ] cli-framework: delete `factory/change-control/framework/change-control.composition.ts`; afterwards `pnpm run typecheck` passes
+- [ ] cli-framework: type the router of `factory/change-control/framework/handlers/change-control.handler.ts` as `Router<CliSource, CliRequest, ControllerResult>`
+- [ ] cli-framework: write the private static `initialize` of `AuditController` in `factory/audit/framework/controllers/audit.controller.ts`, built as `factory/audit/framework/audit.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `records` of `AuditController` in `factory/audit/framework/controllers/audit.controller.ts`, built as `factory/audit/framework/audit.composition.ts` builds that port today
+- [ ] cli-framework: make `AuditController.review` in `factory/audit/framework/controllers/audit.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: delete the `wiring`, the ports type and the `configure` function of `AuditController` in `factory/audit/framework/controllers/audit.controller.ts`
+- [ ] modules: register in `factory/plant.ts` the plant service `judgements` that `factory/audit/framework/audit.composition.ts` returned
+- [ ] cli-framework: delete `factory/audit/framework/audit.composition.ts`; afterwards `pnpm run typecheck` passes
+- [ ] cli-framework: type the router of `factory/audit/framework/handlers/audit.handler.ts` as `Router<CliSource, CliRequest, ControllerResult>`
+- [ ] cli-framework: write the private static `catalog` of `EngineeringController` in `factory/engineering/framework/controllers/engineering.controller.ts`, built as `factory/engineering/framework/engineering.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `installedSchemas` of `EngineeringController` in `factory/engineering/framework/controllers/engineering.controller.ts`, built as `factory/engineering/framework/engineering.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `listProducts` of `EngineeringController` in `factory/engineering/framework/controllers/engineering.controller.ts`, built as `factory/engineering/framework/engineering.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `prepareLine` of `EngineeringController` in `factory/engineering/framework/controllers/engineering.controller.ts`, built as `factory/engineering/framework/engineering.composition.ts` builds that port today
+- [ ] cli-framework: make `EngineeringController.schemas` in `factory/engineering/framework/controllers/engineering.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `EngineeringController.prepare` in `factory/engineering/framework/controllers/engineering.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: delete the `wiring`, the ports type and the `configure` function of `EngineeringController` in `factory/engineering/framework/controllers/engineering.controller.ts`
+- [ ] modules: register in `factory/plant.ts` the plant service `graph` that `factory/engineering/framework/engineering.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `schema` that `factory/engineering/framework/engineering.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `products` that `factory/engineering/framework/engineering.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `project` that `factory/engineering/framework/engineering.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `schemaYaml` that `factory/engineering/framework/engineering.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `sdkLoadSchema` that `factory/engineering/framework/engineering.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `listProducts` that `factory/engineering/framework/engineering.composition.ts` returned
+- [ ] cli-framework: delete `factory/engineering/framework/engineering.composition.ts`; afterwards `pnpm run typecheck` passes
+- [ ] cli-framework: type the router of `factory/engineering/framework/handlers/engineering.handler.ts` as `Router<CliSource, CliRequest, ControllerResult>`
+- [ ] cli-framework: write the private static `process` of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`, built as `factory/floor/framework/floor.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `files` of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`, built as `factory/floor/framework/floor.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `runner` of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`, built as `factory/floor/framework/floor.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `starting` of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`, built as `factory/floor/framework/floor.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `orders` of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`, built as `factory/floor/framework/floor.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `validate` of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`, built as `factory/floor/framework/floor.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `builds` of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`, built as `factory/floor/framework/floor.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `findings` of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`, built as `factory/floor/framework/floor.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `preparation` of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`, built as `factory/floor/framework/floor.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `activeChanges` of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`, built as `factory/floor/framework/floor.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `productOf` of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`, built as `factory/floor/framework/floor.composition.ts` builds that port today
+- [ ] cli-framework: make `FloorController.buildingWorkOrders` in `factory/floor/framework/controllers/floor.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `FloorController.archiveOrder` in `factory/floor/framework/controllers/floor.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `FloorController.releasedWorkOrders` in `factory/floor/framework/controllers/floor.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `FloorController.handoff` in `factory/floor/framework/controllers/floor.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `FloorController.implement` in `factory/floor/framework/controllers/floor.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: delete the `wiring`, the ports type and the `configure` function of `FloorController` in `factory/floor/framework/controllers/floor.controller.ts`
+- [ ] modules: register in `factory/plant.ts` the plant service `buildingWorkOrders` that `factory/floor/framework/floor.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `archiveOrder` that `factory/floor/framework/floor.composition.ts` returned
+- [ ] cli-framework: delete `factory/floor/framework/floor.composition.ts`; afterwards `pnpm run typecheck` passes
+- [ ] cli-framework: type the router of `factory/floor/framework/handlers/floor.handler.ts` as `Router<CliSource, CliRequest, ControllerResult>`
+- [ ] cli-framework: write the private static `workOrders` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `drawingProjection` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `initialize` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `line` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `drawings` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `gauges` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `lint` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `recordedLedger` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `installedLedger` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `recordRules` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `deterministicIds` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `brokenBy` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `activeChanges` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `loadProcess` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `raiseFeedback` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `hold` of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`, built as `factory/inspection/framework/inspection.composition.ts` builds that port today
+- [ ] cli-framework: make `InspectionController.projectDrawings` in `factory/inspection/framework/controllers/inspection.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `InspectionController.generate` in `factory/inspection/framework/controllers/inspection.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `InspectionController.test` in `factory/inspection/framework/controllers/inspection.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `InspectionController.check` in `factory/inspection/framework/controllers/inspection.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `InspectionController.rules` in `factory/inspection/framework/controllers/inspection.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `InspectionController.verify` in `factory/inspection/framework/controllers/inspection.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `InspectionController.inspect` in `factory/inspection/framework/controllers/inspection.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `InspectionController.gate` in `factory/inspection/framework/controllers/inspection.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: delete the `wiring`, the ports type and the `configure` function of `InspectionController` in `factory/inspection/framework/controllers/inspection.controller.ts`
+- [ ] modules: register in `factory/plant.ts` the plant service `projectDrawings` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `readEvidence` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `digestOf` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `writeEvidence` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `exampleFile` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `examples` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `expectFile` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `rules` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `test` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `judgementCases` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `sdkArchitecture` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `sdkExampleArchitecture` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `sdkExamples` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `sdkExpectations` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `sdkRuleIds` that `factory/inspection/framework/inspection.composition.ts` returned
+- [ ] cli-framework: delete `factory/inspection/framework/inspection.composition.ts`; afterwards `pnpm run typecheck` passes
+- [ ] cli-framework: type the router of `factory/inspection/framework/handlers/inspection.handler.ts` as `Router<CliSource, CliRequest, ControllerResult>`
+- [ ] cli-framework: write the private static `equipment` of `MaintenanceController` in `factory/maintenance/framework/controllers/maintenance.controller.ts`, built as `factory/maintenance/framework/maintenance.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `missingPackage` of `MaintenanceController` in `factory/maintenance/framework/controllers/maintenance.controller.ts`, built as `factory/maintenance/framework/maintenance.composition.ts` builds that port today
+- [ ] cli-framework: make `MaintenanceController.findSuspectProcedures` in `factory/maintenance/framework/controllers/maintenance.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `MaintenanceController.doctor` in `factory/maintenance/framework/controllers/maintenance.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: delete the `wiring`, the ports type and the `configure` function of `MaintenanceController` in `factory/maintenance/framework/controllers/maintenance.controller.ts`
+- [ ] modules: register in `factory/plant.ts` the plant service `doctor` that `factory/maintenance/framework/maintenance.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `installed` that `factory/maintenance/framework/maintenance.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `suspects` that `factory/maintenance/framework/maintenance.composition.ts` returned
+- [ ] cli-framework: delete `factory/maintenance/framework/maintenance.composition.ts`; afterwards `pnpm run typecheck` passes
+- [ ] cli-framework: type the router of `factory/maintenance/framework/handlers/maintenance.handler.ts` as `Router<CliSource, CliRequest, ControllerResult>`
+- [ ] cli-framework: write the private static `documents` of `PlanningController` in `factory/planning/framework/controllers/planning.controller.ts`, built as `factory/planning/framework/planning.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `reading` of `PlanningController` in `factory/planning/framework/controllers/planning.controller.ts`, built as `factory/planning/framework/planning.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `decisions` of `PlanningController` in `factory/planning/framework/controllers/planning.controller.ts`, built as `factory/planning/framework/planning.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `schemaNames` of `PlanningController` in `factory/planning/framework/controllers/planning.controller.ts`, built as `factory/planning/framework/planning.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `loadProcess` of `PlanningController` in `factory/planning/framework/controllers/planning.controller.ts`, built as `factory/planning/framework/planning.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `sources` of `PlanningController` in `factory/planning/framework/controllers/planning.controller.ts`, built as `factory/planning/framework/planning.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `activeChanges` of `PlanningController` in `factory/planning/framework/controllers/planning.controller.ts`, built as `factory/planning/framework/planning.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `schemaOf` of `PlanningController` in `factory/planning/framework/controllers/planning.controller.ts`, built as `factory/planning/framework/planning.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `localPath` of `PlanningController` in `factory/planning/framework/controllers/planning.controller.ts`, built as `factory/planning/framework/planning.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `raised` of `PlanningController` in `factory/planning/framework/controllers/planning.controller.ts`, built as `factory/planning/framework/planning.composition.ts` builds that port today
+- [ ] cli-framework: make `PlanningController.recordFeedback` in `factory/planning/framework/controllers/planning.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `PlanningController.assess` in `factory/planning/framework/controllers/planning.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `PlanningController.reading` in `factory/planning/framework/controllers/planning.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `PlanningController.feedback` in `factory/planning/framework/controllers/planning.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `PlanningController.validate` in `factory/planning/framework/controllers/planning.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `PlanningController.listFeedback` in `factory/planning/framework/controllers/planning.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: make `PlanningController.reviewerRepair` in `factory/planning/framework/controllers/planning.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: delete the `wiring`, the ports type and the `configure` function of `PlanningController` in `factory/planning/framework/controllers/planning.controller.ts`
+- [ ] modules: register in `factory/plant.ts` the plant service `assess` that `factory/planning/framework/planning.composition.ts` returned
+- [ ] modules: register in `factory/plant.ts` the plant service `recordFeedback` that `factory/planning/framework/planning.composition.ts` returned
+- [ ] cli-framework: delete `factory/planning/framework/planning.composition.ts`; afterwards `pnpm run typecheck` passes
+- [ ] cli-framework: type the router of `factory/planning/framework/handlers/planning.handler.ts` as `Router<CliSource, CliRequest, ControllerResult>`
+- [ ] cli-framework: write the private static `documents` of `StandardizationController` in `factory/standardization/framework/controllers/standardization.controller.ts`, built as `factory/standardization/framework/standardization.composition.ts` builds that port today
+- [ ] cli-framework: write the private static `checkAfterArchive` of `StandardizationController` in `factory/standardization/framework/controllers/standardization.controller.ts`, built as `factory/standardization/framework/standardization.composition.ts` builds that port today
+- [ ] cli-framework: make `StandardizationController.archive` in `factory/standardization/framework/controllers/standardization.controller.ts` take a `CliRequest` and return a `ControllerResult`
+- [ ] cli-framework: delete the `wiring`, the ports type and the `configure` function of `StandardizationController` in `factory/standardization/framework/controllers/standardization.controller.ts`
+- [ ] cli-framework: delete `factory/standardization/framework/standardization.composition.ts`; afterwards `pnpm run typecheck` passes
+- [ ] cli-framework: type the router of `factory/standardization/framework/handlers/standardization.handler.ts` as `Router<CliSource, CliRequest, ControllerResult>`
+- [ ] modules: change `HandlerModule` in `factory/main.ts` so `handler(request)` returns `ControllerResult`
+- [ ] modules: point each type of `factory/plant-types.ts` at the plant services instead of a composition file
+- [ ] cli-framework: make `test/schemas/change-control-controller.test.ts` call `authorizeWrite` with a `CliRequest` and assert on its `ControllerResult`
+- [ ] cli-framework: change each call of a controller method under `test/schemas/` to pass a `CliRequest`; afterwards `pnpm run typecheck` passes
+- [ ] modules: verify the phase: run `pnpm run check`; it exits 0
 
 ### Phase 4: Framework configuration carries its schema
 
@@ -160,11 +299,14 @@ export type LayoutParams = z.infer<typeof LayoutSchema>;
 
 - [ ] cli-framework: write `framework-json-has-schema` in `controllers.rules.ts`: every `.json` under a module's `framework/` has a `<name>.schema.ts` beside it that parses it
 - [ ] cli-framework: write the case `framework-json-without-schema` in `controllers.examples.md`
-- [ ] cli-framework: rename `factory/change-control/framework/layout.ts` to `layout.schema.ts`, holding `LayoutSchema` and the loader that parses `layout.json`
+- [ ] cli-framework: rename `factory/change-control/framework/layout.ts` to `factory/change-control/framework/layout.schema.ts`, holding `LayoutSchema`
+- [ ] cli-framework: parse `layout.json` with `LayoutSchema` in the loader of `factory/change-control/framework/layout.schema.ts`; afterwards `pnpm run typecheck` passes
 - [ ] cli-framework: teach the rule in `schemas/clean-cli/workstreams/cli-framework/SKILL.md`
-- [ ] modules: verify the phase: `pnpm run check`
+- [ ] modules: verify the phase: run `pnpm run check`; it exits 0
 
 ## Feedback
+
+- **the person**: Edgar decided on 2026-11-30: each controller composes its own module with new from the request; what crosses modules (floor's buildingWorkOrders, planning's assess and recordFeedback, maintenance's doctor, engineering's products) and the SDK the schema rules import are built in factory/plant.ts, outside the modules, and reach the controllers as named plant services that BaseController registers once and reads with a protected static helper; no controller holds let wiring or a configure function. The composition files disappear. Edgar also chose, as for the earlier changes, to split the refused tasks into one task per file, object or command.
 
 ## Next step
 

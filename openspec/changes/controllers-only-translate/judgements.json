@@ -1,0 +1,1064 @@
+[
+  {
+    "block": "task:1.1",
+    "model": "gpt-6-luna",
+    "fingerprint": "2024464005046c48ce4c4fde87ac1b73a83f65749ada4d60ebc97b8db1c4f8c8",
+    "probability": 0.98
+  },
+  {
+    "block": "task:2.1",
+    "model": "gpt-6-luna",
+    "fingerprint": "5034c63d987578e9d0b5d8272e9482a49318727ba14c9434836ca6a416018332",
+    "probability": 0.94
+  },
+  {
+    "block": "task:2.2",
+    "model": "gpt-6-luna",
+    "fingerprint": "d63286162a941f569cf58eb4f5d289e4f4dddd75786a7cf5cc47b5f5db84be5b",
+    "probability": 0.95
+  },
+  {
+    "block": "task:4.1",
+    "model": "gpt-6-luna",
+    "fingerprint": "f018ecdb4ce1a6b12759edce667a9bfde16d6809afb5ddc6732f1eab3180675e",
+    "probability": 0.89
+  },
+  {
+    "block": "task:4.2",
+    "model": "gpt-6-luna",
+    "fingerprint": "f62ef8446c2199cf908576c1501a550f2e26e2815f103f24c762bc33798db7de",
+    "probability": 0.9
+  },
+  {
+    "block": "task:1.2",
+    "model": "gpt-6-luna",
+    "fingerprint": "e40f15de353308f68ed626c858ac45e1bbe8b60e8fe33165fbc3620a40fa896f",
+    "probability": 0.97
+  },
+  {
+    "block": "task:1.3",
+    "model": "gpt-6-luna",
+    "fingerprint": "d796eb479938d8abb6759affcc3c980297287eda53ca1aa99fcad6c262dc2b3a",
+    "probability": 0.95
+  },
+  {
+    "block": "task:1.4",
+    "model": "gpt-6-luna",
+    "fingerprint": "533a9ddf4cfa406201c04c2b7dd87f9155583ad10eeebfcbfe96a905d5d8030c",
+    "probability": 0.95
+  },
+  {
+    "block": "task:1.5",
+    "model": "gpt-6-luna",
+    "fingerprint": "481c086389f5c7ee4ecb4ad131c721d598775742ed5703476ecd04c3450c2e9f",
+    "probability": 0.9
+  },
+  {
+    "block": "task:1.6",
+    "model": "gpt-6-luna",
+    "fingerprint": "5b7da4262cd90418c0e34451cc37c004712d657f8f199698eb586761a8d65dff",
+    "probability": 0.98
+  },
+  {
+    "block": "task:1.7",
+    "model": "gpt-6-luna",
+    "fingerprint": "caa0723b9b2aaf5047c3874937a37fa57dcab59603aa7a5aa2e6ca5d9cf9856e",
+    "probability": 0.99
+  },
+  {
+    "block": "task:1.8",
+    "model": "gpt-6-luna",
+    "fingerprint": "c5c45581b5867109b87759139b4564553f4d35e0e476d5c1721fe06e7f66fa9a",
+    "probability": 0.93
+  },
+  {
+    "block": "task:1.9",
+    "model": "gpt-6-luna",
+    "fingerprint": "200c6fabb918078b17a9c344b6ea727fc4ba6e20d8e2ed9582a7c889c229942e",
+    "probability": 0.96
+  },
+  {
+    "block": "task:1.10",
+    "model": "gpt-6-luna",
+    "fingerprint": "9c812d40cc2d0d4e82fe69ff5bd0bde24ef9a9b98627967bfc7d4d66648fc7e8",
+    "probability": 0.95
+  },
+  {
+    "block": "task:1.11",
+    "model": "gpt-6-luna",
+    "fingerprint": "d14ce1fb1484fe77a32d4e8879aed5b1f1806b131e838093224edd2456069f2c",
+    "probability": 0.94
+  },
+  {
+    "block": "task:1.12",
+    "model": "gpt-6-luna",
+    "fingerprint": "aa0cdf4b719dc78164c1dea1ff974c65b8da02a254f7cfe5797e0d30db34db12",
+    "probability": 0.93
+  },
+  {
+    "block": "task:1.13",
+    "model": "gpt-6-luna",
+    "fingerprint": "4eb9dd253ee821fe4f79e537b02e11afa577148cd391a498d5e6e70cd6bb0d14",
+    "probability": 0.96
+  },
+  {
+    "block": "task:1.14",
+    "model": "gpt-6-luna",
+    "fingerprint": "c289f8e3050fff900465c60f554b4b848aa1c0fcce55e538f25d6a74e625bca8",
+    "probability": 0.92
+  },
+  {
+    "block": "task:1.16",
+    "model": "gpt-6-luna",
+    "fingerprint": "1fc7a8a1c8cfa3ef192d95ed90869cfca683d184a99d36206150da6e00bfa0c4",
+    "probability": 0.95
+  },
+  {
+    "block": "task:1.17",
+    "model": "gpt-6-luna",
+    "fingerprint": "828cfbb6ec2d49fa9e4d3c35a0406011c30a0016eaf3c70e9136b0b2b1ef0630",
+    "probability": 0.95
+  },
+  {
+    "block": "task:1.18",
+    "model": "gpt-6-luna",
+    "fingerprint": "1f03ef08935231ef7ac13fbc9fcc17906cbf0bc6a8e83139c69760aacfa35abb",
+    "probability": 1
+  },
+  {
+    "block": "task:2.4",
+    "model": "gpt-6-luna",
+    "fingerprint": "6f7883570a04be5f8c35c7b040c07acc07344d63e7ac959711188a6bf1a846ab",
+    "probability": 0.91
+  },
+  {
+    "block": "task:2.5",
+    "model": "gpt-6-luna",
+    "fingerprint": "c84e18f30be65da78867222628f3bbaa55b5b98b424a68414a484647728c552f",
+    "probability": 0.98
+  },
+  {
+    "block": "task:2.6",
+    "model": "gpt-6-luna",
+    "fingerprint": "54be2299021e32213ff1d5473e69e4e222ed07e45e599938ed253e80078aaccd",
+    "probability": 0.94
+  },
+  {
+    "block": "task:2.7",
+    "model": "gpt-6-luna",
+    "fingerprint": "acdd6f99a5ced901718d8b85f23710f07fcdc74432c9b299471ea45a1877bd36",
+    "probability": 0.9
+  },
+  {
+    "block": "task:2.10",
+    "model": "gpt-6-luna",
+    "fingerprint": "e247f3ee64b2ef23dfb9d7b080935bf25870a4f1336ec27362f41816d60119b8",
+    "probability": 0.99
+  },
+  {
+    "block": "task:4.3",
+    "model": "gpt-6-luna",
+    "fingerprint": "d496fb0ff611256b5d0a35645d8aaf3502e731f25f31c789e3a1408af8b44330",
+    "probability": 0.87
+  },
+  {
+    "block": "task:4.4",
+    "model": "gpt-6-luna",
+    "fingerprint": "048c19ba345b90dbf2b70f02564a6e336c8173b311f9ec5b50ec3feedee8e54e",
+    "probability": 0.88
+  },
+  {
+    "block": "task:4.5",
+    "model": "gpt-6-luna",
+    "fingerprint": "0b65d644a5c0dd0fa41d4c8bda3dbbcd08aa5aa6d8547abcc797ef8985aee699",
+    "probability": 0.91
+  },
+  {
+    "block": "task:4.6",
+    "model": "gpt-6-luna",
+    "fingerprint": "4cba1e3258b1c69a335909c0af412327e28fc9c0ac71ad24dd23a27d21fef41d",
+    "probability": 0.98
+  },
+  {
+    "block": "task:2.3",
+    "model": "gpt-6-luna",
+    "fingerprint": "d5a2aa5a6d5782e506a73c79c9341ad36272bd926f82c6d9950dd44fed57b3dd",
+    "probability": 0.97
+  },
+  {
+    "block": "task:2.8",
+    "model": "gpt-6-luna",
+    "fingerprint": "86ba6872f088dd45c9d1c966aa6220b3b026921a7c6eeec1dd048d09bedd68c3",
+    "probability": 0.9
+  },
+  {
+    "block": "task:2.9",
+    "model": "gpt-6-luna",
+    "fingerprint": "e03244be9b99b874461908b67f4a9fed924679069d283585a59f5f6285e74320",
+    "probability": 0.95
+  },
+  {
+    "block": "task:3.1",
+    "model": "gpt-6-luna",
+    "fingerprint": "cf6cac316ad50e81245edb47d67648a7ce7642c7dfc21d850ca8e5f6f39eb6dd",
+    "probability": 0.97
+  },
+  {
+    "block": "task:3.3",
+    "model": "gpt-6-luna",
+    "fingerprint": "986f73556bc485d881b61147782a6e7f670cb36ec312f1aa6f211b6252907700",
+    "probability": 0.93
+  },
+  {
+    "block": "task:1.15",
+    "model": "gpt-6-luna",
+    "fingerprint": "dc0be84641859408b419ed10e2535acf4e807d6c9f23836c875feed892858fb5",
+    "probability": 0.95
+  },
+  {
+    "block": "task:3.11",
+    "model": "gpt-6-luna",
+    "fingerprint": "ff431b28b2f633bac00f2cf684e11f252468bddab69effbbd2696251c022e551",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.12",
+    "model": "gpt-6-luna",
+    "fingerprint": "0bfc20bdbabc823e710d69fcd2e941d64edc3e40abcda76940643af166e015ef",
+    "probability": 0.88
+  },
+  {
+    "block": "task:3.14",
+    "model": "gpt-6-luna",
+    "fingerprint": "5ad3e8afd9b4003affe8486af26c7f35c252508b82ef846f7d826e225d6f415f",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.17",
+    "model": "gpt-6-luna",
+    "fingerprint": "79667797bd47673d0e84d37adf296eb4ae7f913b09b6c6544a8cb7cbdfa4feb4",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.18",
+    "model": "gpt-6-luna",
+    "fingerprint": "4de3816b28d60a86e5957421946c429d4eb60b6c78aa806ca5ecc49222cf2e16",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.21",
+    "model": "gpt-6-luna",
+    "fingerprint": "44348bb34b867c952729ebf21760ddd2a87f26b91efc2e65803b15dc9bb0c52c",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.26",
+    "model": "gpt-6-luna",
+    "fingerprint": "f64b3126045f13df9574f6834493b382ac9d435da67c45225e8f1f468e02c29d",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.27",
+    "model": "gpt-6-luna",
+    "fingerprint": "fa728a649cff64f9d937b17d9f7974195a32beee9135adb83a76516d35fda852",
+    "probability": 0.95
+  },
+  {
+    "block": "task:3.28",
+    "model": "gpt-6-luna",
+    "fingerprint": "89e3dfad4c4cb92dc52850ec2e1e089db8a8c9cecd3c438e5a4dfcb9c68c04c5",
+    "probability": 0.94
+  },
+  {
+    "block": "task:3.37",
+    "model": "gpt-6-luna",
+    "fingerprint": "16074e14abbcac12678846f871904ed773f9696a6432b25f8e28e42e73a0a529",
+    "probability": 0.93
+  },
+  {
+    "block": "task:3.49",
+    "model": "gpt-6-luna",
+    "fingerprint": "b9cbf8b8b6ba42e789c7471affaf94dae1c8b7f72b7d89b3bfe03d65567e22b0",
+    "probability": 0.97
+  },
+  {
+    "block": "task:3.50",
+    "model": "gpt-6-luna",
+    "fingerprint": "74d11ece6914a8645a5b94f8255c51fe457e8d384585843b7cf14d610f4bac58",
+    "probability": 0.97
+  },
+  {
+    "block": "task:3.51",
+    "model": "gpt-6-luna",
+    "fingerprint": "3f0a3fc844efd2bcf54aacd407a88ea96c78a40d830a61b858d3423507a1761f",
+    "probability": 0.98
+  },
+  {
+    "block": "task:3.52",
+    "model": "gpt-6-luna",
+    "fingerprint": "077164a33594b67d5f0a2af84673e97b64a6f276292ff0e83fd0010a051abcbe",
+    "probability": 0.94
+  },
+  {
+    "block": "task:3.53",
+    "model": "gpt-6-luna",
+    "fingerprint": "5b021b75385b8d2574da681d9b0796b9f5c3096238c237165f2188b40624e7b4",
+    "probability": 0.95
+  },
+  {
+    "block": "task:3.54",
+    "model": "gpt-6-luna",
+    "fingerprint": "eeffbf898ade1a8ebf8dd6c19ba003471093d3504507ac8285dcaedffdd8f845",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.58",
+    "model": "gpt-6-luna",
+    "fingerprint": "d06a6a629a7a75ea23b2ce88187d95be42ac0cb63e31b6e83594287845af16e9",
+    "probability": 0.94
+  },
+  {
+    "block": "task:3.75",
+    "model": "gpt-6-luna",
+    "fingerprint": "30baee12beb550f35fb122e3aeaa46c3e3d8edc6bfcefc1242bac31bb06bd29e",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.76",
+    "model": "gpt-6-luna",
+    "fingerprint": "eff1393e34149901dc0a835071dbe9a97de699fc90fbaa3389cbf43c014880f7",
+    "probability": 0.94
+  },
+  {
+    "block": "task:3.77",
+    "model": "gpt-6-luna",
+    "fingerprint": "96b41210ec9a52a84d3bcc9a1546e145adaf4c960de0f97a058ce80de639949f",
+    "probability": 0.97
+  },
+  {
+    "block": "task:3.78",
+    "model": "gpt-6-luna",
+    "fingerprint": "20afca223bb7277c2d2a6a82b03dc734391a71e066cb444b967b90b19a138256",
+    "probability": 0.97
+  },
+  {
+    "block": "task:3.79",
+    "model": "gpt-6-luna",
+    "fingerprint": "a96bda92cd5c24757421d23a33b5af2b69a60e5a67c65ccebdd8b0f09ffa99dd",
+    "probability": 0.97
+  },
+  {
+    "block": "task:3.80",
+    "model": "gpt-6-luna",
+    "fingerprint": "7d0d608fb31eb2b24e103724ce174b7e3d8590d5eda602e4f60ed5a36cd78f64",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.81",
+    "model": "gpt-6-luna",
+    "fingerprint": "a11583c8a36a1af355a13a031cab762a7654f6f7d939e529e4c0ee124cc70df4",
+    "probability": 0.98
+  },
+  {
+    "block": "task:3.82",
+    "model": "gpt-6-luna",
+    "fingerprint": "90c0354a6fd331e0b58a359ccb5387aff0e913cac536f56cc613d297cf97e426",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.83",
+    "model": "gpt-6-luna",
+    "fingerprint": "ce1f96fd5a399f3f5205d26afc5e8731aa7e19130fadd3d81072b24f6eca66c3",
+    "probability": 0.97
+  },
+  {
+    "block": "task:3.100",
+    "model": "gpt-6-luna",
+    "fingerprint": "a1af9df6c5271c7be9be0538a7f2cb52631f8174236abfc69e4b81f0840a8a34",
+    "probability": 0.91
+  },
+  {
+    "block": "task:3.103",
+    "model": "gpt-6-luna",
+    "fingerprint": "cca253d1a82a9297e1944af585239e4affc2cf96df5ad5dffb5252c572f0d027",
+    "probability": 0.97
+  },
+  {
+    "block": "task:3.104",
+    "model": "gpt-6-luna",
+    "fingerprint": "76842c04e9cfcf6861956f7c9ec5bd1e095ded954befa9da88ffdcb7d726cd5e",
+    "probability": 0.97
+  },
+  {
+    "block": "task:3.105",
+    "model": "gpt-6-luna",
+    "fingerprint": "87cffb6615b1374bed2a4786e70bf1ed6c669639831ce591372ea4a4fe598d63",
+    "probability": 0.93
+  },
+  {
+    "block": "task:3.110",
+    "model": "gpt-6-luna",
+    "fingerprint": "e5c4eafa6ae85b140c19203569a8b1e4f6dc6eaac992bfc288fa6420704e9a87",
+    "probability": 0.92
+  },
+  {
+    "block": "task:3.121",
+    "model": "gpt-6-luna",
+    "fingerprint": "5540d41d6537f2b9c4db38c6ad4707a48ceb14cde6d75bc198d0b74810ced071",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.122",
+    "model": "gpt-6-luna",
+    "fingerprint": "8535a76e65a1066c94e9e7a006949335c3751848d39972fa9a2ae5fd3489a6a7",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.123",
+    "model": "gpt-6-luna",
+    "fingerprint": "efc2703417a55dc82ef347a4a4b4c3cb7e57dbaa8f0d9f99ac2433a7b0f1dc40",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.124",
+    "model": "gpt-6-luna",
+    "fingerprint": "bec0ded05f6fb71456e9bb9a1d07ef3ba790eb5a865944080e2464224f3b9b55",
+    "probability": 0.98
+  },
+  {
+    "block": "task:3.125",
+    "model": "gpt-6-luna",
+    "fingerprint": "6479fd50b129c69a61336154297745244780d979a223897dceb1c183e9a3a1bf",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.126",
+    "model": "gpt-6-luna",
+    "fingerprint": "0072739f8200b5c05080a1978dc04c38b950f51dffd9df160553461b30b03eb3",
+    "probability": 0.99
+  },
+  {
+    "block": "task:3.127",
+    "model": "gpt-6-luna",
+    "fingerprint": "86bfed0ca2dc5eeea085f87ce2b5226278e320a0ae73a51ea0fb9d2bc3597a75",
+    "probability": 0.97
+  },
+  {
+    "block": "task:3.128",
+    "model": "gpt-6-luna",
+    "fingerprint": "1e167a992bd9f6c7b99b7eb4f157a2cb97764ceae4f8187b0f51cae6f469f26e",
+    "probability": 0.95
+  },
+  {
+    "block": "task:3.132",
+    "model": "gpt-6-luna",
+    "fingerprint": "0123697fed3402de162326b17c6bf5bf00fb1f95eb4f809bf37b792a9197feef",
+    "probability": 0.98
+  },
+  {
+    "block": "task:3.135",
+    "model": "gpt-6-luna",
+    "fingerprint": "a85f2c6ecc11f27e710dcda6026662d116b2dde106819ca39df2a2bd5e5680b3",
+    "probability": 0.98
+  },
+  {
+    "block": "task:3.136",
+    "model": "gpt-6-luna",
+    "fingerprint": "04be965bffa9389cd0a86092211a449ec108853364e75369009adde42c938d4f",
+    "probability": 0.93
+  },
+  {
+    "block": "task:3.138",
+    "model": "gpt-6-luna",
+    "fingerprint": "ba252da783dab6bc75432d770cb0c83c358b58edf1b930779877ca7c843d31c7",
+    "probability": 0.97
+  },
+  {
+    "block": "task:3.139",
+    "model": "gpt-6-luna",
+    "fingerprint": "1e0adaab96e86a564c7119a56c788870c272f647dab61c636ea7f200a22dd232",
+    "probability": 0.93
+  },
+  {
+    "block": "task:3.141",
+    "model": "gpt-6-luna",
+    "fingerprint": "f1fecdd6535d24917acc193d62800950b7a7115c30ab6c8c94ddb7c41fc06173",
+    "probability": 0.95
+  },
+  {
+    "block": "task:3.142",
+    "model": "gpt-6-luna",
+    "fingerprint": "b77a4a47d8a3814529d6b9960768571cc3d72a3df2ae36ef5dd832414b20f786",
+    "probability": 0.76
+  },
+  {
+    "block": "task:3.143",
+    "model": "gpt-6-luna",
+    "fingerprint": "120b83b71cb3f495586899f696f4495b84ca39932390eeb007c7af128a9f7990",
+    "probability": 0.94
+  },
+  {
+    "block": "task:3.2",
+    "model": "gpt-6-luna",
+    "fingerprint": "e9d11b8f533620b8cd16871a156c7ec20e82c3aa404b434f0a1c1ec196a83a47",
+    "probability": 0.94
+  },
+  {
+    "block": "task:3.4",
+    "model": "gpt-6-luna",
+    "fingerprint": "cb9c17edeef3fa444bfc6af1acb1b64250c43e6bee6147ada5ecd8fc43d57b53",
+    "probability": 0.9
+  },
+  {
+    "block": "task:3.5",
+    "model": "gpt-6-luna",
+    "fingerprint": "bf097474bbf6a24c0752a6590b294b29abd726a780a03dd01d387d4110254e1e",
+    "probability": 0.93
+  },
+  {
+    "block": "task:3.6",
+    "model": "gpt-6-luna",
+    "fingerprint": "facaf7f0ff9ad32cf179a9aacc8e2ecc1a72d01260623ba78bee01b00304c511",
+    "probability": 0.96
+  },
+  {
+    "block": "task:3.7",
+    "model": "gpt-6-luna",
+    "fingerprint": "cd31a157bb5a0d8ef50fc5e780ee9e55bdbddd68729823c5580e52f70b085723",
+    "probability": 0.9
+  },
+  {
+    "block": "task:3.8",
+    "model": "gpt-6-luna",
+    "fingerprint": "3f83c48ec4d78b0329fc0eb29aa282b9ad65d9eadedab3e0bc5e1fbd74bef6ab",
+    "probability": 0.93
+  },
+  {
+    "block": "task:3.9",
+    "model": "gpt-6-luna",
+    "fingerprint": "005fd0abd7c0d20523785987f3e34623befc7c7e7e73b4a38ae4d1a98a38b84f",
+    "probability": 0.99
+  },
+  {
+    "block": "task:3.10",
+    "model": "gpt-6-luna",
+    "fingerprint": "c1be756f2e602d5f7f21fe1da9b48488d6dc2f76628ac09843e817ef8542f78b",
+    "probability": 0.98
+  },
+  {
+    "block": "task:3.13",
+    "model": "gpt-6-luna",
+    "fingerprint": "9cbb70a27061155de76084d7163346e5704f54ad6cfbaf730934cc432307f5f8",
+    "probability": 0.81
+  },
+  {
+    "block": "task:3.15",
+    "model": "gpt-6-luna",
+    "fingerprint": "ba6e4b23d45ccf6e2e354e487f4fa11ef9eca310b49512e5f9de40633b5cf99c",
+    "probability": 0.76
+  },
+  {
+    "block": "task:3.16",
+    "model": "gpt-6-luna",
+    "fingerprint": "43cda39af84cbda75b77613593497dbdfe7d404e857da1062215d36e8a6339ac",
+    "probability": 0.95
+  },
+  {
+    "block": "task:3.19",
+    "model": "gpt-6-luna",
+    "fingerprint": "ec6f912302353d7ba56cadf64995f300797bb99698c18379e9e2f44deff60aa5",
+    "probability": 0.07
+  },
+  {
+    "block": "task:3.20",
+    "model": "gpt-6-luna",
+    "fingerprint": "ee8ee1a97b8d55e178224893412ff1632799b527be83481e4d26106ad71dcdbb",
+    "probability": 0.53
+  },
+  {
+    "block": "task:3.22",
+    "model": "gpt-6-luna",
+    "fingerprint": "887446e5550b2a724670feccb651ef16506ce2b0b2fc195ca4cf90a9b84a5e55",
+    "probability": 0.84
+  },
+  {
+    "block": "task:3.23",
+    "model": "gpt-6-luna",
+    "fingerprint": "3021fdd90ade01f87f553ba6f054008ae07252c36d67fc953340872c0ea852af",
+    "probability": 0.7
+  },
+  {
+    "block": "task:3.24",
+    "model": "gpt-6-luna",
+    "fingerprint": "e9eafaf727d8c2ebb51acda0eca2e24ca5b56884eb1f4c294ae30a72818d00fb",
+    "probability": 0.76
+  },
+  {
+    "block": "task:3.25",
+    "model": "gpt-6-luna",
+    "fingerprint": "e91171c44516ce6aa701a4fc3b4e59837a9fa49c506fc4930c5ce2f5be2f95d3",
+    "probability": 0.84
+  },
+  {
+    "block": "task:3.29",
+    "model": "gpt-6-luna",
+    "fingerprint": "853c48b6e9ff9799d31bb770b0fe8fdd7187e6019921bc3a84bf325c30d4fa74",
+    "probability": 0.12
+  },
+  {
+    "block": "task:3.30",
+    "model": "gpt-6-luna",
+    "fingerprint": "bf762057bb5bc6da64e12e8d26985b2a69ebfcc9208b97fe67f04afc8311e3b1",
+    "probability": 0.19
+  },
+  {
+    "block": "task:3.31",
+    "model": "gpt-6-luna",
+    "fingerprint": "f98df5635bc73e72ae48a7f660d5037dad7eb2f94e80795a467a32138d1489c0",
+    "probability": 0.13
+  },
+  {
+    "block": "task:3.32",
+    "model": "gpt-6-luna",
+    "fingerprint": "278d476f769073c84f136b4fb6c4381feda8dbf66bf6f9051f11031fabade229",
+    "probability": 0.09
+  },
+  {
+    "block": "task:3.33",
+    "model": "gpt-6-luna",
+    "fingerprint": "7f6f305300fcf16761b0ea37986af02978ce2da19d69cee145f0c15140cc9857",
+    "probability": 0.36
+  },
+  {
+    "block": "task:3.34",
+    "model": "gpt-6-luna",
+    "fingerprint": "9b94a432d6fb8c823660ebde851173c404a2cff058f6b67267e0f894d288e839",
+    "probability": 0.38
+  },
+  {
+    "block": "task:3.35",
+    "model": "gpt-6-luna",
+    "fingerprint": "2f3a2c3eafda1abe4b9cbdce2c2ecbc3d77a48b48f6e137dd6a8698b4ae267f3",
+    "probability": 0.2
+  },
+  {
+    "block": "task:3.36",
+    "model": "gpt-6-luna",
+    "fingerprint": "2586bdd5b45528a0bfde15708d7699650aa48ccc712cb9fe9f8790d1898fc686",
+    "probability": 0.52
+  },
+  {
+    "block": "task:3.38",
+    "model": "gpt-6-luna",
+    "fingerprint": "a44a8ec15814c5ec6991480cc2d15448ebf767bcda9267343a670477a625511d",
+    "probability": 0.88
+  },
+  {
+    "block": "task:3.39",
+    "model": "gpt-6-luna",
+    "fingerprint": "0dfa4341e6f4195481578a07e7ce46aff2f2ea0659b619525fa082a63561f43e",
+    "probability": 0.88
+  },
+  {
+    "block": "task:3.40",
+    "model": "gpt-6-luna",
+    "fingerprint": "d4b749795b24aff59c6f709f921af1137d8e12806220e7ead5b15102db48a890",
+    "probability": 0.77
+  },
+  {
+    "block": "task:3.41",
+    "model": "gpt-6-luna",
+    "fingerprint": "dc921bed6529711d6ee7aba7b3592439b94bff8a780dcbb2f7c7a9b64c0c05db",
+    "probability": 0.85
+  },
+  {
+    "block": "task:3.42",
+    "model": "gpt-6-luna",
+    "fingerprint": "c391ac511e093a6bb4621d13c99b3a8f490a51f511a712ddebf3d662f4d856da",
+    "probability": 0.85
+  },
+  {
+    "block": "task:3.43",
+    "model": "gpt-6-luna",
+    "fingerprint": "7a2e266eba5d8368e3d32f756e0a43344664f885aa5f52bc01d0023fd9b7546f",
+    "probability": 0.91
+  },
+  {
+    "block": "task:3.44",
+    "model": "gpt-6-luna",
+    "fingerprint": "a1832413d98e90388f432722f1cb56cbad43b91d1da86eacbb720c2f16c3b940",
+    "probability": 0.85
+  },
+  {
+    "block": "task:3.45",
+    "model": "gpt-6-luna",
+    "fingerprint": "b6b900b1f4766537b252c8666699f261419e97fb59660d9abb534d1ae9daa563",
+    "probability": 0.68
+  },
+  {
+    "block": "task:3.46",
+    "model": "gpt-6-luna",
+    "fingerprint": "65df6d63fda9f1dc5bbacb066f9d00409b49e1f7e28dddb7d0bb3d8993f9daae",
+    "probability": 0.85
+  },
+  {
+    "block": "task:3.47",
+    "model": "gpt-6-luna",
+    "fingerprint": "2af0880b11d615b136da90459c3eebc3bbc177fd6a99edfb8bb4eb0e5ac2b2c2",
+    "probability": 0.84
+  },
+  {
+    "block": "task:3.48",
+    "model": "gpt-6-luna",
+    "fingerprint": "75d23868779db7d7f03f80b2bd2ea8c0dcb5e80e65133eab4be947ab01630b9e",
+    "probability": 0.89
+  },
+  {
+    "block": "task:3.55",
+    "model": "gpt-6-luna",
+    "fingerprint": "42e1c9546263ed21cbd0adca76ab19a1826ba246311cd17889ebb6cc8e3efd75",
+    "probability": 0.09
+  },
+  {
+    "block": "task:3.56",
+    "model": "gpt-6-luna",
+    "fingerprint": "6491f2a6908182ee3f8e25aa3c0ccbfe2e275620dda27a296b5cfa119475e75c",
+    "probability": 0.25
+  },
+  {
+    "block": "task:3.57",
+    "model": "gpt-6-luna",
+    "fingerprint": "c271498709c4816498a9a2ef99b5e94f72b82b5d5a26e9cc44d5f96e738d6685",
+    "probability": 0.2
+  },
+  {
+    "block": "task:3.59",
+    "model": "gpt-6-luna",
+    "fingerprint": "b0dcc981687860ec3df71593a73712450bdae1cf5f59a6d0c17f94629ea039f6",
+    "probability": 0.84
+  },
+  {
+    "block": "task:3.60",
+    "model": "gpt-6-luna",
+    "fingerprint": "117f78104324a4a522d9a78b7f935e74091b9c9d1138df4f113e37a7119f3dc7",
+    "probability": 0.91
+  },
+  {
+    "block": "task:3.61",
+    "model": "gpt-6-luna",
+    "fingerprint": "da8aa5a00b8c849d1fb20cb0ecbdd773c8533dee9d7b735416dcdc52a9d6fd8a",
+    "probability": 0.91
+  },
+  {
+    "block": "task:3.62",
+    "model": "gpt-6-luna",
+    "fingerprint": "37217ee2fd64a95c40f67452a128d9de0ef1e4ce42cb3ca326508bdb1252ba29",
+    "probability": 0.88
+  },
+  {
+    "block": "task:3.63",
+    "model": "gpt-6-luna",
+    "fingerprint": "69f786c4c4576585ec785f9e9816b1d41d2ce8cb108f0af087369fb09b8304f2",
+    "probability": 0.86
+  },
+  {
+    "block": "task:3.64",
+    "model": "gpt-6-luna",
+    "fingerprint": "2e8e7cd49a1ba35b622769225dc6a33abb6050c1bbac91ae971582962b2f91bb",
+    "probability": 0.88
+  },
+  {
+    "block": "task:3.65",
+    "model": "gpt-6-luna",
+    "fingerprint": "0c900eeae94892c04186979aea07ff877995bb3f45da65fda9c827a5e02c8292",
+    "probability": 0.69
+  },
+  {
+    "block": "task:3.66",
+    "model": "gpt-6-luna",
+    "fingerprint": "8a42cd52f79dbb79704e325257cef4075fd1a22dab85ee1f0c61d937b54dbd85",
+    "probability": 0.88
+  },
+  {
+    "block": "task:3.67",
+    "model": "gpt-6-luna",
+    "fingerprint": "b07e46bd822db39e4988ac5750d8f29ed1e991d94c9b05c148f8ea1b1b673573",
+    "probability": 0.92
+  },
+  {
+    "block": "task:3.68",
+    "model": "gpt-6-luna",
+    "fingerprint": "7a5e244d107a18f41775f6aa2b610f688b044d2c310b71f024d92720b9b3c365",
+    "probability": 0.9
+  },
+  {
+    "block": "task:3.69",
+    "model": "gpt-6-luna",
+    "fingerprint": "10e45457b89a7c51a91d2f74bf15e8c22728e84a093c00d6797ad1ed416cc4a9",
+    "probability": 0.92
+  },
+  {
+    "block": "task:3.70",
+    "model": "gpt-6-luna",
+    "fingerprint": "9ea67fa2e31eceff45e65c6e429b124df484ba71743d861e845fa376e6a4c507",
+    "probability": 0.89
+  },
+  {
+    "block": "task:3.71",
+    "model": "gpt-6-luna",
+    "fingerprint": "50c5ba118c7b09245d83d32f0de43982f2b3caab90c97e2187c40592be0138d4",
+    "probability": 0.86
+  },
+  {
+    "block": "task:3.72",
+    "model": "gpt-6-luna",
+    "fingerprint": "d60a9ea3ec5697660640bb15eb28a6211e732c7e7d58c8fbfa12544078ea679f",
+    "probability": 0.83
+  },
+  {
+    "block": "task:3.73",
+    "model": "gpt-6-luna",
+    "fingerprint": "ca67038172a94333b208b356facadbb57b34e1b9c517a3d50a40cdb1b0886ce9",
+    "probability": 0.86
+  },
+  {
+    "block": "task:3.74",
+    "model": "gpt-6-luna",
+    "fingerprint": "1eca3175f80f4d4bdff01b54c1811a7c2eb8a640c89012c850c0cb4f910fd374",
+    "probability": 0.88
+  },
+  {
+    "block": "task:3.84",
+    "model": "gpt-6-luna",
+    "fingerprint": "1890a76b74142f4b56f97df22c27ab301db65b6e5edc9e0a94ff8f1d1959d658",
+    "probability": 0.21
+  },
+  {
+    "block": "task:3.85",
+    "model": "gpt-6-luna",
+    "fingerprint": "cd0618cde52b4135d7b90e6011acfb221d3f475b336e3463553a15bddde0551f",
+    "probability": 0.22
+  },
+  {
+    "block": "task:3.86",
+    "model": "gpt-6-luna",
+    "fingerprint": "c8c763d00c78f1d7fbf67c87ed18d5c6182b8743920f316934f8dd857806034d",
+    "probability": 0.16
+  },
+  {
+    "block": "task:3.87",
+    "model": "gpt-6-luna",
+    "fingerprint": "78ec3756c6d08f67baa4f9dc70ef55e146c869e3da41c9c98edb8e26527c4981",
+    "probability": 0.17
+  },
+  {
+    "block": "task:3.88",
+    "model": "gpt-6-luna",
+    "fingerprint": "9830868e322f87efa8d4bfbe1783c08a05f9eabbf6ba77d1dd06b84f710e0a94",
+    "probability": 0.47
+  },
+  {
+    "block": "task:3.89",
+    "model": "gpt-6-luna",
+    "fingerprint": "d5096f048e8521447cb9a91b4fb5fdc4944956af46936849864d90d60fb8e2eb",
+    "probability": 0.18
+  },
+  {
+    "block": "task:3.90",
+    "model": "gpt-6-luna",
+    "fingerprint": "9c435f4aefec81096145b6514d67f631526b26c499919aa7d613228859e2fd7c",
+    "probability": 0.01
+  },
+  {
+    "block": "task:3.91",
+    "model": "gpt-6-luna",
+    "fingerprint": "12bc0d4e5bbe880561acb1255d52377651b2dd75c75f12a3adddedffe8d904ed",
+    "probability": 0.11
+  },
+  {
+    "block": "task:3.92",
+    "model": "gpt-6-luna",
+    "fingerprint": "e2de591c81c7684011d6f307ba0077bfe8f73124df1b68ad880746049ec10061",
+    "probability": 0.16
+  },
+  {
+    "block": "task:3.93",
+    "model": "gpt-6-luna",
+    "fingerprint": "a5df59efead5018bc034749304e5ba6df8c7ae37af6f04375a45741e2c0c5939",
+    "probability": 0.07
+  },
+  {
+    "block": "task:3.94",
+    "model": "gpt-6-luna",
+    "fingerprint": "0b4f05607dfd80a06a2e909533909d0e8bf5d564878104eb4d560730d2b9ad12",
+    "probability": 0.18
+  },
+  {
+    "block": "task:3.95",
+    "model": "gpt-6-luna",
+    "fingerprint": "396e598ca7ac71c651c84779872d78d8c3faa9ef4e3e58f1a1bc040ac516d677",
+    "probability": 0.21
+  },
+  {
+    "block": "task:3.96",
+    "model": "gpt-6-luna",
+    "fingerprint": "9bd8f5c390a6a447bfe73197bbe986fdfa2e93bbdfc1be2ff7a3fc3106144a1f",
+    "probability": 0
+  },
+  {
+    "block": "task:3.97",
+    "model": "gpt-6-luna",
+    "fingerprint": "477eb660022ec8dd798067b96bc3866ebd965a52c4a2ad44eb472582a32a6f82",
+    "probability": 0.11
+  },
+  {
+    "block": "task:3.98",
+    "model": "gpt-6-luna",
+    "fingerprint": "b5ab4ae5fe75abbab11b896b26cc7a2ad6f24389a85c92453641166b347915a4",
+    "probability": 0.08
+  },
+  {
+    "block": "task:3.99",
+    "model": "gpt-6-luna",
+    "fingerprint": "ca0411c2140826d3ac1495bf70d117f4cd85d7d2d8e16b42a6f361949bf0689e",
+    "probability": 0.86
+  },
+  {
+    "block": "task:3.101",
+    "model": "gpt-6-luna",
+    "fingerprint": "db1bfb55b33cbbdddb3f83673ea0108b4c17664fc83430a515e0ed2a0249ac40",
+    "probability": 0.89
+  },
+  {
+    "block": "task:3.102",
+    "model": "gpt-6-luna",
+    "fingerprint": "2d9c5a3e4273f92167cdef6844dcdcaf53c6946c555702ee61419070272a2527",
+    "probability": 0.91
+  },
+  {
+    "block": "task:3.106",
+    "model": "gpt-6-luna",
+    "fingerprint": "240ad18179864b4d79e8f7b68c9ad6687e90ddac42bfe27c550c7827facb3825",
+    "probability": 0.27
+  },
+  {
+    "block": "task:3.107",
+    "model": "gpt-6-luna",
+    "fingerprint": "32327ccecaffffba4a9b4954485bda1a1186cd3fb98678651756961007803994",
+    "probability": 0.05
+  },
+  {
+    "block": "task:3.108",
+    "model": "gpt-6-luna",
+    "fingerprint": "43559a32dec4ff3b53e59f89cf53b0cc439977cdc6435f5d88b7555111aa461d",
+    "probability": 0.01
+  },
+  {
+    "block": "task:3.109",
+    "model": "gpt-6-luna",
+    "fingerprint": "783c5e523a69dcd235696e21ca70bd28047302bad9777324219d3455484af907",
+    "probability": 0.72
+  },
+  {
+    "block": "task:3.111",
+    "model": "gpt-6-luna",
+    "fingerprint": "0c6e75ccadaefc98271b9ff924746bbfa98d06d2157ba24b65f8b296432ddd89",
+    "probability": 0.91
+  },
+  {
+    "block": "task:3.112",
+    "model": "gpt-6-luna",
+    "fingerprint": "43ff42fe5d3e814ef061528f7426e584f2bc107ee00e46a3122f4f7befce9cab",
+    "probability": 0.86
+  },
+  {
+    "block": "task:3.113",
+    "model": "gpt-6-luna",
+    "fingerprint": "558e171f6df10141012d90dae728989aea1d75789cb4727cd6e8918bcc3a552a",
+    "probability": 0.85
+  },
+  {
+    "block": "task:3.114",
+    "model": "gpt-6-luna",
+    "fingerprint": "d42ab58d54b6fc41bb2cff8629421156d8dec29a1510324ffa4da9297e21d30d",
+    "probability": 0.89
+  },
+  {
+    "block": "task:3.115",
+    "model": "gpt-6-luna",
+    "fingerprint": "2822510d6462ff35df7a36e5144072db2c01ade15318408081ce602d590ac3c2",
+    "probability": 0.88
+  },
+  {
+    "block": "task:3.116",
+    "model": "gpt-6-luna",
+    "fingerprint": "660f00e72fd143441a3a6aea45f7d8002f41d0166cf40377ba6ffacf1293841a",
+    "probability": 0.83
+  },
+  {
+    "block": "task:3.117",
+    "model": "gpt-6-luna",
+    "fingerprint": "1e47490d6709fcf3c11088852fbc6694dbcc3be2029a0f8d80716b2d81f909ad",
+    "probability": 0.87
+  },
+  {
+    "block": "task:3.118",
+    "model": "gpt-6-luna",
+    "fingerprint": "747ec7d23a6c216166ea0572f722adf319ca52d71a5ee1625c2484d2c45cb199",
+    "probability": 0.88
+  },
+  {
+    "block": "task:3.119",
+    "model": "gpt-6-luna",
+    "fingerprint": "0af436f1065c24c415356882aa259f6b1e7635ea569185260542cc65dcc71fcd",
+    "probability": 0.9
+  },
+  {
+    "block": "task:3.120",
+    "model": "gpt-6-luna",
+    "fingerprint": "ac903b80830e7b7a4ce8370b4361ec8ea582c107ef1ef45924a67601319d7204",
+    "probability": 0.9
+  },
+  {
+    "block": "task:3.129",
+    "model": "gpt-6-luna",
+    "fingerprint": "2342f199593fbdd50c1083f2bb83ca3801d8a3f0e374d0c185bcd0f4bc33907e",
+    "probability": 0.26
+  },
+  {
+    "block": "task:3.130",
+    "model": "gpt-6-luna",
+    "fingerprint": "67e388d0d2561d0b942a26538857f675d230fde90aa48c9289f5cd0375cfab21",
+    "probability": 0.01
+  },
+  {
+    "block": "task:3.131",
+    "model": "gpt-6-luna",
+    "fingerprint": "a11f4cb07a94e96751dd8ce46440085aff9e50036d0ea0debc2ba90872752b98",
+    "probability": 0.04
+  },
+  {
+    "block": "task:3.133",
+    "model": "gpt-6-luna",
+    "fingerprint": "a2d129c8ba046beda8e3c6ff003af38ee593d22d97a90dd45c0ae2e320514fb6",
+    "probability": 0.9
+  },
+  {
+    "block": "task:3.134",
+    "model": "gpt-6-luna",
+    "fingerprint": "4556aacb258b2b1d0c863def197d98be79298cb133f45b792863c0d3ec828c61",
+    "probability": 0.91
+  },
+  {
+    "block": "task:3.137",
+    "model": "gpt-6-luna",
+    "fingerprint": "f314166d4badaa205edd8394488016ef38a2d2c50e6bd5a550a7823d950bc3ec",
+    "probability": 0.2
+  },
+  {
+    "block": "task:3.140",
+    "model": "gpt-6-luna",
+    "fingerprint": "1539b84fc17b964c2d2dfe629d3e5cb482b89cc8ad12bae232a22b493f76dde0",
+    "probability": 0.89
+  }
+]

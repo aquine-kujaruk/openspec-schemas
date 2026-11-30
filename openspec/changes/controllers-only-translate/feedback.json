@@ -1,0 +1,9 @@
+[
+  {
+    "source": "the implement phase",
+    "names": "cli-framework: rewrite `InspectionController` the same way, deleting `InspectionPorts`, and delete `factory/inspection/framework/inspection.composition.ts`",
+    "findings": [
+      "The eight composition files also wire what crosses modules (floor's buildingWorkOrders, planning's recordFeedback and assess, maintenance's doctor, engineering's products) and export the SDK the schema rules import (sdkExamples, sdkArchitecture, sdkRuleIds, judgements...), all through factory/plant.ts. modules-are-isolated forbids a controller to import another module. The plan does not say where that wiring and the SDK live once the composition files are gone."
+    ]
+  }
+]
