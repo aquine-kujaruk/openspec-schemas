@@ -5,26 +5,26 @@
 ```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
 import type { z } from "zod";
 import { InvoiceSchema } from "../../domain/schemas/invoice.schema";
-export const InvoiceRecordSchema = InvoiceSchema;
-export type InvoiceRecord = z.infer<typeof InvoiceRecordSchema>;
+export const InvoiceRecordResponseSchema = InvoiceSchema;
+export type InvoiceRecordResponse = z.infer<typeof InvoiceRecordResponseSchema>;
 
 export interface InvoiceAdapterInterface {
-  listInvoices(): Promise<InvoiceRecord[]>;
-  findInvoice(invoiceId: string): Promise<InvoiceRecord | null>;
-  saveInvoice(invoice: InvoiceRecord): Promise<void>;
+  listInvoices(): Promise<InvoiceRecordResponse[]>;
+  findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null>;
+  saveInvoice(invoice: InvoiceRecordResponse): Promise<void>;
 }
 ```
 
 ```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
 import type { InvoiceRepositoryInterface } from "../../application/repository-interfaces/invoice.repository-interface";
-import type { InvoiceProps } from "../../domain/schemas/invoice.schema";
+import type { InvoiceParams } from "../../domain/schemas/invoice.schema";
 import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions.ts";
 
 export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterface {
   constructor(private readonly invoices: InvoiceAdapterInterface) {}
 
-  async listInvoices(): Promise<InvoiceProps[]> {
+  async listInvoices(): Promise<InvoiceParams[]> {
     try {
       return await this.invoices.listInvoices();
     } catch (cause) {
@@ -32,11 +32,11 @@ export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterfa
     }
   }
 
-  findInvoice(invoiceId: string): Promise<InvoiceProps | null> {
+  findInvoice(invoiceId: string): Promise<InvoiceParams | null> {
     return this.invoices.findInvoice(invoiceId);
   }
 
-  saveInvoice(invoice: InvoiceProps): Promise<void> {
+  saveInvoice(invoice: InvoiceParams): Promise<void> {
     return this.invoices.saveInvoice(invoice);
   }
 }
@@ -295,6 +295,25 @@ export class InvoiceRepositoryImplementation {
 - src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts (archunit)
 ```
 
+## adapter-response-ends-in-response
+
+### adapter-returns-record
+
+```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
+import { z } from "zod";
+
+export const InvoiceRecordSchema = z.object({ invoiceId: z.string(), total: z.number() });
+export type InvoiceRecord = z.infer<typeof InvoiceRecordSchema>;
+
+export interface InvoiceAdapterInterface {
+  listInvoices(): Promise<InvoiceRecord[]>;
+}
+```
+
+```expect
+- src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts (archunit)
+```
+
 ## repository-returns-records
 
 ### repository-builds-entity
@@ -366,19 +385,19 @@ export class InvoiceRepositoryImplementation {
 ### repository-parses-adapter-output
 
 ```ts src/module/application/repository-interfaces/invoice.repository-interface.ts
-import type { InvoiceProps } from "../../domain/schemas/invoice.schema";
+import type { InvoiceParams } from "../../domain/schemas/invoice.schema";
 
 export interface InvoiceRepositoryInterface {
-  getInvoice(id: string): Promise<InvoiceProps>;
+  getInvoice(id: string): Promise<InvoiceParams>;
 }
 ```
 
 ```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
 import { z } from "zod";
 
-export const InvoiceRecordSchema = z.object({ id: z.string(), total: z.number() });
+export const InvoiceRecordResponseSchema = z.object({ id: z.string(), total: z.number() });
 
-export type InvoiceRecord = z.infer<typeof InvoiceRecordSchema>;
+export type InvoiceRecordResponse = z.infer<typeof InvoiceRecordResponseSchema>;
 
 export interface InvoiceAdapterInterface {
   readInvoice(id: string): Promise<unknown>;
@@ -387,13 +406,13 @@ export interface InvoiceAdapterInterface {
 
 ```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
 import type { InvoiceRepositoryInterface } from "../../application/repository-interfaces/invoice.repository-interface";
-import { InvoiceRecordSchema, type InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
+import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 
 export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterface {
   constructor(private readonly invoices: InvoiceAdapterInterface) {}
 
   async getInvoice(id: string) {
-    return InvoiceRecordSchema.parse(await this.invoices.readInvoice(id));
+    return InvoiceRecordResponseSchema.parse(await this.invoices.readInvoice(id));
   }
 }
 ```

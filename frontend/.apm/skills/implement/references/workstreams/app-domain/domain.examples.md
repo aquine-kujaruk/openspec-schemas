@@ -28,11 +28,11 @@ export class ValidationException extends DomainException {
 import type { z } from "zod";
 import { ValidationException } from "../exceptions/validation.exceptions";
 
-export const validateSchema = <S extends z.ZodType>(
+export const validateSchema = <Schema extends z.ZodType>(
   target: object,
-  schema: S,
+  schema: Schema,
   props: unknown,
-): z.output<S> => {
+): z.output<Schema> => {
   const result = schema.safeParse(props);
   if (!result.success) throw new ValidationException(target.constructor.name, result.error);
   Object.assign(target, result.data);
@@ -55,7 +55,7 @@ export const InvoiceSchema = z.object({
   status: z.enum(InvoiceStatus),
 });
 
-export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+export type InvoiceParams = z.infer<typeof InvoiceSchema>;
 ```
 
 ```ts src/module/domain/schemas/invoice-book.schema.ts
@@ -67,20 +67,20 @@ export const InvoiceBookSchema = z.object({
   invoices: z.array(InvoiceSchema),
 });
 
-export type InvoiceBookProps = z.infer<typeof InvoiceBookSchema>;
+export type InvoiceBookParams = z.infer<typeof InvoiceBookSchema>;
 ```
 
 ```ts src/module/domain/entities/invoice.entity.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { InvoiceAlreadyPaidException } from "../exceptions/invoice.exceptions";
-import { InvoiceSchema, InvoiceStatus, type InvoiceProps } from "../schemas/invoice.schema.ts";
+import { InvoiceSchema, InvoiceStatus, type InvoiceParams } from "../schemas/invoice.schema.ts";
 
 export class InvoiceEntity {
   public readonly id!: string;
   public readonly total!: number;
   public readonly status!: InvoiceStatus;
 
-  constructor(props: InvoiceProps) {
+  constructor(props: InvoiceParams) {
     validateSchema(this, InvoiceSchema, props);
   }
 
@@ -99,13 +99,13 @@ export class InvoiceEntity {
 ```ts src/module/domain/aggregates/invoice-book.aggregate.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
 import { InvoiceEntity } from "../entities/invoice.entity.ts";
-import { InvoiceBookSchema, type InvoiceBookProps } from "../schemas/invoice-book.schema.ts";
+import { InvoiceBookSchema, type InvoiceBookParams } from "../schemas/invoice-book.schema.ts";
 
 export class InvoiceBookAggregate {
   public readonly year!: number;
   public readonly invoices: InvoiceEntity[];
 
-  constructor(props: InvoiceBookProps) {
+  constructor(props: InvoiceBookParams) {
     const valid = validateSchema(this, InvoiceBookSchema, props);
     this.invoices = valid.invoices.map((invoice) => new InvoiceEntity(invoice));
   }
@@ -189,11 +189,11 @@ export class ValidationException extends DomainException {
 import type { z } from "zod";
 import { ValidationException } from "../exceptions/validation.exceptions";
 
-export const validateSchema = <S extends z.ZodType>(
+export const validateSchema = <Schema extends z.ZodType>(
   target: object,
-  schema: S,
+  schema: Schema,
   props: unknown,
-): z.output<S> => {
+): z.output<Schema> => {
   const result = schema.safeParse(props);
   if (!result.success) throw new ValidationException(target.constructor.name, result.error);
   Object.assign(target, result.data);
@@ -205,15 +205,15 @@ export const validateSchema = <S extends z.ZodType>(
 ```ejs src/<module>/domain/schemas/<name>.schema.ts
 import { z } from "zod";
 export const <%= Name %>Schema = z.object({});
-export type <%= Name %>Props = z.infer<typeof <%= Name %>Schema>;
+export type <%= Name %>Params = z.infer<typeof <%= Name %>Schema>;
 ```
 
 ```ejs src/<module>/domain/entities/<name>.entity.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
-import { <%= Name %>Schema, type <%= Name %>Props } from "../schemas/<%= name %>.schema";
+import { <%= Name %>Schema, type <%= Name %>Params } from "../schemas/<%= name %>.schema";
 
 export class <%= Name %>Entity {
-  constructor(props: <%= Name %>Props) {
+  constructor(props: <%= Name %>Params) {
     validateSchema(this, <%= Name %>Schema, props);
   }
 }
@@ -221,10 +221,10 @@ export class <%= Name %>Entity {
 
 ```ejs src/<module>/domain/value-objects/<name>.value-object.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
-import { <%= Name %>Schema, type <%= Name %>Props } from "../schemas/<%= name %>.schema";
+import { <%= Name %>Schema, type <%= Name %>Params } from "../schemas/<%= name %>.schema";
 
 export class <%= Name %>ValueObject {
-  constructor(props: <%= Name %>Props) {
+  constructor(props: <%= Name %>Params) {
     validateSchema(this, <%= Name %>Schema, props);
   }
 }
@@ -284,9 +284,9 @@ export class InvoiceEntity {
 ### parses-directly
 
 ```ts src/module/domain/entities/invoice.entity.ts
-import { InvoiceSchema, type InvoiceProps } from "../schemas/invoice.schema";
+import { InvoiceSchema, type InvoiceParams } from "../schemas/invoice.schema";
 export class InvoiceEntity {
-  constructor(private props: InvoiceProps) {
+  constructor(private props: InvoiceParams) {
     this.props = InvoiceSchema.parse(props);
   }
 }
@@ -295,7 +295,7 @@ export class InvoiceEntity {
 ```ts src/module/domain/schemas/invoice.schema.ts
 import { z } from "zod";
 export const InvoiceSchema = z.object({ id: z.string() });
-export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+export type InvoiceParams = z.infer<typeof InvoiceSchema>;
 ```
 
 ```expect
@@ -306,11 +306,11 @@ export type InvoiceProps = z.infer<typeof InvoiceSchema>;
 
 ```ts src/module/domain/entities/invoice.entity.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
-import { InvoiceSchema, type InvoiceProps } from "../schemas/invoice.schema";
+import { InvoiceSchema, type InvoiceParams } from "../schemas/invoice.schema";
 export class InvoiceEntity {
   public readonly id!: string;
   private constructor() {}
-  static from(props: InvoiceProps) {
+  static from(props: InvoiceParams) {
     const invoice = new InvoiceEntity();
     validateSchema(invoice, InvoiceSchema, props);
     return invoice;
@@ -321,7 +321,7 @@ export class InvoiceEntity {
 ```ts src/module/domain/schemas/invoice.schema.ts
 import { z } from "zod";
 export const InvoiceSchema = z.object({ id: z.string() });
-export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+export type InvoiceParams = z.infer<typeof InvoiceSchema>;
 ```
 
 ```ts src/shared/domain/schemas/validation.schema.ts
@@ -339,11 +339,11 @@ export const validateSchema = (target: object, schema: { parse(p: unknown): obje
 
 ```ts src/module/domain/aggregates/invoice-book.aggregate.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
-import { InvoiceBookSchema, type InvoiceBookProps } from "../schemas/invoice-book.schema";
+import { InvoiceBookSchema, type InvoiceBookParams } from "../schemas/invoice-book.schema";
 export class InvoiceBookAggregate {
   public readonly year!: number;
   public readonly count!: number;
-  constructor(props: InvoiceBookProps) {
+  constructor(props: InvoiceBookParams) {
     validateSchema(this, InvoiceBookSchema, props);
   }
 }
@@ -352,7 +352,7 @@ export class InvoiceBookAggregate {
 ```ts src/module/domain/schemas/invoice-book.schema.ts
 import { z } from "zod";
 export const InvoiceBookSchema = z.object({ year: z.number(), count: z.number() });
-export type InvoiceBookProps = z.infer<typeof InvoiceBookSchema>;
+export type InvoiceBookParams = z.infer<typeof InvoiceBookSchema>;
 ```
 
 ```ts src/shared/domain/schemas/validation.schema.ts
@@ -369,10 +369,10 @@ export const validateSchema = (target: object, schema: { parse(p: unknown): obje
 ```ts src/module/domain/aggregates/invoice-book.aggregate.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
 import { InvoiceEntity } from "../entities/invoice.entity";
-import { InvoiceBookSchema, type InvoiceBookProps } from "../schemas/invoice-book.schema";
+import { InvoiceBookSchema, type InvoiceBookParams } from "../schemas/invoice-book.schema";
 export class InvoiceBookAggregate {
   public readonly year!: number;
-  constructor(props: InvoiceBookProps) {
+  constructor(props: InvoiceBookParams) {
     validateSchema(this, InvoiceBookSchema, props);
   }
   first() {
@@ -390,7 +390,7 @@ export class InvoiceEntity {
 ```ts src/module/domain/schemas/invoice-book.schema.ts
 import { z } from "zod";
 export const InvoiceBookSchema = z.object({ year: z.number() });
-export type InvoiceBookProps = z.infer<typeof InvoiceBookSchema>;
+export type InvoiceBookParams = z.infer<typeof InvoiceBookSchema>;
 ```
 
 ```ts src/shared/domain/schemas/validation.schema.ts
@@ -856,14 +856,14 @@ no
 
 ```ts src/module/domain/aggregates/invoice-book.aggregate.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
-import { InvoiceBookSchema, type InvoiceBookProps } from "../schemas/invoice-book.schema";
+import { InvoiceBookSchema, type InvoiceBookParams } from "../schemas/invoice-book.schema";
 
 const overdue = (dueOn: string, today: string): boolean => dueOn < today;
 
 export class InvoiceBookAggregate {
   public readonly dueOn!: string[];
 
-  constructor(props: InvoiceBookProps) {
+  constructor(props: InvoiceBookParams) {
     validateSchema(this, InvoiceBookSchema, props);
   }
 
@@ -878,7 +878,7 @@ import { z } from "zod";
 
 export const InvoiceBookSchema = z.object({ dueOn: z.array(z.string()) });
 
-export type InvoiceBookProps = z.infer<typeof InvoiceBookSchema>;
+export type InvoiceBookParams = z.infer<typeof InvoiceBookSchema>;
 ```
 
 ```ts src/shared/domain/schemas/validation.schema.ts
@@ -894,7 +894,7 @@ export const validateSchema = (target: object, schema: { parse(p: unknown): obje
 
 ```ts src/module/domain/entities/invoice.entity.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
-import { InvoiceSchema, type InvoiceProps } from "../schemas/invoice.schema";
+import { InvoiceSchema, type InvoiceParams } from "../schemas/invoice.schema";
 
 export type InvoiceSummary = { id: string; total: number };
 
@@ -902,7 +902,7 @@ export class InvoiceEntity {
   public readonly id!: string;
   public readonly total!: number;
 
-  constructor(props: InvoiceProps) {
+  constructor(props: InvoiceParams) {
     validateSchema(this, InvoiceSchema, props);
   }
 
@@ -917,7 +917,7 @@ import { z } from "zod";
 
 export const InvoiceSchema = z.object({ id: z.string(), total: z.number() });
 
-export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+export type InvoiceParams = z.infer<typeof InvoiceSchema>;
 ```
 
 ```ts src/shared/domain/schemas/validation.schema.ts
@@ -940,7 +940,7 @@ export const InvoiceStatus = { Paid: "paid", Pending: "pending" } as const;
 
 export const InvoiceSchema = z.object({ id: z.string(), status: z.string() });
 
-export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+export type InvoiceParams = z.infer<typeof InvoiceSchema>;
 ```
 
 ```expect
@@ -953,11 +953,11 @@ export type InvoiceProps = z.infer<typeof InvoiceSchema>;
 
 ```ts src/module/domain/entities/invoice.entity.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
-import { InvoiceSchema, type InvoiceProps } from "../schemas/invoice.schema";
+import { InvoiceSchema, type InvoiceParams } from "../schemas/invoice.schema";
 export class Invoice {
   public readonly id!: string;
   public readonly total!: number;
-  constructor(props: InvoiceProps) {
+  constructor(props: InvoiceParams) {
     validateSchema(this, InvoiceSchema, props);
   }
 }
@@ -966,7 +966,7 @@ export class Invoice {
 ```ts src/module/domain/schemas/invoice.schema.ts
 import { z } from "zod";
 export const InvoiceSchema = z.object({ id: z.string(), total: z.number().int() });
-export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+export type InvoiceParams = z.infer<typeof InvoiceSchema>;
 ```
 
 ```expect
@@ -978,11 +978,11 @@ export type InvoiceProps = z.infer<typeof InvoiceSchema>;
 ```ts src/module/domain/aggregates/invoice-book.aggregate.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
 import { InvoiceEntity } from "../entities/invoice.entity";
-import { InvoiceBookSchema, type InvoiceBookProps } from "../schemas/invoice-book.schema";
+import { InvoiceBookSchema, type InvoiceBookParams } from "../schemas/invoice-book.schema";
 export class InvoiceBook {
   public readonly year!: number;
   public readonly invoices: InvoiceEntity[] = [];
-  constructor(props: InvoiceBookProps) {
+  constructor(props: InvoiceBookParams) {
     validateSchema(this, InvoiceBookSchema, props);
   }
 }
@@ -991,7 +991,7 @@ export class InvoiceBook {
 ```ts src/module/domain/schemas/invoice-book.schema.ts
 import { z } from "zod";
 export const InvoiceBookSchema = z.object({ year: z.number().int(), invoices: z.array(z.unknown()) });
-export type InvoiceBookProps = z.infer<typeof InvoiceBookSchema>;
+export type InvoiceBookParams = z.infer<typeof InvoiceBookSchema>;
 ```
 
 ```expect
@@ -1002,11 +1002,11 @@ export type InvoiceBookProps = z.infer<typeof InvoiceBookSchema>;
 
 ```ts src/module/domain/value-objects/money.value-object.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
-import { MoneySchema, type MoneyProps } from "../schemas/money.schema";
+import { MoneySchema, type MoneyParams } from "../schemas/money.schema";
 export class Money {
   public readonly amount!: number;
   public readonly currency!: string;
-  constructor(props: MoneyProps) {
+  constructor(props: MoneyParams) {
     validateSchema(this, MoneySchema, props);
   }
 }
@@ -1015,7 +1015,7 @@ export class Money {
 ```ts src/module/domain/schemas/money.schema.ts
 import { z } from "zod";
 export const MoneySchema = z.object({ amount: z.number().int(), currency: z.string().length(3) });
-export type MoneyProps = z.infer<typeof MoneySchema>;
+export type MoneyParams = z.infer<typeof MoneySchema>;
 ```
 
 ```expect
@@ -1027,7 +1027,7 @@ export type MoneyProps = z.infer<typeof MoneySchema>;
 ### type-only-schema
 
 ```ts src/module/domain/schemas/invoice.schema.ts
-export type InvoiceProps = { id: string; total: number };
+export type InvoiceParams = { id: string; total: number };
 ```
 
 ```expect
@@ -1037,11 +1037,102 @@ export type InvoiceProps = { id: string; total: number };
 ### interface-schema
 
 ```ts src/module/domain/schemas/invoice.schema.ts
-export interface InvoiceProps {
+export interface InvoiceParams {
   id: string;
   total: number;
 }
-export const isInvoice = (value: unknown): value is InvoiceProps => typeof value === "object" && value !== null;
+export const isInvoice = (value: unknown): value is InvoiceParams => typeof value === "object" && value !== null;
+```
+
+```expect
+- src/module/domain/schemas/invoice.schema.ts (archunit)
+```
+
+## S30 · domain-members-read-as-behaviour
+
+### state-named-as-noun
+
+```ts src/module/domain/entities/invoice.entity.ts
+export class InvoiceEntity {
+  private readonly lines: string[] = [];
+  private changed = false;
+
+  get touched(): boolean {
+    return this.changed;
+  }
+
+  get empty(): boolean {
+    return this.lines.length === 0;
+  }
+
+  summary(): string {
+    return this.lines.join(", ");
+  }
+
+  lineAddition(line: string): void {
+    this.lines.push(line);
+    this.changed = true;
+  }
+
+  removal(line: string): void {
+    this.lines.splice(this.lines.indexOf(line), 1);
+    this.changed = true;
+  }
+}
+```
+
+```expect
+yes
+```
+
+### members-read-as-acts
+
+```ts src/module/domain/entities/invoice.entity.ts
+export class InvoiceEntity {
+  private readonly lines: string[] = [];
+  private changed = false;
+
+  get isTouched(): boolean {
+    return this.changed;
+  }
+
+  describe(): string {
+    return this.lines.join(", ");
+  }
+
+  addLine(line: string): void {
+    this.lines.push(line);
+    this.changed = true;
+  }
+}
+```
+
+```expect
+no
+```
+
+## inferred-type-ends-in-params
+
+### inferred-type-props
+
+```ts src/module/domain/schemas/invoice.schema.ts
+import { z } from "zod";
+
+export const InvoiceSchema = z.object({ id: z.string(), total: z.number() });
+export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+```
+
+```expect
+- src/module/domain/schemas/invoice.schema.ts (archunit)
+```
+
+### inferred-type-bare-name
+
+```ts src/module/domain/schemas/invoice.schema.ts
+import { z } from "zod";
+
+export const InvoiceSchema = z.object({ id: z.string(), total: z.number() });
+export type Invoice = z.input<typeof InvoiceSchema>;
 ```
 
 ```expect
@@ -1054,10 +1145,10 @@ export const isInvoice = (value: unknown): value is InvoiceProps => typeof value
 
 ```ts src/module/domain/value-objects/invoice-id.value-object.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
-import { InvoiceIdSchema, type InvoiceIdProps } from "../schemas/invoice-id.schema";
+import { InvoiceIdSchema, type InvoiceIdParams } from "../schemas/invoice-id.schema";
 export class InvoiceIdValueObject {
   public readonly value!: string;
-  constructor(props: InvoiceIdProps) {
+  constructor(props: InvoiceIdParams) {
     validateSchema(this, InvoiceIdSchema, props);
   }
 }
@@ -1066,7 +1157,7 @@ export class InvoiceIdValueObject {
 ```ts src/module/domain/schemas/invoice-id.schema.ts
 import { z } from "zod";
 export const InvoiceIdSchema = z.object({ value: z.string().min(1) });
-export type InvoiceIdProps = z.infer<typeof InvoiceIdSchema>;
+export type InvoiceIdParams = z.infer<typeof InvoiceIdSchema>;
 ```
 
 ```expect

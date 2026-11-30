@@ -3,12 +3,12 @@
 ## reference
 
 ```ts test/integration/module/invoice-repository.test.ts
-import type { InvoiceAdapterInterface, InvoiceRecord } from "../../../src/module/infrastructure/adapter-interfaces/invoice.adapter-interface";
+import type { InvoiceAdapterInterface, InvoiceRecordResponse } from "../../../src/module/infrastructure/adapter-interfaces/invoice.adapter-interface";
 import { InvoiceRepositoryImplementation } from "../../../src/module/infrastructure/repository-implementations/invoice.repository-implementation";
 import { InvoiceStatus } from "../../../src/module/domain/schemas/invoice.schema";
 
 class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
-  constructor(private readonly records: InvoiceRecord[]) {}
+  constructor(private readonly records: InvoiceRecordResponse[]) {}
 
   async listInvoices() {
     return this.records;
@@ -18,7 +18,7 @@ class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
     return this.records.find((r) => r.id === invoiceId) ?? null;
   }
 
-  async saveInvoice(invoice: InvoiceRecord) {
+  async saveInvoice(invoice: InvoiceRecordResponse) {
     this.records.push(invoice);
   }
 }

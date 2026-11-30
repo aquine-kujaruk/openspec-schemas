@@ -28,11 +28,11 @@ export class ValidationException extends DomainException {
 import type { z } from "zod";
 import { ValidationException } from "../exceptions/validation.exceptions";
 
-export const validateSchema = <S extends z.ZodType>(
+export const validateSchema = <Schema extends z.ZodType>(
   target: object,
-  schema: S,
+  schema: Schema,
   props: unknown,
-): z.output<S> => {
+): z.output<Schema> => {
   const result = schema.safeParse(props);
   if (!result.success) throw new ValidationException(target.constructor.name, result.error);
   Object.assign(target, result.data);
@@ -42,12 +42,12 @@ export const validateSchema = <S extends z.ZodType>(
 ```
 
 ```ts src/module/application/repository-interfaces/invoice.repository-interface.ts
-import type { InvoiceProps } from "../../domain/schemas/invoice.schema";
+import type { InvoiceParams } from "../../domain/schemas/invoice.schema";
 
 export interface InvoiceRepositoryInterface {
-  listInvoices(): Promise<InvoiceProps[]>;
-  findInvoice(invoiceId: string): Promise<InvoiceProps | null>;
-  saveInvoice(invoice: InvoiceProps): Promise<void>;
+  listInvoices(): Promise<InvoiceParams[]>;
+  findInvoice(invoiceId: string): Promise<InvoiceParams | null>;
+  saveInvoice(invoice: InvoiceParams): Promise<void>;
 }
 ```
 
@@ -67,14 +67,14 @@ export class ListInvoicesUseCase {
 ```ts src/module/domain/entities/invoice.entity.ts
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
 import { InvoiceAlreadyPaidException } from "../exceptions/invoice.exceptions";
-import { InvoiceSchema, InvoiceStatus, type InvoiceProps } from "../schemas/invoice.schema";
+import { InvoiceSchema, InvoiceStatus, type InvoiceParams } from "../schemas/invoice.schema";
 
 export class InvoiceEntity {
   public readonly id!: string;
   public readonly total!: number;
   public readonly status!: InvoiceStatus;
 
-  constructor(props: InvoiceProps) {
+  constructor(props: InvoiceParams) {
     validateSchema(this, InvoiceSchema, props);
   }
 
@@ -104,7 +104,7 @@ export const InvoiceSchema = z.object({
   status: z.enum(InvoiceStatus),
 });
 
-export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+export type InvoiceParams = z.infer<typeof InvoiceSchema>;
 ```
 
 ```ts src/module/framework/queries/list-invoices.query.ts
@@ -172,43 +172,43 @@ export const invoiceRowViewModel = (invoice: InvoiceEntity) => ({
 ```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
 import type { z } from "zod";
 import { InvoiceSchema } from "../../domain/schemas/invoice.schema";
-export const InvoiceRecordSchema = InvoiceSchema;
-export type InvoiceRecord = z.infer<typeof InvoiceRecordSchema>;
+export const InvoiceRecordResponseSchema = InvoiceSchema;
+export type InvoiceRecordResponse = z.infer<typeof InvoiceRecordResponseSchema>;
 
 export interface InvoiceAdapterInterface {
-  listInvoices(): Promise<InvoiceRecord[]>;
-  findInvoice(invoiceId: string): Promise<InvoiceRecord | null>;
-  saveInvoice(invoice: InvoiceRecord): Promise<void>;
+  listInvoices(): Promise<InvoiceRecordResponse[]>;
+  findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null>;
+  saveInvoice(invoice: InvoiceRecordResponse): Promise<void>;
 }
 ```
 
 ```ts src/module/infrastructure/adapters/http-invoice.adapter.ts
 import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions";
 import { HttpApiAdapter } from "../../../shared/infrastructure/adapters/http-api.adapter";
-import { InvoiceRecordSchema, type InvoiceAdapterInterface, type InvoiceRecord } from "../adapter-interfaces/invoice.adapter-interface";
+import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../adapter-interfaces/invoice.adapter-interface";
 const unavailable = (response: Response) => new InvoiceUnavailableException({ cause: response });
 
 export class HttpInvoiceAdapter implements InvoiceAdapterInterface {
   constructor(private readonly api = new HttpApiAdapter("/api")) {}
 
-  listInvoices(): Promise<InvoiceRecord[]> {
-    return this.api.get("/invoices", InvoiceRecordSchema.array(), unavailable);
+  listInvoices(): Promise<InvoiceRecordResponse[]> {
+    return this.api.get("/invoices", InvoiceRecordResponseSchema.array(), unavailable);
   }
 
-  findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
-    return this.api.find(`/invoices/${invoiceId}`, InvoiceRecordSchema, unavailable);
+  findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null> {
+    return this.api.find(`/invoices/${invoiceId}`, InvoiceRecordResponseSchema, unavailable);
   }
 
-  saveInvoice(invoice: InvoiceRecord): Promise<void> {
+  saveInvoice(invoice: InvoiceRecordResponse): Promise<void> {
     return this.api.put(`/invoices/${invoice.id}`, invoice, unavailable);
   }
 }
 ```
 
 ```ts src/module/infrastructure/adapters/in-memory-invoice.adapter.ts
-import { InvoiceRecordSchema, type InvoiceAdapterInterface, type InvoiceRecord } from "../adapter-interfaces/invoice.adapter-interface";
+import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../adapter-interfaces/invoice.adapter-interface";
 
-const SEED: InvoiceRecord[] = InvoiceRecordSchema.array().parse([
+const SEED: InvoiceRecordResponse[] = InvoiceRecordResponseSchema.array().parse([
   { id: "1", total: 10, status: "paid" },
   { id: "2", total: 25, status: "pending" },
 ]);
@@ -216,15 +216,15 @@ const SEED: InvoiceRecord[] = InvoiceRecordSchema.array().parse([
 export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
   private readonly rows = SEED.map((row) => ({ ...row }));
 
-  async listInvoices(): Promise<InvoiceRecord[]> {
+  async listInvoices(): Promise<InvoiceRecordResponse[]> {
     return [...this.rows];
   }
 
-  async findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
+  async findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null> {
     return this.rows.find((row) => row.id === invoiceId) ?? null;
   }
 
-  async saveInvoice(invoice: InvoiceRecord): Promise<void> {
+  async saveInvoice(invoice: InvoiceRecordResponse): Promise<void> {
     const at = this.rows.findIndex((row) => row.id === invoice.id);
 
     if (at < 0) this.rows.push({ ...invoice });
@@ -245,21 +245,21 @@ export const invoiceAdapter: InvoiceAdapterInterface = import.meta.env.DEV
 
 ```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
 import type { InvoiceRepositoryInterface } from "../../application/repository-interfaces/invoice.repository-interface";
-import type { InvoiceProps } from "../../domain/schemas/invoice.schema";
+import type { InvoiceParams } from "../../domain/schemas/invoice.schema";
 import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 
 export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterface {
   constructor(private readonly invoices: InvoiceAdapterInterface) {}
 
-  listInvoices(): Promise<InvoiceProps[]> {
+  listInvoices(): Promise<InvoiceParams[]> {
     return this.invoices.listInvoices();
   }
 
-  findInvoice(invoiceId: string): Promise<InvoiceProps | null> {
+  findInvoice(invoiceId: string): Promise<InvoiceParams | null> {
     return this.invoices.findInvoice(invoiceId);
   }
 
-  saveInvoice(invoice: InvoiceProps): Promise<void> {
+  saveInvoice(invoice: InvoiceParams): Promise<void> {
     return this.invoices.saveInvoice(invoice);
   }
 }
