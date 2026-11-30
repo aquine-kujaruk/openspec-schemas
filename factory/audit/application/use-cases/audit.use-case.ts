@@ -5,7 +5,7 @@ import { AuditRubricService } from "../../domain/services/audit-rubric.service.t
 import type { AuditFindingValueObject } from "../../domain/value-objects/audit-finding.value-object.ts";
 import type { AuditRepositoryInterface } from "../repository-interfaces/audit.repository-interface.ts";
 
-export type AuditInput = { root: string; modules: string; config: ReviewParams; rubrics: string[]; key?: string };
+export type AuditInput = { root: string; modules: string; config: ReviewParams; rubrics: string[]; key?: string; full?: boolean };
 
 export type AuditReport =
   | { code: 0; findings: AuditFindingValueObject[]; lines: string[] }
@@ -27,7 +27,7 @@ export class AuditUseCase {
     this.repository = repository;
   }
 
-  async execute({ root, modules, config, rubrics, key }: AuditInput): Promise<AuditReport> {
+  async execute({ root, modules, config, rubrics, key, full = false }: AuditInput): Promise<AuditReport> {
     const issue = this.rubric.precondition(key, rubrics, config.keyVariable);
     if (issue) return { code: 2, issue };
 
@@ -70,7 +70,7 @@ export class AuditUseCase {
       const ledger = new AuditLedgerEntity({ root: root || ".", pass: this.repository.readPass(root) });
       const hashContent = (text: string) => this.repository.hashContent(text);
       const fingerprint = ledger.rubricHash(asked, hashContent);
-      const files = ledger.selectTouched(all, fingerprint, hashContent);
+      const files = full ? all : ledger.selectTouched(all, fingerprint, hashContent);
 
       const findings = [...inventoryFindings, ...await this.funnel.inspect({
         applies: ({ id }, { path }) => id !== "S26" || entitySchemas.has(path),
@@ -115,7 +115,7 @@ export class AuditUseCase {
         findings,
         lines: [
           ...findings.map((finding) => finding.format()),
-          ...ledger.generateSummary(findings.length, judged.size, selected.size, fingerprint, crossFile),
+          ...ledger.generateSummary(findings.length, judged.size, selected.size, fingerprint, crossFile, full),
         ],
       };
     } catch (cause) {

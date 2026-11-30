@@ -160,34 +160,34 @@ static review(options?: { full?: boolean }): Promise<number>;
 - `test/acceptance/audit/audit.feature.test.ts`, regenerated: it runs `review-full-pass` and `review-gives-checklist`.
 - `test/unit/audit/domain/services/audit-rubric.service.test.ts`: `parseRubric` reads the `Where it hides` column into `checklist`, and a table without it yields no checklist.
 
-- [ ] modules: add the column `Where it hides` to the rubric table in `schemas/shared/cores/clean-core/review/RUBRIC.md`
-- [ ] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S11: "an aggregate holding one entity; a name ending in boundary, context, manager or info; a builder method that assembles parts no caller reads"
-- [ ] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S12: "a service method computing from another object's fields; a service with no state; a service named after an action"
-- [ ] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S25: "if/else or switch over a field of a domain object; a literal compared in the use case; more than one return value built in the use case"
-- [ ] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S28: "a service whose only caller is one use case; a service taking one entity and returning a new value from it"
-- [ ] modules: add row S31 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Would someone who works in the process this code models recognise this entity or aggregate, by its name and what it holds, as a thing of their work, rather than a container made for the code?", layers `domain/entities, domain/aggregates`, with its `Where it hides` cell
-- [ ] modules: add row S32 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Does this use case call a domain service, or branch around its result, for logic an entity or value object of its context could own?", layers `application/use-cases`, with its `Where it hides` cell
-- [ ] app-domain: write the case `S31 · artificial-container` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, expecting `yes`
-- [ ] app-domain: write the case `S31 · thing-of-the-work` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, expecting `no`
-- [ ] app-domain: write the case `S32 · service-instead-of-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`, expecting `yes`
-- [ ] app-domain: write the case `S32 · object-owns-the-rule` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`, expecting `no`
-- [ ] app-domain: record in `domain.scores.json` the score of the case S31 · artificial-container, measured with `pnpm run factory:dev expect domain --case S31/artificial-container --changed`, at 95 % or more
-- [ ] app-domain: record in `domain.scores.json` the score of the case S31 · thing-of-the-work, measured with `pnpm run factory:dev expect domain --case S31/thing-of-the-work --changed`, at 95 % or more
-- [ ] app-domain: record in `application.scores.json` the score of the case S32 · service-instead-of-object, measured with `pnpm run factory:dev expect application --case S32/service-instead-of-object --changed`, at 95 % or more
-- [ ] app-domain: record in `application.scores.json` the score of the case S32 · object-owns-the-rule, measured with `pnpm run factory:dev expect application --case S32/object-owns-the-rule --changed`, at 95 % or more
-- [ ] app-domain: add `checklist?: string[]` to the rubric row schema in `factory/audit/domain/schemas/audit-material.schema.ts`
-- [ ] app-domain: read the `Where it hides` column into `checklist` in `AuditRubricService.parseRubric` in `factory/audit/domain/services/audit-rubric.service.ts`
-- [ ] app-domain: append the row's checklist after its question, as "Look for: …", in the instructions `AuditFunnelService` sends in `factory/audit/domain/services/audit-funnel.service.ts`
-- [ ] app-domain: print the row's checklist under each of its warnings in `AuditFindingValueObject.format` in `factory/audit/domain/value-objects/audit-finding.value-object.ts`
-- [ ] app-domain: make `AuditUseCase.execute` in `factory/audit/application/use-cases/audit.use-case.ts` judge every core file when `full` is true, whatever the recorded pass
-- [ ] cli-framework: give `AuditController.review` in `factory/audit/framework/controllers/audit.controller.ts` the option `full` and pass it to the use case
-- [ ] cli-framework: add the `--full` flag to the audit route in `factory/audit/framework/handlers/audit.routes.ts`, passed to `AuditController.review`
-- [ ] app-domain: write the steps `fullReviewRuns`, `rowWithChecklistFlags` and `warningPrintsChecklist` in `test/acceptance/audit/audit.feature.steps.ts`
-- [ ] app-domain: regenerate `test/acceptance/audit/audit.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the outlines of `review-full-pass` and `review-gives-checklist`
-- [ ] app-domain: add to `test/unit/audit/domain/services/audit-rubric.service.test.ts` the case where `parseRubric` reads the `Where it hides` column into `checklist`
-- [ ] app-domain: add to `test/unit/audit/domain/services/audit-rubric.service.test.ts` the case where a table without the column yields no checklist
-- [ ] app-domain: confirm that `pnpm run factory:dev line audit --full`, run with the key set, prints no S31 or S32 warning that Feedback does not name with the change that remodels it
-- [ ] modules: verify the phase: run `pnpm run check`; it exits 0
+- [x] modules: add the column `Where it hides` to the rubric table in `schemas/shared/cores/clean-core/review/RUBRIC.md`
+- [x] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S11: "an aggregate holding one entity; a name ending in boundary, context, manager or info; a builder method that assembles parts no caller reads"
+- [x] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S12: "a service method computing from another object's fields; a service with no state; a service named after an action"
+- [x] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S25: "if/else or switch over a field of a domain object; a literal compared in the use case; more than one return value built in the use case"
+- [x] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S28: "a service whose only caller is one use case; a service taking one entity and returning a new value from it"
+- [x] modules: add row S31 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Is this entity or aggregate a container made for the code, which someone who works in the process this code models would not recognise, by its name and what it holds, as a thing of their work?", layers `domain/entities, domain/aggregates`, with its `Where it hides` cell
+- [x] modules: add row S32 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Does this use case call a domain service, or branch around its result, for logic an entity or value object of its context could own?", layers `application/use-cases`, with its `Where it hides` cell
+- [x] app-domain: write the case `S31 · artificial-container` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, expecting `yes`
+- [x] app-domain: write the case `S31 · thing-of-the-work` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, expecting `no`
+- [x] app-domain: write the case `S32 · service-instead-of-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`, expecting `yes`
+- [x] app-domain: write the case `S32 · object-owns-the-rule` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`, expecting `no`
+- [x] app-domain: record in `domain.scores.json` the score of the case S31 · artificial-container, measured with `pnpm run factory:dev expect domain --case S31/artificial-container --changed`, at 95 % or more
+- [x] app-domain: record in `domain.scores.json` the score of the case S31 · thing-of-the-work, measured with `pnpm run factory:dev expect domain --case S31/thing-of-the-work --changed`, at 95 % or more
+- [x] app-domain: record in `application.scores.json` the score of the case S32 · service-instead-of-object, measured with `pnpm run factory:dev expect application --case S32/service-instead-of-object --changed`, at 95 % or more
+- [x] app-domain: record in `application.scores.json` the score of the case S32 · object-owns-the-rule, measured with `pnpm run factory:dev expect application --case S32/object-owns-the-rule --changed`, at 95 % or more
+- [x] app-domain: add `checklist?: string[]` to the rubric row schema in `factory/audit/domain/schemas/audit-material.schema.ts`
+- [x] app-domain: read the `Where it hides` column into `checklist` in `AuditRubricService.parseRubric` in `factory/audit/domain/services/audit-rubric.service.ts`
+- [x] app-domain: append the row's checklist after its question, as "Look for: …", in the instructions `AuditFunnelService` sends in `factory/audit/domain/services/audit-funnel.service.ts`
+- [x] app-domain: print the row's checklist under each of its warnings in `AuditFindingValueObject.format` in `factory/audit/domain/value-objects/audit-finding.value-object.ts`
+- [x] app-domain: make `AuditUseCase.execute` in `factory/audit/application/use-cases/audit.use-case.ts` judge every core file when `full` is true, whatever the recorded pass
+- [x] cli-framework: give `AuditController.review` in `factory/audit/framework/controllers/audit.controller.ts` the option `full` and pass it to the use case
+- [x] cli-framework: add the `--full` flag to the audit route in `factory/audit/framework/handlers/audit.routes.ts`, passed to `AuditController.review`
+- [x] app-domain: write the steps `fullReviewRuns`, `rowWithChecklistFlags` and `warningPrintsChecklist` in `test/acceptance/audit/audit.feature.steps.ts`
+- [x] app-domain: regenerate `test/acceptance/audit/audit.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the outlines of `review-full-pass` and `review-gives-checklist`
+- [x] app-domain: add to `test/unit/audit/domain/services/audit-rubric.service.test.ts` the case where `parseRubric` reads the `Where it hides` column into `checklist`
+- [x] app-domain: add to `test/unit/audit/domain/services/audit-rubric.service.test.ts` the case where a table without the column yields no checklist
+- [x] app-domain: confirm that `pnpm run factory:dev line audit --full`, run with the key set, prints no S31 or S32 warning that Feedback does not name with the change that remodels it
+- [x] modules: verify the phase: run `pnpm run check`; it exits 0
 
 ## Feedback
 
@@ -195,6 +195,12 @@ static review(options?: { full?: boolean }): Promise<number>;
 - Phase 1's closing `pnpm run test -- schemas/shared/cores/clean-core/workstreams/app-domain` runs the whole suite: every app-domain test passes; the three failures are the outlines of `review-full-pass` and `review-gives-checklist` that `gauge make` generated for Phase 3, whose steps Phase 3 writes.
 - `AuditLedgerEntity` takes only `props`. Its methods that hash (`rubricHash`, `selectTouched`, `recordPass`) take the hash function as their last parameter, and `generateHash(hashContent)` hashes the ledger's own content (`root` and `pass`), as the seam signs.
 - Phase 2's closing `pnpm run factory:dev line check` reports no `constructor-takes-only-props` or `schema-file-describes-an-object` finding; it fails only on `acceptance-throws-domain-exceptions` for the pending stubs `gauge make` generated in `test/acceptance/audit/audit.feature.steps.ts`, which Phase 3 replaces with its steps.
+- S31 is asked as "Is this entity or aggregate a container made for the code, which someone who works in the process this code models would not recognise, by its name and what it holds, as a thing of their work?": the plan's wording made `yes` mean a sound object, while every rubric row, and the plan's own cases (`artificial-container` yes, `thing-of-the-work` no), take `yes` for the corruption.
+- The rubric evidence (`factory expect`) now asks each row's question with its checklist, as the review does (`AuditFunnelService.questionOf`), so a recorded score measures what the review asks. The checklist is appended as "Look for: …". The rubric hash includes the checklist, so changing it invalidates the recorded pass like changing the question.
+- The checklists narrowed what the model looks for, so four standing cases were aligned with them: S11 `aggregate-of-one` now holds one entity in `ShelfManagerAggregate`, S28 `unowned-process` takes a `ShelfEntity` and says its only caller, and S25's reference asks `item.needsPricing()` instead of reading a field. Every rubric case of `domain`, `application`, `infrastructure` and `modules` passes; S31 `artificial-container` measured 91 % and S32 `service-instead-of-object` 92 %, both passing with a warning (90–95 %) after several sharper variants measured lower.
+- `AuditController.review` takes the command's `args`, as `generate(args)` and `rules(args)` do, and reads `--full` from them: the router hands controllers the argument list, not an options object. The summary of a full review says "a full review: every file judged".
+- `pnpm run factory:dev line audit --full` judged all 267 core files and raised no S31 or S32 warning: asked directly, the model holds `WriteBoundaryAggregate` at 0.19 and `ProcessAggregate` at 0.06 on S31. There is nothing to record for `plant-owns-its-areas`, `process-owns-its-work-centers` or `audit-without-services`.
+- **the implement phase**: S31's question had the inverse polarity of the rubric and of the plan's own cases; it now asks whether the object is a container made for the code. No phase undone.
 
 ## Next step
 

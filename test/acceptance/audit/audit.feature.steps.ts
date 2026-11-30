@@ -10,7 +10,7 @@ import { InMemoryAuditRepository } from "./repositories/in-memory-audit.reposito
 
 const WARNING = /^S\d{2} p=\d\.\d{2} \S+:\d+-\d+ — /;
 
-type RubricRow = { id: string; rule: string; question: string; layers: string };
+type RubricRow = { id: string; rule: string; question: string; layers: string; hides?: string };
 const rubricMarkdown = (rows: RubricRow[]): string =>
   [
     "# Fixture",
@@ -19,11 +19,13 @@ const rubricMarkdown = (rows: RubricRow[]): string =>
     "",
     "Product vocabulary (start of a word): `payment`, `cart`.",
     "",
-    "| ID | Rule | Question | Layers |",
-    "| --- | --- | --- | --- |",
-    ...rows.map((r) => `| ${r.id} | ${r.rule} | ${r.question} | ${r.layers} |`),
+    "| ID | Rule | Question | Layers | Where it hides |",
+    "| --- | --- | --- | --- | --- |",
+    ...rows.map((r) => `| ${r.id} | ${r.rule} | ${r.question} | ${r.layers} | ${r.hides ?? ""} |`),
     "",
   ].join("\n");
+
+const CHECKLIST = "a library named in a class; a provider named in a method";
 
 const S09: RubricRow = {
   id: "S09",
@@ -236,7 +238,10 @@ export function createSteps() {
       repository.seed({ judge: (question) => question.name.startsWith("S28_") ? 0.99 : 0.01 });
     },
     rowWithChecklistFlags(): void {
-      throw new Error('PENDING: rowWithChecklistFlags')
+      files[entity(0)] = CLASS;
+      seed([{ ...S09, hides: CHECKLIST }], files);
+      // The model flags the file only when the question it receives carries the checklist.
+      repository.seed({ judge: (question) => question.instructions.includes(`Look for: ${CHECKLIST}.`) ? 0.99 : 0.01 });
     },
 
     // Action
@@ -265,8 +270,10 @@ export function createSteps() {
 
       await runMain();
     },
-    fullReviewRuns(): void {
-      throw new Error('PENDING: fullReviewRuns')
+    async fullReviewRuns(): Promise<void> {
+      report = await audit.execute({ root: "", modules: modulePattern, key: credential, config, rubrics, full: true });
+      if ("lines" in report) output.push(...report.lines);
+      else output.push(report.issue);
     },
 
     // Outcome
@@ -351,7 +358,9 @@ export function createSteps() {
       expect(warnings[0]).toContain("Consider moving this logic to ShelfEntity.");
     },
     warningPrintsChecklist(): void {
-      throw new Error('PENDING: warningPrintsChecklist')
+      const warning = output.findIndex((line) => WARNING.test(line));
+      expect(warning, output.join("\n")).toBeGreaterThanOrEqual(0);
+      expect(output[warning]).toContain(`\n  Look for: ${CHECKLIST.replace("; ", "; ")}`);
     },
   };
 }

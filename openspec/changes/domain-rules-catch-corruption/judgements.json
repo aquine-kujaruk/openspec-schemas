@@ -204,12 +204,6 @@
     "probability": 0.99
   },
   {
-    "block": "task:3.6",
-    "model": "gpt-6-luna",
-    "fingerprint": "6a4becdff253e25857e552626d172b0751324f067adc7de4db73ad89b9954a93",
-    "probability": 0.93
-  },
-  {
     "block": "task:3.7",
     "model": "gpt-6-luna",
     "fingerprint": "0a4bf27a700194613d8fb7d0612e55ee2467fe5ed01f75407cda387612ff8db3",
@@ -514,5 +508,11 @@
     "model": "gpt-6-luna",
     "fingerprint": "11b8a4d78e5ab9885d60e0aef0d45c84a92e34f3b9cfa51caba304be69a2a11d",
     "probability": 0.96
+  },
+  {
+    "block": "task:3.6",
+    "model": "gpt-6-luna",
+    "fingerprint": "d5300d8567c10d41d338a67591ca499a466ef137afa26c7fb7474b63a8bbb9e9",
+    "probability": 0.95
   }
 ]

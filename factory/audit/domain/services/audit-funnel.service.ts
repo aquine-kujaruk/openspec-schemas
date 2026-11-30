@@ -50,7 +50,7 @@ export class AuditFunnelService {
 
             questions.push({
               name: `${row.id}_f${i}`,
-              instructions: `Consider only the file ${file.path}. ${row.question}`,
+              instructions: `Consider only the file ${file.path}. ${AuditFunnelService.questionOf(row)}`,
               excerpt: file.content,
             });
           }
@@ -81,7 +81,7 @@ export class AuditFunnelService {
       const ask = async (row: AuditRowParams, spans: AuditSpan[]) => {
         const questions = spans.map((span, i) => ({
           name: `${row.id}_s${i}`,
-          instructions: `Evaluate ${row.id} at ${path}, lines ${span.firstLine}-${span.lastLine} (${span.label}). Use the surrounding file to interpret this range. The predicate is true when the specified range itself exhibits the violation. Rubric: ${row.question}`,
+          instructions: `Evaluate ${row.id} at ${path}, lines ${span.firstLine}-${span.lastLine} (${span.label}). Use the surrounding file to interpret this range. The predicate is true when the specified range itself exhibits the violation. Rubric: ${AuditFunnelService.questionOf(row)}`,
           excerpt: AuditFunnelService.slice(file.content, span),
         }));
 
@@ -107,6 +107,7 @@ export class AuditFunnelService {
             firstLine: span.firstLine,
             lastLine: span.lastLine,
             title: options.warningTitle?.(row, file) ?? row.title,
+            checklist: row.checklist,
           }));
 
           return;
@@ -125,6 +126,7 @@ export class AuditFunnelService {
             firstLine: 1,
             lastLine: file.content.split("\n").length,
             title: options.warningTitle?.(row, file) ?? row.title,
+            checklist: row.checklist,
           }));
 
           continue;
@@ -140,6 +142,11 @@ export class AuditFunnelService {
 
   private static numbered(source: string): string {
     return source.split("\n").map((line, index) => `${String(index + 1).padStart(4)} | ${line}`).join("\n");
+  }
+
+  /** The row's question, followed by its checklist when it has one. */
+  static questionOf(row: Pick<AuditRowParams, "question" | "checklist">): string {
+    return row.checklist?.length ? `${row.question} Look for: ${row.checklist.join("; ")}.` : row.question;
   }
 
   private static slice(source: string, span: AuditSpan): string {

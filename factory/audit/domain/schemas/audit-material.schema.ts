@@ -6,6 +6,7 @@ const AuditRowSchema = z.object({
   question: z.string(),
   folders: z.array(z.string()),
   crossFile: z.boolean(),
+  checklist: z.array(z.string()).optional(),
 });
 
 export type AuditRowParams = z.infer<typeof AuditRowSchema>;

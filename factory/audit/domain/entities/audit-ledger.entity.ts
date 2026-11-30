@@ -20,14 +20,16 @@ export class AuditLedgerEntity {
       JSON.stringify({
         scope: "named-file-and-line-range-with-entity-schema-scope",
         rows: rows
-          .map((row) => [row.id, row.question, row.folders, row.crossFile])
+          .map((row) => [row.id, row.question, row.folders, row.crossFile, row.checklist ?? []])
           .sort((first, second) => (first[0] < second[0] ? -1 : 1)),
       }),
     );
   }
 
-  generateSummary(warnings: number, judged: number, selected: number, rubric: string, crossFile: string[]): string[] {
-    const why = this.pass.rubric && this.pass.rubric !== rubric ? "the rubric changed: every file judged again" : "touched since the last pass";
+  generateSummary(warnings: number, judged: number, selected: number, rubric: string, crossFile: string[], full = false): string[] {
+    const why = full
+      ? "a full review: every file judged"
+      : this.pass.rubric && this.pass.rubric !== rubric ? "the rubric changed: every file judged again" : "touched since the last pass";
 
     return [
       `${warnings} warnings; ${judged} of ${selected} core files judged (${why})`,

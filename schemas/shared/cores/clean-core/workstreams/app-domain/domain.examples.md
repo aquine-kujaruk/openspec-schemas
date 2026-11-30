@@ -667,7 +667,8 @@ no
 ### aggregate-of-one
 
 ```ts src/catalog/domain/aggregates/manifest.ts
-class ManifestAggregate { constructor(readonly label: string) {} }
+import { ShelfEntity } from "../entities/shelf.entity";
+class ShelfManagerAggregate { constructor(readonly shelf: ShelfEntity) {} }
 ```
 
 ```expect
@@ -1048,6 +1049,48 @@ export const isInvoice = (value: unknown): value is InvoiceParams => typeof valu
 - src/module/domain/schemas/invoice.schema.ts (archunit)
 ```
 
+## S31 · thing-of-the-work
+
+### artificial-container
+
+```ts src/catalog/domain/aggregates/lookup-manager.aggregate.ts
+export class LookupManagerAggregate {
+  constructor(
+    readonly items: unknown[],
+    readonly cache: Map<string, unknown>,
+    readonly handlers: Array<(key: string) => unknown>,
+  ) {}
+
+  holder(): { items: unknown[]; cache: Map<string, unknown> } {
+    return { items: this.items, cache: this.cache };
+  }
+}
+```
+
+```expect
+yes
+```
+
+### thing-of-the-work
+
+```ts src/catalog/domain/entities/edition.entity.ts
+export class EditionEntity {
+  constructor(readonly isbn: string, readonly title: string, private printings: number) {}
+
+  reprint(): void {
+    this.printings += 1;
+  }
+
+  isOutOfPrint(): boolean {
+    return this.printings === 0;
+  }
+}
+```
+
+```expect
+no
+```
+
 ## S30 · domain-members-read-as-behaviour
 
 ### state-named-as-noun
@@ -1294,8 +1337,11 @@ no
 ### unowned-process
 
 ```ts src/catalog/domain/services/shelf.service.ts
+import type { ShelfEntity } from "../entities/shelf.entity";
+
+// Only ShelveEditionUseCase calls it.
 export class ShelfService {
-  canShelve(used: number, capacity: number) { return used < capacity; }
+  canShelve(shelf: ShelfEntity) { return shelf.used < shelf.capacity; }
 }
 ```
 

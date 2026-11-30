@@ -111,8 +111,9 @@ export class AuditRubricService {
           `rubric row ${cells[0]}: expected ID, rule, question and layers (${cells.length} cells)`,
         );
 
-      const [id, rule, question, layers] = cells;
+      const [id, rule, question, layers, hides = ""] = cells;
       const crossFile = layers === CROSS_FILE;
+      const checklist = hides.split(";").map((sign) => sign.trim()).filter(Boolean);
 
       rows.push({
         id,
@@ -125,6 +126,7 @@ export class AuditRubricService {
               .map((cell) => cell.trim())
               .filter(Boolean),
         crossFile,
+        ...(checklist.length ? { checklist } : {}),
       });
     }
 

@@ -101,4 +101,18 @@ describe("rubric", () => {
       /rubric row S09 is in a\.md and in b\.md: a row id belongs to one rubric/,
     );
   });
+
+  it("reads the Where it hides column into the row's checklist", () => {
+    const withChecklist = RUBRIC
+      .replace("| ID | Rule | Question (yes/no) | Layers |\n| --- | --- | --- | --- |", "| ID | Rule | Question (yes/no) | Layers | Where it hides |\n| --- | --- | --- | --- | --- |")
+      .replace("| domain, application |", "| domain, application | a library named in a class; a provider named in a method |");
+    const [row] = rubric.parseRubric(withChecklist).rows;
+
+    expect(row).toMatchObject({ id: "S09", checklist: ["a library named in a class", "a provider named in a method"] });
+  });
+
+  it("yields no checklist for a table without the column", () => {
+    expect(rubric.parseRubric(RUBRIC).rows.map((row) => row.checklist)).toEqual([undefined, undefined, undefined]);
+  });
 });
+

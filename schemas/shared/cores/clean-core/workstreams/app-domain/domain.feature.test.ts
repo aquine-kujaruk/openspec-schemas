@@ -703,6 +703,30 @@ describe('Feature: Build the domain layer', () => {
     })
 
     // Line 293
+    test('rubric S31 / artificial-container is yes', async () => {
+      const steps = createSteps()
+
+      // Given the example `artificial-container`
+      await steps.exampleFolder('artificial-container')
+      // When rubric row `S31` is judged
+      await steps.rubricJudged('S31')
+      // Then its verdict is `yes`
+      await steps.rubricVerdict('yes')
+    })
+
+    // Line 293
+    test('rubric S31 / thing-of-the-work is no', async () => {
+      const steps = createSteps()
+
+      // Given the example `thing-of-the-work`
+      await steps.exampleFolder('thing-of-the-work')
+      // When rubric row `S31` is judged
+      await steps.rubricJudged('S31')
+      // Then its verdict is `no`
+      await steps.rubricVerdict('no')
+    })
+
+    // Line 293
     test('rubric S30 / state-named-as-noun is yes', async () => {
       const steps = createSteps()
 

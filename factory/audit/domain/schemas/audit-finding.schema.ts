@@ -5,6 +5,7 @@ const AuditLocationSchema = z.object({
   row: z.string(),
   verdict: z.enum(["accepted", "rejected"]).default("accepted"),
   title: z.string(),
+  checklist: z.array(z.string()).optional(),
 });
 
 export const AuditFindingSchema = z.union([
