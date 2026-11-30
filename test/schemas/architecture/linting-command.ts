@@ -4,8 +4,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { sdkExpectations } from "../../../factory/plant.ts";
 import { GherkinAdapter } from "../../../factory/inspection/infrastructure/adapters/gherkin.adapter.ts";
 import type { Findings } from "../../../factory/inspection/infrastructure/adapter-interfaces/architecture-samples.adapter-interface.ts";
-import { runTool, self } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { scratchProject, write } from "../support/factory-fixtures.ts";
+
+const { runTool, self } = new ProcessAdapter();
 
 const fixtures: string[] = [];
 const scratch = () => {

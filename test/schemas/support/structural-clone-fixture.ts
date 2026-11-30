@@ -1,6 +1,8 @@
 import { rmSync } from "node:fs";
-import { self } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { scratchProject, write } from "./factory-fixtures.ts";
+
+const { self } = new ProcessAdapter();
 
 const controllers = [
   {

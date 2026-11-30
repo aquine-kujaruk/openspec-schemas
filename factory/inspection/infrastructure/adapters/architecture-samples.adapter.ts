@@ -1,7 +1,11 @@
+import { FallowReportSchema, OxlintReportSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
+import { COVERAGE_RULE, fallowConfig, layersOf, oxlintConfig, oxlintOverrides } from "./lint.adapter.ts";
+
+import { FindingToolsResponseSchema } from "../adapter-interfaces/architecture-samples.adapter-interface.ts";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
-import { jsonOf, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { jsonOf, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import type { Architecture } from "../adapter-interfaces/lint.adapter-interface.ts";
 
@@ -9,6 +13,10 @@ import type {
   ArchitectureSamplesAdapterInterface, Case, ExampleFile, ExampleFilePorts, ExamplesPorts,
   ExpectationsPorts, Files, Findings, Recorded, Tool,
 } from "../adapter-interfaces/architecture-samples.adapter-interface.ts";
+
+const runtime = new ProcessAdapter();
+
+const fileSystem = new FileSystemAdapter();
 
 type ExpectationFormat = Pick<ArchitectureSamplesAdapterInterface, "NO_FINDINGS" | "findingLines" | "parseFindingLines">;
 type ExampleDocuments = Pick<ArchitectureSamplesAdapterInterface, "parseExampleText" | "parseExampleFile" | "recordFindings">;
@@ -18,8 +26,6 @@ type SampleInspection = Pick<ArchitectureSamplesAdapterInterface, "fileOf" | "ex
 const createExpectFile =
   (): ExpectationFormat => {
     const NO_FINDINGS = "(no findings)";
-
-    const TOOLS = new Set<string>(["fallow", "oxlint", "archunit"]);
 
     const FINDING = /^- (\S+) \(([a-z]+(?:, [a-z]+)*)\)$/;
 
@@ -50,10 +56,10 @@ const createExpectFile =
           empty = true;
         } else if (finding) {
           if (empty) fail("finding after (no findings)");
-          const tools = finding[2].split(", ");
-          if (tools.some((tool) => !TOOLS.has(tool))) fail("unknown tool");
+          const tools = FindingToolsResponseSchema.safeParse(finding[2].split(", "));
+          if (!tools.success) return fail("unknown tool");
           if (findings.has(finding[1])) fail("path repeated");
-          findings.set(finding[1], new Set(tools as Tool[]));
+          findings.set(finding[1], new Set(tools.data));
         } else fail("not a finding or (no findings)");
       }
 
@@ -572,6 +578,3 @@ export class ArchitectureSamplesAdapter implements ArchitectureSamplesAdapterInt
     this.examples = inspection.examples;
   }
 }
-
-import { FallowReportSchema, OxlintReportSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
-import { COVERAGE_RULE, fallowConfig, layersOf, oxlintConfig, oxlintOverrides } from "./lint.adapter.ts";

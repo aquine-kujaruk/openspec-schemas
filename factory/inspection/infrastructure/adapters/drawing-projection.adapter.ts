@@ -1,4 +1,4 @@
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { COMMAND } from "../../../shared/infrastructure/adapters/process.adapter.ts";
@@ -6,7 +6,7 @@ import { QualityException } from "../../domain/exceptions/quality.exceptions.ts"
 import type { DrawingProjectionAdapterInterface } from "../adapter-interfaces/drawing-projection.adapter-interface.ts";
 import { CHANGES, type OpenSpecAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 
-const { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } = fileSystem;
+const { cpSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } = new FileSystemAdapter();
 
 export class DrawingProjectionAdapter implements DrawingProjectionAdapterInterface {
   private readonly openSpec: Pick<OpenSpecAdapterInterface, "run">;

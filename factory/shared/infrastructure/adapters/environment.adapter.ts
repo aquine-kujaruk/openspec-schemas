@@ -1,7 +1,7 @@
-import { fileSystem } from "./file-system.adapter.ts";
+import { FileSystemAdapter } from "./file-system.adapter.ts";
 import { join } from "node:path";
 
-const { existsSync, readFileSync } = fileSystem;
+const { existsSync, readFileSync } = new FileSystemAdapter();
 
 export class EnvironmentAdapter {
   variables(): NodeJS.ProcessEnv {
@@ -27,5 +27,3 @@ export class EnvironmentAdapter {
     return { ...fromFile, ...env };
   };
 }
-
-export const environment = new EnvironmentAdapter();

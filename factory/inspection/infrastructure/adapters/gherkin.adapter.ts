@@ -1,14 +1,16 @@
 import { basename, dirname, join, relative } from "node:path";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { NodeToolAdapter, type RunNodeTool } from "../../../shared/infrastructure/adapters/node-tool.adapter.ts";
 import { randomUUID } from "node:crypto";
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from "@cucumber/gherkin";
-import { runTool } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { GaugeRunRecordSchema, type DrawingRecord, type DrawingTools } from "../adapter-interfaces/gherkin.adapter-interface.ts";
 import type { GaugeLayout, GeneratedPorts, GherkinAdapterInterface, Layout } from "../adapter-interfaces/gherkin.adapter-interface.ts";
 
-const { existsSync, globSync, lstatSync, mkdirSync, readFileSync, rmSync } = fileSystem;
+const { runTool } = new ProcessAdapter();
+
+const { existsSync, globSync, lstatSync, mkdirSync, readFileSync, rmSync } = new FileSystemAdapter();
 
 function scenariosOfDelta(file: string) {
   const feature = runTool("opsx-gherkin", [file], { bin: "opsx-to-feature" });

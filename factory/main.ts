@@ -3,7 +3,7 @@ import { TerminalAdapter } from "./shared/infrastructure/adapters/terminal.adapt
 import { runCli, type Commands } from "./shared/framework/router/cli.ts";
 import type { CliRequest, CliSource } from "./shared/framework/router/index.ts";
 import type { ControllerResult } from "./shared/framework/router/controller-result.ts";
-import { PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, runTool, capture, ProcessAdapter } from "./shared/infrastructure/adapters/process.adapter.ts";
+import { PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, ProcessAdapter } from "./shared/infrastructure/adapters/process.adapter.ts";
 import { sources as audit } from "./audit/framework/handlers/audit.routes.ts";
 import { sources as changeControl } from "./change-control/framework/handlers/change-control.routes.ts";
 import { sources as engineering } from "./engineering/framework/handlers/engineering.routes.ts";
@@ -20,7 +20,7 @@ terminal.cleanTestEnvironment();
 const loadPlant = () => import("./plant.ts");
 
 const host = terminal.createHost(PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, async () =>
-  (await loadPlant()).products.projectProducts(PROJECT_ROOT), capture);
+  (await loadPlant()).products.projectProducts(PROJECT_ROOT), execution.capture);
 
 type HandlerModule = {
   sources: Record<string, CliSource>;
@@ -52,7 +52,7 @@ const commands: Commands = Object.fromEntries(modules.flatMap(({ sources, load }
 
 commands["openspec run"] = {
   usage: "openspec run <args…>: runs the specification tool",
-  run: async (args) => runTool("@fission-ai/openspec", args, {
+  run: async (args) => execution.runTool("@fission-ai/openspec", args, {
     bin: "openspec", show: true,
     env: { ...execution.environment(), OPENSPEC_TELEMETRY: "0", DO_NOT_TRACK: "1" },
   }).status,

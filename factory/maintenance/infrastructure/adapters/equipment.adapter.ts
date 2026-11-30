@@ -1,15 +1,19 @@
+import { RuleComparisonResponseSchema } from "../adapter-interfaces/equipment.adapter-interface.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
-import { capture, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { EquipmentInstallationService } from "../../domain/services/equipment-installation.service.ts";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { dirname, join, relative } from "node:path";
 import { parse, parseAllDocuments, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 
 import { EquipmentManifestSchema, InstalledRecordSchema, PackageVersionRecordSchema, PLACES, RepairKind,
-  RuleConformanceRecordSchema, SchemaConfigurationRecordSchema, SECTION, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
+  SchemaConfigurationRecordSchema, SECTION, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
-const { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } = fileSystem;
+const runtime = new ProcessAdapter();
+const { capture } = runtime;
+
+const { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } = new FileSystemAdapter();
 
 const COMMAND = "factory";
 const SETUP_ASSETS = "setup/assets";
@@ -52,13 +56,10 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
           const result = capture("pnpm", ["exec", "factory", "standard", "compare", "--json", ...(product ? ["--product", product] : [])], { cwd: root });
           const last = result.stdout.trim().split("\n").at(-1) ?? "";
 
-          try {
-            const records = result.status === 0 ? JSON.parse(last) as unknown : [];
+          if (result.status !== 0) return [];
+          const records = RuleComparisonResponseSchema.parse(JSON.parse(last));
 
-            return Array.isArray(records) ? records.map((record: object) => (product ? { ...record, product } : record)) : [];
-          } catch {
-            return [];
-          }
+          return records.map((record) => product ? { ...record, product } : record);
         });
       },
     });
@@ -265,7 +266,11 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
   }
 
   async readRuleConformance(root: string): Promise<RuleConformanceRecordResponse[]> {
-    return (await this.authority.readRules(root)).map((record) => RuleConformanceRecordSchema.parse(record));
+    try {
+      return RuleComparisonResponseSchema.parse(await this.authority.readRules(root));
+    } catch (cause) {
+      throw new MaintenanceException("Unable to read rule conformance", { cause });
+    }
   }
 
   holdingsOf(root: string, roots: string[]): Awaited<ReturnType<EquipmentAdapterInterface["readHoldings"]>> {

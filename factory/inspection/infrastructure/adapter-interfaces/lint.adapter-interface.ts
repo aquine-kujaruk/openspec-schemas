@@ -83,3 +83,10 @@ export interface LintAdapterInterface {
   inspectLine(line: string, scope: readonly string[]): Promise<InspectionRecordResponse>;
   check: QualityCheck;
 }
+
+export const ScopedCheckResponseSchema = z.object({ ignorePatterns: z.array(z.string()).optional() });
+
+export const ArchitectureViolationResponseSchema = z.object({
+  cycle: z.array(z.object({ sourceLabel: z.string() })).optional(),
+  message: z.string().optional(),
+});

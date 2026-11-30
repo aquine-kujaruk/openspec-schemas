@@ -1,10 +1,16 @@
 import { createHash } from "node:crypto";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { environment } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
-import { runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
+import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import type { ReadingArtifactAdapterInterface } from "../adapter-interfaces/reading-artifact.adapter-interface.ts";
+
+const runtime = new ProcessAdapter();
+
+const fileSystem = new FileSystemAdapter();
+
+const environment = new EnvironmentAdapter();
 
 const { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } = fileSystem;
 

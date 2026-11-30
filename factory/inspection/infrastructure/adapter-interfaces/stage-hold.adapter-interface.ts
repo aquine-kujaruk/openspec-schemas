@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { StageRecordSchema, type BuildingStageParams, type StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
 
 export type BuildingRecord = BuildingStageParams;
@@ -13,3 +14,9 @@ export interface StageHoldAdapterInterface {
   removeRecord(name: string): Promise<void>;
   run(stage: BuildingRecord, args: string[]): Promise<{ status: number | null; output: string }>;
 }
+
+export const ApmLockResponseSchema = z.object({
+  dependencies: z.array(z.object({
+    deployed_file_hashes: z.record(z.string(), z.string()).optional(),
+  })).optional(),
+});

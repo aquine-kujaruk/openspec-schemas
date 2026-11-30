@@ -1,5 +1,7 @@
 import { dirname, join, resolve } from "node:path";
-import { fileSystem } from "../infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../infrastructure/adapters/file-system.adapter.ts";
+
+const fileSystem = new FileSystemAdapter();
 
 export function projectOf(directory: string): string {
   for (let dir = resolve(directory); ; dir = dirname(dir)) {

@@ -1,7 +1,9 @@
 import { ARCHITECTURE_SPECS, PACKAGE_ROOT } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
-import { fileSystem } from "../../../factory/shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../factory/shared/infrastructure/adapters/file-system.adapter.ts";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+
+const fileSystem = new FileSystemAdapter();
 
 const { existsSync, mkdirSync, mkdtempSync, writeFileSync } = fileSystem;
 

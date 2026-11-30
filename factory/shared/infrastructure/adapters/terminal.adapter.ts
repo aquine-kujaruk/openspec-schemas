@@ -1,9 +1,11 @@
-import { fileSystem } from "./file-system.adapter.ts";
+import { PlantException } from "../../domain/exceptions/plant.exceptions.ts";
+import { isTerminalVersionResponse, terminalCommandsResponseSchema } from "../adapter-interfaces/terminal.adapter-interface.ts";
+import { FileSystemAdapter } from "./file-system.adapter.ts";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { CliHost, Commands, TerminalAdapterInterface } from "../adapter-interfaces/terminal.adapter-interface.ts";
+import type { CliHost, TerminalAdapterInterface } from "../adapter-interfaces/terminal.adapter-interface.ts";
 
-const { existsSync, readFileSync } = fileSystem;
+const { existsSync, readFileSync } = new FileSystemAdapter();
 
 export class TerminalAdapter implements TerminalAdapterInterface {
   cleanTestEnvironment(): void {
@@ -42,15 +44,8 @@ export class TerminalAdapter implements TerminalAdapterInterface {
     ) => { status: number },
   ): CliHost {
     return {
-      version: () =>
-        (JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { version: string }).version,
-      extraCommands: async () => {
-        const file = join(root, `tools/commands${extension}`);
-
-        return existsSync(file)
-          ? ((await import(pathToFileURL(file).href)) as { commands: Commands }).commands
-          : {};
-      },
+      version: () => this.readVersion(root),
+      extraCommands: () => this.readCommands(root, extension),
       selectedProduct: () => process.env.FACTORY_PRODUCT,
       selectProduct: (name) => {
         process.env.FACTORY_PRODUCT = name;
@@ -72,5 +67,31 @@ export class TerminalAdapter implements TerminalAdapterInterface {
       workingDirectory: () => process.cwd(),
       projectDirectory: () => process.env.CLAUDE_PROJECT_DIR,
     };
+  }
+
+  private readVersion(root: string): string {
+    const manifest = join(root, "package.json");
+
+    try {
+      const data: unknown = JSON.parse(readFileSync(manifest, "utf8"));
+      if (isTerminalVersionResponse(data)) return data.version;
+
+      throw new PlantException("The package manifest needs a version string", { cause: data });
+    } catch (cause) {
+      throw new PlantException(`Unable to read the command version from ${manifest}`, { cause });
+    }
+  }
+
+  private async readCommands(root: string, extension: string) {
+    const file = join(root, `tools/commands${extension}`);
+    if (!existsSync(file)) return {};
+
+    try {
+      const schemas = await import("zod");
+
+      return terminalCommandsResponseSchema(schemas).parse(await import(pathToFileURL(file).href)).commands;
+    } catch (cause) {
+      throw new PlantException(`Unable to load commands from ${file}`, { cause });
+    }
   }
 }

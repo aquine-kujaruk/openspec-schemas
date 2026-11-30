@@ -1,11 +1,13 @@
+import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
+import { QualityCertificateResponseSchema } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
 import { createHash } from "node:crypto";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
 import { parse, stringify } from "yaml";
 import { InspectionAuditState, type InspectionCertificateRecordResponse } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 import type { QualityCertificateFileAdapterInterface } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
 
-const { existsSync, globSync, readFileSync, writeFileSync } = fileSystem;
+const { existsSync, globSync, readFileSync, writeFileSync } = new FileSystemAdapter();
 
 const table = (head: string[], rows: string[][]): string =>
   rows.length
@@ -57,7 +59,13 @@ export class QualityCertificateFileAdapter implements QualityCertificateFileAdap
     if (!existsSync(path)) return undefined;
     const metadata = /^---\n([\s\S]*?)\n---/.exec(readFileSync(path, "utf8"))?.[1];
 
-    return metadata ? parse(metadata) as Pick<InspectionCertificateRecordResponse, "verdict" | "digest"> : undefined;
+    if (!metadata) return undefined;
+
+    try {
+      return QualityCertificateResponseSchema.parse(parse(metadata));
+    } catch (cause) {
+      throw new QualityException(`Invalid quality certificate in ${path}`, { cause });
+    }
   }
 
   writeEvidence(record: InspectionCertificateRecordResponse): void {

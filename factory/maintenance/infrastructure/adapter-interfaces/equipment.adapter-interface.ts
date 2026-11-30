@@ -35,8 +35,6 @@ export const VersionLockSchema = z.object({
 export const SchemaConfigurationRecordSchema = z.object({ schema: z.string().optional() });
 export const PackageVersionRecordSchema = z.object({ version: z.string() });
 
-export const RuleConformanceRecordSchema = RuleConformanceSchema;
-
 export type RuleConformanceRecordResponse = RuleConformanceParams;
 
 import type {
@@ -87,3 +85,5 @@ export interface EquipmentAdapterInterface {
   readHoldings(root: string): Promise<EquipmentHoldings>;
   readRuleConformance(root: string): Promise<RuleConformanceRecordResponse[]>;
 }
+
+export const RuleComparisonResponseSchema = z.array(RuleConformanceSchema);

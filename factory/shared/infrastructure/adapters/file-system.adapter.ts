@@ -20,5 +20,3 @@ export class FileSystemAdapter implements FileSystemAdapterInterface {
   readonly unlinkSync = nodeFileSystem.unlinkSync;
   readonly writeFileSync = nodeFileSystem.writeFileSync;
 }
-
-export const fileSystem = new FileSystemAdapter();

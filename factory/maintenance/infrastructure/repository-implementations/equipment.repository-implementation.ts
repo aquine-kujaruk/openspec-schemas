@@ -42,6 +42,8 @@ export class EquipmentRepositoryImplementation implements EquipmentRepositoryInt
     try {
       return await this.resources.readRuleConformance(root);
     } catch (cause) {
+      if (cause instanceof MaintenanceException) throw cause;
+
       throw new MaintenanceException(cause instanceof Error ? cause.message : String(cause), { cause });
     }
   }

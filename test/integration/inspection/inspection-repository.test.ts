@@ -1,3 +1,6 @@
+import { defaults } from "../../../schemas/spec-plan/schema.ts";
+import { QualityException } from "../../../factory/inspection/domain/exceptions/quality.exceptions.ts";
+import { LintAdapter } from "../../../factory/inspection/infrastructure/adapters/lint.adapter.ts";
 import { describe, expect, it } from "vitest";
 
 import { QualityControlRunAggregate } from "../../../factory/inspection/domain/aggregates/quality-control-run.aggregate.ts";
@@ -18,4 +21,27 @@ describe("inspection repository", () => {
     expect(run.passed()).toBe(false);
     expect(run.defects[0]).toMatchObject({ file: "orders.ts", tool: "fallow" });
   });
+});
+
+it("surfaces a malformed architecture finding as a quality exception", async () => {
+  const adapter = new LintAdapter({
+    architecture: {
+      ...defaults,
+      workstreams: [{ id: "adapters", checks: [], dependsOn: [], layers: [{ name: "adapters" }] }],
+    },
+    config: defaults,
+    product: { elsewhere: [] },
+    PROJECT_ROOT: ".",
+    cacheDir: () => ".",
+    fileOf: () => "adapter.ts",
+    generate: async () => 0,
+    withUpstream: (workstreams) => workstreams,
+    archunitRules: () => [{ rules: [{
+      id: "adapter-file-reads-top-down",
+      title: "Adapter files read top-down",
+      check: async () => [{ message: 12 }],
+    }] }],
+  });
+
+  await expect(new InspectionRepositoryImplementation(adapter).inspectLine("backend", [])).rejects.toBeInstanceOf(QualityException);
 });

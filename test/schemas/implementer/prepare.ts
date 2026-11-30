@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { prepareRoots as prepare } from "../../../factory/engineering/infrastructure/adapters/plant.adapter.ts";
+import { PlantAdapter } from "../../../factory/engineering/infrastructure/adapters/plant.adapter.ts";
 
 /** Spec: `implementer`, "The implementer prepares the configured roots before any workstream" and "Prepare lays the agreed base and touches nothing that exists". */
 const roots = {
@@ -11,6 +11,7 @@ const roots = {
   integration: "test/integration",
   unit: "test/unit",
 };
+const plant = new PlantAdapter(".", async () => []);
 const temp = () => mkdtempSync(join(tmpdir(), "prepare-"));
 const exists = (cwd: string, dir: string) => {
   try {
@@ -31,9 +32,9 @@ describe("Rule: The implementer prepares the configured roots before any workstr
     { setting: "unit", value: "tests/core", root: "tests/core" },
   ])(
     "the missing root `$root` is created from `$setting`",
-    ({ setting, value, root }) => {
+    async ({ setting, value, root }) => {
       const cwd = temp();
-      prepare(cwd, { ...roots, [setting]: value });
+      await plant.prepareRoots(cwd, { ...roots, [setting]: value });
       expect(exists(cwd, root)).toBe(true);
     },
   );
@@ -53,25 +54,25 @@ describe("Rule: Prepare lays the agreed base and touches nothing that exists", (
       "modules/*",
       ["shared/domain", "core/lib"],
     ],
-  ])("the module root `%s` gets the base `%s`", (root, name, value, created) => {
+  ])("the module root `%s` gets the base `%s`", async (root, name, value, created) => {
     const cwd = temp();
     const base = name === "default" ? undefined : created;
-    prepare(cwd, { ...roots, modules: value, base });
+    await plant.prepareRoots(cwd, { ...roots, modules: value, base });
     for (const dir of created)
       expect(exists(cwd, `${root}/${dir}`), dir).toBe(true);
   });
 
-  it("an existing root `src` is left as it is", () => {
+  it("an existing root `src` is left as it is", async () => {
     const cwd = temp();
     mkdirSync(join(cwd, "src"));
     writeFileSync(join(cwd, "src/main.ts"), "");
-    prepare(cwd, roots);
+    await plant.prepareRoots(cwd, roots);
     expect(readdirSync(join(cwd, "src"))).toEqual(["main.ts"]);
   });
 
-  it("running it twice changes nothing the second time", () => {
+  it("running it twice changes nothing the second time", async () => {
     const cwd = temp();
-    expect(prepare(cwd, roots).length).toBeGreaterThan(0);
-    expect(prepare(cwd, roots)).toEqual([]);
+    expect((await plant.prepareRoots(cwd, roots)).length).toBeGreaterThan(0);
+    expect(await plant.prepareRoots(cwd, roots)).toEqual([]);
   });
 });

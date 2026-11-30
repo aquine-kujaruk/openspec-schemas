@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import ts from "typescript";
 import {
   classesOf,
   codeOnly,
@@ -22,6 +23,22 @@ const forwardsAFunction = (content: string): boolean =>
 
 /** The folder this layer owns, inside each module's infrastructure. */
 const FOLDER = "infrastructure/adapters";
+
+const adapterRules = {
+  castsNothing: { id: "adapter-casts-nothing" },
+  readsTopDown: { id: "adapter-file-reads-top-down" },
+} as const;
+
+const castsNothing = (path: string, content: string): boolean => {
+  const source = ts.createSourceFile(path, content, ts.ScriptTarget.Latest);
+  const findCast = (node: ts.Node): ts.Node | undefined => {
+    if ((ts.isAsExpression(node) || ts.isTypeAssertionExpression(node)) &&
+      !ts.isConstTypeReference(node.type)) return node;
+
+    return ts.forEachChild(node, findCast);
+  };
+  return findCast(source) === undefined;
+};
 
 const declaredAdapterInterface = (name: string, source: string): string | undefined => {
   const expected = `${pascal(name)}AdapterInterface`.toLowerCase();
@@ -167,6 +184,28 @@ export const adapters = (o: Options): Layer => {
             .dependOnFiles()
             .inFolder(`${o.modules}/domain/schemas/**`)
             .check(ctx.opts),
+      },
+      {
+        ...adapterRules.castsNothing,
+        title: "adapters parse external data without type assertions",
+        check: () =>
+          ctx.files().inFolder(at).should().adhereTo(
+            (file) => castsNothing(file.path, file.content),
+            "[adapter-casts-nothing] parse external data with the adapter interface's response schema",
+          ).check(ctx.opts),
+      },
+      {
+        ...adapterRules.readsTopDown,
+        title: "adapter declarations precede the adapter class",
+        check: () =>
+          ctx.files().inFolder(at).should().adhereTo(
+            (file) => {
+              const source = ts.createSourceFile(file.path, file.content, ts.ScriptTarget.Latest);
+              const adapter = source.statements.findIndex(ts.isClassDeclaration);
+              return adapter < 0 || adapter === source.statements.length - 1;
+            },
+            "[adapter-file-reads-top-down] put imports and declarations before the adapter class",
+          ).check(ctx.opts),
       },
       namesTheRoleRule(FOLDER, o.modules)(ctx),
       throwsDomainExceptionsRule(FOLDER, o.modules)(ctx),

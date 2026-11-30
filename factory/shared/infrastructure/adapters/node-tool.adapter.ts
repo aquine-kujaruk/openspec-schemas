@@ -1,4 +1,6 @@
-import { runTool } from "./process.adapter.ts";
+import { ProcessAdapter } from "./process.adapter.ts";
+
+const { runTool } = new ProcessAdapter();
 
 export type RunNodeTool = typeof runTool;
 

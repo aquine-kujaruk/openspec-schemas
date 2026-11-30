@@ -19,8 +19,8 @@ describe("self", () => {
       writeFileSync(join(root, "factory", "main.ts"), 'console.log(`working tree: ${process.argv[2]}`);');
 
       const probe = `
-        import { self } from ${JSON.stringify(adapter.href)};
-        console.log(JSON.stringify(self(process.cwd(), ["help"])));
+        import { ProcessAdapter } from ${JSON.stringify(adapter.href)};
+        console.log(JSON.stringify(new ProcessAdapter().self(process.cwd(), ["help"])));
       `;
 
       const result = spawnSync(process.execPath, ["--input-type=module", "--eval", probe], { cwd: root, encoding: "utf8" });

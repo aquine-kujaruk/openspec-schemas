@@ -1,3 +1,5 @@
+import { z } from "zod";
+
 import type {
   AuditAnswers,
   AuditFileParams,
@@ -7,6 +9,18 @@ import type {
   AuditSourceParams,
   AuditSpan,
 } from "../../domain/schemas/audit-material.schema.ts";
+
+export const AuditPassResponseSchema = z.object({
+  rubric: z.string().optional(),
+  files: z.record(z.string(), z.object({ hash: z.string(), commit: z.string().nullable() })),
+});
+
+const PackageDependenciesSchema = z.record(z.string(), z.string());
+
+export const PackageManifestResponseSchema = z.object({
+  dependencies: PackageDependenciesSchema.optional(),
+  devDependencies: PackageDependenciesSchema.optional(),
+});
 
 export interface AuditAdapterInterface {
   listRubrics(root: string, paths: string[]): AuditRubricParams[];

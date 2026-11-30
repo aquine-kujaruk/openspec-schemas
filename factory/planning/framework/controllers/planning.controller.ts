@@ -9,7 +9,7 @@ import type { ControllerResult } from "../../../shared/framework/router/controll
 import { isAbsolute, relative, resolve } from "node:path";
 import type { PlantEngineering, PlantProducts } from "../../../plant-types.ts";
 import { OpenSpecAdapter, SOURCES } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
-import { runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 
 import { optionValues } from "../../../shared/framework/command.ts";
 
@@ -26,6 +26,8 @@ import { NotValidatable } from "../../domain/exceptions/planning.exceptions.ts";
 import { ValidateSaga } from "../sagas/validate.saga.ts";
 
 import type { VerdictParams } from "../../domain/schemas/work-order-assessment.schema.ts";
+
+const runtime = new ProcessAdapter();
 
 export class PlanningController extends BaseController {
   static recordFeedback(request: CliRequest): ControllerResult {

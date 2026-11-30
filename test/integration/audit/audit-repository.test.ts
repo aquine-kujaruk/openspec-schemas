@@ -251,3 +251,30 @@ describe("audit material", () => {
     await expect(repository.askQuestions("file", [q("q")])).rejects.toMatchObject({ cause });
   });
 });
+
+it.each([
+  [".factory-review.json", { files: { "orders.ts": { hash: 42, commit: null } } }],
+  ["package.json", { dependencies: { zod: false } }],
+])("surfaces malformed %s as an audit exception", (file, data) => {
+  const root = mkdtempSync(join(tmpdir(), "audit-malformed-"));
+  const repository = repositoryWith(fileAdapter());
+
+  try {
+    writeFileSync(join(root, file), JSON.stringify(data));
+    const read = () => file === "package.json" ? repository.listPackageNames(root) : repository.readPass(root);
+    expect(read).toThrow(AuditException);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it("surfaces a malformed decision response as an audit exception", async () => {
+  const client = new DecisionModelAdapter({
+    key: "fixture",
+    model: "gpt-6-luna",
+    fetch: async () => Response.json({ answers: {} }),
+  });
+  const repository = repositoryWith(new AuditAdapter(client.ask.bind(client), () => null));
+
+  await expect(repository.askQuestions("state", [q("order")])).rejects.toBeInstanceOf(AuditException);
+});

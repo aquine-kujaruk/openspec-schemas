@@ -1,3 +1,4 @@
+import { AstNameResponseSchema, AstBodyResponseSchema } from "../adapter-interfaces/typescript.adapter-interface.ts";
 import typescript from "typescript";
 import type { TypeScriptAdapterInterface } from "../adapter-interfaces/typescript.adapter-interface.ts";
 
@@ -29,7 +30,7 @@ const spanOf = (sourceFile: typescript.SourceFile, node: typescript.Node, label:
 });
 
 const nameOf = (node: typescript.Node): string => {
-  const named = (node as { name?: typescript.Node }).name;
+  const { name: named } = AstNameResponseSchema.parse(node);
 
   return named &&
     (typescript.isIdentifier(named) || typescript.isStringLiteral(named) || typescript.isPrivateIdentifier(named))
@@ -83,7 +84,7 @@ const unitsOf = ({ sourceFile: sourceFile }: Parsed): Array<Span & { node: types
     .map((statement) => ({ ...spanOf(sourceFile, statement, labelOf(statement)), node: statement }));
 
 const bodyOf = (node: typescript.Node): typescript.Block | undefined => {
-  const body = (node as { body?: typescript.Node }).body;
+  const { body } = AstBodyResponseSchema.parse(node);
 
   return body && typescript.isBlock(body) ? body : undefined;
 };

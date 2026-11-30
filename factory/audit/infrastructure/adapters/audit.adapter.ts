@@ -1,13 +1,18 @@
+import { AuditException } from "../../domain/exceptions/audit.exceptions.ts";
+import { AuditPassResponseSchema, PackageManifestResponseSchema } from "../adapter-interfaces/audit.adapter-interface.ts";
 import { createHash } from "node:crypto";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join, relative } from "node:path";
 import type { AuditAdapterInterface } from "../adapter-interfaces/audit.adapter-interface.ts";
 import { TypeScriptAdapter } from "./typescript.adapter.ts";
 
-const { existsSync, globSync, readFileSync, writeFileSync } = fileSystem;
+const { existsSync, globSync, readFileSync, writeFileSync } = new FileSystemAdapter();
 const FILE_NOT_FOUND = "ENOENT";
 
 const RECORD_FILE = ".factory-review.json";
+
+const hasErrorCode = (error: unknown, code: string): error is Error & { code: string } =>
+  error instanceof Error && "code" in error && error.code === code;
 
 export class AuditAdapter implements AuditAdapterInterface {
   private readonly syntax = new TypeScriptAdapter();
@@ -25,16 +30,13 @@ export class AuditAdapter implements AuditAdapterInterface {
 
   listPackageNames(root: string): string[] {
     try {
-      const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
-        dependencies?: Record<string, string>;
-        devDependencies?: Record<string, string>;
-      };
+      const pkg = PackageManifestResponseSchema.parse(JSON.parse(readFileSync(join(root, "package.json"), "utf8")));
 
       return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies });
     } catch (cause) {
-      if ((cause as NodeJS.ErrnoException).code === FILE_NOT_FOUND) return [];
+      if (hasErrorCode(cause, FILE_NOT_FOUND)) return [];
 
-      throw cause;
+      throw new AuditException("Unable to read package dependencies", { cause });
     }
   }
 
@@ -53,12 +55,12 @@ export class AuditAdapter implements AuditAdapterInterface {
   readPass(root: string) {
     const file = join(root, RECORD_FILE);
     if (!existsSync(file)) return { files: {} };
-    const pass = JSON.parse(readFileSync(file, "utf8")) as Partial<ReturnType<AuditAdapterInterface["readPass"]>>;
 
-    return {
-      ...(pass.rubric ? { rubric: pass.rubric } : {}),
-      files: pass.files ?? {},
-    };
+    try {
+      return AuditPassResponseSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+    } catch (cause) {
+      throw new AuditException(`Invalid audit pass in ${file}`, { cause });
+    }
   }
 
   savePass(root: string, pass: ReturnType<AuditAdapterInterface["readPass"]>): void {

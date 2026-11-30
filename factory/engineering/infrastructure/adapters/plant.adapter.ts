@@ -1,8 +1,14 @@
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
-import { PlantRecordSchema, type PlantAdapterInterface, type PlantRecordParams, type Product, type RootRecord } from "../adapter-interfaces/plant.adapter-interface.ts";
+import { PlantRecordSchema, type PlantAdapterInterface, type PlantRecordParams, type Product, type RootsResponse } from "../adapter-interfaces/plant.adapter-interface.ts";
 
-const { existsSync, mkdirSync } = fileSystem;
+const fileSystem = new FileSystemAdapter();
+
+const DEFAULT_BASE = [
+  "shared/domain",
+  "shared/application",
+  "shared/infrastructure",
+];
 
 export class PlantAdapter implements PlantAdapterInterface {
   private readonly root: string;
@@ -27,38 +33,26 @@ export class PlantAdapter implements PlantAdapterInterface {
     });
   }
 
-  async prepareRoots(root: string, inputs: RootRecord): Promise<string[]> {
-    return prepareRoots(root, inputs);
+  async prepareRoots(root: string, roots: RootsResponse): Promise<string[]> {
+    const created: string[] = [];
+
+    const make = (dir: string) => {
+      if (fileSystem.existsSync(join(root, dir))) return;
+      fileSystem.mkdirSync(join(root, dir), { recursive: true });
+      created.push(dir);
+    };
+
+    const moduleRoot = roots.modules.replace(/\/\*$/, "");
+
+    if (!fileSystem.existsSync(join(root, moduleRoot))) {
+      make(moduleRoot);
+      for (const dir of roots.base ?? DEFAULT_BASE) make(`${moduleRoot}/${dir}`);
+    }
+
+    make(roots.acceptance);
+    make(roots.integration);
+    make(roots.unit);
+
+    return created;
   }
 }
-
-const DEFAULT_BASE = [
-  "shared/domain",
-  "shared/application",
-  "shared/infrastructure",
-];
-
-type Roots = Pick<RootRecord, "modules" | "acceptance" | "integration" | "unit" | "base">;
-
-export const prepareRoots = (cwd: string, roots: Roots): string[] => {
-  const created: string[] = [];
-
-  const make = (dir: string) => {
-    if (existsSync(join(cwd, dir))) return;
-    mkdirSync(join(cwd, dir), { recursive: true });
-    created.push(dir);
-  };
-
-  const moduleRoot = roots.modules.replace(/\/\*$/, "");
-
-  if (!existsSync(join(cwd, moduleRoot))) {
-    make(moduleRoot);
-    for (const dir of roots.base ?? DEFAULT_BASE) make(`${moduleRoot}/${dir}`);
-  }
-
-  make(roots.acceptance);
-  make(roots.integration);
-  make(roots.unit);
-
-  return created;
-};

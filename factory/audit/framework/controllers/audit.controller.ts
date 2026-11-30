@@ -3,10 +3,13 @@ import type { ControllerResult } from "../../../shared/framework/router/controll
 import type { ReviewParams } from "../../../shared/domain/schemas/review.schema.ts";
 import { DecisionModelAdapter } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
-import { capture, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { AuditUseCase, type AuditInput, type AuditReport } from "../../application/use-cases/audit.use-case.ts";
 import { AuditAdapter } from "../../infrastructure/adapters/audit.adapter.ts";
 import { AuditRepositoryImplementation } from "../../infrastructure/repository-implementations/audit.repository-implementation.ts";
+
+const runtime = new ProcessAdapter();
+const { capture } = runtime;
 
 type Project = {
   initialize(): Promise<void>;

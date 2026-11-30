@@ -1,8 +1,10 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { self } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { change, scratchProject, write } from "../../schemas/support/factory-fixtures.ts";
+
+const { self } = new ProcessAdapter();
 
 const roots: string[] = [];
 const productPath = "src/orders/domain/entities/order.entity.ts";

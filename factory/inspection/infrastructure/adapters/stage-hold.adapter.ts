@@ -1,11 +1,15 @@
+import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
+import { ApmLockResponseSchema } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 import { createHash } from "node:crypto";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
 import { parse } from "yaml";
-import { capture, self } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { capture, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { GateRecordResponseSchema, type BuildingRecord, type GateRecordResponse, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
-const { existsSync, readFileSync, rmSync, writeFileSync } = fileSystem;
+const { self } = new ProcessAdapter();
+
+const { existsSync, readFileSync, rmSync, writeFileSync } = new FileSystemAdapter();
 
 export type StageHoldResources = {
   hasCurrentVerification?(name: string): Promise<boolean>;
@@ -60,9 +64,7 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
     if (existsSync(lock)) {
       const skills = Object.values(resources.places).flatMap((place) => place ? [`${place.skills}/`] : []);
 
-      const { dependencies = [] } = (parse(readFileSync(lock, "utf8")) ?? {}) as {
-        dependencies?: Array<{ deployed_file_hashes?: Record<string, string> }>;
-      };
+      const { dependencies = [] } = this.readLock(lock);
 
       const altered = dependencies
         .flatMap((dependency) => Object.entries(dependency.deployed_file_hashes ?? {}))
@@ -93,6 +95,14 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
       }
 
     return found;
+  }
+
+  private readLock(path: string) {
+    try {
+      return ApmLockResponseSchema.parse(parse(readFileSync(path, "utf8")) ?? {});
+    } catch (cause) {
+      throw new QualityException(`Invalid APM lock in ${path}`, { cause });
+    }
   }
 
   private path(name: string): string {

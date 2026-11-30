@@ -63,4 +63,4 @@ export const {
 } = ArchitectureStandardsService;
 
 export { rubricWarnings } from "./inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
-export { prepareRoots } from "./engineering/infrastructure/adapters/plant.adapter.ts";
+export { PlantAdapter } from "./engineering/infrastructure/adapters/plant.adapter.ts";

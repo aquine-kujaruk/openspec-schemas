@@ -1,17 +1,15 @@
-import type { ProcessAdapterInterface } from "../adapter-interfaces/process.adapter-interface.ts";
 import { spawnSync } from "node:child_process";
-import { environment } from "./environment.adapter.ts";
-
-import { PlantException } from "../../domain/exceptions/plant.exceptions.ts";
-
-import { fileSystem } from "./file-system.adapter.ts";
-
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PlantException } from "../../domain/exceptions/plant.exceptions.ts";
+import { executableManifestResponseSchema, isProcessManifestResponse, type ProcessAdapterInterface } from "../adapter-interfaces/process.adapter-interface.ts";
+import { EnvironmentAdapter } from "./environment.adapter.ts";
+import { FileSystemAdapter } from "./file-system.adapter.ts";
 
-const { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } = fileSystem;
+const { closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } = new FileSystemAdapter();
+const environment = new EnvironmentAdapter();
 
 export const PACKAGE_ROOT: string = fileURLToPath(
   new URL("../../../..", import.meta.url),
@@ -29,7 +27,9 @@ export const INSTALLED = "manifest.json";
 /** The factory's own repository: it imports itself as `factory` and holds the command's source, whether the command runs from it or from an installed release. */
 const isFactoryRepository = (root: string): boolean => {
   try {
-    return JSON.parse(readFileSync(join(root, "package.json"), "utf8")).name === COMMAND && existsSync(join(root, "factory", "main.ts"));
+    const manifest: unknown = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+
+    return isProcessManifestResponse(manifest) && manifest.name === COMMAND && existsSync(join(root, "factory", "main.ts"));
   } catch {
     return false;
   }
@@ -72,12 +72,15 @@ const tool = (pkg: string, name = pkg): string => {
     const manifest = join(base, pkg, "package.json");
     if (!existsSync(manifest)) continue;
 
-    const { bin } = JSON.parse(readFileSync(manifest, "utf8")) as {
-      bin?: string | Record<string, string>;
-    };
+    try {
+      const schemas: typeof import("zod") = require("zod");
 
-    const path = typeof bin === "string" ? bin : bin?.[name];
-    if (path) return join(base, pkg, path);
+      const { bin } = executableManifestResponseSchema(schemas).parse(JSON.parse(readFileSync(manifest, "utf8")));
+      const path = typeof bin === "string" ? bin : bin?.[name];
+      if (path) return join(base, pkg, path);
+    } catch (cause) {
+      throw new PlantException(`Invalid package manifest in ${manifest}`, { cause });
+    }
   }
 
   throw new PlantException(`the dependency ${pkg} provides no executable ${name}`, { cause: `the dependency ${pkg} provides no executable ${name}` });
@@ -85,7 +88,7 @@ const tool = (pkg: string, name = pkg): string => {
 
 type Ran = { status: number; stdout: string; stderr: string };
 
-const captureProcess = (
+export const capture = (
   command: string,
   args: string[],
   options: {
@@ -135,11 +138,11 @@ const captureProcess = (
 const runPackageTool = (
   pkg: string,
   args: string[],
-  options: Parameters<typeof captureProcess>[2] & { bin?: string } = {},
+  options: Parameters<typeof capture>[2] & { bin?: string } = {},
 ): Ran => {
   const { bin, ...rest } = options;
 
-  return captureProcess(process.execPath, [tool(pkg, bin), ...args], rest);
+  return capture(process.execPath, [tool(pkg, bin), ...args], rest);
 };
 
 export const jsonOf = (stdout: string): unknown =>
@@ -151,7 +154,7 @@ const runFactory = (
   env: NodeJS.ProcessEnv = process.env,
 ): { status: number; output: string } => {
   const cli = join(FACTORY_REPOSITORY, "factory", DEVELOPING ? "main.ts" : `main${SOURCE_EXT}`);
-  const result = captureProcess(process.execPath, [cli, ...args], { cwd: root, env });
+  const result = capture(process.execPath, [cli, ...args], { cwd: root, env });
 
   const output = `${result.stdout}${result.stderr}`
     .replace(/\u001b\[[0-9;]*m/g, "")
@@ -172,10 +175,7 @@ export class ProcessAdapter implements ProcessAdapterInterface {
   fetch = globalThis.fetch;
   setTimeout = setTimeout;
   loadModule = (specifier: string): Promise<unknown> => import(specifier);
-  readonly capture = captureProcess;
+  readonly capture = capture;
   readonly runTool = runPackageTool;
   readonly self = runFactory;
 }
-
-export const runtime = new ProcessAdapter();
-export const { capture, runTool, self } = runtime;

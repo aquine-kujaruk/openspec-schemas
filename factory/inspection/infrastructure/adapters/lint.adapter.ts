@@ -1,5 +1,7 @@
+import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
+import { ScopedCheckResponseSchema, ArchitectureViolationResponseSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
 import { join, resolve, sep } from "node:path";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { NodeToolAdapter, type RunNodeTool } from "../../../shared/infrastructure/adapters/node-tool.adapter.ts";
 import { cacheDir as factoryCacheDir, jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { FallowReportSchema, InspectionRecordSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
@@ -11,6 +13,8 @@ import type {
 
 import type { LintAdapterInterface, RulesPorts } from "../adapter-interfaces/lint.adapter-interface.ts";
 import type * as RuleCatalogue from "../adapter-interfaces/lint.adapter-interface.ts";
+
+const fileSystem = new FileSystemAdapter();
 
 export const layersOf = (architecture: Architecture): Layer[] =>
   architecture.workstreams.flatMap((workstream) => workstream.layers);
@@ -321,7 +325,7 @@ const createCheck = ({
   const scopeCheck = (body: ReturnType<Check["config"]>): ReturnType<Check["config"]> => {
     const excluded = [...product.elsewhere, ...config.ignore];
     if (!excluded.length) return body;
-    const { ignorePatterns = [] } = body as { ignorePatterns?: string[] };
+    const { ignorePatterns = [] } = ScopedCheckResponseSchema.parse(body);
 
     return { ...body, ignorePatterns: [...ignorePatterns, ...excluded] };
   };
@@ -505,7 +509,7 @@ const createCheck = ({
         for (const rule of rules) {
           const violations = (await rule.check()).filter((violation) => {
             if (!onlyModule) return true;
-            const { cycle } = violation as { cycle?: Array<{ sourceLabel: string }> };
+            const { cycle } = ArchitectureViolationResponseSchema.parse(violation);
 
             return cycle
               ? cycle.some(({ sourceLabel }) => inModule(sourceLabel))
@@ -518,7 +522,7 @@ const createCheck = ({
 
           for (const violation of violations) {
             const file = fileOf(violation);
-            const { message } = violation as { message?: string };
+            const { message } = ArchitectureViolationResponseSchema.parse(violation);
             say(`    ${file}${message ? `: ${message}` : ""}`);
             record?.({ file, standard: rule.id, tool: "archunit" });
           }
@@ -564,7 +568,9 @@ const createCheck = ({
 
 export class LintAdapter extends NodeToolAdapter implements LintAdapterInterface {
   inspectLine(_line: string, scope: readonly string[]) {
-    return this.collect(this.check, scope, "defects", InspectionRecordSchema);
+    return this.collect(this.check, scope, "defects", InspectionRecordSchema).catch((cause: unknown) => {
+      throw new QualityException("Unable to inspect the line", { cause });
+    });
   }
 
   async brokenBy(wanted: Set<string>): Promise<Map<string, string[]>> {

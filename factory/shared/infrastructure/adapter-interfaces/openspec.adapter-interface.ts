@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { WorkOrderRecordSchema, type WorkOrderRecordParams } from "../../domain/schemas/work-order-record.schema.ts";
 import type { ChangeParams } from "../../domain/schemas/change-record.schema.ts";
 
@@ -42,3 +43,17 @@ export const CHANGES = "openspec/changes";
 export const GATE = "gate.json";
 export const DECISIONS = "openspec/adr";
 export const PROCEDURES = "openspec/runbooks";
+
+export const ChangeMetadataResponseSchema = z.object({
+  schema: z.string().optional(),
+  skip_specs: z.boolean().optional(),
+  created: z.union([z.string(), z.date()]).optional(),
+  "x-product": z.string().optional(),
+  "x-linked": z.array(z.string()).optional(),
+});
+
+export const FeedbackResponseSchema = z.array(z.object({
+  source: z.string(),
+  names: z.string(),
+  findings: z.array(z.string()),
+}).passthrough());

@@ -1,24 +1,20 @@
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
-import { runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { createHash } from "node:crypto";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
-import { z } from "zod";
 import type { Judge } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
-import type { JudgementRequestParams } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
-import type { DecisionJudgeAdapterInterface } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
+import { JudgementCacheResponseSchema, type JudgementRequestParams, type DecisionJudgeAdapterInterface } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
 import { DECISIONS_ENDPOINT, DecisionModelAdapter } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 import { CHANGES } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { JudgementUnanswered } from "../../domain/exceptions/planning.exceptions.ts";
 
-const { existsSync, readFileSync, writeFileSync } = fileSystem;
+const runtime = new ProcessAdapter();
+
+const { existsSync, readFileSync, writeFileSync } = new FileSystemAdapter();
 
 const JUDGEMENTS = "judgements.json";
 const QUESTION = "basis-holds";
-
-const RecordSchema = z.array(
-  z.object({ block: z.string(), model: z.string(), fingerprint: z.string(), probability: z.number() }),
-);
 
 type Settings = {
   reviewOf(root: string, product?: string): Promise<{ keyVariable: string; model: string }>;
@@ -109,7 +105,7 @@ export class DecisionJudgeAdapter implements DecisionJudgeAdapterInterface {
   private read(root: string, name: string) {
     const file = this.file(root, name);
     if (!existsSync(file)) return [];
-    const parsed = RecordSchema.safeParse(JSON.parse(readFileSync(file, "utf8")));
+    const parsed = JudgementCacheResponseSchema.safeParse(JSON.parse(readFileSync(file, "utf8")));
 
     return parsed.success ? parsed.data : [];
   }

@@ -1,3 +1,4 @@
+import type { z } from "zod";
 import type { Terminal } from "../../domain/schemas/io.schema.ts";
 
 export type Command = {
@@ -26,3 +27,14 @@ export interface TerminalAdapterInterface extends Terminal {
   argumentsOf(): string[];
   exit(status: number): never;
 }
+
+export const isTerminalVersionResponse = (value: unknown): value is { version: string } =>
+  typeof value === "object" && value !== null && "version" in value && typeof value.version === "string";
+
+export const terminalCommandsResponseSchema = (schema: typeof z) => schema.object({
+  commands: schema.record(schema.string(), schema.object({
+    usage: schema.string(),
+    product: schema.boolean().optional(),
+    run: schema.custom<NonNullable<Command["run"]>>((value) => typeof value === "function").optional(),
+  })),
+});

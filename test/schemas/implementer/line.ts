@@ -2,8 +2,10 @@ import { mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { project, rules } from "../../../factory/plant.ts";
-import { self } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { scratchProject, write } from "../support/factory-fixtures.ts";
+
+const { self } = new ProcessAdapter();
 
 const roots: string[] = [];
 const scratch = () => {
