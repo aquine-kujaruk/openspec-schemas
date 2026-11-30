@@ -442,4 +442,54 @@ describe('Feature: factory/audit/audit Specification', () => {
       await steps.warningPrintsChecklist()
     })
   })
+
+  describe('Rule: review-reads-row-kinds · the review treats a row by the kind it declares, never by its id', () => {
+    // Line 221
+    test('a row `X01` of kind `inventory` is treated as `an inventory of contexts without an entity`', async () => {
+      const steps = createSteps()
+
+      // Given a rubric row `X01` declaring the kind `inventory`
+      await steps.rubricRowOfKind('X01', 'inventory')
+      // When `factory line audit` runs
+      await steps.reviewRuns()
+      // Then the row is treated as `an inventory of contexts without an entity`
+      await steps.rowTreatedAs('an inventory of contexts without an entity')
+    })
+
+    // Line 221
+    test('a row `X02` of kind `entity-schema` is treated as `a question asked only of entity schemas`', async () => {
+      const steps = createSteps()
+
+      // Given a rubric row `X02` declaring the kind `entity-schema`
+      await steps.rubricRowOfKind('X02', 'entity-schema')
+      // When `factory line audit` runs
+      await steps.reviewRuns()
+      // Then the row is treated as `a question asked only of entity schemas`
+      await steps.rowTreatedAs('a question asked only of entity schemas')
+    })
+
+    // Line 221
+    test('a row `X03` of kind `ownership` is treated as `a warning that proposes an owning domain object`', async () => {
+      const steps = createSteps()
+
+      // Given a rubric row `X03` declaring the kind `ownership`
+      await steps.rubricRowOfKind('X03', 'ownership')
+      // When `factory line audit` runs
+      await steps.reviewRuns()
+      // Then the row is treated as `a warning that proposes an owning domain object`
+      await steps.rowTreatedAs('a warning that proposes an owning domain object')
+    })
+
+    // Line 221
+    test('a row `X04` of kind `none` is treated as `a plain per-file question`', async () => {
+      const steps = createSteps()
+
+      // Given a rubric row `X04` declaring the kind `none`
+      await steps.rubricRowOfKind('X04', 'none')
+      // When `factory line audit` runs
+      await steps.reviewRuns()
+      // Then the row is treated as `a plain per-file question`
+      await steps.rowTreatedAs('a plain per-file question')
+    })
+  })
 })
