@@ -1,3 +1,4 @@
+import type { Workstream } from "./shared/domain/schemas/line-types.schema.ts";
 import { validatorModuleResponseSchema } from "./engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
 import { DEFAULTS as REVIEW_DEFAULTS } from "./shared/domain/schemas/review.schema.ts";
 import { join } from "node:path";
@@ -5,7 +6,7 @@ import { RubricEntity } from "./audit/domain/entities/rubric.entity.ts";
 import { AuditAdapter } from "./audit/infrastructure/adapters/audit.adapter.ts";
 import { DecisionModelAdapter } from "./shared/infrastructure/adapters/decision-model.adapter.ts";
 import type { Validator } from "factory/sdk";
-import { ProcessAggregate } from "./engineering/domain/aggregates/process.aggregate.ts";
+import { ProcessEntity } from "./engineering/domain/entities/process.entity.ts";
 import type { Product } from "./engineering/infrastructure/adapter-interfaces/plant.adapter-interface.ts";
 import type { CatalogSchema } from "./engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
 import { CatalogAdapter } from "./engineering/infrastructure/adapters/catalog.adapter.ts";
@@ -56,12 +57,13 @@ export { projectOf } from "./shared/framework/hook-input.ts";
 export type Schema = CatalogSchema<Validator>;
 
 export const graph = {
-  loadWorkstreams: ProcessAggregate.loadWorkstreams,
-  upstream: ProcessAggregate.upstream,
-  runOrder: ProcessAggregate.runOrder,
-  mayRunTogether: ProcessAggregate.mayRunTogether,
-  ownerOf: ProcessAggregate.ownerOf,
-  withUpstream: ProcessAggregate.withUpstream,
+  loadWorkstreams: ProcessEntity.loadWorkstreams,
+  upstream: (workstreams: Workstream[], id: string) => ProcessEntity.ofWorkstreams(workstreams).upstreamOf(id),
+  runOrder: (workstreams: Workstream[]) => ProcessEntity.ofWorkstreams(workstreams).runOrder(),
+  mayRunTogether: (workstreams: Workstream[], left: string, right: string) =>
+    ProcessEntity.ofWorkstreams(workstreams).mayRunTogether(left, right),
+  ownerOf: (workstreams: Workstream[], layer: string) => ProcessEntity.ofWorkstreams(workstreams).ownerOf(layer),
+  withUpstream: (workstreams: Workstream[], id: string) => ProcessEntity.ofWorkstreams(workstreams).withUpstream(id),
 };
 
 const catalog = new CatalogAdapter<Validator>(

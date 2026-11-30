@@ -1,15 +1,19 @@
 import { z } from "zod";
-import { WorkCenterEntity } from "../entities/work-center.entity.ts";
+import { WorkCenterValueObject } from "../value-objects/work-center.value-object.ts";
 
 export const ProcessSchema = z.object({
+  // Identity is the catalog name for a shipped process and survives a rename.
+  id: z.string().min(1),
   name: z.string().min(1),
   base: z.string().min(1).optional(),
   description: z.string().optional(),
   pilot: z.string().min(1).optional(),
-  workCenters: z.array(z.instanceof(WorkCenterEntity)),
+  workCenters: z.array(z.instanceof(WorkCenterValueObject)),
 });
 
 export const ProcessRecordSchema = z.object({
+  // Identity is the catalog name for a shipped process and survives a rename.
+  id: z.string().min(1),
   name: z.string(),
   base: z.string().optional(),
   description: z.string(),

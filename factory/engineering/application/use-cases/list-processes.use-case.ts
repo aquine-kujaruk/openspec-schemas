@@ -1,4 +1,4 @@
-import { ProcessAggregate } from "../../domain/aggregates/process.aggregate.ts";
+import { ProcessEntity } from "../../domain/entities/process.entity.ts";
 import type { ProcessRepositoryInterface } from "../repository-interfaces/process.repository-interface.ts";
 
 export class ListProcessesUseCase {
@@ -8,7 +8,7 @@ export class ListProcessesUseCase {
     this.processes = processes;
   }
 
-  async execute(active?: string[]): Promise<ProcessAggregate[]> {
-    return (await this.processes.listProcesses(active)).map((record) => ProcessAggregate.from(record));
+  async execute(active?: string[]): Promise<ProcessEntity[]> {
+    return (await this.processes.listProcesses(active)).map((record) => ProcessEntity.from(record));
   }
 }

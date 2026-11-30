@@ -1,5 +1,6 @@
+import type { ProcessRecordParams } from "../../domain/schemas/process.schema.ts";
 import type { ProcessRepositoryInterface } from "../../application/repository-interfaces/process.repository-interface.ts";
-import type { CatalogAdapterInterface, ProcessRecordParams } from "../adapter-interfaces/catalog.adapter-interface.ts";
+import type { CatalogAdapterInterface } from "../adapter-interfaces/catalog.adapter-interface.ts";
 
 type ProcessCatalogAdapterInterface = Pick<CatalogAdapterInterface, "listProcesses">;
 

@@ -1,19 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import { ProcessAggregate } from "../../../../../factory/engineering/domain/aggregates/process.aggregate.ts";
-import { WorkCenterEntity } from "../../../../../factory/engineering/domain/entities/work-center.entity.ts";
+import { ProcessEntity } from "../../../../../factory/engineering/domain/entities/process.entity.ts";
+import { WorkCenterValueObject } from "../../../../../factory/engineering/domain/value-objects/work-center.value-object.ts";
 import { EngineeringException } from "../../../../../factory/engineering/domain/exceptions/engineering.exceptions.ts";
 
 
 const center = (name: string, ...dependsOn: string[]) =>
-  new WorkCenterEntity({
+  new WorkCenterValueObject({
     id: name,
     parts: [],
     waitsFor: dependsOn,
   });
 
-const processOf = (...workCenters: WorkCenterEntity[]) =>
-  new ProcessAggregate({ name: "clean-cli", workCenters });
+const processOf = (...workCenters: WorkCenterValueObject[]) =>
+  new ProcessEntity({ id: "clean-cli", name: "clean-cli", workCenters });
 
 describe("process work centers", () => {
   it("runs dependencies first and allows independent work together", () => {
@@ -43,20 +43,24 @@ describe("process work centers", () => {
 });
 
 describe("the workstreams of a schema, through the process", () => {
-  const ws = (id: string, ...dependsOn: string[]) => ({ id, layers: [{ name: id }], checks: [], dependsOn });
-  const line = [ws("modules", "adapters"), ws("adapters", "app-domain"), ws("app-domain"), ws("react")];
+  const workstream = (id: string, ...dependsOn: string[]) => ({ id, layers: [{ name: id }], checks: [], dependsOn });
+  const line = [workstream("modules", "adapters"), workstream("adapters", "app-domain"), workstream("app-domain"), workstream("react")];
 
-  it("orders, finds the upstream and the parallel work with the aggregate's one calculation", () => {
-    expect(ProcessAggregate.runOrder(line)).toEqual(["app-domain", "adapters", "modules", "react"]);
-    expect(ProcessAggregate.upstream(line, "modules")).toEqual(["app-domain", "adapters"]);
-    expect(ProcessAggregate.mayRunTogether(line, "react", "modules")).toBe(true);
-    expect(ProcessAggregate.withUpstream(line, "adapters").map((w) => w.id)).toEqual(["adapters", "app-domain"]);
+  it("orders workstreams and finds prerequisites, parallel work, and layer owners", () => {
+    const process = ProcessEntity.ofWorkstreams(line);
+
+    expect(process.runOrder()).toEqual(["app-domain", "adapters", "modules", "react"]);
+    expect(process.upstreamOf("modules")).toEqual(["app-domain", "adapters"]);
+    expect(process.mayRunTogether("react", "modules")).toBe(true);
+    expect(process.ownerOf("adapters")).toBe(line[1]);
+    expect(process.ownerOf("unknown")).toBeUndefined();
+    expect(process.withUpstream("adapters").map(({ id }) => id)).toEqual(["adapters", "app-domain"]);
   });
 
   it("rejects a topology whose dependencies form a cycle, naming it", () => {
     const topology = { a: { dependsOn: ["b"] }, b: { dependsOn: ["a"] } };
     const folders = { a: { layerFiles: [] }, b: { layerFiles: [] } };
     const declarations = { a: { layers: () => [] }, b: { layers: () => [] } };
-    expect(() => ProcessAggregate.loadWorkstreams(declarations, folders, topology, {} as never)).toThrow("workstream cycle: a → b → a");
+    expect(() => ProcessEntity.loadWorkstreams(declarations, folders, topology, {} as never)).toThrow("workstream cycle: a → b → a");
   });
 });

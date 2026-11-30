@@ -63,21 +63,46 @@ export class ProcessEntity {
 - `test/unit/engineering/domain/entities/process.entity.test.ts` takes over every case of `process.aggregate.test.ts`, including those of the former statics now called on a process, and the old file is deleted.
 - `test/unit/engineering/domain/value-objects/work-center.value-object.test.ts` (new): `waitsOn` is true for an id in `waitsFor` and false otherwise.
 
-- [ ] app-domain: add `id`, documented as identity, as the first field of `ProcessSchema` and of the process record schema in `process.schema.ts`
-- [ ] app-domain: write `WorkCenterValueObject` with `waitsOn` in `factory/engineering/domain/value-objects/work-center.value-object.ts`, and point `work-center.schema.ts` at it
-- [ ] app-domain: delete `factory/engineering/domain/entities/work-center.entity.ts`
-- [ ] app-domain: write `ProcessEntity` in `factory/engineering/domain/entities/process.entity.ts`, moving `from`, `ofTopology`, `cycle`, `executionOrder`, `prerequisites`, `mayRunTogether` and the private `workCenter` from `ProcessAggregate`
-- [ ] app-domain: turn `ProcessAggregate.ofWorkstreams` into the public `ProcessEntity.ofWorkstreams`, and `upstream`, `runOrder`, `ownerOf` and `withUpstream` into instance methods
-- [ ] app-domain: delete `factory/engineering/domain/aggregates/process.aggregate.ts` and its folder
-- [ ] app-domain: update `list-processes.use-case.ts` and `prepare-line.use-case.ts` to hydrate `ProcessEntity`
-- [ ] infrastructure: set `id` from the catalog name in `catalog.adapter.ts` and declare it in `ProcessResponseSchema`, then update `plant.adapter-interface.ts`'s reference to `ProcessAggregate`
-- [ ] modules: update every caller of the five former statics (`grep -rn 'ProcessAggregate\.' factory schemas test`) to build a process with `ProcessEntity.ofWorkstreams` and call the instance method
-- [ ] app-domain: move the cases of `test/unit/engineering/domain/aggregates/process.aggregate.test.ts` to `test/unit/engineering/domain/entities/process.entity.test.ts`, delete the old file, and write `work-center.value-object.test.ts`
-- [ ] infrastructure: update `test/integration/engineering/process-repository.test.ts` for `id`
-- [ ] app-domain: check the model against a key-value store, as the person asked: write under Feedback the item `ProcessEntity` would be stored as (key `id`, work centers, parts and standards embedded), and confirm with `grep -rn 'WorkCenterValueObject' factory` that no use case reads a work center without its process
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: add `id`, documented as identity, as the first field of `ProcessSchema` and of the process record schema in `process.schema.ts`
+- [x] app-domain: write `WorkCenterValueObject` with `waitsOn` in `factory/engineering/domain/value-objects/work-center.value-object.ts`, and point `work-center.schema.ts` at it
+- [x] app-domain: delete `factory/engineering/domain/entities/work-center.entity.ts`
+- [x] app-domain: write `ProcessEntity` in `factory/engineering/domain/entities/process.entity.ts`, moving `from`, `ofTopology`, `cycle`, `executionOrder`, `prerequisites`, `mayRunTogether` and the private `workCenter` from `ProcessAggregate`
+- [x] app-domain: turn `ProcessAggregate.ofWorkstreams` into the public `ProcessEntity.ofWorkstreams`, and `upstream`, `runOrder`, `ownerOf` and `withUpstream` into instance methods
+- [x] app-domain: delete `factory/engineering/domain/aggregates/process.aggregate.ts` and its folder
+- [x] app-domain: update `list-processes.use-case.ts` and `prepare-line.use-case.ts` to hydrate `ProcessEntity`
+- [x] infrastructure: set `id` from the catalog name in `catalog.adapter.ts` and declare it in `ProcessResponseSchema`, then update `plant.adapter-interface.ts`'s reference to `ProcessAggregate`
+- [x] modules: update every caller of the five former statics (`grep -rn 'ProcessAggregate\.' factory schemas test`) to build a process with `ProcessEntity.ofWorkstreams` and call the instance method
+- [x] app-domain: move the cases of `test/unit/engineering/domain/aggregates/process.aggregate.test.ts` to `test/unit/engineering/domain/entities/process.entity.test.ts`, delete the old file, and write `work-center.value-object.test.ts`
+- [x] infrastructure: update `test/integration/engineering/process-repository.test.ts` for `id`
+- [x] app-domain: check the model against a key-value store, as the person asked: write under Feedback the item `ProcessEntity` would be stored as (key `id`, work centers, parts and standards embedded), and confirm with `grep -rn 'WorkCenterValueObject' factory` that no use case reads a work center without its process
+- [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+A key-value store can hold the process in one item, keyed by `id`. Each work center embeds its parts and standards.
+
+```json
+{
+  "id": "clean-cli",
+  "name": "clean-cli",
+  "base": "clean-core",
+  "description": "Backend line",
+  "workCenters": [
+    {
+      "id": "app-domain",
+      "waitsFor": [],
+      "parts": [
+        {
+          "name": "domain",
+          "standards": [{ "id": "validate-props", "title": "Validate props" }]
+        }
+      ]
+    }
+  ]
+}
+```
+
+References to `WorkCenterValueObject` in product code are confined to the process model, its schema and the value object's declaration. Use cases read work centers through the process.
 
 ## Next step
 
