@@ -295,12 +295,12 @@ export type LayoutParams = z.infer<typeof LayoutSchema>;
 
 - The generated `controllers` suite runs `framework-json-without-schema`.
 
-- [ ] cli-framework: write `framework-json-has-schema` in `controllers.rules.ts`: every `.json` under a module's `framework/` has a `<name>.schema.ts` beside it that parses it
-- [ ] cli-framework: write the case `framework-json-without-schema` in `controllers.examples.md`
-- [ ] cli-framework: rename `factory/change-control/framework/layout.ts` to `factory/change-control/framework/layout.schema.ts`, holding `LayoutSchema`
-- [ ] cli-framework: parse `layout.json` with `LayoutSchema` in the loader of `factory/change-control/framework/layout.schema.ts`; afterwards `pnpm run typecheck` passes
-- [ ] cli-framework: teach the rule in `schemas/clean-cli/workstreams/cli-framework/SKILL.md`
-- [ ] modules: verify the phase: run `pnpm run check`; it exits 0
+- [x] cli-framework: write `framework-json-has-schema` in `controllers.rules.ts`: every `.json` under a module's `framework/` has a `<name>.schema.ts` beside it that parses it
+- [x] cli-framework: write the case `framework-json-without-schema` in `controllers.examples.md`
+- [x] cli-framework: rename `factory/change-control/framework/layout.ts` to `factory/change-control/framework/layout.schema.ts`, holding `LayoutSchema`
+- [x] cli-framework: parse `layout.json` with `LayoutSchema` in the loader of `factory/change-control/framework/layout.schema.ts`; afterwards `pnpm run typecheck` passes
+- [x] cli-framework: teach the rule in `schemas/clean-cli/workstreams/cli-framework/SKILL.md`
+- [x] modules: verify the phase: run `pnpm run check`; it exits 0
 
 ## Feedback
 
@@ -311,6 +311,8 @@ export type LayoutParams = z.infer<typeof LayoutSchema>;
 - **the implement phase**: The agent chose to read stdin only for routes declaring `input: true` (`write authorize` and `stage hold`). Reading from an open pipe for every command can block commands that do not use it. `stage hold` moved its hook input to `CliRequest` in Phase 2 so that removing `hookInput` leaves the tree type-correct. The legacy numeric handlers keep their exit codes while Phase 3 migrates them.
 
 - **the implement phase**: Previous exit codes 3 and 4 become `FailureKind.broken` and exit 1. The private reading adapter builder is named `readingAdapter` alongside the public `reading(request)` command. The transport scaffold opts in to reading stdin, as the factory does. The short-loop suite reached all 119 test files, so the controller work ran type checks across successive migrations and shared the changed-test pass across the related tasks.
+
+- **the implement phase**: The approved framework JSON example is in the controllers delta so the generator runs it in both backend workstreams. The write-boundary integration test also validates the published layout and rejects an area without paths.
 
 ## Next step
 

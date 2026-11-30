@@ -184,4 +184,18 @@ describe('Feature: architecture/controllers Specification', () => {
       await steps.brokenAsExpected()
     })
   })
+
+  describe('Rule: framework-json-has-schema · framework JSON is validated on load', () => {
+    // Line 125
+    test('`framework-json-without-schema` breaks framework-json-has-schema', async () => {
+      const steps = createSteps()
+
+      // Given the example `framework-json-without-schema`
+      await steps.exampleFolder('framework-json-without-schema')
+      // When rule `framework-json-has-schema` is checked
+      await steps.ruleChecked('framework-json-has-schema')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
 })

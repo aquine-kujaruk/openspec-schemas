@@ -13,6 +13,9 @@ const LayoutAreaSchema = z.object({
   regularExpression: z.boolean().optional(),
 });
 
+export const LayoutSchema = z.array(LayoutAreaSchema);
+export type LayoutParams = z.infer<typeof LayoutSchema>;
+
 const AdditionalAreaSchema = z.strictObject({
   name: z.string().trim().min(1),
   paths: z.array(z.string().trim().min(1)).min(1),
@@ -21,7 +24,7 @@ const AdditionalAreaSchema = z.strictObject({
 
 const fileSystem = new FileSystemAdapter();
 
-const layout = z.array(LayoutAreaSchema).parse(JSON.parse(fileSystem.readFileSync(
+const layout: LayoutParams = LayoutSchema.parse(JSON.parse(fileSystem.readFileSync(
   fileURLToPath(new URL("./layout.json", import.meta.url)), "utf8",
 )));
 

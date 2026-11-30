@@ -7,7 +7,7 @@ import { writeRequestOfHook } from "../../domain/schemas/write-request.schema.ts
 import type { ReleasedWorkOrderParams, WriteBoundaryParams } from "../../domain/schemas/write-boundary.schema.ts";
 import { WriteBoundaryAdapter } from "../../infrastructure/adapters/write-boundary.adapter.ts";
 import { WriteBoundaryRepositoryImplementation } from "../../infrastructure/repository-implementations/write-boundary.repository-implementation.ts";
-import { protectedAreas } from "../layout.ts";
+import { protectedAreas } from "../layout.schema.ts";
 import { AuthorizeWriteSaga } from "../sagas/authorize-write.saga.ts";
 
 type Products = {

@@ -1,11 +1,12 @@
-import { globSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { classesOf, pascal, type Layer, type Options } from "factory/sdk";
 import ts from "typescript";
 
 const CONTROLLER = /\/framework\/controllers\/[\w-]+\.controller\.ts$/;
 const SAGA = /\/framework\/sagas\/([\w-]+)\.saga\.ts$/;
-const DELIVERY = /\/framework\/(?:handlers\/[\w-]+\.(?:handler|routes)\.ts|[\w-]+\.composition\.ts|layout\.(?:json|ts))$/;
+const DELIVERY = /\/framework\/(?:handlers\/[\w-]+\.(?:handler|routes)\.ts|[\w-]+\.composition\.ts)$/;
+const FRAMEWORK_CONFIG = /\/framework\/(?:.*\/)?[^/]+\.(?:json|schema\.ts)$/;
 const SHARED_FRAMEWORK = /\/shared\/framework\//;
 const COMMAND = /^[a-z]+(?:-[a-z]+)* [a-z]+(?:-[a-z]+)*$/;
 
@@ -111,6 +112,69 @@ function holdsWiring(path: string, content: string): boolean {
     (ts.isFunctionDeclaration(statement) && exportedNode(statement) && Boolean(statement.name?.text.startsWith("configure"))));
 }
 
+function parsesConfiguration(json: string): boolean {
+  const path = json.replace(/\.json$/, ".schema.ts");
+  if (!existsSync(path)) return false;
+
+  const source = ts.createSourceFile(path, readFileSync(path, "utf8"), ts.ScriptTarget.Latest, true);
+  const imports = source.statements.filter(ts.isImportDeclaration);
+  const zodNames = new Set<string>();
+  const bindings = new Map<string, ts.Node>();
+
+  for (const { importClause, moduleSpecifier } of imports) {
+    if (!importClause) continue;
+    const specifier = ts.isStringLiteral(moduleSpecifier) ? moduleSpecifier.text : "";
+    const { name, namedBindings } = importClause;
+
+    if (specifier !== "zod") {
+      if (name) bindings.set(name.text, moduleSpecifier);
+      continue;
+    }
+
+    if (name) zodNames.add(name.text);
+    if (namedBindings && ts.isNamespaceImport(namedBindings)) zodNames.add(namedBindings.name.text);
+    if (namedBindings && ts.isNamedImports(namedBindings))
+      for (const item of namedBindings.elements) zodNames.add(item.name.text);
+  }
+
+  if (!zodNames.size) return false;
+
+  const bind = (node: ts.Node): void => {
+    if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer)
+      bindings.set(node.name.text, node.initializer);
+
+    ts.forEachChild(node, bind);
+  };
+
+  bind(source);
+
+  const refersTo = (node: ts.Node, matches: (node: ts.Node) => boolean, seen: ReadonlySet<ts.Node> = new Set()): boolean => {
+    if (seen.has(node)) return false;
+    if (matches(node)) return true;
+
+    if (ts.isIdentifier(node)) {
+      const value = bindings.get(node.text);
+      if (value) return refersTo(value, matches, new Set([...seen, node]));
+    }
+
+    return ts.forEachChild(node, (child) => refersTo(child, matches, seen) ? true : undefined) === true;
+  };
+
+  const name = basename(json);
+  const sameFile = (node: ts.Node) => ts.isStringLiteralLike(node) && (node.text === name || node.text === "./" + name);
+  const zodValue = (node: ts.Node) => ts.isIdentifier(node) && zodNames.has(node.text);
+
+  const validates = (node: ts.Node): boolean => {
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && node.arguments[0] &&
+        /^(?:parse|safeParse)(?:Async)?$/.test(node.expression.name.text) &&
+        refersTo(node.expression.expression, zodValue) && refersTo(node.arguments[0], sameFile)) return true;
+
+    return ts.forEachChild(node, (child) => validates(child) ? true : undefined) === true;
+  };
+
+  return validates(source);
+}
+
 /** A bounded context's backend framework composes its use cases and coordinates with other contexts through sagas. */
 export const controllers = (o: Options): Layer => {
   const root = o.modules.replace(/\/\*$/, "");
@@ -120,7 +184,7 @@ export const controllers = (o: Options): Layer => {
   return {
     name: "controllers",
     fallow: {
-      zones: [{ name: "controllers", patterns: [controllersAt, `${root}/shared/framework/**`, `${o.modules}/framework/*.composition.ts`, `${o.modules}/framework/layout.ts`] }, { name: "sagas", patterns: [sagasAt] }],
+      zones: [{ name: "controllers", patterns: [controllersAt, `${root}/shared/framework/**`, `${o.modules}/framework/*.composition.ts`, `${o.modules}/framework/**/*.schema.ts`] }, { name: "sagas", patterns: [sagasAt] }],
       boundaries: [],
       forbiddenCalls: [],
     },
@@ -149,9 +213,16 @@ export const controllers = (o: Options): Layer => {
           id: "controllers-vocabulary",
           title: "a module's framework holds controllers, sagas and its transport bindings",
           check: () => ctx.files().inFolder(`${o.modules}/framework/**`).should().adhereTo(
-            (file) => CONTROLLER.test(file.path) || SAGA.test(file.path) || DELIVERY.test(file.path) || SHARED_FRAMEWORK.test(file.path),
+            (file) => CONTROLLER.test(file.path) || SAGA.test(file.path) || DELIVERY.test(file.path) || FRAMEWORK_CONFIG.test(file.path) || SHARED_FRAMEWORK.test(file.path),
             "[controllers-vocabulary] place controllers, sagas and transport bindings in their framework locations",
           ).check(ctx.opts),
+        },
+        {
+          id: "framework-json-has-schema",
+          title: "framework JSON has a sibling Zod schema that validates it on load",
+          check: async () => globSync(`${o.modules}/framework/**/*.json`)
+            .filter((file) => !parsesConfiguration(file))
+            .map((path) => ({ fileInfo: { path }, message: "[framework-json-has-schema] validate this JSON on load with the Zod schema in its sibling .schema.ts file" })),
         },
         {
           id: "controller-returns-a-result",

@@ -13,6 +13,8 @@ description: Build backend controllers and sagas. Compose a bounded context's us
 2. Write a saga as an exported `<Name>Saga` for the process owned by this context. Inject the other contexts' use-case operations at composition. Feed each step's result into the next call. Keep policy in the domain objects and resource access behind the use cases' repositories and adapters.
 3. Implement the happy path and failure edges from the plan in the project's chosen engine. For each completed step that needs reversal, invoke its compensating use case when a later step fails. Test the successful run, the failure edges and the outcome of compensation.
 
+When a module needs framework configuration, place `<name>.json` beside its `<name>.schema.ts` and validate it on load with Zod (`framework-json-has-schema`).
+
 The controller belongs to one bounded context. A saga is a process manager, which owns the progress of a process across local operations. [Garcia-Molina and Salem, *Sagas*](https://www.cs.princeton.edu/techreports/1987/070.pdf) · [Hohpe and Woolf, *Process Manager*](https://www.enterpriseintegrationpatterns.com/patterns/messaging/ProcessManager.html)
 
 Expose controller operations as static methods on `BaseController`. Put a typed `Route` table and a handler beside the controller's framework. The CLI handler gives its request, route table and controller registry to the shared router. Each command names its resource followed by its verb, such as `work-order validate`. Use the shared `handlers` scaffolds for the controller, handler, router and table.

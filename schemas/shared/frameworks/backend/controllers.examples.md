@@ -330,3 +330,19 @@ export const invoiceRoutes = [{ command: "list" }];
 ```expect
 - src/module/framework/handlers/invoice.routes.ts (archunit)
 ```
+
+## framework-json-has-schema
+
+### framework-json-without-schema
+
+```ts src/main.ts
+export {};
+```
+
+```json src/module/framework/settings.json
+{ "limit": 4 }
+```
+
+```expect
+- src/module/framework/settings.json (archunit)
+```

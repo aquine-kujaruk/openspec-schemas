@@ -1,7 +1,7 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
 import { expect } from "vitest";
-import { protectedAreas } from "../../../factory/change-control/framework/layout.ts";
+import { protectedAreas } from "../../../factory/change-control/framework/layout.schema.ts";
 import { AuthorizeWriteUseCase } from "../../../factory/change-control/application/use-cases/authorize-write.use-case.ts";
 import { AuthorizeWriteSaga } from "../../../factory/change-control/framework/sagas/authorize-write.saga.ts";
 import type { WritableLineParams } from "../../../factory/change-control/domain/schemas/write-boundary.schema.ts";
