@@ -2,7 +2,7 @@ import type { ChangeControlController } from "../controllers/change-control.cont
 import type { CliSource, Route } from "../../../shared/framework/router/index.ts";
 
 export const sources = {
-  authorizeWrite: { command: "write authorize", usage: "write authorize [path…]: judges a write the operator is about to make" },
+  authorizeWrite: { command: "write authorize", usage: "write authorize [path…]: judges a write the operator is about to make", input: true },
 } satisfies Record<string, CliSource>;
 
 export const routes = (controller: typeof ChangeControlController) => [

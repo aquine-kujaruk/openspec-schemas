@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AuthorizeWriteUseCase } from "../../factory/change-control/application/use-cases/authorize-write.use-case.ts";
-import { configureChangeControlController } from "../../factory/change-control/framework/controllers/change-control.controller.ts";
-import type { Terminal } from "../../factory/shared/domain/schemas/io.schema.ts";
+import { ChangeControlController } from "../../factory/change-control/framework/controllers/change-control.controller.ts";
+import { BaseController, type CliRequest } from "../../factory/shared/framework/router/index.ts";
 
 const boundary = {
   getBoundary: async () => ({
@@ -13,32 +13,26 @@ const boundary = {
   findProjectPath: (file: string) => file,
 };
 
-const memory = () => {
-  const said: string[] = [];
-  const io: Terminal = { write: (line) => said.push(line), warn: (line) => said.push(line), stdin: () => "" };
+BaseController.register({
+  products: {
+    projectProducts: async () => [{ name: "", root: ".", config: { acceptance: "test/acceptance" } }],
+    readProjectConfig: async () => undefined,
+    productRoots: () => ["src"],
+  },
+  buildingWorkOrders: async () => [],
+});
 
-  return { said, io };
-};
-
-const controllerWith = (io: Terminal) => configureChangeControlController({
-  configuration: boundary.getBoundary,
-  released: async () => [],
-  hookInput: () => ({}),
-  filesOf: () => [],
-  projectOf: (directory) => directory,
-  workingDirectory: () => "/project",
-  projectDirectory: () => undefined,
-}, io);
+const request = (path: string): CliRequest => ({ command: "write authorize", args: [path], input: {}, workingDirectory: "/project" });
 
 describe("the change-control controller", () => {
   it.each([
-    ["src/orders/order.entity.ts", 2],
-    ["README.md", 0],
-  ])("keeps the use case's decision on %s through an in-memory transport", async (path, status) => {
-    const { said, io } = memory();
+    ["src/orders/order.entity.ts", "refused"],
+    ["README.md", undefined],
+  ])("keeps the use case's decision on %s in its result", async (path, failure) => {
     const direct = await new AuthorizeWriteUseCase(boundary).execute([path]);
+    const result = await ChangeControlController.authorizeWrite(request(path));
 
-    expect(await controllerWith(io).authorizeWrite([path])).toBe(status);
-    expect(said).toEqual(direct.refusals.map(({ reason }) => reason));
+    expect(result.failure?.kind).toBe(failure);
+    expect(result.warnings ?? []).toEqual(direct.refusals.map(({ reason }) => reason));
   });
 });

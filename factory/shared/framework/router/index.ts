@@ -1,4 +1,27 @@
-export abstract class BaseController {}
+import { projectOf } from "../hook-input.ts";
+
+export abstract class BaseController {
+  private static services: Record<string, unknown> = {};
+
+  /** Stores the plant services `factory/plant.ts` builds; a later call adds to the earlier ones. */
+  static register(services: Record<string, unknown>): void {
+    BaseController.services = { ...BaseController.services, ...services };
+  }
+
+  /** A service the plant registered, typed by the controller that asks for it. */
+  protected static plant<Service>(name: string): Service {
+    if (!Object.hasOwn(BaseController.services, name)) throw new Error(`no plant service is registered as ${name}`);
+
+    return BaseController.services[name] as Service;
+  }
+
+  /** The project the request is about: the hook's or Claude's project directory, else the working directory's. */
+  protected static projectRoot(request: CliRequest): string {
+    const cwd = typeof request.input.cwd === "string" ? request.input.cwd : request.workingDirectory;
+
+    return projectOf(request.projectDirectory || cwd);
+  }
+}
 
 export type Route<Source> = {
   source: Source;
@@ -30,5 +53,12 @@ export class Router<Source, Request, Response> {
   }
 }
 
-export type CliSource = { command: string; usage: string; product?: boolean };
-export type CliRequest = { command: string; args: string[] };
+export type CliSource = { command: string; usage: string; product?: boolean; input?: boolean };
+
+export type CliRequest = {
+  command: string;
+  args: string[];
+  input: Record<string, unknown>;
+  workingDirectory: string;
+  projectDirectory?: string;
+};

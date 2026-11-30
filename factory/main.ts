@@ -3,6 +3,7 @@ import { TerminalAdapter } from "./shared/infrastructure/adapters/terminal.adapt
 import { runCli } from "./shared/framework/router/cli.ts";
 import type { Commands } from "./shared/infrastructure/adapter-interfaces/terminal.adapter-interface.ts";
 import type { CliRequest, CliSource } from "./shared/framework/router/index.ts";
+import type { ControllerResult } from "./shared/framework/router/controller-result.ts";
 import { PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, runTool, capture, ProcessAdapter } from "./shared/infrastructure/adapters/process.adapter.ts";
 import { sources as audit } from "./audit/framework/handlers/audit.routes.ts";
 import { sources as changeControl } from "./change-control/framework/handlers/change-control.routes.ts";
@@ -24,7 +25,7 @@ const host = terminal.createHost(PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, async (
 
 type HandlerModule = {
   sources: Record<string, CliSource>;
-  load(): Promise<{ handler(request: CliRequest): Promise<number> }>;
+  load(): Promise<{ handler(request: CliRequest): Promise<ControllerResult> }>;
 };
 
 const modules: readonly HandlerModule[] = [
@@ -39,13 +40,14 @@ const modules: readonly HandlerModule[] = [
 ];
 
 const commands: Commands = Object.fromEntries(modules.flatMap(({ sources, load }) =>
-  Object.values(sources).map(({ command, usage, product }) => [command, {
+  Object.values(sources).map(({ command, usage, product, input }) => [command, {
     usage,
     product,
-    async run(args: string[]) {
+    input,
+    async handle(request: CliRequest) {
       await loadPlant();
 
-      return (await load()).handler({ command, args });
+      return (await load()).handler(request);
     },
   }])));
 
