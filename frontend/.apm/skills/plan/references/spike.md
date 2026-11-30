@@ -1,8 +1,10 @@
 # Spike
 
-A spike is a throwaway HTML page that shows the person what the change will build, so they can correct a screen before any code exists. It lives in the change, at `openspec/changes/<change>/spikes/<name>.html`, and is archived with it; the product never sees it.
+A spike is a decision the person sees or hears instead of reading: by default a throwaway HTML page that shows what the change will build, so they can correct a screen or a layout before any code exists. When a page cannot show the decision (a sound, a motion, an image), the spike is an image, an audio or a video instead; that is the exception. It lives in the change, at `openspec/changes/<change>/spikes/<name>.<extension>`, and is archived with it; the product never sees it. It is made while the question is open and shown to the person where they decide, never written after the decision.
 
 ## One file, one question
+
+- An image, an audio or a video is one short file that answers one question, named after it (`spikes/success-sound.wav`), each variant its own file (`spikes/success-sound-b.wav`). The rest of this page is about HTML spikes.
 
 - Each spike answers one question ("how does the orders list let you cancel one?") and states it at the top of the page, in one visible line. A spike may hold several screens, navigable inside the file, so a journey that crosses them (list, then detail) can be walked; several screens may name the same spike.
 - One self-contained file: plain HTML, CSS and JavaScript, everything inline, opened with a double click on `file://`. The person needs nothing installed and no server running.
