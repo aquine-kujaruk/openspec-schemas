@@ -1,7 +1,7 @@
 import type { ReadingArtifactRepositoryInterface } from "../repository-interfaces/reading-artifact.repository-interface.ts";
 import { ReadingCopyService } from "../../domain/services/reading-copy.service.ts";
 
-type Reading = { source: string; copy: string; fresh: boolean };
+type Reading = { source: string; copy: string; fresh: boolean } | { source: string; asIs: true };
 
 export class MakeReadingCopiesUseCase {
   private readonly artifacts: ReadingArtifactRepositoryInterface;
@@ -33,6 +33,11 @@ export class MakeReadingCopiesUseCase {
     const copies: Reading[] = [];
 
     for (const { source, fingerprint } of sources) {
+      if (this.policy.shownAsIs(source)) {
+        copies.push({ source, asIs: true });
+        continue;
+      }
+
       const copy = this.artifacts.readingPath(language, source);
       const fresh = this.policy.fresh(source, copy, written, await this.artifacts.readCopy(copy), fingerprint);
       if (written) await this.artifacts.recordFingerprint(copy, fingerprint);
@@ -52,7 +57,9 @@ export class MakeReadingCopiesUseCase {
       const readings = args.includes("--written") ? await this.markWritten(paths) : await this.readingsOf(paths);
 
       return { status: 0, lines: readings.length
-        ? readings.map(({ source, copy, fresh }) => `${source} -> ${copy} ${fresh ? "fresh" : "stale"}`)
+        ? readings.map((reading) => "asIs" in reading
+          ? `${reading.source} as is`
+          : `${reading.source} -> ${reading.copy} ${reading.fresh ? "fresh" : "stale"}`)
         : ["no language other than English is configured: show the artifacts as they are"] };
     } catch (failure) {
       return { status: 1, lines: [failure instanceof Error ? failure.message : String(failure)] };

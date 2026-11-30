@@ -284,6 +284,18 @@ export function createSteps() {
       phaseTasks[0] = "app-domain: write the five sagas in `factory/floor/sagas`";
       decisionModel = confidence === "unreachable" ? undefined : await decisionModelAt(Number(confidence), (state) => state.includes("write the five sagas"));
     },
+    // A line under Decisions written as a spike: the file exists under the change's spikes/
+    // folder, is named and absent, lies outside the change, or no spike is named at all.
+    async decisionSpike(path: string, spike: string): Promise<void> {
+      if (spike === "is not named") {
+        changeDecisions.push("Retries: an import is retried three times. @by:person");
+        return;
+      }
+      changeDecisions.push(`Success sound: the product plays two short notes. @spike:${path} @by:person`);
+      if (spike === "exists") files[`openspec/changes/${name}/${path}`] = "spike\n";
+      else if (spike === "lies outside the change") files[`openspec/changes/${name}/${path}`.replace(/\/[^/]+\/\.\.\//, "/")] = "spike\n";
+      else if (spike !== "is named but missing") throw new Error(`unknown spike: ${spike}`);
+    },
 
     // Action
     async validateChange(): Promise<void> {

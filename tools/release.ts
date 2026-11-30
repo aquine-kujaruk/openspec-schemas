@@ -18,10 +18,10 @@ import { build, packageNames } from "./build.ts";
 export type Release = { version: string; ref: string; packages: string[] };
 
 /** The branch every release is a commit of, one folder per package. */
-export const BRANCH = "packages";
+const BRANCH = "packages";
 
 /** The ref a version is published under, which a project installs from. */
-export const refOf = (version: string): string => `${BRANCH}-v${version}`;
+const refOf = (version: string): string => `${BRANCH}-v${version}`;
 
 const git = (cwd: string, ...args: string[]): string => {
   const ran = capture("git", args, { cwd });
