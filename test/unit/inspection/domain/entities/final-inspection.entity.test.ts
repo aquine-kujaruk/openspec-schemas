@@ -6,7 +6,7 @@ describe("the paths a task names", () => {
     expect(FinalInspectionEntity.pathsNamedIn("write `src/a.ts` and fill `factory/floor/`")).toEqual(["src/a.ts", "factory/floor"]);
   });
 
-  it("drops a rubric case, a layer and a command", () => {
-    expect(FinalInspectionEntity.pathsNamedIn("record `S29/spelled-names` in `domain/schemas`, then run `pnpm run check`")).toEqual([]);
+  it("drops a rubric case, a layer, a bare slash and a command", () => {
+    expect(FinalInspectionEntity.pathsNamedIn("record `S29/spelled-names` in `domain/schemas`, end it in `/`, then run `pnpm run check`")).toEqual([]);
   });
 });

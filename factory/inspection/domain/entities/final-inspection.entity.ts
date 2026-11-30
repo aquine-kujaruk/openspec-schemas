@@ -48,7 +48,8 @@ export class FinalInspectionEntity {
     return [...new Set([...task.matchAll(/`([^`\n]+)`/g)]
       .map((match) => match[1]!.trim())
       .filter((named) => NAMED_PATH.test(named) && (KNOWN_EXTENSION.test(named) || named.endsWith("/")))
-      .map((named) => named.replace(/\/$/, "")))];
+      .map((named) => named.replace(/\/$/, ""))
+      .filter(Boolean))];
   }
 
   taskProofs(changed: string[] | undefined): TaskProofParams[] {

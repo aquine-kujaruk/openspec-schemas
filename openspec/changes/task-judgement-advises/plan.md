@@ -78,6 +78,9 @@ static pathsNamedIn(task: string): string[]; // a known extension, or a folder e
 
 ## Feedback
 
+- **the verify phase**: Verify, with the new reading, took the bare `/` of a task's text for a path and found it empty and unchanged: pathsNamedIn now drops what is empty once the trailing slash is cut, and its unit test covers a bare slash. No phase undone.
+- The review of the whole factory raised 50 warnings, each standing on main and in code this change does not remodel (S10, S24, S12, S19, S25, S26, S18, as `domain-rules-catch-corruption` recorded them); the one in `planning.controller.ts` (S24, lines 81–118) sits in `takeFeedback`, not in the `validate` this change edits. `PlanningController.validate` keeps the assessed advice in a constant instead of a mutable variable.
+
 ## Next step
 
 Implement every phase in order.
