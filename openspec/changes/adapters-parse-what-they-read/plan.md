@@ -93,7 +93,7 @@ export const PackageManifestResponseSchema: z.ZodObject<{ dependencies: z.ZodOpt
 - [ ] adapters: parse with them in `process.adapter.ts` and remove both casts
 - [ ] infrastructure: declare the response schemas `terminal.adapter.ts` needs in `terminal.adapter-interface.ts`
 - [ ] adapters: parse with them in `terminal.adapter.ts` and remove the four casts
-- [ ] infrastructure: add the malformed-content case to each affected integration test under **Tests**
+- [ ] infrastructure: add the malformed-content case to each affected repository test under `test/integration/<module>/`
 - [ ] modules: verify the phase: `pnpm run factory:dev line check`
 
 ### Phase 3: The factory's adapter files read top-down
@@ -120,6 +120,8 @@ export class PlantAdapter implements PlantAdapterInterface {
 - [ ] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the implement phase**: Validation task-names-target: the Phase 2 malformed-content task named no target; it now names `test/integration/<module>/`.
 
 ## Next step
 
