@@ -1,13 +1,10 @@
 import { z } from "zod";
 
-import { CoreLayoutSchema } from "../../domain/schemas/audit-material.schema.ts";
+import { AuditPassSchema, CoreLayoutSchema } from "../../domain/schemas/audit-material.schema.ts";
 
 import type { AuditRepositoryInterface } from "../../application/repository-interfaces/audit.repository-interface.ts";
 
-export const AuditPassResponseSchema = z.object({
-  rubric: z.string().optional(),
-  files: z.record(z.string(), z.object({ hash: z.string(), commit: z.string().nullable() })),
-});
+export const AuditPassResponseSchema = AuditPassSchema;
 
 const PackageDependenciesSchema = z.record(z.string(), z.string());
 
@@ -19,6 +16,16 @@ export const PackageManifestResponseSchema = z.object({
 export const CoreLayoutResponseSchema = CoreLayoutSchema;
 export type CoreLayoutResponse = z.infer<typeof CoreLayoutResponseSchema>;
 
-export interface AuditAdapterInterface extends AuditRepositoryInterface {
+export type AuditCatalogResponse = {
+  modules: string;
+  workstreams: {
+    layers: {
+      roles?: CoreLayoutResponse["roles"];
+      fallow?: { zones: { patterns: string[] }[] };
+    }[];
+  }[];
+};
+
+export interface AuditAdapterInterface extends Omit<AuditRepositoryInterface, "coreLayout"> {
   coreLayout(root: string): CoreLayoutResponse;
 }

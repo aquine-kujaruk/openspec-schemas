@@ -12,6 +12,7 @@ export const PlantResponseSchema = z.object({
 
 export type PlantConfiguration = z.input<typeof PlantResponseSchema>;
 export type PlantResponse = z.infer<typeof PlantResponseSchema>;
+export type ProtectedAreaResponse = PlantResponse["protectedAreas"][number];
 
 const LayoutAreaSchema = z.object({
   kind: z.enum(ProtectedAreaKind),

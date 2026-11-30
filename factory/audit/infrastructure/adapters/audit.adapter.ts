@@ -3,8 +3,7 @@ import { AuditPassResponseSchema, CoreLayoutResponseSchema, PackageManifestRespo
 import { createHash } from "node:crypto";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join, relative } from "node:path";
-import type { AuditAdapterInterface } from "../adapter-interfaces/audit.adapter-interface.ts";
-import type { Workstream } from "../../../shared/domain/schemas/line-types.schema.ts";
+import type { AuditAdapterInterface, AuditCatalogResponse } from "../adapter-interfaces/audit.adapter-interface.ts";
 import { TypeScriptAdapter } from "./typescript.adapter.ts";
 
 const { existsSync, globSync, readFileSync, writeFileSync } = new FileSystemAdapter();
@@ -20,12 +19,12 @@ export class AuditAdapter implements AuditAdapterInterface {
   private readonly ask: AuditAdapterInterface["askQuestions"];
   private readonly head: AuditAdapterInterface["findCommit"];
 
-  private readonly catalog?: (root: string) => { modules: string; workstreams: Workstream[] };
+  private readonly catalog?: (root: string) => AuditCatalogResponse;
 
   constructor(
     ask: AuditAdapterInterface["askQuestions"],
     head: AuditAdapterInterface["findCommit"],
-    catalog?: (root: string) => { modules: string; workstreams: Workstream[] },
+    catalog?: (root: string) => AuditCatalogResponse,
   ) {
     this.ask = ask;
     this.head = head;
@@ -46,6 +45,7 @@ export class AuditAdapter implements AuditAdapterInterface {
         .filter((folder) => /^[\w.-]+$/.test(folder)));
 
       for (const folder of folders) coreFolders.add(folder);
+
       if (layer.roles && folders.length) {
         domainFolder = folders[0];
         roles = layer.roles;

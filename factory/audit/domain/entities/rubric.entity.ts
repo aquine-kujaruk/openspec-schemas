@@ -1,4 +1,4 @@
-import type { CoreRole } from "../../../shared/domain/schemas/line-types.schema.ts";
+import type { CoreRoleParams } from "../../../shared/domain/schemas/line-types.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { AuditException } from "../exceptions/audit.exceptions.ts";
 import type { AuditFileParams, AuditRubricParams as AuditRubricResponse, AuditRowParams, CoreLayoutParams } from "../schemas/audit-material.schema.ts";
@@ -94,7 +94,7 @@ export class RubricEntity {
     if (!service) return row.title;
 
     const ownerName = RubricEntity.className(service.stem);
-    const owners: CoreRole[] = ["entity", "aggregate", "value-object"];
+    const owners: CoreRoleParams[] = ["entity", "aggregate", "value-object"];
 
     const candidates = inventory.flatMap((other) => owners.flatMap((role) => {
       const classSuffix = layout.roles[role]?.classSuffix;
@@ -146,7 +146,7 @@ export class RubricEntity {
     }));
   }
 
-  private static roleFile(path: string, layout: CoreLayoutParams, role: CoreRole): { domain: string; stem: string } | undefined {
+  private static roleFile(path: string, layout: CoreLayoutParams, role: CoreRoleParams): { domain: string; stem: string } | undefined {
     const entry = layout.roles[role];
     if (!entry || !layout.domainFolder) return undefined;
 

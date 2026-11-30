@@ -1,6 +1,6 @@
 import type { AuditRepositoryInterface } from "../../application/repository-interfaces/audit.repository-interface.ts";
 import { AuditException } from "../../domain/exceptions/audit.exceptions.ts";
-import type { AuditPassParams, AuditQuestionParams, AuditSourceParams } from "../../domain/schemas/audit-material.schema.ts";
+import type { AuditPassParams, AuditQuestionParams, AuditSourceParams, CoreLayoutParams } from "../../domain/schemas/audit-material.schema.ts";
 import type { AuditAdapterInterface } from "../adapter-interfaces/audit.adapter-interface.ts";
 
 export class AuditRepositoryImplementation implements AuditRepositoryInterface {
@@ -10,8 +10,10 @@ export class AuditRepositoryImplementation implements AuditRepositoryInterface {
     this.resources = resources;
   }
 
-  coreLayout(root: string) {
-    return this.read(() => this.resources.coreLayout(root));
+  coreLayout(root: string): CoreLayoutParams {
+    const { domainFolder, coreFolders, roles } = this.read(() => this.resources.coreLayout(root));
+
+    return { domainFolder, coreFolders, roles };
   }
 
   listRubrics(root: string, paths: string[]) {

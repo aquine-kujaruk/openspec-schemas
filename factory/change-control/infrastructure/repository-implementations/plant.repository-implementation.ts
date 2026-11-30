@@ -1,5 +1,6 @@
 import type { PlantRepositoryInterface } from "../../application/repository-interfaces/plant.repository-interface.ts";
 import { ChangeControlException } from "../../domain/exceptions/change-control.exceptions.ts";
+import type { PlantResponse } from "../../domain/schemas/plant.schema.ts";
 import type { PlantAdapterInterface } from "../adapter-interfaces/plant.adapter-interface.ts";
 
 export class PlantRepositoryImplementation implements PlantRepositoryInterface {
@@ -9,9 +10,11 @@ export class PlantRepositoryImplementation implements PlantRepositoryInterface {
     this.files = files;
   }
 
-  async readPlant() {
+  async readPlant(): Promise<PlantResponse> {
     try {
-      return await this.files.readConfiguration();
+      const { root, lines, protectedAreas, restrictedAreas } = await this.files.readConfiguration();
+
+      return { root, lines, protectedAreas, restrictedAreas };
     } catch (cause) {
       throw new ChangeControlException("Unable to read the project's write boundaries", { cause });
     }

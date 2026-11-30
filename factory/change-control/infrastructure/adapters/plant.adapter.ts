@@ -3,7 +3,6 @@ import { isAbsolute, join, relative, resolve, win32 } from "node:path";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { PACKAGE_ROOT } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { ChangeControlException } from "../../domain/exceptions/change-control.exceptions.ts";
-import { ProtectedAreaKind, type ProtectedAreaParams } from "../../domain/schemas/protected-area.schema.ts";
 
 import {
   AdditionalAreaSchema,
@@ -13,6 +12,7 @@ import {
   type PlantAdapterInterface,
   type PlantConfiguration,
   type PlantResponse,
+  type ProtectedAreaResponse,
 } from "../adapter-interfaces/plant.adapter-interface.ts";
 
 const { readFileSync } = new FileSystemAdapter();
@@ -22,7 +22,7 @@ type Configuration = Omit<PlantConfiguration, "protectedAreas"> & {
   additions?: unknown;
 };
 
-function addedArea(raw: unknown): ProtectedAreaParams[] {
+function addedArea(raw: unknown): ProtectedAreaResponse[] {
   const parsed = AdditionalAreaSchema.safeParse(raw);
   if (!parsed.success) return [];
   const { name, paths, guidance } = parsed.data;
@@ -30,7 +30,7 @@ function addedArea(raw: unknown): ProtectedAreaParams[] {
 
   if (patterns.some((path) => !path || path === "." || path.startsWith("!") || isAbsolute(path) || win32.isAbsolute(path) || path.split("/").includes(".."))) return [];
 
-  return [{ kind: ProtectedAreaKind.ProjectAddition, name, patterns, guidance }];
+  return [{ kind: "project addition", name, patterns, guidance }];
 }
 
 export class PlantAdapter implements PlantAdapterInterface {
@@ -61,7 +61,7 @@ export class PlantAdapter implements PlantAdapterInterface {
     return PlantResponseSchema.parse({ ...configuration, protectedAreas });
   }
 
-  private async protections(acceptance: string[], additions: unknown): Promise<ProtectedAreaParams[]> {
+  private async protections(acceptance: string[], additions: unknown): Promise<ProtectedAreaResponse[]> {
     return [
       ...(await this.readLayout()).map(({ paths, ...area }) => ({
         ...area,
