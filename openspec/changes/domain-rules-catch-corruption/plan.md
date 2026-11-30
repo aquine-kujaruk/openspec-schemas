@@ -68,13 +68,17 @@ An entity or aggregate SHALL be a thing a domain expert of the modelled process 
 
 - The generated `domain` suite runs `constructor-takes-a-function`, `constructor-takes-two-props`, `id-schema-file` and `name-schema-file`, and the domain reference keeps both rules.
 
-- [ ] app-domain: write `constructor-takes-only-props` in `domain.rules.ts`
-- [ ] app-domain: write the cases `constructor-takes-a-function` and `constructor-takes-two-props` under `## constructor-takes-only-props` in `domain.examples.md`
-- [ ] app-domain: write `schema-file-describes-an-object` in `domain.rules.ts`: a `domain/schemas` file whose exported schemas are all `z.string`, `z.number` or `z.boolean` chains
-- [ ] app-domain: write the cases `id-schema-file` and `name-schema-file` under `## schema-file-describes-an-object` in `domain.examples.md`
-- [ ] app-domain: run `pnpm run factory:dev gauge make` and `pnpm run factory:dev expect domain`, and read the recorded diff
-- [ ] app-domain: teach both rules in `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md`, one sentence each with its slug
-- [ ] app-domain: verify the phase: `pnpm run test -- schemas/shared/cores/clean-core/workstreams/app-domain`
+- [ ] app-domain: write `constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so a constructor of an entity, aggregate or value object that takes anything besides `props` is a finding
+- [ ] app-domain: write the case `constructor-takes-a-function` under `## constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [ ] app-domain: write the case `constructor-takes-two-props` under `## constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [ ] app-domain: write `schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so a `domain/schemas` file whose exported schemas are all `z.string`, `z.number` or `z.boolean` chains is a finding
+- [ ] app-domain: write the case `id-schema-file` under `## schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [ ] app-domain: write the case `name-schema-file` under `## schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [ ] app-domain: regenerate `schemas/shared/cores/clean-core/workstreams/app-domain/domain.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the four new cases
+- [ ] app-domain: refresh `schemas/shared/cores/clean-core/workstreams/app-domain/domain.scores.json` with `pnpm run factory:dev expect domain`
+- [ ] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching `constructor-takes-only-props`
+- [ ] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching `schema-file-describes-an-object`
+- [ ] app-domain: verify the phase: run `pnpm run test -- schemas/shared/cores/clean-core/workstreams/app-domain`; it exits 0
 
 ### Phase 2: The factory keeps the deterministic rules
 
@@ -92,14 +96,53 @@ readonly id!: string;
 
 - `test/unit/audit/domain/entities/audit-ledger.entity.test.ts`: `generateHash` returns what the injected function returns for the ledger's content.
 
-- [ ] app-domain: change `AuditLedgerEntity`'s constructor to take only `props`, and move the hash into `generateHash(hashContent)`, updating `audit.use-case.ts` and `audit-ledger.entity.test.ts`
-- [ ] app-domain: delete `factory/engineering/domain/schemas/standard-id.schema.ts`, write `id: z.string().min(1)` in `StandardSchema`, and type `StandardValueObject.id` and `SampleValueObject`'s standard id as `string`
-- [ ] app-domain: delete `factory/engineering/domain/schemas/work-center-id.schema.ts`, write the field in `work-center.schema.ts`, and type it `string` where it is read
-- [ ] app-domain: inline `line-name.schema.ts` into the schemas that import it and delete it
-- [ ] app-domain: inline `process-name.schema.ts` into the schemas that import it and delete it
-- [ ] app-domain: inline `work-order-name.schema.ts` into the schemas that import it and delete it
-- [ ] app-domain: fix any other `constructor-takes-only-props` or `schema-file-describes-an-object` finding `pnpm run factory:dev line check` reports
-- [ ] modules: verify the phase: `pnpm run factory:dev line check`
+- [ ] app-domain: change the constructor of `AuditLedgerEntity` in `factory/audit/domain/entities/audit-ledger.entity.ts` to take only `props`
+- [ ] app-domain: add `generateHash(hashContent)` to `AuditLedgerEntity` in `factory/audit/domain/entities/audit-ledger.entity.ts`, returning what `hashContent` returns for the ledger's content
+- [ ] app-domain: in `factory/audit/application/use-cases/audit.use-case.ts`, pass the hash function to `generateHash` instead of to the constructor of `AuditLedgerEntity`
+- [ ] app-domain: add the `generateHash` case to `test/unit/audit/domain/entities/audit-ledger.entity.test.ts`
+- [ ] app-domain: write `id: z.string().min(1)` in `StandardSchema` in `factory/engineering/domain/schemas/standard.schema.ts`, in place of the imported id schema
+- [ ] app-domain: type the standard id as `string` in `factory/engineering/domain/schemas/sample.schema.ts`
+- [ ] app-domain: type `StandardValueObject.id` as `string` in `factory/engineering/domain/value-objects/standard.value-object.ts`
+- [ ] app-domain: type the standard id of `SampleValueObject` as `string` in `factory/engineering/domain/value-objects/sample.value-object.ts`
+- [ ] app-domain: delete `factory/engineering/domain/schemas/standard-id.schema.ts`; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: write the work center id field in `factory/engineering/domain/schemas/work-center.schema.ts`, in place of the imported id schema
+- [ ] app-domain: type the work center id as `string` in `factory/engineering/domain/schemas/process.schema.ts`
+- [ ] app-domain: type the work center id as `string` in `factory/engineering/domain/entities/work-center.entity.ts`
+- [ ] app-domain: type the work center id as `string` in `factory/engineering/domain/aggregates/process.aggregate.ts`
+- [ ] app-domain: delete `factory/engineering/domain/schemas/work-center-id.schema.ts`; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: in `factory/shared/domain/schemas/line.schema.ts`, replace each use of `LineNameSchema` with `z.string()` and drop its import
+- [ ] app-domain: in `factory/shared/domain/schemas/plant.schema.ts`, replace each use of `LineNameSchema` with `z.string()` and drop its import
+- [ ] app-domain: in `factory/floor/domain/schemas/work-order.schema.ts`, replace each use of `LineNameSchema` with `z.string()` and drop its import
+- [ ] app-domain: in `factory/shared/domain/entities/line.entity.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [ ] app-domain: in `factory/shared/domain/entities/plant.entity.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [ ] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [ ] app-domain: in `factory/engineering/application/use-cases/prepare-line.use-case.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [ ] app-domain: in `factory/inspection/application/use-cases/run-quality-control.use-case.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [ ] app-domain: in `factory/inspection/application/repository-interfaces/inspection.repository-interface.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [ ] infrastructure: in `factory/inspection/infrastructure/repository-implementations/inspection.repository-implementation.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [ ] app-domain: delete `factory/shared/domain/schemas/line-name.schema.ts`; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: in `factory/shared/domain/schemas/line.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
+- [ ] app-domain: in `factory/shared/domain/schemas/plant.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
+- [ ] app-domain: in `factory/floor/domain/schemas/work-order.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
+- [ ] app-domain: in `factory/engineering/domain/schemas/process.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
+- [ ] app-domain: in `factory/maintenance/domain/schemas/equipment.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
+- [ ] app-domain: in `factory/shared/domain/entities/line.entity.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [ ] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [ ] app-domain: in `factory/engineering/domain/aggregates/process.aggregate.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [ ] app-domain: in `factory/maintenance/domain/entities/equipment.entity.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [ ] app-domain: in `factory/engineering/application/repository-interfaces/process.repository-interface.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [ ] infrastructure: in `factory/engineering/infrastructure/repository-implementations/process.repository-implementation.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [ ] app-domain: delete `factory/shared/domain/schemas/process-name.schema.ts`; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: in `factory/floor/domain/schemas/work-order.schema.ts`, replace each use of `WorkOrderNameSchema` with `z.string().min(1)` and drop its import
+- [ ] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `WorkOrderNameParams` with `string` and drop its import
+- [ ] app-domain: in `factory/floor/application/repository-interfaces/work-order.repository-interface.ts`, replace each use of `WorkOrderNameParams` with `string` and drop its import
+- [ ] infrastructure: in `factory/floor/infrastructure/repository-implementations/work-order.repository-implementation.ts`, replace each use of `WorkOrderNameParams` with `string` and drop its import
+- [ ] app-domain: delete `factory/shared/domain/schemas/work-order-name.schema.ts`; afterwards `pnpm run typecheck` passes
+- [ ] app-domain: in `factory/floor/domain/schemas/plan.schema.ts`, replace each use of `DaySchema` with `z.string().regex(/^\d{4}-\d{2}-\d{2}$/)` and drop its import
+- [ ] app-domain: in `factory/floor/domain/entities/plan.entity.ts`, replace each use of `DayParams` with `string` and drop its import
+- [ ] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `DayParams` with `string` and drop its import
+- [ ] app-domain: delete `factory/floor/domain/schemas/day.schema.ts`; afterwards `pnpm run typecheck` passes
+- [ ] modules: verify the phase: run `pnpm run factory:dev line check`; it exits 0
 
 ### Phase 3: The decision model hunts corruption with checklists
 
@@ -118,25 +161,37 @@ static review(options?: { full?: boolean }): Promise<number>;
 - `test/unit/audit/domain/services/audit-rubric.service.test.ts`: `parseRubric` reads the `Where it hides` column into `checklist`, and a table without it yields no checklist.
 
 - [ ] modules: add the column `Where it hides` to the rubric table in `schemas/shared/cores/clean-core/review/RUBRIC.md`
-- [ ] modules: write the checklist of S11: "an aggregate holding one entity; a name ending in boundary, context, manager or info; a builder method that assembles parts no caller reads"
-- [ ] modules: write the checklist of S12: "a service method computing from another object's fields; a service with no state; a service named after an action"
-- [ ] modules: write the checklist of S25: "if/else or switch over a field of a domain object; a literal compared in the use case; more than one return value built in the use case"
-- [ ] modules: write the checklist of S28: "a service whose only caller is one use case; a service taking one entity and returning a new value from it"
-- [ ] modules: add row S31, "Would someone who works in the process this code models recognise this entity or aggregate, by its name and what it holds, as a thing of their work, rather than a container made for the code?", layers `domain/entities, domain/aggregates`, with its checklist
-- [ ] modules: add row S32, "Does this use case call a domain service, or branch around its result, for logic an entity or value object of its context could own?", layers `application/use-cases`, with its checklist
-- [ ] app-domain: write the cases `S31 · artificial-container` (yes) and `S31 · thing-of-the-work` (no) in `domain.examples.md`, and `S32 · service-instead-of-object` (yes) and `S32 · object-owns-the-rule` (no) in `application.examples.md`
-- [ ] modules: record the four rubric cases with `pnpm run factory:dev expect domain --case S31/artificial-container --changed` and the three others, each at 95 % or more
-- [ ] app-domain: read the `Where it hides` column into `checklist` in `AuditRubricService.parseRubric`, and add `checklist` to the rubric row of `audit-material.schema.ts`
-- [ ] app-domain: send the checklist with the question in the request `AuditUseCase` builds for the model, after the question, as "Look for:"
-- [ ] app-domain: print the checklist under each warning of its row in `AuditFindingValueObject.format`
-- [ ] cli-framework: add the `--full` flag to the audit route in `factory/audit/framework/handlers/audit.routes.ts` and pass it to `AuditController.review`
-- [ ] app-domain: make `AuditUseCase.execute` judge every core file when `full` is true, whatever the recorded pass
-- [ ] app-domain: write the steps `fullReviewRuns`, `rowWithChecklistFlags` and `warningPrintsChecklist` in `test/acceptance/audit/audit.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
-- [ ] app-domain: add the `parseRubric` cases under **Tests**
-- [ ] app-domain: run `pnpm run factory:dev line audit --full` on the factory with the key set, and list every S31 and S32 warning under Feedback, naming the change that remodels it
-- [ ] modules: verify the phase: `pnpm run check`
+- [ ] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S11: "an aggregate holding one entity; a name ending in boundary, context, manager or info; a builder method that assembles parts no caller reads"
+- [ ] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S12: "a service method computing from another object's fields; a service with no state; a service named after an action"
+- [ ] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S25: "if/else or switch over a field of a domain object; a literal compared in the use case; more than one return value built in the use case"
+- [ ] modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S28: "a service whose only caller is one use case; a service taking one entity and returning a new value from it"
+- [ ] modules: add row S31 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Would someone who works in the process this code models recognise this entity or aggregate, by its name and what it holds, as a thing of their work, rather than a container made for the code?", layers `domain/entities, domain/aggregates`, with its `Where it hides` cell
+- [ ] modules: add row S32 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Does this use case call a domain service, or branch around its result, for logic an entity or value object of its context could own?", layers `application/use-cases`, with its `Where it hides` cell
+- [ ] app-domain: write the case `S31 · artificial-container` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, expecting `yes`
+- [ ] app-domain: write the case `S31 · thing-of-the-work` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, expecting `no`
+- [ ] app-domain: write the case `S32 · service-instead-of-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`, expecting `yes`
+- [ ] app-domain: write the case `S32 · object-owns-the-rule` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`, expecting `no`
+- [ ] app-domain: record in `domain.scores.json` the score of the case S31 · artificial-container, measured with `pnpm run factory:dev expect domain --case S31/artificial-container --changed`, at 95 % or more
+- [ ] app-domain: record in `domain.scores.json` the score of the case S31 · thing-of-the-work, measured with `pnpm run factory:dev expect domain --case S31/thing-of-the-work --changed`, at 95 % or more
+- [ ] app-domain: record in `application.scores.json` the score of the case S32 · service-instead-of-object, measured with `pnpm run factory:dev expect application --case S32/service-instead-of-object --changed`, at 95 % or more
+- [ ] app-domain: record in `application.scores.json` the score of the case S32 · object-owns-the-rule, measured with `pnpm run factory:dev expect application --case S32/object-owns-the-rule --changed`, at 95 % or more
+- [ ] app-domain: add `checklist?: string[]` to the rubric row schema in `factory/audit/domain/schemas/audit-material.schema.ts`
+- [ ] app-domain: read the `Where it hides` column into `checklist` in `AuditRubricService.parseRubric` in `factory/audit/domain/services/audit-rubric.service.ts`
+- [ ] app-domain: append the row's checklist after its question, as "Look for: …", in the instructions `AuditFunnelService` sends in `factory/audit/domain/services/audit-funnel.service.ts`
+- [ ] app-domain: print the row's checklist under each of its warnings in `AuditFindingValueObject.format` in `factory/audit/domain/value-objects/audit-finding.value-object.ts`
+- [ ] app-domain: make `AuditUseCase.execute` in `factory/audit/application/use-cases/audit.use-case.ts` judge every core file when `full` is true, whatever the recorded pass
+- [ ] cli-framework: give `AuditController.review` in `factory/audit/framework/controllers/audit.controller.ts` the option `full` and pass it to the use case
+- [ ] cli-framework: add the `--full` flag to the audit route in `factory/audit/framework/handlers/audit.routes.ts`, passed to `AuditController.review`
+- [ ] app-domain: write the steps `fullReviewRuns`, `rowWithChecklistFlags` and `warningPrintsChecklist` in `test/acceptance/audit/audit.feature.steps.ts`
+- [ ] app-domain: regenerate `test/acceptance/audit/audit.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the outlines of `review-full-pass` and `review-gives-checklist`
+- [ ] app-domain: add to `test/unit/audit/domain/services/audit-rubric.service.test.ts` the case where `parseRubric` reads the `Where it hides` column into `checklist`
+- [ ] app-domain: add to `test/unit/audit/domain/services/audit-rubric.service.test.ts` the case where a table without the column yields no checklist
+- [ ] app-domain: confirm that `pnpm run factory:dev line audit --full`, run with the key set, prints no S31 or S32 warning that Feedback does not name with the change that remodels it
+- [ ] modules: verify the phase: run `pnpm run check`; it exits 0
 
 ## Feedback
+
+- **the person**: task-is-one-step and task-names-target refused 29 tasks. As for names-say-what-they-are, Edgar chose splitting: one task per file, object or command, each naming what is true once done. Phase 2 lists every importer of the primitive schema files (day.schema.ts included, which the new rule also flags) from the code; the checklist is sent from AuditFunnelService, which builds the model's instructions. Goal and Decisions are unchanged.
 
 ## Next step
 
