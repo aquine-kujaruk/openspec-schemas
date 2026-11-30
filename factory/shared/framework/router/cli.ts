@@ -1,6 +1,13 @@
-import type { Commands, CliHost } from "../../infrastructure/adapter-interfaces/terminal.adapter-interface.ts";
+import type { Command as ExtraCommand, CliHost } from "../../infrastructure/adapter-interfaces/terminal.adapter-interface.ts";
 import type { ControllerResult, FailureKind } from "./controller-result.ts";
 import type { CliRequest } from "./index.ts";
+
+type Command = ExtraCommand & {
+  input?: boolean;
+  handle?: (request: CliRequest) => Promise<ControllerResult>;
+};
+
+export type Commands = Record<string, Command>;
 
 const EXIT_CODES: Record<FailureKind, number> = { refused: 2, invalid: 2, broken: 1 };
 
@@ -32,7 +39,7 @@ export const runCli = async (
   host: CliHost,
 ): Promise<number> => {
   const extra = await host.extraCommands();
-  const commands = { ...own, ...extra };
+  const commands: Commands = { ...own, ...extra };
   const first = given[0];
   const global = first === undefined || first.startsWith("-") || first === "help" || Object.hasOwn(extra, first);
   const command = global || !given[1] ? first : given.slice(0, 2).join(" ");
@@ -118,7 +125,7 @@ export const runCli = async (
   if (handler.handle) {
     const result = await handler.handle(await requestOf(command!, args, host, handler.input));
 
-    return typeof result === "number" ? result : answer(result, host);
+    return answer(result, host);
   }
 
   return handler.run ? handler.run(args) : 2;

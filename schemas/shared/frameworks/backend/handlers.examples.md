@@ -143,24 +143,30 @@ export function handler(event: { path: string; httpMethod: string }): Promise<un
 ```ejs src/shared/framework/router/cli.ts
 import type { ControllerResult, FailureKind } from "./controller-result";
 
-export type CliRequest = { command: string; args: string[]; input: Record<string, unknown>; workingDirectory: string };
+export type CliRequest = { command: string; args: string[]; input: Record<string, unknown>; workingDirectory: string; projectDirectory?: string };
 
 const EXIT_CODES: Record<FailureKind, number> = { refused: 2, invalid: 2, broken: 1 };
 
 /** Reads what the command line gives into the request a controller receives. */
-export async function requestOf(command: string, args: string[]): Promise<CliRequest> {
+export async function requestOf(command: string, args: string[], reads = false): Promise<CliRequest> {
   let piped = "";
 
-  if (!process.stdin.isTTY) for await (const chunk of process.stdin) piped += chunk;
+  if (reads && !process.stdin.isTTY) for await (const chunk of process.stdin) piped += chunk;
 
-  return { command, args, input: piped.trim() ? JSON.parse(piped) : {}, workingDirectory: process.cwd() };
+  return {
+    command,
+    args,
+    input: piped.trim() ? JSON.parse(piped) : {},
+    workingDirectory: process.cwd(),
+    projectDirectory: process.env.CLAUDE_PROJECT_DIR,
+  };
 }
 
 /** Turns a controller's result into output and an exit code: the only place a failure kind becomes a number. */
 export function answer(result: ControllerResult): number {
   for (const line of result.lines ?? []) console.log(line);
   for (const warning of result.warnings ?? []) console.error(warning);
-  if (result.failure) console.error(result.failure.message);
+  if (result.failure?.message) console.error(result.failure.message);
 
   return result.failure ? EXIT_CODES[result.failure.kind] : 0;
 }

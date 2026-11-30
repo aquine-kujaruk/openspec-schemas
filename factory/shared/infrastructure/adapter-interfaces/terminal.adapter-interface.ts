@@ -1,13 +1,8 @@
 import type { Terminal } from "../../domain/schemas/io.schema.ts";
-import type { CliRequest } from "../../framework/router/index.ts";
-import type { ControllerResult } from "../../framework/router/controller-result.ts";
 
 export type Command = {
   usage: string; product?: boolean;
-  /** The command reads its piped standard input into the request. */
-  input?: boolean;
   run?: (args: string[]) => Promise<number>;
-  handle?: (request: CliRequest) => Promise<ControllerResult | number>;
 };
 
 export type Commands = Record<string, Command>;
@@ -30,5 +25,4 @@ export interface TerminalAdapterInterface extends Terminal {
   cleanTestEnvironment(): void;
   argumentsOf(): string[];
   exit(status: number): never;
-  toStandardError<Result>(run: () => Promise<Result>): Promise<Result>;
 }

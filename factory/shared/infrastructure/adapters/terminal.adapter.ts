@@ -30,17 +30,6 @@ export class TerminalAdapter implements TerminalAdapterInterface {
     process.exit(status);
   }
 
-  async toStandardError<Result>(run: () => Promise<Result>): Promise<Result> {
-    const log = console.log;
-    console.log = console.error;
-
-    try {
-      return await run();
-    } finally {
-      console.log = log;
-    }
-  }
-
   createHost(
     root: string,
     project: string,
@@ -85,5 +74,3 @@ export class TerminalAdapter implements TerminalAdapterInterface {
     };
   }
 }
-
-export const terminal = new TerminalAdapter();

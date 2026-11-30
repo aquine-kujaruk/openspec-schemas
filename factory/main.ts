@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { TerminalAdapter } from "./shared/infrastructure/adapters/terminal.adapter.ts";
-import { runCli } from "./shared/framework/router/cli.ts";
-import type { Commands } from "./shared/infrastructure/adapter-interfaces/terminal.adapter-interface.ts";
+import { runCli, type Commands } from "./shared/framework/router/cli.ts";
 import type { CliRequest, CliSource } from "./shared/framework/router/index.ts";
 import type { ControllerResult } from "./shared/framework/router/controller-result.ts";
 import { PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, runTool, capture, ProcessAdapter } from "./shared/infrastructure/adapters/process.adapter.ts";
@@ -25,7 +24,7 @@ const host = terminal.createHost(PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, async (
 
 type HandlerModule = {
   sources: Record<string, CliSource>;
-  load(): Promise<{ handler(request: CliRequest): Promise<ControllerResult | number> }>;
+  load(): Promise<{ handler(request: CliRequest): Promise<ControllerResult> }>;
 };
 
 const modules: readonly HandlerModule[] = [

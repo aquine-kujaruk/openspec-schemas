@@ -91,11 +91,13 @@ function speaksTransport(path: string, content: string): boolean {
 
     return /terminal/i.test(from) || names.some((name) => name === "Io" || name === "Terminal");
   });
-  const numberReturn = (node: ts.Node): boolean =>
+  const usesTransport = (node: ts.Node): boolean =>
+    ((ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
+      ts.isIdentifier(node.expression) && node.expression.text === "process") ||
     (ts.isMethodDeclaration(node) && node.type !== undefined && /^(?:Promise<\s*)?number\s*>?$/.test(node.type.getText(source))) ||
-    ts.forEachChild(node, (child) => numberReturn(child) ? true : undefined) === true;
+    ts.forEachChild(node, (child) => usesTransport(child) ? true : undefined) === true;
 
-  return terminal || /\bprocess\./.test(content) || numberReturn(source);
+  return terminal || usesTransport(source);
 }
 
 /** A controller file that holds wiring: an exported ports type, a module-level `let`, or an exported `configure…` function. */

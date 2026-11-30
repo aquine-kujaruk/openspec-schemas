@@ -20,9 +20,9 @@ type Building = (root: string) => Promise<Array<{ name: string; schema: string; 
 
 export class ChangeControlController extends BaseController {
   static async authorizeWrite(request: CliRequest): Promise<ControllerResult<{ refusals: string[] }>> {
-    const cwd = typeof request.input.cwd === "string" ? request.input.cwd : request.workingDirectory;
-    const root = this.projectRoot(request);
-    const paths = request.args.length ? request.args : writeRequestOfHook(request.input);
+    const cwd = this.workingDirectory(request);
+    const root = this.projectOf(request);
+    const paths = this.filesOf(request);
 
     const saga = new AuthorizeWriteSaga({
       prepare: async () => {
@@ -60,5 +60,27 @@ export class ChangeControlController extends BaseController {
     return (await this.plant<Building>("buildingWorkOrders")(root)).map(({ name, schema, product, builds }) => ({
       name, process: schema, line: product, builds,
     }));
+  }
+
+  private static hookInput(request: CliRequest): Record<string, unknown> {
+    return request.args.length ? {} : request.input;
+  }
+
+  private static filesOf(request: CliRequest): string[] {
+    return request.args.length ? request.args : writeRequestOfHook(this.hookInput(request));
+  }
+
+  private static projectOf(request: CliRequest): string {
+    return this.projectRoot({ ...request, input: this.hookInput(request), projectDirectory: this.projectDirectory(request) });
+  }
+
+  private static workingDirectory(request: CliRequest): string {
+    const { cwd } = this.hookInput(request);
+
+    return typeof cwd === "string" ? cwd : request.workingDirectory;
+  }
+
+  private static projectDirectory(request: CliRequest): string | undefined {
+    return request.projectDirectory;
   }
 }

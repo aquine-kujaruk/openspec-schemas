@@ -1,9 +1,18 @@
-type EngineeringModule = typeof import("./engineering/framework/engineering.composition.ts");
+type PlantModule = typeof import("./plant.ts");
 
-export type PlantEngineering = Pick<EngineeringModule, "graph" | "products" | "project" | "schema" | "schemaYaml">;
+export type PlantEngineering = Pick<PlantModule, "graph" | "products" | "project" | "schema" | "schemaYaml">;
 export type PlantProducts = PlantEngineering["products"];
 export type PlantProject = PlantEngineering["project"];
-export type PlantDoctor = ReturnType<typeof import("./maintenance/framework/maintenance.composition.ts").composeMaintenance>["doctor"];
-export type PlantBuildingWorkOrders = typeof import("./floor/framework/controllers/floor.controller.ts").FloorController.buildingWorkOrders;
-export type PlantAuditCases = typeof import("./inspection/infrastructure/adapters/rubric-evidence.adapter.ts").RubricEvidenceAdapter.cases;
-export type PlantReadExamples = import("./inspection/infrastructure/adapter-interfaces/architecture-samples.adapter-interface.ts").ArchitectureSamplesAdapterInterface["parseExampleFile"];
+export type PlantDoctor = PlantModule["doctor"];
+export type PlantBuildingWorkOrders = PlantModule["buildingWorkOrders"];
+export type PlantListProducts = PlantModule["listProducts"];
+export type PlantInstalled = PlantModule["installed"];
+export type PlantKnownOrder = PlantModule["knownOrder"];
+export type PlantFindings = PlantModule["findings"];
+
+export type PlantInspection = Pick<PlantModule,
+  "certificateFiles" | "digestOf" | "exampleFile" | "examples" | "gaugeLayout" | "inImplementation" |
+  "projectDrawings" | "readEvidence" | "rules" | "test"
+>;
+
+export type PlantRecordFeedback = PlantModule["recordFeedback"];

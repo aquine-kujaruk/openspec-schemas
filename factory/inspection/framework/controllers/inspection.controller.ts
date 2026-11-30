@@ -1,19 +1,35 @@
+import { parsePlan, tagOf } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import { HoldStageUseCase, type StageInspection } from "../../application/use-cases/hold-stage.use-case.ts";
-import { type InspectionOptions, InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
+import { type InspectionOptions, type InspectionOutcome, InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
 import { MakeGaugesUseCase } from "../../application/use-cases/make-gauges.use-case.ts";
 import { RunGaugesUseCase } from "../../application/use-cases/run-gauges.use-case.ts";
 import { RunQualityControlUseCase } from "../../application/use-cases/run-quality-control.use-case.ts";
 import type { RulesLedgerParams } from "../../domain/schemas/rules-ledger.schema.ts";
 import { ReviewRulesUseCase } from "../../application/use-cases/review-rules.use-case.ts";
-import type { Terminal } from "../../../shared/domain/schemas/io.schema.ts";
+import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
+import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering, PlantInspection, PlantProject, PlantRecordFeedback } from "../../../plant-types.ts";
+import * as path from "node:path";
+import * as paths from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import * as lint from "../../infrastructure/adapters/lint.adapter.ts";
+import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
+import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
+import { CHANGES, GATE } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import { GherkinAdapter } from "../../infrastructure/adapters/gherkin.adapter.ts";
+import { LintAdapter } from "../../infrastructure/adapters/lint.adapter.ts";
+import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
+import { RulesRecordSchema } from "../../domain/schemas/rules-ledger.schema.ts";
+import { FinalInspectionAdapter } from "../../infrastructure/adapters/final-inspection.adapter.ts";
+import { StageHoldAdapter } from "../../infrastructure/adapters/stage-hold.adapter.ts";
+import { DrawingProjectionAdapter } from "../../infrastructure/adapters/drawing-projection.adapter.ts";
+import { FinalInspectionRepositoryImplementation } from "../../infrastructure/repository-implementations/final-inspection.repository-implementation.ts";
+import { StageHoldRepositoryImplementation } from "../../infrastructure/repository-implementations/stage-hold.repository-implementation.ts";
 
 import { DrawingRepositoryImplementation } from "../../infrastructure/repository-implementations/drawing.repository-implementation.ts";
 import { GaugeRunRepositoryImplementation } from "../../infrastructure/repository-implementations/gauge-run.repository-implementation.ts";
 import { InspectionRepositoryImplementation } from "../../infrastructure/repository-implementations/inspection.repository-implementation.ts";
-import type { GherkinAdapterInterface } from "../../infrastructure/adapter-interfaces/gherkin.adapter-interface.ts";
 import type { GaugeRunAdapterInterface } from "../../infrastructure/adapter-interfaces/gauge-run.adapter-interface.ts";
-import type { LintAdapterInterface } from "../../infrastructure/adapter-interfaces/lint.adapter-interface.ts";
 
 import type { FinalInspectionRepositoryInterface } from "../../application/repository-interfaces/final-inspection.repository-interface.ts";
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
@@ -23,104 +39,73 @@ import { HoldStageSaga } from "../sagas/hold-stage.saga.ts";
 
 import { ProjectDrawingsUseCase } from "../../application/use-cases/project-drawings.use-case.ts";
 import { DrawingProjectionRepositoryImplementation } from "../../infrastructure/repository-implementations/drawing-projection.repository-implementation.ts";
-import type { DrawingProjectionAdapterInterface } from "../../infrastructure/adapter-interfaces/drawing-projection.adapter-interface.ts";
-import type { OpenSpecAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+
+import type { DrawingProjection } from "../../application/repository-interfaces/drawing-projection.repository-interface.ts";
 
 const SCOPES = ["--workstream", "--layer", "--module", "--whole"];
-
-export type InspectionPorts = {
-  workOrders: OpenSpecAdapterInterface;
-  drawingProjection: DrawingProjectionAdapterInterface;
-  initialize(): Promise<void>;
-  line(): string;
-  drawings: GherkinAdapterInterface;
-  gauges: GaugeRunAdapterInterface;
-  lint: LintAdapterInterface;
-  recordedLedger(): RulesLedgerParams | undefined;
-  installedLedger(): RulesLedgerParams;
-  recordRules(ledger: RulesLedgerParams): void;
-  deterministicIds(): Set<string>;
-  brokenBy(rules: Set<string>): Promise<Map<string, string[]>>;
-  activeChanges(): string[];
-  loadProcess(name: string): Promise<FinalInspectionRepositoryInterface>;
-  raiseFeedback(name: string, finding: FindingParams): Promise<void>;
-  evidenceFile: string;
-  hold(root: string): {
-    repository: StageHoldRepositoryInterface;
-    loadStages(): Promise<StageInspection[]>;
-    raise(change: string, findings: string[]): Promise<void>;
-  };
-};
-
-let wiring: {
-  ports: InspectionPorts;
-  terminal: Terminal;
-  gauges: MakeGaugesUseCase;
-  gaugeRun: RunGaugesUseCase;
-  inspection: RunQualityControlUseCase;
-  drawings: ProjectDrawingsUseCase;
-  ruleReview: ReviewRulesUseCase;
-};
-
-export function configureInspectionController(ports: InspectionPorts, terminal: Terminal): typeof InspectionController {
-  const ruleReview = new ReviewRulesUseCase();
-  const gaugesCase = new MakeGaugesUseCase(new DrawingRepositoryImplementation(ports.drawings));
-  const gaugeRunCase = new RunGaugesUseCase(new GaugeRunRepositoryImplementation(ports.gauges));
-  const inspectionCase = new RunQualityControlUseCase(new InspectionRepositoryImplementation(ports.lint));
-  const drawingsCase = new ProjectDrawingsUseCase(new DrawingProjectionRepositoryImplementation(ports.workOrders, ports.drawingProjection));
-
-  wiring = { ports, terminal: terminal, gauges: gaugesCase, gaugeRun: gaugeRunCase, inspection: inspectionCase, drawings: drawingsCase, ruleReview };
-
-  return InspectionController;
-}
+const EVIDENCE = "evidence.md";
 
 export class InspectionController extends BaseController {
-  static projectDrawings(root: string, ready: (name: string) => Promise<boolean>) {
-    return wiring.drawings.execute(root, ready);
+  static async projectDrawings(request: CliRequest): Promise<ControllerResult<DrawingProjection>> {
+    const root = request.workingDirectory;
+    const repository = new DrawingProjectionRepositoryImplementation(this.workOrders(root), this.drawingProjection(root));
+    const ready = this.plant<PlantInspection["inImplementation"]>("inImplementation");
+
+    return { data: await new ProjectDrawingsUseCase(repository).execute(root, (name) => ready(root, name)) };
   }
 
-  static async generate(args: string[]): Promise<number> {
-    await wiring.ports.initialize();
+  static async generate(request: CliRequest): Promise<ControllerResult> {
+    await this.initialize();
 
-    return (await wiring.gauges.execute(args)).exitStatus;
+    const makeGauges = new MakeGaugesUseCase(new DrawingRepositoryImplementation(this.drawings(request.workingDirectory)));
+    const data = await makeGauges.execute(request.args);
+
+    return data.exitStatus === 0 ? { data } : { data, failure: { kind: "broken", message: "" } };
   }
 
-  static async test(args: string[]): Promise<number> {
-    await wiring.ports.initialize();
+  static async test(request: CliRequest): Promise<ControllerResult> {
+    await this.initialize();
 
-    return wiring.gaugeRun.execute(args);
+    const runGauges = new RunGaugesUseCase(new GaugeRunRepositoryImplementation(this.gauges()));
+    const status = await runGauges.execute(request.args);
+
+    return status === 0 ? {} : { failure: { kind: status === 2 ? "invalid" : "broken", message: "" } };
   }
 
-  static async check(args: string[]): Promise<number> {
-    await wiring.ports.initialize();
-    const run = await wiring.inspection.execute(wiring.ports.line(), args);
-    if (run.passed() && !args.some((arg) => SCOPES.includes(arg))) wiring.ports.recordRules(wiring.ports.installedLedger());
+  static async check(request: CliRequest): Promise<ControllerResult> {
+    await this.initialize();
 
-    return run.passed() ? 0 : run.exitStatus || 1;
+    const root = request.workingDirectory;
+    const inspection = new RunQualityControlUseCase(new InspectionRepositoryImplementation(this.lint(root)));
+    const data = await inspection.execute(this.line(), request.args);
+    if (data.passed() && !request.args.some((arg) => SCOPES.includes(arg))) this.recordRules(root, this.installedLedger());
+
+    return data.passed() ? { data } : { data, failure: { kind: data.exitStatus === 2 ? "invalid" : "broken", message: "" } };
   }
 
-  static async rules(args: string[]): Promise<number> {
-    await wiring.ports.initialize();
+  static async rules(request: CliRequest): Promise<ControllerResult> {
+    await this.initialize();
 
-    const changed = await wiring.ruleReview.execute(
-      wiring.ports.recordedLedger(), wiring.ports.installedLedger(), wiring.ports.deterministicIds(), wiring.ports.brokenBy,
+    const root = request.workingDirectory;
+
+    const data = await new ReviewRulesUseCase().execute(
+      this.recordedLedger(root), this.installedLedger(), this.deterministicIds(), (wanted) => this.brokenBy(root, wanted),
     );
 
-    if (args.includes("--json")) wiring.terminal.write(JSON.stringify(changed));
-    else if (!changed.length) wiring.terminal.write("the rules are the ones the project last passed");
-    else for (const { rule, change, files } of changed) wiring.terminal.write(`${change}: ${rule}${files.length ? ` — ${files.join(", ")}` : ""}`);
+    if (request.args.includes("--json")) return { data, lines: [JSON.stringify(data)] };
 
-    return 0;
+    const lines = data.map(({ rule, change, files }) => `${change}: ${rule}${files.length ? ` — ${files.join(", ")}` : ""}`);
+
+    return { data, lines: lines.length ? lines : ["the rules are the ones the project last passed"] };
   }
 
-  static async verify(args: string[]): Promise<number> {
+  static async verify(request: CliRequest): Promise<ControllerResult> {
+    const { args, workingDirectory: root } = request;
     const [name] = args;
-    const known = wiring.ports.activeChanges();
+    const known = this.activeChanges(root);
 
     if (!name || !known.includes(name)) {
-      wiring.terminal.warn(`Name the change to verify. Changes: ${known.join(", ") || "none"}`);
-
-      return 2;
+      return { failure: { kind: "invalid", message: `Name the change to verify. Changes: ${known.join(", ") || "none"}` } };
     }
 
     const procedures: NonNullable<InspectionOptions["procedures"]> = {};
@@ -132,47 +117,317 @@ export class InspectionController extends BaseController {
       const match = /^(.+)=(passed|failed)$/.exec(args[i + 1] ?? "");
 
       if (!match) {
-        wiring.terminal.warn("Say how a procedure went as --procedure <slug>@<environment>=<passed|failed>.");
-
-        return 2;
+        return { failure: { kind: "invalid", message: "Say how a procedure went as --procedure <slug>@<environment>=<passed|failed>." } };
       }
 
       procedures[match[1]!] = match[2] === "passed" ? "passed" : "failed";
     }
 
     const inspect = new InspectSaga({
-      loadProcess: wiring.ports.loadProcess,
-      inspect: this.inspect.bind(this),
-      raise: wiring.ports.raiseFeedback,
+      loadProcess: (name) => this.loadProcess(root, name),
+      inspect: async (name, options, repository) => (await this.inspect({ ...request, args: [name] }, options, repository)).data,
+      raise: (name, finding) => this.raiseFeedback(root, name, finding),
     });
 
-    const certificate = await inspect.execute(name, { procedures, proved });
-    const passed = certificate.scenarios.filter(({ result }) => result === "passed").length;
-    const { review, e2e } = certificate;
-    wiring.terminal.write(`${certificate.verdict}: ${name}`);
-    wiring.terminal.write(`- scenarios: ${passed} of ${certificate.scenarios.length} matched to a passing test`);
-    for (const { spec } of certificate.scenarios.filter(({ vouchedBy }) => vouchedBy)) wiring.terminal.write(`  by the person's word: ${spec}`);
-    for (const { result, spec, scenario } of certificate.unproved) wiring.terminal.write(`  ${result}: ${spec} · ${scenario || "no generated test ran"}`);
-    wiring.terminal.write(`- checks: ${certificate.failing.length ? `failing in ${certificate.failing.map(({ workstream }) => workstream).join(", ")}` : "every check passes"}`);
-    wiring.terminal.write(`- review: ${review.state === "run" ? `run, ${review.warnings.length} warning(s)` : `${review.state} (${review.note})`}`);
-    if (e2e?.length) wiring.terminal.write(`- end-to-end: ${e2e.filter(({ result }) => result === "passed").length} of ${e2e.length} passing`);
-    for (const { slug, env, treatment, outcome } of certificate.procedures) wiring.terminal.write(`- procedure ${slug} in ${env}: ${treatment}${outcome ? `, ${outcome}` : ""}`);
-    wiring.terminal.write(`- evidence: openspec/changes/${name}/${wiring.ports.evidenceFile}`);
+    const data = await inspect.execute(name, { procedures, proved });
+    const passed = data.scenarios.filter(({ result }) => result === "passed").length;
+    const { review, e2e } = data;
 
-    return certificate.verdict === "verified" ? 0 : 1;
+    const lines = [
+      `${data.verdict}: ${name}`,
+      `- scenarios: ${passed} of ${data.scenarios.length} matched to a passing test`,
+      ...data.scenarios.filter(({ vouchedBy }) => vouchedBy).map(({ spec }) => `  by the person's word: ${spec}`),
+      ...data.unproved.map(({ result, spec, scenario }) => `  ${result}: ${spec} · ${scenario || "no generated test ran"}`),
+      `- checks: ${data.failing.length ? `failing in ${data.failing.map(({ workstream }) => workstream).join(", ")}` : "every check passes"}`,
+      `- review: ${review.state === "run" ? `run, ${review.warnings.length} warning(s)` : `${review.state} (${review.note})`}`,
+    ];
+
+    if (e2e?.length) lines.push(`- end-to-end: ${e2e.filter(({ result }) => result === "passed").length} of ${e2e.length} passing`);
+
+    lines.push(
+      ...data.procedures.map(({ slug, env, treatment, outcome }) => `- procedure ${slug} in ${env}: ${treatment}${outcome ? `, ${outcome}` : ""}`),
+      `- evidence: openspec/changes/${name}/${EVIDENCE}`,
+    );
+
+    return data.verdict === "verified" ? { data, lines } : { data, lines, failure: { kind: "broken", message: "" } };
   }
 
-  private static inspect(order: string, options: InspectionOptions, repository: FinalInspectionRepositoryInterface) {
-    return new InspectWorkOrderUseCase(repository).execute(order, options);
+  private static async inspect(request: CliRequest, options: InspectionOptions, repository: FinalInspectionRepositoryInterface): Promise<ControllerResult<InspectionOutcome> & { data: InspectionOutcome }> {
+    const [name] = request.args;
+
+    return { data: await new InspectWorkOrderUseCase(repository).execute(name!, options) };
   }
 
-  static async gate(request: CliRequest): Promise<number> {
-    const { repository, loadStages, raise } = wiring.ports.hold(this.projectRoot(request));
+  static async gate(request: CliRequest): Promise<ControllerResult> {
+    const { repository, loadStages, raise } = this.hold(this.projectRoot(request));
     const check = new HoldStageUseCase(repository);
     const saga = new HoldStageSaga({ loadStages, check: check.execute.bind(check), raise });
-    const hold = await saga.execute(request.args.includes("--helper"));
-    for (const reason of hold.reasons) wiring.terminal.warn(reason);
+    const data = await saga.execute(request.args.includes("--helper"));
 
-    return hold.held ? 2 : 0;
+    return data.held
+      ? { data, warnings: data.reasons, failure: { kind: "refused", message: "" } }
+      : { data, warnings: data.reasons };
+  }
+
+  private static workOrders(root: string): OpenSpecAdapter {
+    return new OpenSpecAdapter(root);
+  }
+
+  private static drawingProjection(root: string): DrawingProjectionAdapter {
+    return new DrawingProjectionAdapter(this.workOrders(root));
+  }
+
+  private static initialize(): Promise<void> {
+    return this.plant<PlantProject>("project").initialize();
+  }
+
+  private static line(): string {
+    return this.plant<PlantProject>("project").product.name;
+  }
+
+  private static drawings(root: string) {
+    const generated = this.plant<PlantInspection["gaugeLayout"]>("gaugeLayout");
+    const exampleFile = this.plant<PlantInspection["exampleFile"]>("exampleFile");
+    const project = this.plant<PlantProject>("project");
+    const schema = this.plant<PlantEngineering["schema"]>("schema");
+    const schemaYaml = this.plant<PlantEngineering["schemaYaml"]>("schemaYaml");
+    const inImplementation = this.plant<PlantInspection["inImplementation"]>("inImplementation");
+    const projectDrawings = this.plant<PlantInspection["projectDrawings"]>("projectDrawings");
+
+    return new GherkinAdapter({
+      existsSync: fileSystem.existsSync,
+      lstatSync: fileSystem.lstatSync,
+      globSync: fileSystem.globSync,
+      mkdirSync: fileSystem.mkdirSync,
+      readFileSync: fileSystem.readFileSync,
+      rmSync: fileSystem.rmSync,
+      basename: path.basename,
+      dirname: path.dirname,
+      join: path.join,
+      relative: path.relative,
+      layoutOf: generated.layoutOf,
+      rubricExamples: (dir, layer) => {
+        const source = path.join(dir, layer + ".examples.md");
+        if (!fileSystem.existsSync(source)) return "";
+
+        const rows = [...exampleFile.parseExampleFile(source).rubric].flatMap(([row, cases]) =>
+          [...cases].map(([name, sample]) => `        | ${row} | ${name} | ${sample.expectedVerdict} |`));
+
+        if (!rows.length) return "";
+
+        return [
+          "", "  Rule: Recorded rubric judgements", "",
+          "    Scenario Outline: rubric <row> / <example> is <verdict>",
+          "      Given the example `<example>` <!-- exampleFolder -->",
+          "      When rubric row `<row>` is judged <!-- rubricJudged -->",
+          "      Then its verdict is `<verdict>` <!-- rubricVerdict -->", "",
+          "      Examples:", "        | row | example | verdict |", ...rows, "",
+        ].join("\n");
+      },
+      productTestOf: generated.productTestOf,
+      mergedSpecs: (root) => projectDrawings(root, (name) => inImplementation(root, name)),
+      DEVELOPING: paths.DEVELOPING,
+      PROJECT_ROOT: root,
+      runTool: paths.runTool,
+      config: project.config,
+      loadSchema: schema.loadSchema,
+      schemaNames: schema.schemaNames,
+      emitSchema: schemaYaml.emitSchema,
+      schemaFiles: schemaYaml.schemaFiles,
+    });
+  }
+
+  private static gauges(): GaugeRunAdapterInterface {
+    return this.plant<PlantInspection["test"]>("test");
+  }
+
+  private static lint(root: string): LintAdapter {
+    const project = this.plant<PlantProject>("project");
+    const graph = this.plant<PlantEngineering["graph"]>("graph");
+    const rules = this.plant<PlantInspection["rules"]>("rules");
+    const generate = this.drawings(root);
+
+    return new LintAdapter({
+      globSync: fileSystem.globSync,
+      writeFileSync: fileSystem.writeFileSync,
+      join: path.join,
+      resolve: path.resolve,
+      sep: path.sep,
+      COVERAGE_RULE: lint.COVERAGE_RULE,
+      fallowConfig: lint.fallowConfig,
+      oxlintConfig: lint.oxlintConfig,
+      fileOf: this.plant<PlantInspection["examples"]>("examples").fileOf,
+      generate: generate.generate,
+      withUpstream: graph.withUpstream,
+      cacheDir: paths.cacheDir,
+      jsonOf: paths.jsonOf,
+      PROJECT_ROOT: root,
+      runTool: paths.runTool,
+      architecture: project.architecture,
+      config: project.config,
+      product: project.product,
+      archunitRules: rules.archunitRules,
+    });
+  }
+
+  private static rulesRecord(root: string): string {
+    return path.join(root, this.plant<PlantProject>("project").product.root, ".factory-rules.json");
+  }
+
+  private static recordedLedger(root: string): RulesLedgerParams | undefined {
+    const file = this.rulesRecord(root);
+
+    return fileSystem.existsSync(file)
+      ? RulesRecordSchema.parse(JSON.parse(fileSystem.readFileSync(file, "utf8"))).rules
+      : undefined;
+  }
+
+  private static installedLedger(): RulesLedgerParams {
+    const project = this.plant<PlantProject>("project");
+    const rules = this.plant<PlantInspection["rules"]>("rules");
+
+    return rules.ledger(project.architecture, project.EXAMPLE_FILES, project.RUBRICS);
+  }
+
+  private static recordRules(root: string, ledger: RulesLedgerParams): void {
+    fileSystem.writeFileSync(this.rulesRecord(root), `${JSON.stringify({ rules: ledger }, null, 2)}\n`);
+  }
+
+  private static deterministicIds(): Set<string> {
+    const rules = this.plant<PlantInspection["rules"]>("rules");
+
+    return rules.deterministicIds(this.plant<PlantProject>("project").architecture);
+  }
+
+  private static brokenBy(root: string, wanted: Set<string>): Promise<Map<string, string[]>> {
+    return this.lint(root).brokenBy(wanted);
+  }
+
+  private static activeChanges(root: string): string[] {
+    return this.workOrders(root).activeChanges(root);
+  }
+
+  private static async loadProcess(root: string, name: string): Promise<FinalInspectionRepositoryInterface> {
+    const workOrders = this.workOrders(root);
+    const products = this.plant<PlantEngineering["products"]>("products");
+    const schema = this.plant<PlantEngineering["schema"]>("schema");
+    const generated = this.plant<PlantInspection["gaugeLayout"]>("gaugeLayout");
+    const certificateFiles = this.plant<PlantInspection["certificateFiles"]>("certificateFiles");
+    const environment = new EnvironmentAdapter();
+    const order = workOrders.readChange(root, name);
+    if (!order) throw new QualityException(`no active change is called ${name}`);
+
+    if (!order.schema || !schema.schemaNames().includes(order.schema))
+      throw new QualityException(
+        `the change ${name} was made with the schema ${order.schema ?? "(none)"}, which this package does not define; schemas: ${schema.schemaNames().join(", ")}`,
+      );
+
+    const product = await products.productOf(root, order.product);
+    const layout = await generated.layoutOf(root, order.product);
+    const workOrderProcess = await schema.loadSchema(order.schema);
+    const lineProcess = await schema.loadSchema(product.schema);
+    const keyVariable = product.config.review.keyVariable;
+    const key = environment.loadEnv(root, paths.runtime.environment())[keyVariable];
+
+    const zones = Object.entries(workOrderProcess.workstreams).flatMap(([id, workstream]) =>
+      workstream.layers(product.config).flatMap((layer) =>
+        (layer.fallow?.zones ?? []).map(({ patterns }) => ({ id, patterns })),
+      ),
+    );
+
+    const adapter = new FinalInspectionAdapter(root, {
+      line: product.name,
+      auditEnvironment: { ...paths.runtime.environment(), [keyVariable]: key },
+      findWorkstream: (file) => {
+        const relative = product.name && file.startsWith(`${product.root}/`)
+          ? file.slice(product.root.length + 1)
+          : file;
+
+        return zones.find(({ patterns }) => patterns.some((pattern) => path.matchesGlob(relative, pattern)))?.id;
+      },
+      snapshot: {
+        name,
+        repository: layout.repository,
+        drawings: order.deltaSpecs.map((file) => {
+          const spec = file.replace(/^specs\//, "").replace(/\/spec\.md$/, "");
+          const source = path.join(order.dir, file);
+          const text = fileSystem.readFileSync(source, "utf8");
+          const gauge = generated.testOf(spec, layout);
+          const suite = path.join("test", "schemas", spec + ".test.ts");
+
+          if (!gauge && layout.repository && fileSystem.existsSync(path.join(root, suite)))
+            return { spec, text, gauge: suite, expected: GherkinAdapter.scenariosOfDelta(source) };
+
+          return { spec, text, gauge };
+        }),
+        workstreams: !parsePlan(order.plan ?? "").phases.some((phase) => phase.tasks.length) ? [] : Object.entries(workOrderProcess.workstreams).map(([id, workstream]) => ({
+          id,
+          upstream: product.config.workstreams[id]?.dependsOn ?? [],
+          tests: workstream.tests ?? [],
+        })),
+        procedures: parsePlan(order.plan ?? "").procedures.map((block) => ({
+          slug: block.slug,
+          environments: (tagOf(block, "env")?.value ?? "").split(",").filter(Boolean),
+          declined: tagOf(block, "probed")?.value === "declined",
+        })),
+        platform: product.config.platform.name,
+        review: { hasRubric: lineProcess.rubrics.length > 0, keyVariable, configured: Boolean(key) },
+        tickedTasks: parsePlan(order.plan ?? "").phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({ text, workstream }))),
+      },
+    }, certificateFiles(root));
+
+    return new FinalInspectionRepositoryImplementation(adapter);
+  }
+
+  private static async raiseFeedback(root: string, name: string, finding: FindingParams): Promise<void> {
+    this.plant<PlantRecordFeedback>("recordFeedback")(root, name, finding);
+  }
+
+  private static hold(root: string): {
+    repository: StageHoldRepositoryInterface;
+    loadStages(): Promise<StageInspection[]>;
+    raise(change: string, findings: string[]): Promise<void>;
+  } {
+    const doctor = this.plant<PlantDoctor>("doctor");
+    const readEvidence = this.plant<PlantInspection["readEvidence"]>("readEvidence");
+    const digestOf = this.plant<PlantInspection["digestOf"]>("digestOf");
+    const recordFeedback = this.plant<PlantRecordFeedback>("recordFeedback");
+
+    const repository = new StageHoldRepositoryImplementation(new StageHoldAdapter(root, CHANGES, GATE, {
+      async hasCurrentVerification(name) {
+        const evidence = readEvidence(root, name);
+
+        return evidence?.verdict === "verified" && evidence.digest === await digestOf(root, name);
+      },
+      installed: () => doctor.readInstalled(root)?.installed,
+      linked: (process) => doctor.schemaLinkHolds(root, process),
+      hooks: (agent) => doctor.unwiredGuards(root, agent),
+      places: doctor.PLACES,
+    }));
+
+    return {
+      repository,
+      loadStages: () => this.loadStages(root),
+      async raise(change, findings) { recordFeedback(root, change, { source: "the completion gate", names: change, findings }); },
+    };
+  }
+
+  private static async loadStages(root: string): Promise<StageInspection[]> {
+    const workOrders = this.workOrders(root);
+    const products = this.plant<PlantEngineering["products"]>("products");
+    const schema = this.plant<PlantEngineering["schema"]>("schema");
+    const building = this.plant<PlantBuildingWorkOrders>("buildingWorkOrders");
+    const workOrdersInProgress = await building(root);
+
+    return Promise.all(workOrdersInProgress.map(async ({ name, schema: processName, product, plan }) => {
+      const [line, workOrderProcess] = await Promise.all([products.productOf(root, product), schema.loadSchema(processName)]);
+
+      return {
+        stage: { name, process: processName, line: product, phases: plan.phases, pendingFeedback: workOrders.raised(root, name).length > 0 },
+        workstreams: Object.entries(workOrderProcess.workstreams).map(([id, workstream]) => ({
+          id, upstream: line.config.workstreams[id]?.dependsOn ?? [], tests: workstream.tests ?? [],
+        })),
+      };
+    }));
   }
 }

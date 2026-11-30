@@ -1,70 +1,70 @@
-import { BaseController } from "../../../shared/framework/router/index.ts";
+import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
+import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
+import { resolveConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
+import { PACKAGE_ROOT, SOURCE_EXT, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import type { PlantInstalled, PlantListProducts } from "../../../plant-types.ts";
 import { ListProcessesUseCase } from "../../application/use-cases/list-processes.use-case.ts";
 import { PrepareLineUseCase } from "../../application/use-cases/prepare-line.use-case.ts";
-import type { Terminal } from "../../../shared/domain/schemas/io.schema.ts";
-
+import { ProcessAggregate } from "../../domain/aggregates/process.aggregate.ts";
+import { CatalogAdapter } from "../../infrastructure/adapters/catalog.adapter.ts";
+import { PlantAdapter } from "../../infrastructure/adapters/plant.adapter.ts";
+import { PlantRepositoryImplementation } from "../../infrastructure/repository-implementations/plant.repository-implementation.ts";
 import { ProcessRepositoryImplementation } from "../../infrastructure/repository-implementations/process.repository-implementation.ts";
-import type { CatalogAdapterInterface } from "../../infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
-import type { PlantRepositoryInterface } from "../../application/repository-interfaces/plant.repository-interface.ts";
-
-type ListedProduct = { name: string; root: string; schema: string };
-
-export type EngineeringPorts = {
-  catalog: CatalogAdapterInterface;
-  installedSchemas(): Promise<string[] | undefined>;
-  listProducts(): Promise<ListedProduct[]>;
-  prepareLine(): Promise<{ repository: PlantRepositoryInterface; line: string }>;
-};
-
-let wiring: {
-  ports: EngineeringPorts;
-  terminal: Terminal;
-  listProcesses: ListProcessesUseCase;
-};
-
-export function configureEngineeringController(ports: EngineeringPorts, terminal: Terminal): typeof EngineeringController {
-  const listProcessesCase = new ListProcessesUseCase(new ProcessRepositoryImplementation(ports.catalog));
-
-  wiring = { ports, terminal: terminal, listProcesses: listProcessesCase };
-
-  return EngineeringController;
-}
 
 export class EngineeringController extends BaseController {
-  static async schemas(args: string[]): Promise<number> {
-    const listed = (await wiring.listProcesses.execute(await wiring.ports.installedSchemas())).map((process) => ({
-      name: process.name,
-      description: process.description,
-      workstreams: process.workCenters.map(({ id }) => id),
-      ...(process.pilot ? { spike: process.pilot } : {}),
+  static async schemas(request: CliRequest): Promise<ControllerResult> {
+    const root = request.workingDirectory;
+    const processes = new ListProcessesUseCase(new ProcessRepositoryImplementation(this.catalog(root)));
+
+    const schemas = (await processes.execute(this.installedSchemas(root))).map((listed) => ({
+      name: listed.name,
+      description: listed.description,
+      workstreams: listed.workCenters.map(({ id }) => id),
+      ...(listed.pilot ? { spike: listed.pilot } : {}),
     }));
 
-    const lines = await wiring.ports.listProducts();
+    const products = await this.listProducts(root);
+    const data = products.length ? { schemas, products } : schemas;
+    if (request.args.includes("--json")) return { data, lines: [JSON.stringify(data, null, 2)] };
 
-    if (args.includes("--json")) {
-      wiring.terminal.write(JSON.stringify(lines.length ? { schemas: listed, products: lines } : listed, null, 2));
+    const lines = schemas.map(({ name, description, workstreams, spike }) =>
+      `${name}\n  ${description}\n  ${workstreams.length ? `workstreams: ${workstreams.join(", ")}` : "no workstreams: its tasks name none"}${spike ? `\n  spike: ${spike} builds the approved spikes first` : ""}`,
+    );
 
-      return 0;
+    if (products.length) {
+      lines.push("\nproducts (a change builds one, made with its schema)");
+      for (const { name, root, schema } of products) lines.push(`${name}\n  folder: ${root}\n  schema: ${schema}`);
     }
 
-    for (const { name, description, workstreams, spike } of listed)
-      wiring.terminal.write(
-        `${name}\n  ${description}\n  ${workstreams.length ? `workstreams: ${workstreams.join(", ")}` : "no workstreams: its tasks name none"}${spike ? `\n  spike: ${spike} builds the approved spikes first` : ""}`,
-      );
-
-    if (lines.length) {
-      wiring.terminal.write("\nproducts (a change builds one, made with its schema)");
-      for (const { name, root, schema } of lines) wiring.terminal.write(`${name}\n  folder: ${root}\n  schema: ${schema}`);
-    }
-
-    return 0;
+    return { data, lines };
   }
 
-  static async prepare(): Promise<number> {
-    const { repository, line } = await wiring.ports.prepareLine();
+  static async prepare(request: CliRequest): Promise<ControllerResult<string[]>> {
+    const { repository, line } = await this.prepareLine(request.workingDirectory);
     const folders = await new PrepareLineUseCase(repository).execute(line);
-    wiring.terminal.write(folders.length ? folders.map((folder) => `created ${folder}`).join("\n") : "nothing to prepare");
 
-    return 0;
+    return { data: folders, lines: folders.length ? folders.map((folder) => `created ${folder}`) : ["nothing to prepare"] };
+  }
+
+  private static catalog(root: string) {
+    return new CatalogAdapter(PACKAGE_ROOT, root, SOURCE_EXT, runtime.environment, resolveConfig, runtime.loadModule, ProcessAggregate.loadWorkstreams);
+  }
+
+  private static installedSchemas(root: string): string[] | undefined {
+    return this.plant<PlantInstalled>("installed").readInstalled(root)?.installed.schemas;
+  }
+
+  private static listProducts(root: string) {
+    return this.plant<PlantListProducts>("listProducts")(root);
+  }
+
+  private static async prepareLine(root: string) {
+    const { project } = this.catalog(root);
+    await project.initialize();
+
+    return {
+      repository: new PlantRepositoryImplementation(new PlantAdapter(root, async () => [project.product])),
+      line: project.product.name,
+    };
   }
 }

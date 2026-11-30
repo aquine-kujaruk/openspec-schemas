@@ -3,7 +3,7 @@ import type { ControllerResult } from "../../../shared/framework/router/controll
 import type { ReviewParams } from "../../../shared/domain/schemas/review.schema.ts";
 import { DecisionModelAdapter } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
-import { PROJECT_ROOT, capture, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { capture, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { AuditUseCase, type AuditInput, type AuditReport } from "../../application/use-cases/audit.use-case.ts";
 import { AuditAdapter } from "../../infrastructure/adapters/audit.adapter.ts";
 import { AuditRepositoryImplementation } from "../../infrastructure/repository-implementations/audit.repository-implementation.ts";
@@ -20,7 +20,7 @@ export class AuditController extends BaseController {
     await this.initialize();
 
     const warnings: string[] = [];
-    const { repository, input } = this.records(warnings);
+    const { repository, input } = this.records(request.workingDirectory, warnings);
     const report = await new AuditUseCase(repository).execute({ ...input, full: request.args.includes("--full") });
 
     if (!("lines" in report)) return { data: report, warnings, failure: { kind: report.code === 2 ? "invalid" : "broken", message: report.issue } };
@@ -34,10 +34,10 @@ export class AuditController extends BaseController {
     return this.plant<Project>("project").initialize();
   }
 
-  private static records(warnings: string[]): { repository: AuditRepositoryImplementation; input: AuditInput } {
+  private static records(root: string, warnings: string[]): { repository: AuditRepositoryImplementation; input: AuditInput } {
     const project = this.plant<Project>("project");
     const config = project.architecture.review;
-    const key = new EnvironmentAdapter().loadEnv(PROJECT_ROOT, runtime.environment())[config.keyVariable];
+    const key = new EnvironmentAdapter().loadEnv(root, runtime.environment())[config.keyVariable];
     const client = new DecisionModelAdapter({ key: key ?? "", model: config.model, onIssue: (issue) => warnings.push(`model: ${issue}`) });
 
     const source = new AuditAdapter(
@@ -51,7 +51,7 @@ export class AuditController extends BaseController {
 
     return {
       repository: new AuditRepositoryImplementation(source),
-      input: { root: PROJECT_ROOT, modules: project.config.modules, rubrics: project.RUBRICS, config, key },
+      input: { root, modules: project.config.modules, rubrics: project.RUBRICS, config, key },
     };
   }
 }

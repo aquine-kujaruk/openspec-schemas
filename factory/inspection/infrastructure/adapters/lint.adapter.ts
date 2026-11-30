@@ -334,6 +334,7 @@ const createCheck = ({
   const check = async (
     args: string[],
     record?: (finding: InspectionFinding) => void,
+    say: (line: string) => void = console.log,
   ): Promise<number> => {
     const all = architecture.workstreams;
     const layer = option(args, "--layer");
@@ -424,7 +425,7 @@ const createCheck = ({
     );
 
     if (zones.size) {
-      console.log(
+      say(
         `\n▶ fallow (imports, calls, coverage) in zones ${[...zones].join(", ")}`,
       );
 
@@ -452,12 +453,12 @@ const createCheck = ({
       ];
 
       for (const fallow of found) {
-        console.log(`  ${fallow}`);
+        say(`  ${fallow}`);
         record?.({ file: fallow.split(": ")[0]!, standard: fallow.match(/\[([^\]]+)\]/)?.[1] ?? "architecture", tool: "fallow" });
       }
 
       if (found.length) failed = true;
-      else console.log("  no violations");
+      else say("  no violations");
     }
 
     const overrides = layers.flatMap(
@@ -475,7 +476,7 @@ const createCheck = ({
     ].filter((fallow) => /\.tsx?$/.test(fallow) && inModule(fallow));
 
     if (lintFiles.length) {
-      console.log(
+      say(
         `\n▶ oxlint (packages and globals) over ${lintFiles.length} files`,
       );
 
@@ -493,10 +494,10 @@ const createCheck = ({
         failed = true;
         record?.({ file: "", standard: "lint", tool: "oxlint" });
       }
-    } else console.log("\n▶ oxlint: no files");
+    } else say("\n▶ oxlint: no files");
 
     if (layers.length) {
-      console.log("\n▶ archunit (names and shape)");
+      say("\n▶ archunit (names and shape)");
 
       const only = {
         ...architecture,
@@ -518,22 +519,22 @@ const createCheck = ({
 
           if (!violations.length) continue;
           broken += violations.length;
-          console.log(`  ${rule.id} · ${rule.title}`);
+          say(`  ${rule.id} · ${rule.title}`);
 
           for (const violation of violations) {
             const file = fileOf(violation);
             const { message } = violation as { message?: string };
-            console.log(`    ${file}${message ? `: ${message}` : ""}`);
+            say(`    ${file}${message ? `: ${message}` : ""}`);
             record?.({ file, standard: rule.id, tool: "archunit" });
           }
         }
 
       if (broken) failed = true;
-      else console.log("  no violations");
+      else say("  no violations");
     }
 
     for (const eachCheck of onlyModule ? [] : checks) {
-      console.log(`\n▶ ${eachCheck.id} (whole product)`);
+      say(`\n▶ ${eachCheck.id} (whole product)`);
 
       const result = runTool(
         "fallow",
@@ -552,7 +553,7 @@ const createCheck = ({
     }
 
     if (whole && !onlyModule) {
-      console.log("\n▶ generated tests are fresh");
+      say("\n▶ generated tests are fresh");
 
       if ((await generate(["--check"])) !== 0) {
         failed = true;
@@ -572,6 +573,16 @@ export class LintAdapter implements LintAdapterInterface {
     const exitStatus = await this.check([...scope], (finding) => defects.push(finding));
 
     return InspectionRecordSchema.parse({ defects, exitStatus });
+  }
+
+  async brokenBy(wanted: Set<string>): Promise<Map<string, string[]>> {
+    const broken = new Map<string, string[]>();
+
+    await this.check([], ({ standard, file }) => {
+      if (wanted.has(standard)) broken.set(standard, [...new Set([...broken.get(standard) ?? [], file || "the whole product"])]);
+    }, (line) => console.error(line));
+
+    return broken;
   }
 
   static rules = createRules;

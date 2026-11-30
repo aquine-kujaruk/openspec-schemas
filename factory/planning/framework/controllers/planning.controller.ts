@@ -1,133 +1,115 @@
-import { BaseController } from "../../../shared/framework/router/index.ts";
+import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import { MakeReadingCopiesUseCase } from "../../application/use-cases/make-reading-copies.use-case.ts";
 import { RecordFeedbackUseCase } from "../../application/use-cases/record-feedback.use-case.ts";
 import { RaiseFeedbackUseCase } from "../../application/use-cases/raise-feedback.use-case.ts";
 import { ValidateWorkOrderUseCase } from "../../application/use-cases/validate-work-order.use-case.ts";
 import { PlanTextEntity } from "../../domain/entities/plan-text.entity.ts";
-import type { Terminal } from "../../../shared/domain/schemas/io.schema.ts";
+import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
+import { isAbsolute, relative, resolve } from "node:path";
+import type { PlantEngineering, PlantProducts } from "../../../plant-types.ts";
+import { DEFAULTS as REVIEW_DEFAULTS } from "../../../shared/domain/schemas/review.schema.ts";
+import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
+import { OpenSpecAdapter, SOURCES } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
+import { runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 
-import { optionValues, sayCommand } from "../../../shared/framework/command.ts";
+import { optionValues } from "../../../shared/framework/command.ts";
 
 import { AssessWorkOrderUseCase } from "../../application/use-cases/assess-work-order.use-case.ts";
 import type { WorkOrderProcess } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
 import { ReadingArtifactRepositoryImplementation } from "../../infrastructure/repository-implementations/reading-artifact.repository-implementation.ts";
 import { FeedbackRepositoryImplementation } from "../../infrastructure/repository-implementations/feedback.repository-implementation.ts";
 import { WorkOrderValidationRepositoryImplementation } from "../../infrastructure/repository-implementations/work-order-validation.repository-implementation.ts";
-import type { ReadingArtifactAdapterInterface } from "../../infrastructure/adapter-interfaces/reading-artifact.adapter-interface.ts";
-import type { DecisionJudgeAdapterInterface } from "../../infrastructure/adapter-interfaces/decision-judge.adapter-interface.ts";
+import { ReadingArtifactAdapter } from "../../infrastructure/adapters/reading-artifact.adapter.ts";
+import { DecisionJudgeAdapter } from "../../infrastructure/adapters/decision-judge.adapter.ts";
 import { WorkOrderAssessmentRepositoryImplementation } from "../../infrastructure/repository-implementations/work-order-assessment.repository-implementation.ts";
-import type { OpenSpecAdapterInterface, RaisedResponse } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import type { RaisedResponse } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { NotValidatable } from "../../domain/exceptions/planning.exceptions.ts";
 import { ValidateSaga } from "../sagas/validate.saga.ts";
 
-export type PlanningPorts = {
-  documents: OpenSpecAdapterInterface;
-  reading: ReadingArtifactAdapterInterface;
-  decisions: DecisionJudgeAdapterInterface;
-  root: string;
-  schemaNames(): string[];
-  loadProcess(root: string, name: string): Promise<WorkOrderProcess>;
-  sources: readonly string[];
-  activeChanges(): string[];
-  schemaOf(name: string): string | undefined;
-  localPath(path: string): string;
-  raised(name: string): RaisedResponse[];
-};
-
-let wiring: {
-  ports: PlanningPorts;
-  terminal: Terminal;
-  copies: MakeReadingCopiesUseCase;
-  record: RecordFeedbackUseCase;
-  takeFeedback: RaiseFeedbackUseCase;
-  checkPlan: ValidateWorkOrderUseCase;
-  validateWorkOrder: ValidateSaga;
-};
-
-export function configurePlanningController(ports: PlanningPorts, terminal: Terminal): typeof PlanningController {
-  const copiesCase = new MakeReadingCopiesUseCase(new ReadingArtifactRepositoryImplementation(ports.reading));
-  const signals = new FeedbackRepositoryImplementation(ports.documents);
-  const takeFeedbackCase = new RaiseFeedbackUseCase(signals);
-  const recordCase = new RecordFeedbackUseCase(signals);
-  const checkPlanCase = new ValidateWorkOrderUseCase(new WorkOrderValidationRepositoryImplementation(ports.documents));
-  const assess = new AssessWorkOrderUseCase(new WorkOrderAssessmentRepositoryImplementation(ports.documents, ports.decisions));
-
-  const validateWorkOrderCase = new ValidateSaga({
-    processOf: (root, name) => ports.loadProcess(root, assess.processName(root, name, ports.schemaNames())),
-    validate: assess.execute.bind(assess),
-  });
-
-  wiring = { ports, terminal: terminal, copies: copiesCase, record: recordCase, takeFeedback: takeFeedbackCase, checkPlan: checkPlanCase, validateWorkOrder: validateWorkOrderCase };
-
-  return PlanningController;
-}
+import type { VerdictParams } from "../../domain/schemas/work-order-assessment.schema.ts";
 
 export class PlanningController extends BaseController {
-  static recordFeedback(root: string, name: string, finding: RaisedResponse): void {
-    wiring.record.execute(root, name, finding);
-  }
+  static recordFeedback(request: CliRequest): ControllerResult {
+    const [name] = request.args;
+    const { source, names, findings } = request.input;
 
-  static assess(root: string, name: string) {
-    return wiring.validateWorkOrder.execute(root, name);
-  }
-
-  static async reading(args: string[]): Promise<number> {
-    const local = args.map((arg) => (arg.startsWith("--") ? arg : wiring.ports.localPath(arg)));
-    const { status, lines } = await wiring.copies.execute(local);
-
-    return sayCommand(wiring.terminal, status, lines);
-  }
-
-  static async feedback(args: string[]): Promise<number> {
-    const [name, action] = args;
-    const known = wiring.ports.activeChanges();
-
-    if (!name || !known.includes(name)) {
-      wiring.terminal.warn(`Name the change the feedback is about. Changes: ${known.join(", ") || "none"}`);
-
-      return 2;
+    if (!name || typeof source !== "string" || typeof names !== "string" || !Array.isArray(findings) ||
+        !findings.every((finding): finding is string => typeof finding === "string")) {
+      return { failure: { kind: "invalid", message: "Name the change and supply the feedback source, subject and findings." } };
     }
 
-    if (!action) return this.listFeedback(name);
+    const repository = new FeedbackRepositoryImplementation(this.documents(request.workingDirectory));
+    new RecordFeedbackUseCase(repository).execute(request.workingDirectory, name, { source, names, findings });
+
+    return { lines: [`raised: ${source} about ${name}`] };
+  }
+
+  static async assess(request: CliRequest): Promise<ControllerResult<VerdictParams>> {
+    const root = request.workingDirectory;
+    const [name] = request.args;
+    if (!name) return { failure: { kind: "invalid", message: "Name the change to assess." } };
+    const assess = new AssessWorkOrderUseCase(new WorkOrderAssessmentRepositoryImplementation(this.documents(root), this.decisions()));
+
+    const validation = new ValidateSaga({
+      processOf: (root, name) => this.loadProcess(root, assess.processName(root, name, this.schemaNames())),
+      validate: assess.execute.bind(assess),
+    });
+
+    return { data: await validation.execute(root, name) };
+  }
+
+  static async reading(request: CliRequest): Promise<ControllerResult> {
+    const root = request.workingDirectory;
+    const local = request.args.map((arg) => arg.startsWith("--") ? arg : this.localPath(root, arg));
+    const copies = new MakeReadingCopiesUseCase(new ReadingArtifactRepositoryImplementation(this.readingAdapter(root)));
+    const data = await copies.execute(local);
+
+    return data.status === 0
+      ? { data, lines: data.lines }
+      : { data, failure: { kind: data.status === 2 ? "invalid" : "broken", message: data.lines.join("\n") } };
+  }
+
+  static async feedback(request: CliRequest): Promise<ControllerResult> {
+    const { args, workingDirectory: root } = request;
+    const [name, action] = args;
+    const known = this.activeChanges(root);
+
+    if (!name || !known.includes(name)) {
+      return { failure: { kind: "invalid", message: `Name the change the feedback is about. Changes: ${known.join(", ") || "none"}` } };
+    }
+
+    if (!action) return this.listFeedback(request);
+    if (action === "reviewer-repair") return this.reviewerRepair(request);
 
     const options = (flag: string) => optionValues(args, flag);
-
-    if (action === "reviewer-repair") return this.reviewerRepair(options("--scope")[0], options("--rule")[0]);
-
     const [source] = options("--from");
     const [says] = options("--says");
 
-    if ((action !== "raise" && action !== "take") || !source || !says || !wiring.ports.sources.includes(source)) {
-      wiring.terminal.warn(`Say what to do with the feedback: raise or take, with --from (one of: ${wiring.ports.sources.join(", ")}) and --says.`);
-
-      return 2;
+    if ((action !== "raise" && action !== "take") || !source || !says || !SOURCES.some((allowed) => source === allowed)) {
+      return { failure: { kind: "invalid", message: `Say what to do with the feedback: raise or take, with --from (one of: ${SOURCES.join(", ")}) and --says.` } };
     }
 
     if (action === "raise") {
-      this.recordFeedback(wiring.ports.root, name, { source, names: options("--names")[0] ?? name, findings: [says] });
-      wiring.terminal.write(`raised: ${source} about ${name}`);
-
-      return 0;
+      return this.recordFeedback({ ...request, input: { source, names: options("--names")[0] ?? name, findings: [says] } });
     }
 
     const [phase] = options("--phase");
-    await wiring.takeFeedback.execute(name, { source, says, phase: phase === undefined ? undefined : Number(phase), questions: options("--ask") });
-    wiring.terminal.write(`taken in: ${source} about ${name}`);
+    const feedback = new RaiseFeedbackUseCase(new FeedbackRepositoryImplementation(this.documents(root)));
+    await feedback.execute(name, { source, says, phase: phase === undefined ? undefined : Number(phase), questions: options("--ask") });
 
-    return 0;
+    return { lines: [`taken in: ${source} about ${name}`] };
   }
 
-  static async validate(args: string[]): Promise<number> {
-    const [name] = args;
+  static async validate(request: CliRequest): Promise<ControllerResult> {
+    const root = request.workingDirectory;
+    const [name] = request.args;
 
     if (!name) {
-      wiring.terminal.warn(`Name the change to validate. Changes: ${wiring.ports.activeChanges().join(", ") || "none"}`);
-
-      return 2;
+      return { failure: { kind: "invalid", message: `Name the change to validate. Changes: ${this.activeChanges(root).join(", ") || "none"}` } };
     }
 
-    const assessed = await this.assess(wiring.ports.root, name).then(
-      ({ findings, advice }) => ({ findings, advice }),
+    const assessed = await this.assess(request).then(
+      ({ data }) => ({ findings: data?.findings ?? [], advice: data?.advice ?? [] }),
       (failure) => {
         if (failure instanceof NotValidatable) return { findings: [{ rule: "not-validatable", message: failure.message }], advice: [] };
 
@@ -135,42 +117,97 @@ export class PlanningController extends BaseController {
       },
     );
 
-    const verdict = await wiring.checkPlan.execute(name, assessed.findings);
-    const invalid = verdict.findings.find(({ rule }) => rule === "not-validatable");
+    const check = new ValidateWorkOrderUseCase(new WorkOrderValidationRepositoryImplementation(this.documents(root)));
+    const data = await check.execute(name, assessed.findings);
+    const invalid = data.findings.find(({ rule }) => rule === "not-validatable");
+    if (invalid) return { data, failure: { kind: "invalid", message: invalid.message } };
 
-    if (invalid) {
-      wiring.terminal.warn(invalid.message);
+    const lines = [
+      `${data.ready ? "ready" : "not ready"}: ${name} (${this.schemaOf(root, name)})`,
+      ...data.findings.map(({ rule, message }) => `- [${rule}] ${message}`),
+      ...assessed.advice.map(({ rule, message }) => `advice: [${rule}] ${message}`),
+    ];
 
-      return 2;
-    }
-
-    wiring.terminal.write(`${verdict.ready ? "ready" : "not ready"}: ${name} (${wiring.ports.schemaOf(name)})`);
-    for (const { rule, message } of verdict.findings) wiring.terminal.write(`- [${rule}] ${message}`);
-    for (const { rule, message } of assessed.advice) wiring.terminal.write(`advice: [${rule}] ${message}`);
-
-    return verdict.ready ? 0 : 1;
+    return data.ready ? { data, lines } : { data, lines, failure: { kind: "broken", message: "" } };
   }
 
-  private static listFeedback(name: string): number {
-    const pending = wiring.ports.raised(name);
+  private static listFeedback(request: CliRequest): ControllerResult<RaisedResponse[]> {
+    const [name] = request.args;
+    const data = this.raised(request.workingDirectory, name!);
 
-    for (const { source, names, findings } of pending)
-      wiring.terminal.write(`${source} about ${names}:\n${findings.map((finding) => `  ${finding.split("\n").join("\n  ")}`).join("\n")}`);
+    const lines = data.map(({ source, names, findings }) =>
+      `${source} about ${names}:\n${findings.map((finding) => `  ${finding.split("\n").join("\n  ")}`).join("\n")}`,
+    );
 
-    if (!pending.length) wiring.terminal.write("no feedback is waiting to be taken in");
-
-    return 0;
+    return { data, lines: lines.length ? lines : ["no feedback is waiting to be taken in"] };
   }
 
-  private static reviewerRepair(scope?: string, rule?: string): number {
-    if (!scope || !["approved", "unapproved"].includes(scope) || !rule || !["determinate", "ambiguous"].includes(rule)) {
-      wiring.terminal.warn("Usage: factory feedback manage <change> reviewer-repair --scope <approved|unapproved> --rule <determinate|ambiguous>");
+  private static reviewerRepair(request: CliRequest): ControllerResult<string> {
+    const [scope] = optionValues(request.args, "--scope");
+    const [rule] = optionValues(request.args, "--rule");
 
-      return 2;
+    if ((scope !== "approved" && scope !== "unapproved") || (rule !== "determinate" && rule !== "ambiguous")) {
+      return { failure: { kind: "invalid", message: "Usage: factory feedback manage <change> reviewer-repair --scope <approved|unapproved> --rule <determinate|ambiguous>" } };
     }
 
-    wiring.terminal.write(PlanTextEntity.repairAction(scope === "approved", rule === "determinate"));
+    const data = PlanTextEntity.repairAction(scope === "approved", rule === "determinate");
 
-    return 0;
+    return { data, lines: [data] };
+  }
+
+  private static documents(root: string): OpenSpecAdapter {
+    return new OpenSpecAdapter(root);
+  }
+
+  private static readingAdapter(root: string): ReadingArtifactAdapter {
+    const products = this.plant<PlantProducts>("products");
+
+    return new ReadingArtifactAdapter(root, async () => (await products.readProjectConfig(root))?.language);
+  }
+
+  private static decisions(): DecisionJudgeAdapter {
+    const products = this.plant<PlantProducts>("products");
+    const environment = new EnvironmentAdapter();
+
+    return new DecisionJudgeAdapter({
+      reviewOf: async (root, product) => {
+        try {
+          return (await products.productOf(root, product)).config.review;
+        } catch {
+          return { ...REVIEW_DEFAULTS, ...(await products.readProjectConfig(root))?.review };
+        }
+      },
+      environment: (root) => environment.loadEnv(root, runtime.environment()),
+    });
+  }
+
+  private static schemaNames(): string[] {
+    return this.plant<PlantEngineering["schema"]>("schema").schemaNames();
+  }
+
+  private static async loadProcess(root: string, name: string): Promise<WorkOrderProcess> {
+    const schema = this.plant<PlantEngineering["schema"]>("schema");
+    const products = this.plant<PlantProducts>("products");
+    const [{ definition, validator }, config] = await Promise.all([schema.loadSchema(name), products.readProjectConfig(root)]);
+
+    return { validator, workstreams: definition.workstreams, spike: definition.spike?.workstream, products: config?.products ?? {} };
+  }
+
+  private static activeChanges(root: string): string[] {
+    return this.documents(root).activeChanges(root);
+  }
+
+  private static schemaOf(root: string, name: string): string | undefined {
+    return this.documents(root).readChange(root, name)?.schema;
+  }
+
+  private static localPath(root: string, arg: string): string {
+    const path = relative(root, resolve(root, arg));
+
+    return isAbsolute(path) || path.startsWith("..") ? arg : path;
+  }
+
+  private static raised(root: string, name: string): RaisedResponse[] {
+    return this.documents(root).raised(root, name);
   }
 }
