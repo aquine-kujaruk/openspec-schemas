@@ -177,6 +177,36 @@ export class ListInvoicesUseCase {
 - src/module/application/use-cases/list-invoices.use-case.ts (archunit)
 ```
 
+## identifiers-are-words
+
+### one-letter-parameter
+
+```ts src/module/domain/value-objects/money.value-object.ts
+export class MoneyValueObject {
+  constructor(readonly cents: number) {}
+
+  plus(m: MoneyValueObject): MoneyValueObject {
+    return new MoneyValueObject(this.cents + m.cents);
+  }
+}
+```
+
+```expect
+- src/module/domain/value-objects/money.value-object.ts (archunit)
+```
+
+### two-letter-schema-field
+
+```ts src/module/domain/schemas/booking.schema.ts
+import { z } from "zod";
+
+export const BookingSchema = z.object({ guest: z.string(), to: z.string() });
+```
+
+```expect
+- src/module/domain/schemas/booking.schema.ts (archunit)
+```
+
 ## no-raw-error-in-core
 
 ### raw-error-in-entity
@@ -306,6 +336,44 @@ export class Unit { round(n: number) { return Math.round(n); } }
 
 ```ts src/catalog/domain/item.ts
 import { Unit } from "../../shared/domain/unit"; export class Item { unit = new Unit(); }
+```
+
+```expect
+no
+```
+
+## S29 · abbreviated-names
+
+### abbreviated-names
+
+```ts src/module/application/use-cases/send-invoice.use-case.ts
+export class SendInvoiceUseCase {
+  constructor(private readonly cfg: { retries: number }, private readonly msgs: string[]) {}
+
+  execute(idx: number): string {
+    const msg = this.msgs[idx] ?? "";
+
+    return msg.repeat(this.cfg.retries);
+  }
+}
+```
+
+```expect
+yes
+```
+
+### spelled-names
+
+```ts src/module/application/use-cases/send-invoice.use-case.ts
+export class SendInvoiceUseCase {
+  constructor(private readonly settings: { retries: number }, private readonly messages: string[]) {}
+
+  execute(position: number): string {
+    const message = this.messages[position] ?? "";
+
+    return message.repeat(this.settings.retries);
+  }
+}
 ```
 
 ```expect
