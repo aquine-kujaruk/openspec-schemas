@@ -314,6 +314,9 @@ export type LayoutParams = z.infer<typeof LayoutSchema>;
 
 - **the implement phase**: The approved framework JSON example is in the controllers delta so the generator runs it in both backend workstreams. The write-boundary integration test also validates the published layout and rejects an area without paths.
 
+- **the verify phase**: The first review reported 44 warnings. The source spans of 42 match `origin/main` verbatim, including the equipment adapter blocks at shifted line numbers. They belong to existing domain, application, adapter and saga code outside this migration. The two S24 warnings in `InspectionController` cover the contiguous fields of the verification summary (lines 136–143) and the construction of one final inspection adapter and its snapshot (lines 338–377). Each is one unit of composition or formatting. The deterministic `code-breathes` check passes.
+- **the verify phase**: All 20 scenarios passed and every check passed. Seven task proofs remain disputed. Phase 1 names two destinations rendered from EJS, the transport path mentioned in the Lambda skill, and a shared test path although the generator writes the `controllers.feature.test.ts` suites to the CLI and Lambda workstreams. Phase 4 names the `.json` extension and the generic `framework/` location, the source of the Git-detected layout rename, and the JSON input whose loader changed. The approved task text still needs a proof decision.
+
 ## Next step
 
 Implement every phase in order, after the changes before it in the implementation order.
