@@ -339,6 +339,30 @@ describe('Feature: Build the application layer', () => {
     })
 
     // Line 161
+    test('rubric S32 / service-instead-of-object is yes', async () => {
+      const steps = createSteps()
+
+      // Given the example `service-instead-of-object`
+      await steps.exampleFolder('service-instead-of-object')
+      // When rubric row `S32` is judged
+      await steps.rubricJudged('S32')
+      // Then its verdict is `yes`
+      await steps.rubricVerdict('yes')
+    })
+
+    // Line 161
+    test('rubric S32 / object-owns-the-rule is no', async () => {
+      const steps = createSteps()
+
+      // Given the example `object-owns-the-rule`
+      await steps.exampleFolder('object-owns-the-rule')
+      // When rubric row `S32` is judged
+      await steps.rubricJudged('S32')
+      // Then its verdict is `no`
+      await steps.rubricVerdict('no')
+    })
+
+    // Line 161
     test('rubric S25 / discount-in-use-case is yes', async () => {
       const steps = createSteps()
 

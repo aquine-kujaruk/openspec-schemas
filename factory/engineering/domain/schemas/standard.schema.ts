@@ -1,8 +1,7 @@
 import { z } from "zod";
-import { StandardIdSchema } from "../schemas/standard-id.schema.ts";
 
 export const StandardSchema = z.object({
-  id: StandardIdSchema,
+  id: z.string().min(1),
   title: z.string().min(1),
 });
 

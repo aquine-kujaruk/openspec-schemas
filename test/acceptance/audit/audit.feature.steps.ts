@@ -10,7 +10,7 @@ import { InMemoryAuditRepository } from "./repositories/in-memory-audit.reposito
 
 const WARNING = /^S\d{2} p=\d\.\d{2} \S+:\d+-\d+ — /;
 
-type RubricRow = { id: string; rule: string; question: string; layers: string };
+type RubricRow = { id: string; rule: string; question: string; layers: string; hides?: string };
 const rubricMarkdown = (rows: RubricRow[]): string =>
   [
     "# Fixture",
@@ -19,11 +19,13 @@ const rubricMarkdown = (rows: RubricRow[]): string =>
     "",
     "Product vocabulary (start of a word): `payment`, `cart`.",
     "",
-    "| ID | Rule | Question | Layers |",
-    "| --- | --- | --- | --- |",
-    ...rows.map((r) => `| ${r.id} | ${r.rule} | ${r.question} | ${r.layers} |`),
+    "| ID | Rule | Question | Layers | Where it hides |",
+    "| --- | --- | --- | --- | --- |",
+    ...rows.map((r) => `| ${r.id} | ${r.rule} | ${r.question} | ${r.layers} | ${r.hides ?? ""} |`),
     "",
   ].join("\n");
+
+const CHECKLIST = "a library named in a class; a provider named in a method";
 
 const S09: RubricRow = {
   id: "S09",
@@ -60,7 +62,8 @@ const entity = (i: number) =>
 export function createSteps() {
   const repository = new InMemoryAuditRepository();
   const rubric = new AuditRubricService();
-  const records = new AuditLedgerEntity({ root: "/plant", pass: { files: {} } }, (content) => repository.hashContent(content));
+  const records = new AuditLedgerEntity({ root: "/plant", pass: { files: {} } });
+  const hashContent = (content: string) => repository.hashContent(content);
   const audit = new AuditUseCase(repository);
   const files: Record<string, string> = {};
   let credential: string | undefined = "sk-test";
@@ -127,8 +130,9 @@ export function createSteps() {
                 rubric.loadRubric(rubricMarkdown([S09, S11]), []).filter(
                   (r) => !r.crossFile,
                 ),
+                hashContent,
               );
-        repository.seed({ pass: records.recordPass(judged, "abc123", fingerprint) });
+        repository.seed({ pass: records.recordPass(judged, "abc123", fingerprint, hashContent) });
       }
     },
     async filesTouchedSince(touched: string): Promise<void> {
@@ -233,6 +237,12 @@ export function createSteps() {
       });
       repository.seed({ judge: (question) => question.name.startsWith("S28_") ? 0.99 : 0.01 });
     },
+    rowWithChecklistFlags(): void {
+      files[entity(0)] = CLASS;
+      seed([{ ...S09, hides: CHECKLIST }], files);
+      // The model flags the file only when the question it receives carries the checklist.
+      repository.seed({ judge: (question) => question.instructions.includes(`Look for: ${CHECKLIST}.`) ? 0.99 : 0.01 });
+    },
 
     // Action
     async reviewRuns(): Promise<void> {
@@ -259,6 +269,11 @@ export function createSteps() {
       output.length = 0;
 
       await runMain();
+    },
+    async fullReviewRuns(): Promise<void> {
+      report = await audit.execute({ root: "", modules: modulePattern, key: credential, config, rubrics, full: true });
+      if ("lines" in report) output.push(...report.lines);
+      else output.push(report.issue);
     },
 
     // Outcome
@@ -341,6 +356,11 @@ export function createSteps() {
       const warnings = output.filter((line) => line.startsWith("S28 "));
       expect(warnings).toHaveLength(1);
       expect(warnings[0]).toContain("Consider moving this logic to ShelfEntity.");
+    },
+    warningPrintsChecklist(): void {
+      const warning = output.findIndex((line) => WARNING.test(line));
+      expect(warning, output.join("\n")).toBeGreaterThanOrEqual(0);
+      expect(output[warning]).toContain(`\n  Look for: ${CHECKLIST.replace("; ", "; ")}`);
     },
   };
 }

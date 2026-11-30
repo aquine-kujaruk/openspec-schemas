@@ -445,8 +445,60 @@ describe('Feature: Build the domain layer', () => {
     })
   })
 
+  describe('Rule: constructor-takes-only-props · a domain object is built from its props alone', () => {
+    // Line 265
+    test('`constructor-takes-a-function` breaks constructor-takes-only-props', async () => {
+      const steps = createSteps()
+
+      // Given the example `constructor-takes-a-function`
+      await steps.exampleFolder('constructor-takes-a-function')
+      // When rule `constructor-takes-only-props` is checked
+      await steps.ruleChecked('constructor-takes-only-props')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 265
+    test('`constructor-takes-two-props` breaks constructor-takes-only-props', async () => {
+      const steps = createSteps()
+
+      // Given the example `constructor-takes-two-props`
+      await steps.exampleFolder('constructor-takes-two-props')
+      // When rule `constructor-takes-only-props` is checked
+      await steps.ruleChecked('constructor-takes-only-props')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
+  describe('Rule: schema-file-describes-an-object · a domain schema file describes an object, not a primitive', () => {
+    // Line 281
+    test('`id-schema-file` breaks schema-file-describes-an-object', async () => {
+      const steps = createSteps()
+
+      // Given the example `id-schema-file`
+      await steps.exampleFolder('id-schema-file')
+      // When rule `schema-file-describes-an-object` is checked
+      await steps.ruleChecked('schema-file-describes-an-object')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 281
+    test('`name-schema-file` breaks schema-file-describes-an-object', async () => {
+      const steps = createSteps()
+
+      // Given the example `name-schema-file`
+      await steps.exampleFolder('name-schema-file')
+      // When rule `schema-file-describes-an-object` is checked
+      await steps.ruleChecked('schema-file-describes-an-object')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 261
+    // Line 293
     test('rubric S06 / literal-currency is yes', async () => {
       const steps = createSteps()
 
@@ -458,7 +510,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S06 / reference is no', async () => {
       const steps = createSteps()
 
@@ -470,7 +522,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S09 / provider-name is yes', async () => {
       const steps = createSteps()
 
@@ -482,7 +534,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S09 / reference is no', async () => {
       const steps = createSteps()
 
@@ -494,7 +546,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S11 / aggregate-of-one is yes', async () => {
       const steps = createSteps()
 
@@ -506,7 +558,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S11 / reference is no', async () => {
       const steps = createSteps()
 
@@ -518,7 +570,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S12 / misplaced-method is yes', async () => {
       const steps = createSteps()
 
@@ -530,7 +582,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S12 / reference is no', async () => {
       const steps = createSteps()
 
@@ -542,7 +594,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S16 / constructor-mode is yes', async () => {
       const steps = createSteps()
 
@@ -554,7 +606,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S16 / reference is no', async () => {
       const steps = createSteps()
 
@@ -566,7 +618,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S17 / wrapper-id is yes', async () => {
       const steps = createSteps()
 
@@ -578,7 +630,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S17 / reference is no', async () => {
       const steps = createSteps()
 
@@ -590,7 +642,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S20 / restated-method is yes', async () => {
       const steps = createSteps()
 
@@ -602,7 +654,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S20 / reference is no', async () => {
       const steps = createSteps()
 
@@ -614,7 +666,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S20 / external-constraint is no', async () => {
       const steps = createSteps()
 
@@ -626,7 +678,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S24 / prepare-and-execute is yes', async () => {
       const steps = createSteps()
 
@@ -638,7 +690,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S24 / reference is no', async () => {
       const steps = createSteps()
 
@@ -650,7 +702,31 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
+    test('rubric S31 / artificial-container is yes', async () => {
+      const steps = createSteps()
+
+      // Given the example `artificial-container`
+      await steps.exampleFolder('artificial-container')
+      // When rubric row `S31` is judged
+      await steps.rubricJudged('S31')
+      // Then its verdict is `yes`
+      await steps.rubricVerdict('yes')
+    })
+
+    // Line 293
+    test('rubric S31 / thing-of-the-work is no', async () => {
+      const steps = createSteps()
+
+      // Given the example `thing-of-the-work`
+      await steps.exampleFolder('thing-of-the-work')
+      // When rubric row `S31` is judged
+      await steps.rubricJudged('S31')
+      // Then its verdict is `no`
+      await steps.rubricVerdict('no')
+    })
+
+    // Line 293
     test('rubric S30 / state-named-as-noun is yes', async () => {
       const steps = createSteps()
 
@@ -662,7 +738,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S30 / members-read-as-acts is no', async () => {
       const steps = createSteps()
 
@@ -674,7 +750,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S26 / undocumented-identity is yes', async () => {
       const steps = createSteps()
 
@@ -686,7 +762,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S26 / reference is no', async () => {
       const steps = createSteps()
 
@@ -698,7 +774,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S27 / process-without-owner is yes', async () => {
       const steps = createSteps()
 
@@ -710,7 +786,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S27 / reference is no', async () => {
       const steps = createSteps()
 
@@ -722,7 +798,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S28 / unowned-process is yes', async () => {
       const steps = createSteps()
 
@@ -734,7 +810,7 @@ describe('Feature: Build the domain layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 261
+    // Line 293
     test('rubric S28 / reference is no', async () => {
       const steps = createSteps()
 

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { ProcessNameSchema } from "../../../shared/domain/schemas/process-name.schema.ts";
 
 const packageManager = z.object({ name: z.string(), version: z.string() });
 
@@ -12,7 +11,7 @@ const project = z.object({
 export const EquipmentSchema = z.object({
   name: z.string(),
   version: z.string(),
-  processes: z.array(ProcessNameSchema),
+  processes: z.array(z.string().min(1)),
   workInstructions: z.array(z.string()),
   controls: z.array(z.string()),
   command: z.string(),
@@ -29,7 +28,7 @@ export const EquipmentRecordSchema = z.object({
     version: z.string(),
     command: z.string(),
     agents: z.array(z.string()),
-    schemas: z.array(ProcessNameSchema),
+    schemas: z.array(z.string().min(1)),
     phases: z.array(z.string()),
     instructions: z.record(z.string(), z.string()),
     guards: z.array(z.string()),

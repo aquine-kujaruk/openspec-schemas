@@ -1,33 +1,29 @@
 import type { WorkOrderRecordParams } from "../../../shared/domain/schemas/work-order-record.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import type { LineNameParams } from "../../../shared/domain/schemas/line-name.schema.ts";
-import type { ProcessNameParams } from "../../../shared/domain/schemas/process-name.schema.ts";
 import { PlanEntity } from "../entities/plan.entity.ts";
 import { StageEntity } from "../entities/stage.entity.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
-import type { DayParams } from "../schemas/day.schema.ts";
 import { WorkOrderSchema, type WorkOrderParams } from "../schemas/work-order.schema.ts";
 import { deltaRequirementsOf, parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { DecisionValueObject } from "../value-objects/decision.value-object.ts";
 import { OperationValueObject } from "../value-objects/operation.value-object.ts";
 import { FeedbackValueObject } from "../value-objects/feedback.value-object.ts";
 import { DrawingRevisionValueObject } from "../value-objects/drawing-revision.value-object.ts";
-import type { WorkOrderNameParams } from "../../../shared/domain/schemas/work-order-name.schema.ts";
 
 type ClosedWorkOrder = {
-  readonly name: WorkOrderNameParams;
-  readonly process: ProcessNameParams;
-  readonly line?: LineNameParams;
+  readonly name: string;
+  readonly process: string;
+  readonly line?: string;
   readonly plan: PlanEntity;
   readonly revisions: readonly DrawingRevisionValueObject[];
   readonly feedback: readonly FeedbackValueObject[];
-  readonly closedOn: DayParams;
+  readonly closedOn: string;
 };
 
 export class WorkOrderAggregate {
-  readonly name!: WorkOrderNameParams;
-  readonly process!: ProcessNameParams;
-  readonly line?: LineNameParams;
+  readonly name!: string;
+  readonly process!: string;
+  readonly line?: string;
   readonly revisions!: DrawingRevisionValueObject[];
   readonly feedback!: FeedbackValueObject[];
   private currentPlan!: PlanEntity;
@@ -72,7 +68,7 @@ export class WorkOrderAggregate {
     return this.plan.releasedOn !== undefined && this.plan.openQuestions.length === 0;
   }
 
-  release(day: DayParams): void {
+  release(day: string): void {
     if (this.plan.openQuestions.length)
       throw new WorkOrderException("the plan has open questions");
 
@@ -87,7 +83,7 @@ export class WorkOrderAggregate {
     return next;
   }
 
-  close(day: DayParams): ClosedWorkOrder {
+  close(day: string): ClosedWorkOrder {
     this.requireRelease();
 
     return {

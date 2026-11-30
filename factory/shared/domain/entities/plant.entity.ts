@@ -1,7 +1,6 @@
 import { validateSchema } from "../schemas/validation.schema.ts";
 import { PlantRecordSchema, PlantSchema, type PlantParams, type PlantRecordParams } from "../schemas/plant.schema.ts";
 import { LineEntity } from "../entities/line.entity.ts";
-import type { LineNameParams } from "../schemas/line-name.schema.ts";
 import { PlantException } from "../exceptions/plant.exceptions.ts";
 import { LineRootsValueObject } from "../value-objects/line-roots.value-object.ts";
 
@@ -22,11 +21,11 @@ export class PlantEntity {
     });
   }
 
-  findLine(name: LineNameParams): LineEntity | undefined {
+  findLine(name: string): LineEntity | undefined {
     return this.lines.find((line) => line.name === name);
   }
 
-  lineNamed(name: LineNameParams): LineEntity {
+  lineNamed(name: string): LineEntity {
     const line = this.findLine(name);
     if (!line) throw new PlantException(`Unknown line ${name}`, { cause: { name, lines: this.lines.map((known) => known.name) } });
 

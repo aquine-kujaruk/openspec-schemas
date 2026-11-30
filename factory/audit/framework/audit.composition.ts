@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { configureAuditController } from "./controllers/audit.controller.ts";
+import { AuditFunnelService } from "../domain/services/audit-funnel.service.ts";
 import { AuditRubricService } from "../domain/services/audit-rubric.service.ts";
 import { AuditAdapter } from "../infrastructure/adapters/audit.adapter.ts";
 import { AuditRepositoryImplementation } from "../infrastructure/repository-implementations/audit.repository-implementation.ts";
@@ -44,7 +45,7 @@ export function composeAudit(project: PlantProject, environment: EnvironmentAdap
     return judgementCases({
       layer, dir, model: config.model,
       cases: readExamples(join(dir, layer + ".examples.md")).rubric,
-      questions: new Map(rows.filter((row) => row.verdict === "accepted").map((row) => [row.id, row.question])),
+      questions: new Map(rows.filter((row) => row.verdict === "accepted").map((row) => [row.id, AuditFunnelService.questionOf(row)])),
       ask: client && (async (state, question) => {
         const answers = await client.ask(state, [{ name: "violation", instructions: question, excerpt: state }]);
 

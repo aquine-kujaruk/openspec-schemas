@@ -22,10 +22,10 @@ export function configureAuditController(resources: AuditResources, terminal: Te
 }
 
 export class AuditController extends BaseController {
-  static async review(): Promise<number> {
+  static async review(args: string[] = []): Promise<number> {
     await wiring.resources.initialize();
     const { repository, input } = wiring.resources.records();
-    const report = await new AuditUseCase(repository).execute(input);
+    const report = await new AuditUseCase(repository).execute({ ...input, full: args.includes("--full") });
 
     if ("lines" in report) for (const line of report.lines) wiring.terminal.write(line);
     else wiring.terminal.warn(report.issue);

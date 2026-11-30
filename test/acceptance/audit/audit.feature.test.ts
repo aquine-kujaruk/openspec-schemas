@@ -398,4 +398,48 @@ describe('Feature: factory/audit/audit Specification', () => {
       await steps.ownershipWarningNamesEntity()
     })
   })
+
+  describe('Rule: review-full-pass · a full review judges every file of the declared modules', () => {
+    // Line 193
+    test('with the last pass `recorded` and `0` touched files, `--full` judges `all` files', async () => {
+      const steps = createSteps()
+
+      // Given the last recorded pass is `recorded`
+      await steps.lastRecordedPass('recorded')
+      // And `0` core files changed since then
+      await steps.filesTouchedSince('0')
+      // When `factory line audit --full` runs
+      await steps.fullReviewRuns()
+      // Then `all` files are sent to the model
+      await steps.filesJudged('all')
+    })
+
+    // Line 193
+    test('with the last pass `recorded` and `2` touched files, `--full` judges `all` files', async () => {
+      const steps = createSteps()
+
+      // Given the last recorded pass is `recorded`
+      await steps.lastRecordedPass('recorded')
+      // And `2` core files changed since then
+      await steps.filesTouchedSince('2')
+      // When `factory line audit --full` runs
+      await steps.fullReviewRuns()
+      // Then `all` files are sent to the model
+      await steps.filesJudged('all')
+    })
+  })
+
+  describe('Rule: review-gives-checklist · a warning says where the corruption hides', () => {
+    // Line 210
+    test('a warning of a row with a checklist prints it', async () => {
+      const steps = createSteps()
+
+      // Given a rubric row with a checklist that flags a file
+      await steps.rowWithChecklistFlags()
+      // When `factory line audit` runs
+      await steps.reviewRuns()
+      // Then the warning prints the row's checklist under the finding
+      await steps.warningPrintsChecklist()
+    })
+  })
 })

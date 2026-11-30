@@ -9,14 +9,17 @@ export class AuditFindingValueObject {
   readonly firstLine?: number;
   readonly lastLine?: number;
   readonly title!: string;
+  readonly checklist?: string[];
 
   constructor(props: AuditFindingParams) {
     validateSchema(this, AuditFindingSchema, props);
   }
 
   format(): string {
-    if (this.probability === undefined) return `${this.row} ${this.file} — ${this.title}`;
+    const lookFor = this.checklist?.length ? `\n  Look for: ${this.checklist.join("; ")}` : "";
 
-    return `${this.row} p=${this.probability.toFixed(2)} ${this.file}:${this.firstLine}-${this.lastLine} — ${this.title}`;
+    if (this.probability === undefined) return `${this.row} ${this.file} — ${this.title}${lookFor}`;
+
+    return `${this.row} p=${this.probability.toFixed(2)} ${this.file}:${this.firstLine}-${this.lastLine} — ${this.title}${lookFor}`;
   }
 }
