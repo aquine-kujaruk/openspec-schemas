@@ -27,6 +27,11 @@ node -e '
 ' "$version"
 # The new tarball pin requires a lockfile update even in CI.
 pnpm_config_frozen_lockfile=false pnpm install
+# A fresh checkout has no schema links, so `gauge make` emitted each schema as a folder: remove those
+# folders (never a link) so `equipment inspect --fix` links the schemas of the installed command.
+if [[ -d openspec/schemas ]]; then
+  find openspec/schemas -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
+fi
 pnpm exec factory equipment inspect --fix
 
 git add apm.yml apm.lock.yaml AGENTS.md package.json pnpm-lock.yaml .claude .agents .codex

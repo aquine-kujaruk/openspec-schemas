@@ -1,0 +1,6 @@
+{
+  "phase": "Phase 1: The release installs its own version",
+  "failures": 0,
+  "waitingFor": "the agent",
+  "findings": []
+}
