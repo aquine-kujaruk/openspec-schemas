@@ -55,3 +55,11 @@ The artifacts of `openspec/` SHALL stay in English in the repository. When a lan
 Planning and exploration SHALL take as reference only the consolidated specs, decisions and procedures. Archived changes SHALL be immutable and read only for context. Between two archived changes that disagree on something never consolidated, the newer SHALL win. A change that disagrees with something consolidated SHALL modify it.
 
 **Why** Citing archived plans as rules lets history that was never consolidated steer new work, and hides where the standard really stands (the person, 2026-11-29).
+
+### Decision: decisions-are-multimodal · A decision better seen than read is decided on its spike
+
+@origin:2026-11-30-decisions-are-multimodal @applies:phases,schemas @enforced:decision-spike-held,plan-skill @by:person
+
+A decision of any schema's change MAY be written as a spike: a file under the change's `spikes/` folder a self-contained HTML page by default, or an image, an audio or a video when a page cannot show the decision. The plan phase SHALL make it while the question is open, SHALL show it to the person where they decide, SHALL take their notes on it as their answer, and SHALL name it on the decision it settles with `@spike:spikes/<file>`. A spike SHALL NOT be written after the decision it shows was taken. A spike that holds text SHALL be read through a reading copy; one that holds none SHALL be shown as it is.
+
+**Why** In `mau`, the person approved a synthesis whose spike was written afterwards, so they never saw it on the page and could not correct it. A sound, a motion or a layout cannot be judged from text that describes it.
