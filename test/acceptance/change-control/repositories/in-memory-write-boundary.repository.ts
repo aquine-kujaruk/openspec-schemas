@@ -1,14 +1,14 @@
 import type { WriteBoundaryRepositoryInterface } from "../../../../factory/change-control/application/repository-interfaces/write-boundary.repository-interface.ts";
-import type { WriteBoundaryParams } from "../../../../factory/change-control/domain/schemas/write-boundary.schema.ts";
+import type { PlantResponse } from "../../../../factory/change-control/domain/schemas/plant.schema.ts";
 
 export class InMemoryWriteBoundaryRepository implements WriteBoundaryRepositoryInterface {
-  private boundary!: WriteBoundaryParams;
+  private boundary!: PlantResponse;
 
-  seed(boundary: WriteBoundaryParams): void {
+  seed(boundary: PlantResponse): void {
     this.boundary = boundary;
   }
 
-  async getBoundary(): Promise<WriteBoundaryParams> {
+  async getBoundary(): Promise<PlantResponse> {
     return this.boundary;
   }
 

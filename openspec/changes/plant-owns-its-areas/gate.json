@@ -1,0 +1,6 @@
+{
+  "phase": "Phase 1: The plant decides writes",
+  "failures": 0,
+  "waitingFor": "the agent",
+  "findings": []
+}

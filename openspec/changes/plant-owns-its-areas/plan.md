@@ -61,13 +61,13 @@ export class PlantAggregate {
 - `test/unit/change-control/domain/aggregates/plant.aggregate.test.ts` takes over every case of `write-boundary.aggregate.test.ts`, renamed, and the file it replaces is deleted.
 - `test/acceptance/change-control/authorize-write.feature.test.ts` passes unchanged.
 
-- [ ] app-domain: write `PlantSchema` with `root`, `lines`, `protectedAreas` and `restrictedAreas` in `factory/change-control/domain/schemas/plant.schema.ts`, replacing its current content
-- [ ] app-domain: write `PlantAggregate` in `factory/change-control/domain/aggregates/plant.aggregate.ts`, moving `authorize`, `needsReleasedWorkOrders`, the path resolution and the refusals from `WriteBoundaryAggregate`, and `manufactureAt` from `PlantEntity` as a private method
-- [ ] app-domain: make private every member of `PlantAggregate` that no other file calls, checked with `grep` over `factory/` and `test/`
-- [ ] app-domain: delete `write-boundary.aggregate.ts`, `write-boundary.schema.ts` and `factory/change-control/domain/entities/plant.entity.ts`, moving `PathKind` and `PathResolution` into `plant.schema.ts`
-- [ ] app-domain: make `AuthorizeWriteUseCase` hydrate `PlantAggregate.from(response)` and ask it to authorize
-- [ ] app-domain: move the cases of `test/unit/change-control/domain/aggregates/write-boundary.aggregate.test.ts` to `plant.aggregate.test.ts` and delete the old file
-- [ ] app-domain: verify the phase: `pnpm run test -- test/unit/change-control test/acceptance/change-control`
+- [x] app-domain: write `PlantSchema` with `root`, `lines`, `protectedAreas` and `restrictedAreas` in `factory/change-control/domain/schemas/plant.schema.ts`, replacing its current content
+- [x] app-domain: write `PlantAggregate` in `factory/change-control/domain/aggregates/plant.aggregate.ts`, moving `authorize`, `needsReleasedWorkOrders`, the path resolution and the refusals from `WriteBoundaryAggregate`, and `manufactureAt` from `PlantEntity` as a private method
+- [x] app-domain: make private every member of `PlantAggregate` that no other file calls, checked with `grep` over `factory/` and `test/`
+- [x] app-domain: delete `write-boundary.aggregate.ts`, `write-boundary.schema.ts` and `factory/change-control/domain/entities/plant.entity.ts`, moving `PathKind` and `PathResolution` into `plant.schema.ts`
+- [x] app-domain: make `AuthorizeWriteUseCase` hydrate `PlantAggregate.from(response)` and ask it to authorize
+- [x] app-domain: move the cases of `test/unit/change-control/domain/aggregates/write-boundary.aggregate.test.ts` to `plant.aggregate.test.ts` and delete the old file
+- [x] app-domain: verify the phase: `pnpm run test -- test/unit/change-control test/acceptance/change-control`
 
 ### Phase 2: The plant is read as a plant, and the hook leaves the domain
 
