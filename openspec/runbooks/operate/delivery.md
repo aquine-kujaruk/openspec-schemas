@@ -19,3 +19,19 @@
 7. Go back to step 2, so the next session starts on the release this delivery published.
 
 **Verification** The PR has a passing `check` run and is merged (or left open for the person, as the plan records). The approved plan and the implementation are in history, the OpenSpec change is archived, local main matches origin/main, and `pnpm exec factory --version` prints the highest published release.
+
+### Procedure: bucle-corto · Check each task against the tests it reaches
+
+@origin:2026-11-30-faster-delivery-loop @env:local @by:person
+
+**When** Building a change: after each task, before ticking it.
+
+**Requires** The change's worktree with `pnpm install` run and `origin/main` fetched.
+
+**Steps**
+
+1. Run `pnpm run test:changed`. It runs only the test files that the edits since `origin/main` reach, in seconds.
+2. Fix what fails and run it again before ticking the task.
+3. Once, when every task is ticked and before the pull request, run the whole suite with `pnpm run check`; the `verify` skill runs it too.
+
+**Verification** `pnpm run test:changed` prints `Test Files` with only the files the change reaches, and exits 0.
