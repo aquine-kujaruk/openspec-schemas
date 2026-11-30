@@ -78,6 +78,37 @@ function publicCalls(path: string, content: string): string[][] {
   return calls;
 }
 
+
+/** A controller file that speaks the transport: it imports a terminal or `Io`, reads `process.`, or types a method to return a number. */
+function speaksTransport(path: string, content: string): boolean {
+  const source = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true);
+  const imports = source.statements.filter(ts.isImportDeclaration);
+  const terminal = imports.some((declaration) => {
+    const from = ts.isStringLiteral(declaration.moduleSpecifier) ? declaration.moduleSpecifier.text : "";
+    const names = declaration.importClause?.namedBindings && ts.isNamedImports(declaration.importClause.namedBindings)
+      ? declaration.importClause.namedBindings.elements.map((binding) => (binding.propertyName ?? binding.name).text)
+      : [];
+
+    return /terminal/i.test(from) || names.some((name) => name === "Io" || name === "Terminal");
+  });
+  const numberReturn = (node: ts.Node): boolean =>
+    (ts.isMethodDeclaration(node) && node.type !== undefined && /^(?:Promise<\s*)?number\s*>?$/.test(node.type.getText(source))) ||
+    ts.forEachChild(node, (child) => numberReturn(child) ? true : undefined) === true;
+
+  return terminal || /\bprocess\./.test(content) || numberReturn(source);
+}
+
+/** A controller file that holds wiring: an exported ports type, a module-level `let`, or an exported `configure…` function. */
+function holdsWiring(path: string, content: string): boolean {
+  const source = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true);
+  const exportedNode = (node: ts.Node) => Boolean(ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((item) => item.kind === ts.SyntaxKind.ExportKeyword));
+
+  return source.statements.some((statement) =>
+    ((ts.isTypeAliasDeclaration(statement) || ts.isInterfaceDeclaration(statement)) && exportedNode(statement) && statement.name.text.endsWith("Ports")) ||
+    (ts.isVariableStatement(statement) && (statement.declarationList.flags & ts.NodeFlags.Let) !== 0) ||
+    (ts.isFunctionDeclaration(statement) && exportedNode(statement) && Boolean(statement.name?.text.startsWith("configure"))));
+}
+
 /** A bounded context's backend framework composes its use cases and coordinates with other contexts through sagas. */
 export const controllers = (o: Options): Layer => {
   const root = o.modules.replace(/\/\*$/, "");
@@ -118,6 +149,22 @@ export const controllers = (o: Options): Layer => {
           check: () => ctx.files().inFolder(`${o.modules}/framework/**`).should().adhereTo(
             (file) => CONTROLLER.test(file.path) || SAGA.test(file.path) || DELIVERY.test(file.path) || SHARED_FRAMEWORK.test(file.path),
             "[controllers-vocabulary] place controllers, sagas and transport bindings in their framework locations",
+          ).check(ctx.opts),
+        },
+        {
+          id: "controller-returns-a-result",
+          title: "a controller returns a ControllerResult and never speaks the transport",
+          check: () => ctx.files().inFolder(controllersAt).should().adhereTo(
+            (file) => !speaksTransport(file.path, file.content),
+            "[controller-returns-a-result] return a ControllerResult (data, lines, a failure kind); write to no terminal, return no exit code and read no process.: the transport file of shared/framework/router does that",
+          ).check(ctx.opts),
+        },
+        {
+          id: "controller-holds-no-wiring",
+          title: "a controller declares no ports, no module-level let and no configure function",
+          check: () => ctx.files().inFolder(controllersAt).should().adhereTo(
+            (file) => !holdsWiring(file.path, file.content),
+            "[controller-holds-no-wiring] build the module's adapters, repositories, use cases and sagas from their classes in the controller; keep no ports type, no module-level let and no configure function",
           ).check(ctx.opts),
         },
         {

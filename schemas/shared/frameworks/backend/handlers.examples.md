@@ -2,7 +2,7 @@
 
 ## reference
 
-```ts src/shared/framework/router.ts
+```ts src/shared/framework/router/index.ts
 export abstract class BaseController {}
 
 export type Route<Source> = { source: Source; controller: typeof BaseController; method: string };
@@ -72,7 +72,7 @@ export function handler(event: { path: string; httpMethod: string }): Promise<un
 
 ## scaffolds
 
-```ejs src/shared/framework/router.ts
+```ejs src/shared/framework/router/index.ts
 export abstract class BaseController {}
 
 export type Route<Source> = { source: Source; controller: typeof BaseController; method: string };
@@ -137,6 +137,32 @@ const router = new Router([<%= Name %>Controller], routes, (source, request: { p
 
 export function handler(event: { path: string; httpMethod: string }): Promise<unknown> {
   return router.route(event);
+}
+```
+
+```ejs src/shared/framework/router/cli.ts
+import type { ControllerResult, FailureKind } from "./controller-result";
+
+export type CliRequest = { command: string; args: string[]; input: Record<string, unknown>; workingDirectory: string };
+
+const EXIT_CODES: Record<FailureKind, number> = { refused: 2, invalid: 2, broken: 1 };
+
+/** Reads what the command line gives into the request a controller receives. */
+export async function requestOf(command: string, args: string[]): Promise<CliRequest> {
+  let piped = "";
+
+  if (!process.stdin.isTTY) for await (const chunk of process.stdin) piped += chunk;
+
+  return { command, args, input: piped.trim() ? JSON.parse(piped) : {}, workingDirectory: process.cwd() };
+}
+
+/** Turns a controller's result into output and an exit code: the only place a failure kind becomes a number. */
+export function answer(result: ControllerResult): number {
+  for (const line of result.lines ?? []) console.log(line);
+  for (const warning of result.warnings ?? []) console.error(warning);
+  if (result.failure) console.error(result.failure.message);
+
+  return result.failure ? EXIT_CODES[result.failure.kind] : 0;
 }
 ```
 
@@ -207,4 +233,26 @@ export class OrdersController extends BaseController {
 
 ```expect
 - src/orders/framework/controllers/orders.controller.ts (archunit)
+```
+
+## transport-translates-results
+
+### handler-maps-exit-code
+
+```ts src/orders/framework/handlers/orders.handler.ts
+import { OrdersController } from "../controllers/orders.controller";
+import { routes } from "./orders.routes";
+import { Router } from "../../../shared/framework/router";
+
+const router = new Router([OrdersController], routes, (source, request: { path: string }) => source.path === request.path);
+
+export async function handler(event: { path: string }): Promise<number> {
+  const result = await router.route(event) as { failure?: { kind: string } };
+
+  return result.failure?.kind === "refused" ? 2 : 0;
+}
+```
+
+```expect
+- src/orders/framework/handlers/orders.handler.ts (archunit)
 ```

@@ -5,7 +5,7 @@ description: Route API Gateway requests and domain events into the clean core on
 
 # lambda-framework
 
-Build each bounded context's controller in `framework/controllers`. Compose its use cases there, expose one static method per operation and extend the shared `BaseController`. Coordinate another context through a saga in the framework. Keep AWS event envelopes at the handler boundary.
+Build each bounded context's controller in `framework/controllers`. A controller method takes the request and returns a `ControllerResult`, and one transport file, `shared/framework/router/lambda.ts`, turns it into the Lambda's response and status (`controller-returns-a-result`, `transport-translates-results`); it declares no ports, no module-level `let` and no `configure` function (`controller-holds-no-wiring`). Compose its use cases there, expose one static method per operation and extend the shared `BaseController`. Coordinate another context through a saga in the framework. Keep AWS event envelopes at the handler boundary.
 
 Export `handler(event)` from `framework/handlers/<module>.handler.ts`. Hand the event to the shared router, with the module's controller registry and its `Route` table. Return what the route's static method returns.
 

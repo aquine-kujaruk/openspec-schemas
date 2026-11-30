@@ -74,24 +74,22 @@ export type CliRequest = { command: string; args: string[]; input: Record<string
 
 - The generated `controllers` and `handlers` suites run `controller-writes-terminal`, `controller-returns-exit-code`, `controller-reads-environment`, `controller-declares-ports`, `controller-mutable-wiring` and `handler-maps-exit-code`, and both references keep every rule.
 
-- [ ] cli-framework: write `controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.rules.ts`: a controller file imports no terminal or `Io`, reads no `process.`, and no static method is typed to return `number`
-- [ ] cli-framework: write the case `controller-writes-terminal` under `## controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
-- [ ] cli-framework: write the case `controller-returns-exit-code` under `## controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
-- [ ] cli-framework: write the case `controller-reads-environment` under `## controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
-- [ ] cli-framework: write `controller-holds-no-wiring` in `controllers.rules.ts`: a controller file declares no exported `…Ports` type, no top-level `let` and no exported `configure…` function
-- [ ] cli-framework: write the case `controller-declares-ports` under `## controller-holds-no-wiring` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
-- [ ] cli-framework: write the case `controller-mutable-wiring` under `## controller-holds-no-wiring` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
-- [ ] cli-framework: write `transport-translates-results` in `schemas/shared/frameworks/backend/handlers.rules.ts`: only `shared/framework/router/<transport>.ts` names a `FailureKind` next to a number or status
-- [ ] cli-framework: write the case `handler-maps-exit-code` under `## transport-translates-results` in `schemas/shared/frameworks/backend/handlers.examples.md`, whose `expect` block says the rule flags it
-- [ ] cli-framework: make the reference controller in `schemas/shared/frameworks/backend/controllers.examples.md` take a request and return a `ControllerResult`
-- [ ] cli-framework: add to `schemas/shared/frameworks/backend/controllers.examples.md` the `ejs` scaffold of `src/shared/framework/router/controller-result.ts`
-- [ ] cli-framework: add to `schemas/shared/frameworks/backend/handlers.examples.md` the `ejs` scaffold of `src/shared/framework/router/cli.ts`
-- [ ] cli-framework: add to `schemas/clean-cli/workstreams/cli-framework/SKILL.md` the pattern in two sentences: a controller takes a request and returns a `ControllerResult`, and one transport file turns it into output and an exit code, as Express turns a controller's answer into HTTP
-- [ ] cli-framework: teach the same in `schemas/clean-lambda/workstreams/lambda-framework/SKILL.md`, naming `shared/framework/router/lambda.ts` as its transport file
-- [ ] cli-framework: regenerate `schemas/shared/frameworks/backend/controllers.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the new controller cases
-- [ ] cli-framework: refresh `schemas/shared/frameworks/backend/controllers.scores.json` with `pnpm run factory:dev expect controllers`
-- [ ] cli-framework: refresh `schemas/shared/frameworks/backend/handlers.scores.json` with `pnpm run factory:dev expect handlers`
-- [ ] cli-framework: verify the phase: run `pnpm run test -- schemas/shared/frameworks schemas/clean-cli schemas/clean-lambda`; it exits 0
+- [x] cli-framework: write `controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.rules.ts`: a controller file imports no terminal or `Io`, reads no `process.`, and no static method is typed to return `number`
+- [x] cli-framework: write the case `controller-writes-terminal` under `## controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
+- [x] cli-framework: write the case `controller-returns-exit-code` under `## controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
+- [x] cli-framework: write the case `controller-reads-environment` under `## controller-returns-a-result` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
+- [x] cli-framework: write `controller-holds-no-wiring` in `controllers.rules.ts`: a controller file declares no exported `…Ports` type, no top-level `let` and no exported `configure…` function
+- [x] cli-framework: write the case `controller-declares-ports` under `## controller-holds-no-wiring` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
+- [x] cli-framework: write the case `controller-mutable-wiring` under `## controller-holds-no-wiring` in `schemas/shared/frameworks/backend/controllers.examples.md`, whose `expect` block says the rule flags it
+- [x] cli-framework: write `transport-translates-results` in `schemas/shared/frameworks/backend/handlers.rules.ts`: only `shared/framework/router/<transport>.ts` names a `FailureKind` next to a number or status
+- [x] cli-framework: write the case `handler-maps-exit-code` under `## transport-translates-results` in `schemas/shared/frameworks/backend/handlers.examples.md`, whose `expect` block says the rule flags it
+- [x] cli-framework: make the reference controller in `schemas/shared/frameworks/backend/controllers.examples.md` take a request and return a `ControllerResult`
+- [x] cli-framework: add to `schemas/shared/frameworks/backend/controllers.examples.md` the `ejs` scaffold of `src/shared/framework/router/controller-result.ts`
+- [x] cli-framework: add to `schemas/shared/frameworks/backend/handlers.examples.md` the `ejs` scaffold of `src/shared/framework/router/cli.ts`
+- [x] cli-framework: add to `schemas/clean-cli/workstreams/cli-framework/SKILL.md` the pattern in two sentences: a controller takes a request and returns a `ControllerResult`, and one transport file turns it into output and an exit code, as Express turns a controller's answer into HTTP
+- [x] cli-framework: teach the same in `schemas/clean-lambda/workstreams/lambda-framework/SKILL.md`, naming `shared/framework/router/lambda.ts` as its transport file
+- [x] cli-framework: regenerate `schemas/shared/frameworks/backend/controllers.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the new controller cases
+- [x] cli-framework: verify the phase: run `pnpm run test -- schemas/shared/frameworks schemas/clean-cli schemas/clean-lambda`; it exits 0
 
 ### Phase 2: The CLI transport file
 
@@ -307,6 +305,8 @@ export type LayoutParams = z.infer<typeof LayoutSchema>;
 ## Feedback
 
 - **the person**: Edgar decided on 2026-11-30: each controller composes its own module with new from the request; what crosses modules (floor's buildingWorkOrders, planning's assess and recordFeedback, maintenance's doctor, engineering's products) and the SDK the schema rules import are built in factory/plant.ts, outside the modules, and reach the controllers as named plant services that BaseController registers once and reads with a protected static helper; no controller holds let wiring or a configure function. The composition files disappear. Edgar also chose, as for the earlier changes, to split the refused tasks into one task per file, object or command.
+- **the implement phase**: factory expect knows no controllers or handlers layer: the backend frameworks hold no rubric and no scores file, so the two tasks that refreshed them are dropped. No phase undone.
+- The router's reference and scaffold moved from `src/shared/framework/router.ts` to `src/shared/framework/router/index.ts`, so the new scaffolds `router/controller-result.ts` and `router/cli.ts` sit beside it in one folder, as in the factory; imports of `shared/framework/router` resolve the same.
 
 ## Next step
 

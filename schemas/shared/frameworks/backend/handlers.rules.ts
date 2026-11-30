@@ -55,6 +55,10 @@ function staticControllers(file: { path: string; content: string }): boolean {
   });
 }
 
+/** A file that maps a failure kind to an exit code or a status: a kind's literal and a number on one line. */
+const FAILURE_TO_CODE = /["'](?:refused|invalid|broken)["'][^\n]*?(?:[:?]|=>|return)\s*\d|\b(?:refused|invalid|broken)\s*:\s*\d/;
+const TRANSPORT_FILE = /\/shared\/framework\/router\/(?!index\.ts$)[\w-]+\.ts$/;
+
 export const handlers = (options: Options): Layer => {
   const entries = `${options.modules}/framework/handlers/**`;
 
@@ -76,6 +80,14 @@ export const handlers = (options: Options): Layer => {
         check: () => ctx.files().inFolder(entries).should().adhereTo(
           (file) => !file.path.endsWith(".routes.ts") || exportsRoutes(file),
           "[route-table-is-typed] export a typed Route table using Controller.method.name for each target",
+        ).check(ctx.opts),
+      },
+      {
+        id: "transport-translates-results",
+        title: "only the transport file of shared/framework/router maps a failure kind to an exit code or a status",
+        check: () => ctx.files().inFolder(`${options.modules}/**`).should().adhereTo(
+          (file) => TRANSPORT_FILE.test(file.path) || !FAILURE_TO_CODE.test(file.content),
+          "[transport-translates-results] return the failure kind in the ControllerResult and let the transport file of shared/framework/router turn it into an exit code or a status",
         ).check(ctx.opts),
       },
       {

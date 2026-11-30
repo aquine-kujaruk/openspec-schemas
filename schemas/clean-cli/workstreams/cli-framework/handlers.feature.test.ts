@@ -56,4 +56,18 @@ describe('Feature: architecture/handlers Specification', () => {
       await steps.brokenAsExpected()
     })
   })
+
+  describe('Rule: transport-translates-results · one file turns results into the transport\'s answer', () => {
+    // Line 57
+    test('`handler-maps-exit-code` breaks transport-translates-results', async () => {
+      const steps = createSteps()
+
+      // Given the example `handler-maps-exit-code`
+      await steps.exampleFolder('handler-maps-exit-code')
+      // When rule `transport-translates-results` is checked
+      await steps.ruleChecked('transport-translates-results')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
 })
