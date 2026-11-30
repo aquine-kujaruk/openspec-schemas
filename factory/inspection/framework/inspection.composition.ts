@@ -29,7 +29,6 @@ import { RubricEvidenceAdapter } from "../infrastructure/adapters/rubric-evidenc
 
 import * as paths from "../../shared/infrastructure/adapters/process.adapter.ts";
 import * as plan from "../../shared/domain/schemas/plan-document.schema.ts";
-import { hookInput, projectOf } from "../../shared/framework/hook-input.ts";
 import type { EnvironmentAdapter } from "../../shared/infrastructure/adapters/environment.adapter.ts";
 import { CHANGES, GATE, type OpenSpecAdapterInterface, type RaisedResponse } from "../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering } from "../../plant-types.ts";
@@ -334,11 +333,7 @@ export function composeInspection(
     loadProcess: async (name) => inspectionOf(PROJECT_ROOT, name, await loadInspectionProcess(PROJECT_ROOT, name)),
     async raiseFeedback(name, finding) { recordFeedback(PROJECT_ROOT, name, finding); },
     evidenceFile: EVIDENCE,
-    hold: () => {
-      const cwd = hookInput().cwd ?? runtime.workingDirectory();
-
-      const root = projectOf(runtime.environment().CLAUDE_PROJECT_DIR || cwd);
-
+    hold: (root) => {
       return {
         repository: stageRepository(root),
         loadStages: () => loadStages(root),

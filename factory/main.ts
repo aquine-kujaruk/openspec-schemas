@@ -25,7 +25,7 @@ const host = terminal.createHost(PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, async (
 
 type HandlerModule = {
   sources: Record<string, CliSource>;
-  load(): Promise<{ handler(request: CliRequest): Promise<ControllerResult> }>;
+  load(): Promise<{ handler(request: CliRequest): Promise<ControllerResult | number> }>;
 };
 
 const modules: readonly HandlerModule[] = [

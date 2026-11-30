@@ -18,9 +18,11 @@ export class StandardizationController extends BaseController {
   static async archive(request: CliRequest): Promise<ControllerResult<{ archived: string[] }>> {
     const name = request.args.find((arg) => !arg.startsWith("--"));
     const report = await this.closing().execute(name);
+
     const lines = report.map((outcome) => outcome.place === "archived"
       ? `archived: ${outcome.change} as ${outcome.archivedAs}`
       : `still active: ${outcome.change} — ${outcome.reason}`);
+
     const data = { archived: report.filter(({ place }) => place === "archived").map(({ change }) => change) };
 
     if (!report.length) return { data, lines: ["no active change"] };
@@ -63,6 +65,7 @@ export class StandardizationController extends BaseController {
       raise: async (name, block, message) => {
         this.plant<RecordFeedback>("recordFeedback")(PROJECT_ROOT, name, { source: "the archive", names: block, findings: [message] });
       },
+
       archive: (name, origin) => this.plant<ArchiveOrder>("archiveOrder")(name, origin),
       async makeGauges() { self(PROJECT_ROOT, ["gauge", "make"]); },
       today: () => new Date().toISOString().slice(0, 10),

@@ -115,7 +115,11 @@ export const runCli = async (
     }
   }
 
-  if (handler.handle) return answer(await handler.handle(await requestOf(command!, args, host, handler.input)), host);
+  if (handler.handle) {
+    const result = await handler.handle(await requestOf(command!, args, host, handler.input));
+
+    return typeof result === "number" ? result : answer(result, host);
+  }
 
   return handler.run ? handler.run(args) : 2;
 };

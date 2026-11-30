@@ -106,16 +106,16 @@ export const requestOf: (command: string, args: string[], host: CliHost) => Prom
 
 - `test/schemas/cli.test.ts`: `answer` prints `lines` to standard output and `warnings` and `failure.message` to standard error, and returns 0, 2, 2 and 1 for no failure, `refused`, `invalid` and `broken`. `requestOf` parses piped JSON into `input`, gives `{}` with no input, and reads `CLAUDE_PROJECT_DIR` into `projectDirectory`.
 
-- [ ] cli-framework: write `factory/shared/framework/router/controller-result.ts` with `FailureKind` and `ControllerResult`
-- [ ] cli-framework: extend `CliRequest` in `factory/shared/framework/router/index.ts` with `input`, `workingDirectory` and `projectDirectory`
-- [ ] cli-framework: write `requestOf(command, args, host)` in `factory/shared/framework/router/cli.ts`, returning a `CliRequest` whose `input` is the parsed piped JSON or `{}`
-- [ ] cli-framework: remove from `factory/shared/framework/hook-input.ts` the reading of standard input that `requestOf` now does; afterwards `pnpm run typecheck` passes
-- [ ] cli-framework: write `answer` in `factory/shared/framework/router/cli.ts`, printing `lines` and `warnings`, and returning 0 with no failure, 2 for `refused` or `invalid`, and 1 for `broken`
-- [ ] cli-framework: make the `Router` in `index.ts` pass the whole `CliRequest` to the controller and return its `ControllerResult`
-- [ ] cli-framework: make `runCli` build the request with `requestOf` and return `answer(result, host)`
-- [ ] cli-framework: add to `test/schemas/cli.test.ts` one case per exit code `answer` returns: 0, 2, 2 and 1
-- [ ] cli-framework: add to `test/schemas/cli.test.ts` the three cases of `requestOf`: piped JSON, no input, and `CLAUDE_PROJECT_DIR`
-- [ ] cli-framework: verify the phase: run `pnpm run test -- test/schemas/cli.test.ts`; it exits 0
+- [x] cli-framework: write `factory/shared/framework/router/controller-result.ts` with `FailureKind` and `ControllerResult`
+- [x] cli-framework: extend `CliRequest` in `factory/shared/framework/router/index.ts` with `input`, `workingDirectory` and `projectDirectory`
+- [x] cli-framework: write `requestOf(command, args, host)` in `factory/shared/framework/router/cli.ts`, returning a `CliRequest` whose `input` is the parsed piped JSON or `{}`
+- [x] cli-framework: remove from `factory/shared/framework/hook-input.ts` the reading of standard input that `requestOf` now does; afterwards `pnpm run typecheck` passes
+- [x] cli-framework: write `answer` in `factory/shared/framework/router/cli.ts`, printing `lines` and `warnings`, and returning 0 with no failure, 2 for `refused` or `invalid`, and 1 for `broken`
+- [x] cli-framework: make the `Router` in `index.ts` pass the whole `CliRequest` to the controller and return its `ControllerResult`
+- [x] cli-framework: make `runCli` build the request with `requestOf` and return `answer(result, host)`
+- [x] cli-framework: add to `test/schemas/cli.test.ts` one case per exit code `answer` returns: 0, 2, 2 and 1
+- [x] cli-framework: add to `test/schemas/cli.test.ts` the three cases of `requestOf`: piped JSON, no input, and `CLAUDE_PROJECT_DIR`
+- [x] cli-framework: verify the phase: run `pnpm run test -- test/schemas/cli.test.ts`; it exits 0
 
 ### Phase 3: Every controller composes and returns
 
@@ -307,6 +307,8 @@ export type LayoutParams = z.infer<typeof LayoutSchema>;
 - **the person**: Edgar decided on 2026-11-30: each controller composes its own module with new from the request; what crosses modules (floor's buildingWorkOrders, planning's assess and recordFeedback, maintenance's doctor, engineering's products) and the SDK the schema rules import are built in factory/plant.ts, outside the modules, and reach the controllers as named plant services that BaseController registers once and reads with a protected static helper; no controller holds let wiring or a configure function. The composition files disappear. Edgar also chose, as for the earlier changes, to split the refused tasks into one task per file, object or command.
 - **the implement phase**: factory expect knows no controllers or handlers layer: the backend frameworks hold no rubric and no scores file, so the two tasks that refreshed them are dropped. No phase undone.
 - The router's reference and scaffold moved from `src/shared/framework/router.ts` to `src/shared/framework/router/index.ts`, so the new scaffolds `router/controller-result.ts` and `router/cli.ts` sit beside it in one folder, as in the factory; imports of `shared/framework/router` resolve the same.
+
+- **the implement phase**: The agent chose to read stdin only for routes declaring `input: true` (`write authorize` and `stage hold`). Reading from an open pipe for every command can block commands that do not use it. `stage hold` moved its hook input to `CliRequest` in Phase 2 so that removing `hookInput` leaves the tree type-correct. The legacy numeric handlers keep their exit codes while Phase 3 migrates them.
 
 ## Next step
 

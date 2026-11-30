@@ -1,4 +1,4 @@
-import { BaseController } from "../../../shared/framework/router/index.ts";
+import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import { HoldStageUseCase, type StageInspection } from "../../application/use-cases/hold-stage.use-case.ts";
 import { type InspectionOptions, InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
 import { MakeGaugesUseCase } from "../../application/use-cases/make-gauges.use-case.ts";
@@ -45,7 +45,7 @@ export type InspectionPorts = {
   loadProcess(name: string): Promise<FinalInspectionRepositoryInterface>;
   raiseFeedback(name: string, finding: FindingParams): Promise<void>;
   evidenceFile: string;
-  hold(): {
+  hold(root: string): {
     repository: StageHoldRepositoryInterface;
     loadStages(): Promise<StageInspection[]>;
     raise(change: string, findings: string[]): Promise<void>;
@@ -166,11 +166,11 @@ export class InspectionController extends BaseController {
     return new InspectWorkOrderUseCase(repository).execute(order, options);
   }
 
-  static async gate(args: string[]): Promise<number> {
-    const { repository, loadStages, raise } = wiring.ports.hold();
+  static async gate(request: CliRequest): Promise<number> {
+    const { repository, loadStages, raise } = wiring.ports.hold(this.projectRoot(request));
     const check = new HoldStageUseCase(repository);
     const saga = new HoldStageSaga({ loadStages, check: check.execute.bind(check), raise });
-    const hold = await saga.execute(args.includes("--helper"));
+    const hold = await saga.execute(request.args.includes("--helper"));
     for (const reason of hold.reasons) wiring.terminal.warn(reason);
 
     return hold.held ? 2 : 0;

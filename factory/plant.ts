@@ -82,6 +82,7 @@ export function judgements(layer: string, dir: string) {
 BaseController.register({
   readEvidence: inspection.readEvidence, digestOf: inspection.digestOf, findings, recordFeedback, archiveOrder: floor.archiveOrder.bind(floor),
 });
+
 BaseController.register({ products: engineering.products, project: engineering.project, buildingWorkOrders: building });
 
 export const { doctor, suspects } = maintenance;

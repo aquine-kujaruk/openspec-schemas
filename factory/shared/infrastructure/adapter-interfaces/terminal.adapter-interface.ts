@@ -7,7 +7,7 @@ export type Command = {
   /** The command reads its piped standard input into the request. */
   input?: boolean;
   run?: (args: string[]) => Promise<number>;
-  handle?: (request: CliRequest) => Promise<ControllerResult>;
+  handle?: (request: CliRequest) => Promise<ControllerResult | number>;
 };
 
 export type Commands = Record<string, Command>;
