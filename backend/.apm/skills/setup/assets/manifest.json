@@ -1,7 +1,7 @@
 {
   "package": "backend",
-  "version": "1.6.0",
-  "command": "factory-1.6.0.tgz",
+  "version": "1.7.0",
+  "command": "factory-1.7.0.tgz",
   "agents": [
     "claude",
     "codex"

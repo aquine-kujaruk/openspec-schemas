@@ -4,23 +4,135 @@
 
 ```ts src/module/application/use-cases/list-invoices.use-case.ts
 export class ListInvoicesUseCase {
-  async execute(): Promise<string[]> {
-    return [];
+  async execute(filters: string[] = []): Promise<string[]> {
+    return filters;
   }
 }
 ```
 
 ```ts src/module/framework/controllers/invoice.controller.ts
 import { ListInvoicesUseCase } from "../../application/use-cases/list-invoices.use-case";
-import { BaseController } from "../../../shared/framework/router";
-
-const listInvoices = new ListInvoicesUseCase();
+import { BaseController, type CliRequest } from "../../../shared/framework/router";
+import type { ControllerResult } from "../../../shared/framework/router/controller-result";
 
 export class InvoiceController extends BaseController {
-  static async listInvoices(): Promise<string[]> {
-    return listInvoices.execute();
+  static async listInvoices(request: CliRequest): Promise<ControllerResult<string[]>> {
+    const invoices = await new ListInvoicesUseCase().execute(request.args);
+
+    return { data: invoices, lines: invoices };
   }
 }
+```
+
+## scaffolds
+
+```ejs src/shared/framework/router/controller-result.ts
+export type FailureKind = "refused" | "invalid" | "broken";
+
+export type ControllerResult<Data = unknown> = {
+  data?: Data;
+  lines?: string[];
+  warnings?: string[];
+  failure?: { kind: FailureKind; message: string };
+};
+```
+
+## controller-returns-a-result
+
+### controller-writes-terminal
+
+```ts src/module/framework/controllers/invoice.controller.ts
+import { terminal } from "../../../shared/infrastructure/adapters/terminal.adapter";
+import { ListInvoicesUseCase } from "../../application/use-cases/list-invoices.use-case";
+import { BaseController } from "../../../shared/framework/router";
+
+export class InvoiceController extends BaseController {
+  static async listInvoices(): Promise<void> {
+    for (const invoice of await new ListInvoicesUseCase().execute()) terminal.write(invoice);
+  }
+}
+```
+
+```expect
+- src/module/framework/controllers/invoice.controller.ts (archunit)
+```
+
+### controller-returns-exit-code
+
+```ts src/module/framework/controllers/invoice.controller.ts
+import { ListInvoicesUseCase } from "../../application/use-cases/list-invoices.use-case";
+import { BaseController } from "../../../shared/framework/router";
+
+export class InvoiceController extends BaseController {
+  static async listInvoices(): Promise<number> {
+    return (await new ListInvoicesUseCase().execute()).length ? 0 : 1;
+  }
+}
+```
+
+```expect
+- src/module/framework/controllers/invoice.controller.ts (archunit)
+```
+
+### controller-reads-environment
+
+```ts src/module/framework/controllers/invoice.controller.ts
+import { ListInvoicesUseCase } from "../../application/use-cases/list-invoices.use-case";
+import { BaseController } from "../../../shared/framework/router";
+
+export class InvoiceController extends BaseController {
+  static async listInvoices(): Promise<{ data: string[] }> {
+    return { data: await new ListInvoicesUseCase().execute(process.env.INVOICE_FILTER) };
+  }
+}
+```
+
+```expect
+- src/module/framework/controllers/invoice.controller.ts (archunit)
+```
+
+## controller-holds-no-wiring
+
+### controller-declares-ports
+
+```ts src/module/framework/controllers/invoice.controller.ts
+import { ListInvoicesUseCase } from "../../application/use-cases/list-invoices.use-case";
+import { BaseController } from "../../../shared/framework/router";
+
+export type InvoicePorts = { root: string };
+
+export class InvoiceController extends BaseController {
+  static async listInvoices(): Promise<{ data: string[] }> {
+    return { data: await new ListInvoicesUseCase().execute() };
+  }
+}
+```
+
+```expect
+- src/module/framework/controllers/invoice.controller.ts (archunit)
+```
+
+### controller-mutable-wiring
+
+```ts src/module/framework/controllers/invoice.controller.ts
+import { ListInvoicesUseCase } from "../../application/use-cases/list-invoices.use-case";
+import { BaseController } from "../../../shared/framework/router";
+
+let wiring: { root: string };
+
+export function configureInvoiceController(root: string) {
+  wiring = { root };
+}
+
+export class InvoiceController extends BaseController {
+  static async listInvoices(): Promise<{ data: string[] }> {
+    return { data: await new ListInvoicesUseCase().execute(wiring.root) };
+  }
+}
+```
+
+```expect
+- src/module/framework/controllers/invoice.controller.ts (archunit)
 ```
 
 ## controllers-vocabulary
@@ -217,4 +329,20 @@ export const invoiceRoutes = [{ command: "list" }];
 
 ```expect
 - src/module/framework/handlers/invoice.routes.ts (archunit)
+```
+
+## framework-json-has-schema
+
+### framework-json-without-schema
+
+```ts src/main.ts
+export {};
+```
+
+```json src/module/framework/settings.json
+{ "limit": 4 }
+```
+
+```expect
+- src/module/framework/settings.json (archunit)
 ```
