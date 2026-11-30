@@ -1,6 +1,6 @@
 {
   "package": "frontend",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "agents": [
     "claude",
     "codex"
@@ -44,7 +44,7 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-1.5.0.tgz",
+  "command": "factory-1.6.0.tgz",
   "resources": {
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "508caaec0e07c7a8f4ff45e50eb5db8249310e85721ee02f9cc8d6a847469f70",
     "factory/audit/application/use-cases/audit.use-case.ts": "958b9b205d9c889d3d40dfcfab15c8acfdb3c23ca9872f313749ee4a82aa8844",
@@ -165,7 +165,7 @@
     "factory/inspection/domain/aggregates/quality-control-run.aggregate.ts": "b1408ee675bbfd417a407e8a300bf0cf7d1540586e011cb8ff60f2cc3124536c",
     "factory/inspection/domain/entities/building-stage.entity.ts": "9301e8b35774adad57ec4975825ab70c470b80c8f01b2bee2d9fc94a4a0501a0",
     "factory/inspection/domain/entities/drawing.entity.ts": "0b509410bffa90ea8c999c301b52423ee7e190ff70f56c9bf433030f8939291c",
-    "factory/inspection/domain/entities/final-inspection.entity.ts": "e2a97cc405546441d6f0984df34006c2c757f7763dce9400ca08d5af65a532c8",
+    "factory/inspection/domain/entities/final-inspection.entity.ts": "2bae897830d8956842b84b02b7407d1b41e7377064c270eb907c3b6e7d39f29f",
     "factory/inspection/domain/exceptions/quality.exceptions.ts": "c116d7e151995e755f10e929fab9068b2cc51f8065f9e2a4aeeeeb8a97b5b390",
     "factory/inspection/domain/schemas/defect.schema.ts": "cece91e601b8fd32a9e4b1db6d5e24736cbc9e4c1de9d57a3aa7276907d6cfd8",
     "factory/inspection/domain/schemas/drawing.schema.ts": "721eaa24b429cf3cc0a3372e6b9da83da1ef9400bd8b981d9ef5cc9c478ce15e",
@@ -243,7 +243,7 @@
     "factory/planning/application/repository-interfaces/reading-artifact.repository-interface.ts": "419a4652c6115c36e22a0e1c3d6680b7d0c9936f3cb55f8d1ee8c5abe8bbff3f",
     "factory/planning/application/repository-interfaces/work-order-assessment.repository-interface.ts": "2547fd31e214a77755e5c519d0b1cd4bf78657c63deea59e0f6a6bab26b02c36",
     "factory/planning/application/repository-interfaces/work-order-validation.repository-interface.ts": "e1fbb51494262e357507e61fb9605d23a71d69919aadd0d09864b7784d4f1e4c",
-    "factory/planning/application/use-cases/assess-work-order.use-case.ts": "7479e463fe425ce5922f8b64edd8e42d2aab40d5a9724aea824f202ebd06e55a",
+    "factory/planning/application/use-cases/assess-work-order.use-case.ts": "8a1b0a59739f7299b79e798b38df220f70764f6b691f087bc8699788f504f3ff",
     "factory/planning/application/use-cases/make-reading-copies.use-case.ts": "acf669a60d49676c1520fde604eaaa14c6182a57c82901144331697c86d60c73",
     "factory/planning/application/use-cases/raise-feedback.use-case.ts": "a44ae47f6b4fd99dc07cf81bcdc4a286017a30d187fbeaa50fd67df2997aac89",
     "factory/planning/application/use-cases/record-feedback.use-case.ts": "2dbbb3f11d4ae4110323d4bcbab713b711d3e507575ea5a2f61e850d261c0a8d",
@@ -251,10 +251,10 @@
     "factory/planning/domain/entities/plan-text.entity.ts": "d9bc4abbd419388ca3d865e1ecf79f9e1e5932760bad4e4170138dc82caec49a",
     "factory/planning/domain/exceptions/planning.exceptions.ts": "7ab60b0955772023d10a29e4b09b97698ab8864c82bde71b13b18d8b122e0251",
     "factory/planning/domain/schemas/plan-text.schema.ts": "852c1ca10059af2a7ca822fc1f5d62119e42e242120dcce36b8a1d47850adc8e",
-    "factory/planning/domain/schemas/work-order-assessment.schema.ts": "e7becf1da1322c9f5ebe4eb93d3acacc1d90eceac20e8d30e1d3614c06f9e9bd",
+    "factory/planning/domain/schemas/work-order-assessment.schema.ts": "2b13efa4a8450c82a04a27e4b79eee7b353fabf67d83fa7c3c0eea3ec26706a7",
     "factory/planning/domain/services/reading-copy.service.ts": "0a158a8a3a1b483e8e35f9e034c86c380dabeb1e96ac3295864901da39e6abca",
     "factory/planning/domain/services/work-order-assessment.service.ts": "9eb73a9d093c52368f2afbd867ecb118471ce6487b267e035bee850a1c86c675",
-    "factory/planning/framework/controllers/planning.controller.ts": "98425241e894f120a57538b81271da084228d215aa9d59fccb098f88fb2b70ce",
+    "factory/planning/framework/controllers/planning.controller.ts": "108fd3da8b87daba0cda5b8e705b13a1be48d49f26dad91e92db715dd4991098",
     "factory/planning/framework/handlers/planning.handler.ts": "639a836f0f086d404f5092e2ef607d0d128f2deac2e0cebfc9f13533949f366d",
     "factory/planning/framework/handlers/planning.routes.ts": "63bf36504aa9eb8366f8579764ace841215297053757d744791fb016aea8f3fc",
     "factory/planning/framework/planning.composition.ts": "376c17b720d041c8d783c8678430ec89b09f90971b16b4b846762ef10fb9b105",
@@ -318,7 +318,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "1292f2c0e62b54a7903fbeb5c3156c2a45a18e148ea858aebda1035bf96fbd0b",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "09f40ae7090b5a38faf77ab9545353516af28cc371aca2878a5c9fa497e27e02",
+    "package.json": "11e19e90166cd58b086b3790db1711a45ea3ae1bdd62f5a34807c3fe0f0588b2",
     "packages/frontend.ts": "29dca3849d88cdec10349172b51a54cd2b390af613b2d9e0e9043135d63a9f5f",
     "schemas/clean-react/review/RUBRIC.md": "0989b97b6354783d837937bd5fcf85984a37f7180336ed78d48908876570809f",
     "schemas/clean-react/schema.ts": "27372708229566477555298dc21f4013da2e11bedf0a965f2bdc86ffcd58b5c6",
@@ -376,6 +376,6 @@
     "schemas/spec-plan/schema.ts": "bc17459729a46b24454c606fc4a53d49e49041f908d598172b7facc083b2f54f",
     "schemas/spec-plan/templates/plan.md": "501669128488e5c6dadc3a6893004a4a17ff6823ddc36d213693d987a9b6c28a",
     "schemas/spec-plan/templates/spec.md": "1555e5bdb9d0de24dd2d98a28f7c1adaa82c9124fd9027369817ffc0d295ec07",
-    "schemas/spec-plan/validators/standard/validator.ts": "815cb353b397668af283d9fc8e2bb8a3d81b4fa8dca47a1af00741e8f5b7339e"
+    "schemas/spec-plan/validators/standard/validator.ts": "00138613991c1a689731e697762a573605e5a65ea1920dccb34eb1af29f97a5c"
   }
 }
