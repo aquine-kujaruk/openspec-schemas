@@ -1,11 +1,10 @@
 import { z } from "zod";
-import { WorkCenterIdSchema } from "../schemas/work-center-id.schema.ts";
 import { PartValueObject } from "../value-objects/part.value-object.ts";
 
 export const WorkCenterSchema = z.object({
-  id: WorkCenterIdSchema,
+  id: z.string().min(1),
   parts: z.array(z.instanceof(PartValueObject)),
-  waitsFor: z.array(WorkCenterIdSchema),
+  waitsFor: z.array(z.string().min(1)),
 });
 
 export type WorkCenterParams = z.infer<typeof WorkCenterSchema>;

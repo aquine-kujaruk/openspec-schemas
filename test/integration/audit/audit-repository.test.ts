@@ -206,10 +206,11 @@ describe("audit material", () => {
       const first = { path: "src/a/domain/entities/a.entity.ts", content: "export class A {}" };
       const second = { path: "src/b/domain/entities/b.entity.ts", content: "export class B {}" };
       const empty = repository.readPass(root);
-      const records = new AuditLedgerEntity({ root, pass: empty }, (value) => repository.hashContent(value));
+      const records = new AuditLedgerEntity({ root, pass: empty });
+      const hashContent = (value: string) => repository.hashContent(value);
 
       expect(empty).toEqual({ files: {} });
-      const pass = records.recordPass([second, first], repository.findCommit(root), "rubric");
+      const pass = records.recordPass([second, first], repository.findCommit(root), "rubric", hashContent);
       repository.savePass(root, pass);
       const raw = readFileSync(join(root, ".factory-review.json"), "utf8");
       expect(repository.readPass(root)).toEqual({

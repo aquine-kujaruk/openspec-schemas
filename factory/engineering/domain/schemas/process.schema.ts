@@ -1,13 +1,11 @@
 import { z } from "zod";
-import { ProcessNameSchema } from "../../../shared/domain/schemas/process-name.schema.ts";
-import { WorkCenterIdSchema } from "../schemas/work-center-id.schema.ts";
 import { WorkCenterEntity } from "../entities/work-center.entity.ts";
 
 export const ProcessSchema = z.object({
-  name: ProcessNameSchema,
-  base: ProcessNameSchema.optional(),
+  name: z.string().min(1),
+  base: z.string().min(1).optional(),
   description: z.string().optional(),
-  pilot: WorkCenterIdSchema.optional(),
+  pilot: z.string().min(1).optional(),
   workCenters: z.array(z.instanceof(WorkCenterEntity)),
 });
 

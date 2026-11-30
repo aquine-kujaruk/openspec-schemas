@@ -1,11 +1,10 @@
 import { z } from "zod";
-import { StandardIdSchema } from "../schemas/standard-id.schema.ts";
 
-const defectSchema = z.object({ file: z.string().min(1), standard: StandardIdSchema });
+const defectSchema = z.object({ file: z.string().min(1), standard: z.string().min(1) });
 export type DefectParams = z.infer<typeof defectSchema>;
 
 export const SampleSchema = z.object({
-  standard: StandardIdSchema,
+  standard: z.string().min(1),
   files: z.map(z.string(), z.string()),
   expected: z.array(defectSchema),
 });

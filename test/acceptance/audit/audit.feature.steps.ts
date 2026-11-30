@@ -60,7 +60,8 @@ const entity = (i: number) =>
 export function createSteps() {
   const repository = new InMemoryAuditRepository();
   const rubric = new AuditRubricService();
-  const records = new AuditLedgerEntity({ root: "/plant", pass: { files: {} } }, (content) => repository.hashContent(content));
+  const records = new AuditLedgerEntity({ root: "/plant", pass: { files: {} } });
+  const hashContent = (content: string) => repository.hashContent(content);
   const audit = new AuditUseCase(repository);
   const files: Record<string, string> = {};
   let credential: string | undefined = "sk-test";
@@ -127,8 +128,9 @@ export function createSteps() {
                 rubric.loadRubric(rubricMarkdown([S09, S11]), []).filter(
                   (r) => !r.crossFile,
                 ),
+                hashContent,
               );
-        repository.seed({ pass: records.recordPass(judged, "abc123", fingerprint) });
+        repository.seed({ pass: records.recordPass(judged, "abc123", fingerprint, hashContent) });
       }
     },
     async filesTouchedSince(touched: string): Promise<void> {

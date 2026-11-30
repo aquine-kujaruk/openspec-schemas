@@ -67,9 +67,10 @@ export class AuditUseCase {
       incomplete.push(...this.rubric.gaps(rows, selectedCount, coreCount));
       if (incomplete.length) return reportIncomplete(inventoryFindings);
 
-      const ledger = new AuditLedgerEntity({ root: root || ".", pass: this.repository.readPass(root) }, (text) => this.repository.hashContent(text));
-      const fingerprint = ledger.rubricHash(asked);
-      const files = ledger.selectTouched(all, fingerprint);
+      const ledger = new AuditLedgerEntity({ root: root || ".", pass: this.repository.readPass(root) });
+      const hashContent = (text: string) => this.repository.hashContent(text);
+      const fingerprint = ledger.rubricHash(asked, hashContent);
+      const files = ledger.selectTouched(all, fingerprint, hashContent);
 
       const findings = [...inventoryFindings, ...await this.funnel.inspect({
         applies: ({ id }, { path }) => id !== "S26" || entitySchemas.has(path),
@@ -106,7 +107,7 @@ export class AuditUseCase {
         `${findings.length} partial warnings; ${judged.size} of ${selected.size} distinct core files submitted`);
 
       this.repository.savePass(root, ledger.recordPass(
-        files, this.repository.findCommit(root), fingerprint,
+        files, this.repository.findCommit(root), fingerprint, hashContent,
       ));
 
       return {

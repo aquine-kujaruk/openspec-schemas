@@ -2,7 +2,6 @@ import type { WorkOrderRecordParams } from "../../../shared/domain/schemas/work-
 import type { WorkOrderRepositoryInterface } from "../../application/repository-interfaces/work-order.repository-interface.ts";
 import type { WorkOrderAggregate } from "../../domain/aggregates/work-order.aggregate.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
-import type { WorkOrderNameParams } from "../../../shared/domain/schemas/work-order-name.schema.ts";
 import type { WorkOrderAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 
 export class WorkOrderRepositoryImplementation implements WorkOrderRepositoryInterface {
@@ -20,7 +19,7 @@ export class WorkOrderRepositoryImplementation implements WorkOrderRepositoryInt
     return this.files.archive(name, origin);
   }
 
-  async findWorkOrder(name: WorkOrderNameParams): Promise<WorkOrderRecordParams | null> {
+  async findWorkOrder(name: string): Promise<WorkOrderRecordParams | null> {
     try {
       return await this.files.readOrder(name);
     } catch (cause) {

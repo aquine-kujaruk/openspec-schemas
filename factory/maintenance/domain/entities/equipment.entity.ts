@@ -1,11 +1,10 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import type { ProcessNameParams } from "../../../shared/domain/schemas/process-name.schema.ts";
 import { EquipmentRecordSchema, EquipmentSchema, type EquipmentParams, type EquipmentRecordParams } from "../schemas/equipment.schema.ts";
 
 export class EquipmentEntity {
   readonly name!: string;
   readonly version!: string;
-  readonly processes!: ProcessNameParams[];
+  readonly processes!: string[];
   readonly workInstructions!: string[];
   readonly controls!: string[];
   readonly command!: string;

@@ -7,20 +7,18 @@ import type {
   WorkstreamDeclaration,
 } from "../../../shared/domain/schemas/line-types.schema.ts";
 
-import type { ProcessNameParams } from "../../../shared/domain/schemas/process-name.schema.ts";
 import { WorkCenterEntity } from "../entities/work-center.entity.ts";
 import { EngineeringException } from "../exceptions/engineering.exceptions.ts";
 import { ProcessRecordSchema, ProcessSchema, type ProcessParams, type ProcessRecordParams } from "../schemas/process.schema.ts";
 import { PartValueObject } from "../value-objects/part.value-object.ts";
 import { StandardValueObject } from "../value-objects/standard.value-object.ts";
-import type { WorkCenterIdParams } from "../schemas/work-center-id.schema.ts";
 import type { FoldersParams } from "../schemas/process.schema.ts";
 
 export class ProcessAggregate {
-  readonly name!: ProcessNameParams;
-  readonly base?: ProcessNameParams;
+  readonly name!: string;
+  readonly base?: string;
   readonly description?: string;
-  readonly pilot?: WorkCenterIdParams;
+  readonly pilot?: string;
   readonly workCenters!: WorkCenterEntity[];
 
   constructor(props: ProcessParams) {
@@ -46,7 +44,7 @@ export class ProcessAggregate {
     });
   }
 
-  static ofTopology(name: ProcessNameParams, topology: TopologyParams): ProcessAggregate {
+  static ofTopology(name: string, topology: TopologyParams): ProcessAggregate {
     return new ProcessAggregate({
       name,
       workCenters: Object.entries(topology).map(
@@ -174,7 +172,7 @@ export class ProcessAggregate {
     return [...ordered];
   }
 
-  prerequisites(id: WorkCenterIdParams): WorkCenterEntity[] {
+  prerequisites(id: string): WorkCenterEntity[] {
     const upstream = new Set<WorkCenterEntity>();
 
     const collect = (center: WorkCenterEntity): void => {
@@ -191,14 +189,14 @@ export class ProcessAggregate {
     return this.executionOrder().filter((center) => upstream.has(center));
   }
 
-  mayRunTogether(left: WorkCenterIdParams, right: WorkCenterIdParams): boolean {
+  mayRunTogether(left: string, right: string): boolean {
     const earlier = this.workCenter(left);
     const later = this.workCenter(right);
 
     return !this.prerequisites(left).includes(later) && !this.prerequisites(right).includes(earlier);
   }
 
-  private workCenter(id: WorkCenterIdParams): WorkCenterEntity {
+  private workCenter(id: string): WorkCenterEntity {
     const center = this.workCenters.find((current) => current.id === id);
     if (!center) throw new EngineeringException(`Unknown work center ${id}`);
 

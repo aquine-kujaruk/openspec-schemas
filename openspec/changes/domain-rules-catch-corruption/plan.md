@@ -96,53 +96,53 @@ readonly id!: string;
 
 - `test/unit/audit/domain/entities/audit-ledger.entity.test.ts`: `generateHash` returns what the injected function returns for the ledger's content.
 
-- [ ] app-domain: change the constructor of `AuditLedgerEntity` in `factory/audit/domain/entities/audit-ledger.entity.ts` to take only `props`
-- [ ] app-domain: add `generateHash(hashContent)` to `AuditLedgerEntity` in `factory/audit/domain/entities/audit-ledger.entity.ts`, returning what `hashContent` returns for the ledger's content
-- [ ] app-domain: in `factory/audit/application/use-cases/audit.use-case.ts`, pass the hash function to `generateHash` instead of to the constructor of `AuditLedgerEntity`
-- [ ] app-domain: add the `generateHash` case to `test/unit/audit/domain/entities/audit-ledger.entity.test.ts`
-- [ ] app-domain: write `id: z.string().min(1)` in `StandardSchema` in `factory/engineering/domain/schemas/standard.schema.ts`, in place of the imported id schema
-- [ ] app-domain: type the standard id as `string` in `factory/engineering/domain/schemas/sample.schema.ts`
-- [ ] app-domain: type `StandardValueObject.id` as `string` in `factory/engineering/domain/value-objects/standard.value-object.ts`
-- [ ] app-domain: type the standard id of `SampleValueObject` as `string` in `factory/engineering/domain/value-objects/sample.value-object.ts`
-- [ ] app-domain: delete `factory/engineering/domain/schemas/standard-id.schema.ts`; afterwards `pnpm run typecheck` passes
-- [ ] app-domain: write the work center id field in `factory/engineering/domain/schemas/work-center.schema.ts`, in place of the imported id schema
-- [ ] app-domain: type the work center id as `string` in `factory/engineering/domain/schemas/process.schema.ts`
-- [ ] app-domain: type the work center id as `string` in `factory/engineering/domain/entities/work-center.entity.ts`
-- [ ] app-domain: type the work center id as `string` in `factory/engineering/domain/aggregates/process.aggregate.ts`
-- [ ] app-domain: delete `factory/engineering/domain/schemas/work-center-id.schema.ts`; afterwards `pnpm run typecheck` passes
-- [ ] app-domain: in `factory/shared/domain/schemas/line.schema.ts`, replace each use of `LineNameSchema` with `z.string()` and drop its import
-- [ ] app-domain: in `factory/shared/domain/schemas/plant.schema.ts`, replace each use of `LineNameSchema` with `z.string()` and drop its import
-- [ ] app-domain: in `factory/floor/domain/schemas/work-order.schema.ts`, replace each use of `LineNameSchema` with `z.string()` and drop its import
-- [ ] app-domain: in `factory/shared/domain/entities/line.entity.ts`, replace each use of `LineNameParams` with `string` and drop its import
-- [ ] app-domain: in `factory/shared/domain/entities/plant.entity.ts`, replace each use of `LineNameParams` with `string` and drop its import
-- [ ] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `LineNameParams` with `string` and drop its import
-- [ ] app-domain: in `factory/engineering/application/use-cases/prepare-line.use-case.ts`, replace each use of `LineNameParams` with `string` and drop its import
-- [ ] app-domain: in `factory/inspection/application/use-cases/run-quality-control.use-case.ts`, replace each use of `LineNameParams` with `string` and drop its import
-- [ ] app-domain: in `factory/inspection/application/repository-interfaces/inspection.repository-interface.ts`, replace each use of `LineNameParams` with `string` and drop its import
-- [ ] infrastructure: in `factory/inspection/infrastructure/repository-implementations/inspection.repository-implementation.ts`, replace each use of `LineNameParams` with `string` and drop its import
-- [ ] app-domain: delete `factory/shared/domain/schemas/line-name.schema.ts`; afterwards `pnpm run typecheck` passes
-- [ ] app-domain: in `factory/shared/domain/schemas/line.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
-- [ ] app-domain: in `factory/shared/domain/schemas/plant.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
-- [ ] app-domain: in `factory/floor/domain/schemas/work-order.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
-- [ ] app-domain: in `factory/engineering/domain/schemas/process.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
-- [ ] app-domain: in `factory/maintenance/domain/schemas/equipment.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
-- [ ] app-domain: in `factory/shared/domain/entities/line.entity.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
-- [ ] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
-- [ ] app-domain: in `factory/engineering/domain/aggregates/process.aggregate.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
-- [ ] app-domain: in `factory/maintenance/domain/entities/equipment.entity.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
-- [ ] app-domain: in `factory/engineering/application/repository-interfaces/process.repository-interface.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
-- [ ] infrastructure: in `factory/engineering/infrastructure/repository-implementations/process.repository-implementation.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
-- [ ] app-domain: delete `factory/shared/domain/schemas/process-name.schema.ts`; afterwards `pnpm run typecheck` passes
-- [ ] app-domain: in `factory/floor/domain/schemas/work-order.schema.ts`, replace each use of `WorkOrderNameSchema` with `z.string().min(1)` and drop its import
-- [ ] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `WorkOrderNameParams` with `string` and drop its import
-- [ ] app-domain: in `factory/floor/application/repository-interfaces/work-order.repository-interface.ts`, replace each use of `WorkOrderNameParams` with `string` and drop its import
-- [ ] infrastructure: in `factory/floor/infrastructure/repository-implementations/work-order.repository-implementation.ts`, replace each use of `WorkOrderNameParams` with `string` and drop its import
-- [ ] app-domain: delete `factory/shared/domain/schemas/work-order-name.schema.ts`; afterwards `pnpm run typecheck` passes
-- [ ] app-domain: in `factory/floor/domain/schemas/plan.schema.ts`, replace each use of `DaySchema` with `z.string().regex(/^\d{4}-\d{2}-\d{2}$/)` and drop its import
-- [ ] app-domain: in `factory/floor/domain/entities/plan.entity.ts`, replace each use of `DayParams` with `string` and drop its import
-- [ ] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `DayParams` with `string` and drop its import
-- [ ] app-domain: delete `factory/floor/domain/schemas/day.schema.ts`; afterwards `pnpm run typecheck` passes
-- [ ] modules: verify the phase: run `pnpm run factory:dev line check`; it exits 0
+- [x] app-domain: change the constructor of `AuditLedgerEntity` in `factory/audit/domain/entities/audit-ledger.entity.ts` to take only `props`
+- [x] app-domain: add `generateHash(hashContent)` to `AuditLedgerEntity` in `factory/audit/domain/entities/audit-ledger.entity.ts`, returning what `hashContent` returns for the ledger's content
+- [x] app-domain: in `factory/audit/application/use-cases/audit.use-case.ts`, pass the hash function to `generateHash` instead of to the constructor of `AuditLedgerEntity`
+- [x] app-domain: add the `generateHash` case to `test/unit/audit/domain/entities/audit-ledger.entity.test.ts`
+- [x] app-domain: write `id: z.string().min(1)` in `StandardSchema` in `factory/engineering/domain/schemas/standard.schema.ts`, in place of the imported id schema
+- [x] app-domain: type the standard id as `string` in `factory/engineering/domain/schemas/sample.schema.ts`
+- [x] app-domain: type `StandardValueObject.id` as `string` in `factory/engineering/domain/value-objects/standard.value-object.ts`
+- [x] app-domain: type the standard id of `SampleValueObject` as `string` in `factory/engineering/domain/value-objects/sample.value-object.ts`
+- [x] app-domain: delete `factory/engineering/domain/schemas/standard-id.schema.ts`; afterwards `pnpm run typecheck` passes
+- [x] app-domain: write the work center id field in `factory/engineering/domain/schemas/work-center.schema.ts`, in place of the imported id schema
+- [x] app-domain: type the work center id as `string` in `factory/engineering/domain/schemas/process.schema.ts`
+- [x] app-domain: type the work center id as `string` in `factory/engineering/domain/entities/work-center.entity.ts`
+- [x] app-domain: type the work center id as `string` in `factory/engineering/domain/aggregates/process.aggregate.ts`
+- [x] app-domain: delete `factory/engineering/domain/schemas/work-center-id.schema.ts`; afterwards `pnpm run typecheck` passes
+- [x] app-domain: in `factory/shared/domain/schemas/line.schema.ts`, replace each use of `LineNameSchema` with `z.string()` and drop its import
+- [x] app-domain: in `factory/shared/domain/schemas/plant.schema.ts`, replace each use of `LineNameSchema` with `z.string()` and drop its import
+- [x] app-domain: in `factory/floor/domain/schemas/work-order.schema.ts`, replace each use of `LineNameSchema` with `z.string()` and drop its import
+- [x] app-domain: in `factory/shared/domain/entities/line.entity.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [x] app-domain: in `factory/shared/domain/entities/plant.entity.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [x] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [x] app-domain: in `factory/engineering/application/use-cases/prepare-line.use-case.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [x] app-domain: in `factory/inspection/application/use-cases/run-quality-control.use-case.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [x] app-domain: in `factory/inspection/application/repository-interfaces/inspection.repository-interface.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [x] infrastructure: in `factory/inspection/infrastructure/repository-implementations/inspection.repository-implementation.ts`, replace each use of `LineNameParams` with `string` and drop its import
+- [x] app-domain: delete `factory/shared/domain/schemas/line-name.schema.ts`; afterwards `pnpm run typecheck` passes
+- [x] app-domain: in `factory/shared/domain/schemas/line.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
+- [x] app-domain: in `factory/shared/domain/schemas/plant.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
+- [x] app-domain: in `factory/floor/domain/schemas/work-order.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
+- [x] app-domain: in `factory/engineering/domain/schemas/process.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
+- [x] app-domain: in `factory/maintenance/domain/schemas/equipment.schema.ts`, replace each use of `ProcessNameSchema` with `z.string().min(1)` and drop its import
+- [x] app-domain: in `factory/shared/domain/entities/line.entity.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [x] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [x] app-domain: in `factory/engineering/domain/aggregates/process.aggregate.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [x] app-domain: in `factory/maintenance/domain/entities/equipment.entity.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [x] app-domain: in `factory/engineering/application/repository-interfaces/process.repository-interface.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [x] infrastructure: in `factory/engineering/infrastructure/repository-implementations/process.repository-implementation.ts`, replace each use of `ProcessNameParams` with `string` and drop its import
+- [x] app-domain: delete `factory/shared/domain/schemas/process-name.schema.ts`; afterwards `pnpm run typecheck` passes
+- [x] app-domain: in `factory/floor/domain/schemas/work-order.schema.ts`, replace each use of `WorkOrderNameSchema` with `z.string().min(1)` and drop its import
+- [x] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `WorkOrderNameParams` with `string` and drop its import
+- [x] app-domain: in `factory/floor/application/repository-interfaces/work-order.repository-interface.ts`, replace each use of `WorkOrderNameParams` with `string` and drop its import
+- [x] infrastructure: in `factory/floor/infrastructure/repository-implementations/work-order.repository-implementation.ts`, replace each use of `WorkOrderNameParams` with `string` and drop its import
+- [x] app-domain: delete `factory/shared/domain/schemas/work-order-name.schema.ts`; afterwards `pnpm run typecheck` passes
+- [x] app-domain: in `factory/floor/domain/schemas/plan.schema.ts`, replace each use of `DaySchema` with `z.string().regex(/^\d{4}-\d{2}-\d{2}$/)` and drop its import
+- [x] app-domain: in `factory/floor/domain/entities/plan.entity.ts`, replace each use of `DayParams` with `string` and drop its import
+- [x] app-domain: in `factory/floor/domain/aggregates/work-order.aggregate.ts`, replace each use of `DayParams` with `string` and drop its import
+- [x] app-domain: delete `factory/floor/domain/schemas/day.schema.ts`; afterwards `pnpm run typecheck` passes
+- [x] modules: verify the phase: run `pnpm run factory:dev line check`; it exits 0
 
 ### Phase 3: The decision model hunts corruption with checklists
 
@@ -193,6 +193,8 @@ static review(options?: { full?: boolean }): Promise<number>;
 
 - **the person**: task-is-one-step and task-names-target refused 29 tasks. As for names-say-what-they-are, Edgar chose splitting: one task per file, object or command, each naming what is true once done. Phase 2 lists every importer of the primitive schema files (day.schema.ts included, which the new rule also flags) from the code; the checklist is sent from AuditFunnelService, which builds the model's instructions. Goal and Decisions are unchanged.
 - Phase 1's closing `pnpm run test -- schemas/shared/cores/clean-core/workstreams/app-domain` runs the whole suite: every app-domain test passes; the three failures are the outlines of `review-full-pass` and `review-gives-checklist` that `gauge make` generated for Phase 3, whose steps Phase 3 writes.
+- `AuditLedgerEntity` takes only `props`. Its methods that hash (`rubricHash`, `selectTouched`, `recordPass`) take the hash function as their last parameter, and `generateHash(hashContent)` hashes the ledger's own content (`root` and `pass`), as the seam signs.
+- Phase 2's closing `pnpm run factory:dev line check` reports no `constructor-takes-only-props` or `schema-file-describes-an-object` finding; it fails only on `acceptance-throws-domain-exceptions` for the pending stubs `gauge make` generated in `test/acceptance/audit/audit.feature.steps.ts`, which Phase 3 replaces with its steps.
 
 ## Next step
 
