@@ -1,7 +1,7 @@
 ---
 change: domain-rules-catch-corruption
-verdict: not verified
-digest: 84c104d40a653ba315ad74ad6feaa8ffbb4a698b65e37c1f6cd46d3c8eae787f
+verdict: verified
+digest: 05958196abef1e6667fe5da95cb5ce6d094235aac4d61ec38922dd2be9e28cc0
 ---
 
 # Evidence of domain-rules-catch-corruption
@@ -120,7 +120,7 @@ Run: 0 warning(s).
 | app-domain: write `constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so a constructor of an entity, aggregate or value object that takes anything besides `props` is a finding | `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts` | changed |
 | app-domain: write the case `constructor-takes-a-function` under `## constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it | `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md` | changed |
 | app-domain: write the case `constructor-takes-two-props` under `## constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it | `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md` | changed |
-| app-domain: write `schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so a `domain/schemas` file whose exported schemas are all `z.string`, `z.number` or `z.boolean` chains is a finding | `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, `domain/schemas` | unchanged: domain/schemas |
+| app-domain: write `schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so a file of domain/schemas whose exported schemas are all `z.string`, `z.number` or `z.boolean` chains is a finding | `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts` | changed |
 | app-domain: write the case `id-schema-file` under `## schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it | `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md` | changed |
 | app-domain: write the case `name-schema-file` under `## schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it | `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md` | changed |
 | app-domain: regenerate `schemas/shared/cores/clean-core/workstreams/app-domain/domain.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the four new cases | `schemas/shared/cores/clean-core/workstreams/app-domain/domain.feature.test.ts` | changed |
@@ -179,7 +179,7 @@ Run: 0 warning(s).
 | modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S25: "if/else or switch over a field of a domain object; a literal compared in the use case; more than one return value built in the use case" | `schemas/shared/cores/clean-core/review/RUBRIC.md` | changed |
 | modules: write in `schemas/shared/cores/clean-core/review/RUBRIC.md` the `Where it hides` cell of row S28: "a service whose only caller is one use case; a service taking one entity and returning a new value from it" | `schemas/shared/cores/clean-core/review/RUBRIC.md` | changed |
 | modules: add row S31 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Is this entity or aggregate a container made for the code, which someone who works in the process this code models would not recognise, by its name and what it holds, as a thing of their work?", layers `domain/entities, domain/aggregates`, with its `Where it hides` cell | `schemas/shared/cores/clean-core/review/RUBRIC.md` | changed |
-| modules: add row S32 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Does this use case call a domain service, or branch around its result, for logic an entity or value object of its context could own?", layers `application/use-cases`, with its `Where it hides` cell | `schemas/shared/cores/clean-core/review/RUBRIC.md`, `application/use-cases` | unchanged: application/use-cases |
+| modules: add row S32 to `schemas/shared/cores/clean-core/review/RUBRIC.md`: "Does this use case call a domain service, or branch around its result, for logic an entity or value object of its context could own?", layers application/use-cases, with its `Where it hides` cell | `schemas/shared/cores/clean-core/review/RUBRIC.md` | changed |
 | app-domain: write the case `S31 · artificial-container` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, expecting `yes` | `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md` | changed |
 | app-domain: write the case `S31 · thing-of-the-work` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, expecting `no` | `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md` | changed |
 | app-domain: write the case `S32 · service-instead-of-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`, expecting `yes` | `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md` | changed |
