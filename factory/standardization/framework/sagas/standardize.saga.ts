@@ -3,7 +3,7 @@ import type { ArchiveFinding, ClosingOrder, StandingChange } from "../../applica
 import type { StandardizeWorkOrderUseCase } from "../../application/use-cases/standardize-work-order.use-case.ts";
 
 type ArchiveRun = { success: boolean; output: string };
-type Closed = { change: string; place: "archived" | "still active"; as?: string; reason?: string };
+type Closed = { change: string; place: "archived" | "still active"; archivedAs?: string; reason?: string };
 
 type StandardizationOperations = {
   standardize: StandardizeWorkOrderUseCase;
@@ -111,7 +111,7 @@ const standardize = setup({
   },
   output: ({ context }): Closed => context.reason
     ? { change: context.order.name, place: "still active", reason: context.reason }
-    : { change: context.order.name, place: "archived", as: context.origin },
+    : { change: context.order.name, place: "archived", archivedAs: context.origin },
 });
 
 export class StandardizeSaga {

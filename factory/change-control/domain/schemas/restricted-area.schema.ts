@@ -6,4 +6,4 @@ export const RestrictedAreaSchema = z.object({
   guidance: z.string(),
 });
 
-export type RestrictedAreaProps = z.infer<typeof RestrictedAreaSchema>;
+export type RestrictedAreaParams = z.infer<typeof RestrictedAreaSchema>;

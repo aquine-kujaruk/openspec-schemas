@@ -1,10 +1,10 @@
 import { z } from "zod";
 
 const PlatformSchema = z.object({ name: z.string(), all: z.array(z.string()), persistence: z.array(z.string()) });
-export type Platform = z.infer<typeof PlatformSchema>;
+export type PlatformParams = z.infer<typeof PlatformSchema>;
 
 
-export const node: Platform = {
+export const node: PlatformParams = {
   name: "node",
   all: [
     "process",
@@ -17,7 +17,7 @@ export const node: Platform = {
   persistence: ["fetch", "WebSocket", "localStorage", "sessionStorage"],
 };
 
-export const web: Platform = {
+export const web: PlatformParams = {
   name: "web",
   all: [
     "window",
@@ -32,4 +32,4 @@ export const web: Platform = {
   persistence: ["localStorage", "sessionStorage", "navigator", "fetch"],
 };
 
-export const PLATFORMS: Record<string, Platform> = { node, web };
+export const PLATFORMS: Record<string, PlatformParams> = { node, web };

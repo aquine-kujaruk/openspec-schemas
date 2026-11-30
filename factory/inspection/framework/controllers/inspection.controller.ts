@@ -4,9 +4,9 @@ import { type InspectionOptions, InspectWorkOrderUseCase } from "../../applicati
 import { MakeGaugesUseCase } from "../../application/use-cases/make-gauges.use-case.ts";
 import { RunGaugesUseCase } from "../../application/use-cases/run-gauges.use-case.ts";
 import { RunQualityControlUseCase } from "../../application/use-cases/run-quality-control.use-case.ts";
-import type { RulesLedger } from "../../domain/schemas/rules-ledger.schema.ts";
+import type { RulesLedgerParams } from "../../domain/schemas/rules-ledger.schema.ts";
 import { ReviewRulesUseCase } from "../../application/use-cases/review-rules.use-case.ts";
-import type { Io } from "../../../shared/domain/schemas/io.schema.ts";
+import type { Terminal } from "../../../shared/domain/schemas/io.schema.ts";
 
 import { DrawingRepositoryImplementation } from "../../infrastructure/repository-implementations/drawing.repository-implementation.ts";
 import { GaugeRunRepositoryImplementation } from "../../infrastructure/repository-implementations/gauge-run.repository-implementation.ts";
@@ -17,7 +17,7 @@ import type { LintAdapterInterface } from "../../infrastructure/adapter-interfac
 
 import type { FinalInspectionRepositoryInterface } from "../../application/repository-interfaces/final-inspection.repository-interface.ts";
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
-import type { Finding } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { FindingParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import { InspectSaga } from "../sagas/inspect.saga.ts";
 import { HoldStageSaga } from "../sagas/hold-stage.saga.ts";
 
@@ -36,14 +36,14 @@ export type InspectionPorts = {
   drawings: GherkinAdapterInterface;
   gauges: GaugeRunAdapterInterface;
   lint: LintAdapterInterface;
-  recordedLedger(): RulesLedger | undefined;
-  installedLedger(): RulesLedger;
-  recordRules(ledger: RulesLedger): void;
+  recordedLedger(): RulesLedgerParams | undefined;
+  installedLedger(): RulesLedgerParams;
+  recordRules(ledger: RulesLedgerParams): void;
   deterministicIds(): Set<string>;
   brokenBy(rules: Set<string>): Promise<Map<string, string[]>>;
   activeChanges(): string[];
   loadProcess(name: string): Promise<FinalInspectionRepositoryInterface>;
-  raiseFeedback(name: string, finding: Finding): Promise<void>;
+  raiseFeedback(name: string, finding: FindingParams): Promise<void>;
   evidenceFile: string;
   hold(): {
     repository: StageHoldRepositoryInterface;
@@ -54,7 +54,7 @@ export type InspectionPorts = {
 
 let wiring: {
   ports: InspectionPorts;
-  io: Io;
+  terminal: Terminal;
   gauges: MakeGaugesUseCase;
   gaugeRun: RunGaugesUseCase;
   inspection: RunQualityControlUseCase;
@@ -62,14 +62,14 @@ let wiring: {
   ruleReview: ReviewRulesUseCase;
 };
 
-export function configureInspectionController(ports: InspectionPorts, io: Io): typeof InspectionController {
+export function configureInspectionController(ports: InspectionPorts, terminal: Terminal): typeof InspectionController {
   const ruleReview = new ReviewRulesUseCase();
   const gaugesCase = new MakeGaugesUseCase(new DrawingRepositoryImplementation(ports.drawings));
   const gaugeRunCase = new RunGaugesUseCase(new GaugeRunRepositoryImplementation(ports.gauges));
   const inspectionCase = new RunQualityControlUseCase(new InspectionRepositoryImplementation(ports.lint));
   const drawingsCase = new ProjectDrawingsUseCase(new DrawingProjectionRepositoryImplementation(ports.workOrders, ports.drawingProjection));
 
-  wiring = { ports, io, gauges: gaugesCase, gaugeRun: gaugeRunCase, inspection: inspectionCase, drawings: drawingsCase, ruleReview };
+  wiring = { ports, terminal: terminal, gauges: gaugesCase, gaugeRun: gaugeRunCase, inspection: inspectionCase, drawings: drawingsCase, ruleReview };
 
   return InspectionController;
 }
@@ -106,9 +106,9 @@ export class InspectionController extends BaseController {
       wiring.ports.recordedLedger(), wiring.ports.installedLedger(), wiring.ports.deterministicIds(), wiring.ports.brokenBy,
     );
 
-    if (args.includes("--json")) wiring.io.write(JSON.stringify(changed));
-    else if (!changed.length) wiring.io.write("the rules are the ones the project last passed");
-    else for (const { rule, change, files } of changed) wiring.io.write(`${change}: ${rule}${files.length ? ` — ${files.join(", ")}` : ""}`);
+    if (args.includes("--json")) wiring.terminal.write(JSON.stringify(changed));
+    else if (!changed.length) wiring.terminal.write("the rules are the ones the project last passed");
+    else for (const { rule, change, files } of changed) wiring.terminal.write(`${change}: ${rule}${files.length ? ` — ${files.join(", ")}` : ""}`);
 
     return 0;
   }
@@ -118,7 +118,7 @@ export class InspectionController extends BaseController {
     const known = wiring.ports.activeChanges();
 
     if (!name || !known.includes(name)) {
-      wiring.io.warn(`Name the change to verify. Changes: ${known.join(", ") || "none"}`);
+      wiring.terminal.warn(`Name the change to verify. Changes: ${known.join(", ") || "none"}`);
 
       return 2;
     }
@@ -132,7 +132,7 @@ export class InspectionController extends BaseController {
       const match = /^(.+)=(passed|failed)$/.exec(args[i + 1] ?? "");
 
       if (!match) {
-        wiring.io.warn("Say how a procedure went as --procedure <slug>@<environment>=<passed|failed>.");
+        wiring.terminal.warn("Say how a procedure went as --procedure <slug>@<environment>=<passed|failed>.");
 
         return 2;
       }
@@ -149,15 +149,15 @@ export class InspectionController extends BaseController {
     const certificate = await inspect.execute(name, { procedures, proved });
     const passed = certificate.scenarios.filter(({ result }) => result === "passed").length;
     const { review, e2e } = certificate;
-    wiring.io.write(`${certificate.verdict}: ${name}`);
-    wiring.io.write(`- scenarios: ${passed} of ${certificate.scenarios.length} matched to a passing test`);
-    for (const { spec } of certificate.scenarios.filter(({ by }) => by)) wiring.io.write(`  by the person's word: ${spec}`);
-    for (const { result, spec, scenario } of certificate.unproved) wiring.io.write(`  ${result}: ${spec} · ${scenario || "no generated test ran"}`);
-    wiring.io.write(`- checks: ${certificate.failing.length ? `failing in ${certificate.failing.map(({ workstream }) => workstream).join(", ")}` : "every check passes"}`);
-    wiring.io.write(`- review: ${review.state === "run" ? `run, ${review.warnings.length} warning(s)` : `${review.state} (${review.note})`}`);
-    if (e2e?.length) wiring.io.write(`- end-to-end: ${e2e.filter(({ result }) => result === "passed").length} of ${e2e.length} passing`);
-    for (const { slug, env, treatment, outcome } of certificate.procedures) wiring.io.write(`- procedure ${slug} in ${env}: ${treatment}${outcome ? `, ${outcome}` : ""}`);
-    wiring.io.write(`- evidence: openspec/changes/${name}/${wiring.ports.evidenceFile}`);
+    wiring.terminal.write(`${certificate.verdict}: ${name}`);
+    wiring.terminal.write(`- scenarios: ${passed} of ${certificate.scenarios.length} matched to a passing test`);
+    for (const { spec } of certificate.scenarios.filter(({ vouchedBy }) => vouchedBy)) wiring.terminal.write(`  by the person's word: ${spec}`);
+    for (const { result, spec, scenario } of certificate.unproved) wiring.terminal.write(`  ${result}: ${spec} · ${scenario || "no generated test ran"}`);
+    wiring.terminal.write(`- checks: ${certificate.failing.length ? `failing in ${certificate.failing.map(({ workstream }) => workstream).join(", ")}` : "every check passes"}`);
+    wiring.terminal.write(`- review: ${review.state === "run" ? `run, ${review.warnings.length} warning(s)` : `${review.state} (${review.note})`}`);
+    if (e2e?.length) wiring.terminal.write(`- end-to-end: ${e2e.filter(({ result }) => result === "passed").length} of ${e2e.length} passing`);
+    for (const { slug, env, treatment, outcome } of certificate.procedures) wiring.terminal.write(`- procedure ${slug} in ${env}: ${treatment}${outcome ? `, ${outcome}` : ""}`);
+    wiring.terminal.write(`- evidence: openspec/changes/${name}/${wiring.ports.evidenceFile}`);
 
     return certificate.verdict === "verified" ? 0 : 1;
   }
@@ -171,7 +171,7 @@ export class InspectionController extends BaseController {
     const check = new HoldStageUseCase(repository);
     const saga = new HoldStageSaga({ loadStages, check: check.execute.bind(check), raise });
     const hold = await saga.execute(args.includes("--helper"));
-    for (const reason of hold.reasons) wiring.io.warn(reason);
+    for (const reason of hold.reasons) wiring.terminal.warn(reason);
 
     return hold.held ? 2 : 0;
   }

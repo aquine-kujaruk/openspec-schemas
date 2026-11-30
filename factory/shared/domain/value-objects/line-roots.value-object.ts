@@ -1,5 +1,5 @@
 import { validateSchema } from "../schemas/validation.schema.ts";
-import { LineRootsSchema, type LineRootsProps } from "../schemas/line-roots.schema.ts";
+import { LineRootsSchema, type LineRootsParams } from "../schemas/line-roots.schema.ts";
 
 export class LineRootsValueObject {
   readonly modules!: string;
@@ -13,7 +13,7 @@ export class LineRootsValueObject {
   readonly base?: string[];
   readonly allowUnmatched?: string[];
 
-  constructor(props: LineRootsProps) {
+  constructor(props: LineRootsParams) {
     validateSchema(this, LineRootsSchema, props);
   }
 }

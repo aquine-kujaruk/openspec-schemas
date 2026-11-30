@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { MaintenanceItemProps } from "./maintenance-item.schema.ts";
+import type { MaintenanceItemParams } from "./maintenance-item.schema.ts";
 
 export const RepairKind = {
   Pin: "pin",
@@ -19,9 +19,9 @@ const EquipmentRepairSchema = z.discriminatedUnion("kind", [
   z.object({ kind: RepairKindSchema.extract(["Instruction"]), file: z.string(), before: z.string().optional() }),
 ]);
 
-export type EquipmentRepair = z.infer<typeof EquipmentRepairSchema>;
+export type EquipmentRepairParams = z.infer<typeof EquipmentRepairSchema>;
 
-export type EquipmentFinding = MaintenanceItemProps & { repair?: EquipmentRepair };
+export type EquipmentFinding = MaintenanceItemParams & { repair?: EquipmentRepairParams };
 
 const AgentReadingSchema = z.object({
   name: z.string(),
@@ -46,7 +46,7 @@ const EquipmentReadingSchema = z.object({
   agents: z.array(AgentReadingSchema),
 });
 
-export type EquipmentReading = z.infer<typeof EquipmentReadingSchema>;
+export type EquipmentReadingParams = z.infer<typeof EquipmentReadingSchema>;
 
 const EquipmentNotesSchema = z.object({
   missingKeys: z.array(z.object({ name: z.string(), slug: z.string(), file: z.string() })),
@@ -55,7 +55,7 @@ const EquipmentNotesSchema = z.object({
   typeCheckerVersion: z.string().optional(),
 });
 
-export type EquipmentNotes = z.infer<typeof EquipmentNotesSchema>;
+export type EquipmentNotesParams = z.infer<typeof EquipmentNotesSchema>;
 
 const EquipmentPlaceSchema = z.object({
   skills: z.string(),
@@ -63,4 +63,4 @@ const EquipmentPlaceSchema = z.object({
   hooks: z.string(),
 });
 
-export type EquipmentPlace = z.infer<typeof EquipmentPlaceSchema>;
+export type EquipmentPlaceParams = z.infer<typeof EquipmentPlaceSchema>;

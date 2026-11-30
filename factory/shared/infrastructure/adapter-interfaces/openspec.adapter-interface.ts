@@ -1,12 +1,12 @@
-import { WorkOrderRecordSchema, type WorkOrderRecord } from "../../domain/schemas/work-order-record.schema.ts";
-import type { Change } from "../../domain/schemas/change-record.schema.ts";
+import { WorkOrderRecordSchema, type WorkOrderRecordParams } from "../../domain/schemas/work-order-record.schema.ts";
+import type { ChangeParams } from "../../domain/schemas/change-record.schema.ts";
 
 export { WorkOrderRecordSchema };
-export type { Change, WorkOrderRecord };
+export type { ChangeParams, WorkOrderRecordParams };
 
 export type ArtifactReference = { root: string; path: string };
-export type StartedChange = { name: string; plan: string; product?: string };
-export type Raised = { source: string; names: string; findings: string[] };
+export type StartedChangeResponse = { name: string; plan: string; product?: string };
+export type RaisedResponse = { source: string; names: string; findings: string[] };
 
 export interface OpenSpecAdapterInterface {
   readArtifact(reference: ArtifactReference): string | undefined;
@@ -14,10 +14,10 @@ export interface OpenSpecAdapterInterface {
   updateArtifact(reference: ArtifactReference, edit: (current: string | undefined) => string | null): void;
   listArtifacts(root: string, pattern: string): string[];
   activeChanges(root: string): string[];
-  readChange(root: string, name: string): Change | undefined;
-  readArchivedChange(root: string, name: string): Change | undefined;
+  readChange(root: string, name: string): ChangeParams | undefined;
+  readArchivedChange(root: string, name: string): ChangeParams | undefined;
   isStarted(root: string, name: string): boolean;
-  listStarted(root: string): StartedChange[];
+  listStarted(root: string): StartedChangeResponse[];
   readDocuments(root: string, directory: string): { file: string; document: string }[];
   documents(directory: string): { file: string; document: string }[];
   readFromProject(path: string): string | undefined;
@@ -28,11 +28,11 @@ export interface OpenSpecAdapterInterface {
   readPlan(name: string): Promise<string>;
   savePlan(name: string, text: string): Promise<void>;
   closeSignal(name: string, source: string): Promise<void>;
-  readOrder(name: string): Promise<WorkOrderRecord | null>;
+  readOrder(name: string): Promise<WorkOrderRecordParams | null>;
   listOrders(): Promise<string[]>;
   writeRelease(name: string, day: string | undefined): Promise<void>;
-  raised(root: string, change: string): Raised[];
-  raise(root: string, change: string, feedback: Raised): void;
+  raised(root: string, change: string): RaisedResponse[];
+  raise(root: string, change: string, feedback: RaisedResponse): void;
 }
 
 export type FeedbackAdapterInterface = Pick<OpenSpecAdapterInterface, "readPlan" | "savePlan" | "closeSignal" | "raise">;

@@ -333,8 +333,34 @@ describe('Feature: Keep the modules apart', () => {
     })
   })
 
+  describe('Rule: identifiers-are-words · every identifier is a whole word', () => {
+    // Line 189
+    test('`one-letter-parameter` breaks identifiers-are-words', async () => {
+      const steps = createSteps()
+
+      // Given the example `one-letter-parameter`
+      await steps.exampleFolder('one-letter-parameter')
+      // When rule `identifiers-are-words` is checked
+      await steps.ruleChecked('identifiers-are-words')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 189
+    test('`two-letter-schema-field` breaks identifiers-are-words', async () => {
+      const steps = createSteps()
+
+      // Given the example `two-letter-schema-field`
+      await steps.exampleFolder('two-letter-schema-field')
+      // When rule `identifiers-are-words` is checked
+      await steps.ruleChecked('identifiers-are-words')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 185
+    // Line 201
     test('rubric S08 / cross-module-import is yes', async () => {
       const steps = createSteps()
 
@@ -346,7 +372,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 185
+    // Line 201
     test('rubric S08 / reference is no', async () => {
       const steps = createSteps()
 
@@ -354,6 +380,30 @@ describe('Feature: Keep the modules apart', () => {
       await steps.exampleFolder('reference')
       // When rubric row `S08` is judged
       await steps.rubricJudged('S08')
+      // Then its verdict is `no`
+      await steps.rubricVerdict('no')
+    })
+
+    // Line 201
+    test('rubric S29 / abbreviated-names is yes', async () => {
+      const steps = createSteps()
+
+      // Given the example `abbreviated-names`
+      await steps.exampleFolder('abbreviated-names')
+      // When rubric row `S29` is judged
+      await steps.rubricJudged('S29')
+      // Then its verdict is `yes`
+      await steps.rubricVerdict('yes')
+    })
+
+    // Line 201
+    test('rubric S29 / spelled-names is no', async () => {
+      const steps = createSteps()
+
+      // Given the example `spelled-names`
+      await steps.exampleFolder('spelled-names')
+      // When rubric row `S29` is judged
+      await steps.rubricJudged('S29')
       // Then its verdict is `no`
       await steps.rubricVerdict('no')
     })

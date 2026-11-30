@@ -1,12 +1,12 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join, normalize } from "node:path";
-import { type Block, deltaRequirementsOf, operationsOf, type Tag, tagOf } from "factory/sdk";
-import type { Standing } from "factory/sdk";
-import type { Candidate, Finding, JudgementRequest, Validator } from "factory/sdk";
+import { type BlockParams, deltaRequirementsOf, operationsOf, type TagParams, tagOf } from "factory/sdk";
+import type { StandingParams } from "factory/sdk";
+import type { Candidate, FindingParams, JudgementRequestParams, Validator } from "factory/sdk";
 
-type Rule = (candidate: Candidate) => Finding[];
+type Rule = (candidate: Candidate) => FindingParams[];
 type Kind = "decision" | "procedure";
-type Durable = { kind: Kind; block: Block; standing: Map<string, Standing> };
+type Durable = { kind: Kind; block: BlockParams; standing: Map<string, StandingParams> };
 
 const PURPOSES = ["setup", "access", "diagnose", "operate"];
 const AREAS = ["product", "production"];
@@ -41,7 +41,7 @@ const durables = (c: Candidate): Durable[] => [
 ];
 
 /** The one operation a block declares; a block that declares none or several has no operation to check. */
-const operationOf = (block: Block) => {
+const operationOf = (block: BlockParams) => {
   const operations = operationsOf(block);
   return operations.length === 1 ? operations[0]! : undefined;
 };
@@ -74,7 +74,7 @@ const operationTagHolds: Rule = (c) =>
   durables(c).flatMap(({ kind, block, standing }) => {
     const operation = operationOf(block);
     if (!operation) return [];
-    const fail = (message: string): Finding[] => [
+    const fail = (message: string): FindingParams[] => [
       { rule: "operation-tag-holds", block: block.slug, tag: `@${operation.name}`, message },
     ];
     if (operation.name === "adds")
@@ -128,7 +128,7 @@ const carries =
       .flatMap(({ block }) => {
         const operation = operationOf(block);
         if (!operation || operation.name === "removes") return [];
-        return required.flatMap((name): Finding[] => {
+        return required.flatMap((name): FindingParams[] => {
           const value = tagOf(block, name)?.value;
           const choices = allowed[name];
           if (value && (!choices || choices.includes(value))) return [];
@@ -183,7 +183,7 @@ const isSpike = (dir: string, path: string): boolean => {
 const screenApproved: Rule = (c) => {
   if (!c.spike) return [];
   const spiked = c.plan.phases.some((p) => p.tasks.some((t) => t.workstream === c.spike));
-  const found: Finding[] = spiked && !c.plan.screens.length
+  const found: FindingParams[] = spiked && !c.plan.screens.length
     ? [
         {
           rule: "screen-approved",
@@ -299,7 +299,7 @@ const AUTHORS = ["person", "agent"];
  * adds or modifies, on the first line of its text.
  */
 const decisionAuthored: Rule = (c) => {
-  const judge = (what: string, tags: Tag[], block?: string): Finding[] => {
+  const judge = (what: string, tags: TagParams[], block?: string): FindingParams[] => {
     const by = tags.filter((t) => t.name === "by");
     if (by.length === 1 && AUTHORS.includes(by[0]!.value ?? "")) return [];
     return [
@@ -334,7 +334,7 @@ const decisionAuthored: Rule = (c) => {
  * is the person's, asked under Open questions and tagged `@by:person`.
  */
 /** The basis an agent's architecture decision states, when it states exactly one valid basis. */
-const basisOf = (c: Pick<Candidate, "consolidated">, b: Block): { precedent?: string } | undefined => {
+const basisOf = (c: Pick<Candidate, "consolidated">, b: BlockParams): { precedent?: string } | undefined => {
   if (tagOf(b, "by")?.value !== "agent") return undefined;
   const bases = b.tags.filter((t) => t.name === "basis");
   if (bases.length !== 1) return undefined;
@@ -350,7 +350,7 @@ const decisionBasis: Rule = (c) =>
   c.plan.decisions.flatMap((b) => {
     if (tagOf(b, "by")?.value !== "agent" || basisOf(c, b)) return [];
     const bases = b.tags.filter((t) => t.name === "basis");
-    const fail = (message: string): Finding[] => [{ rule: "decision-basis", block: b.slug, tag: "@basis", message }];
+    const fail = (message: string): FindingParams[] => [{ rule: "decision-basis", block: b.slug, tag: "@basis", message }];
     if (bases.length !== 1)
       return fail(
         bases.length
@@ -374,17 +374,17 @@ const PRECEDENT =
 const ONE_STEP =
   "Is this task one step a verifier can check against the repository on its own: does it change one file, one object or one command's behaviour, or run one command, and say what is true once it is done?";
 
-const taskJudgements = (c: Omit<Candidate, "judged">): JudgementRequest[] =>
+const taskJudgements = (c: Omit<Candidate, "judged">): JudgementRequestParams[] =>
   c.plan.phases.flatMap((phase, p) => phase.tasks.map((task, t) => ({
     block: `task:${p + 1}.${t + 1}`,
     state: `${phase.title}\n\n${task.text}`,
     instructions: ONE_STEP,
   })));
 
-const stateOf = (b: Block) => `### Decision: ${b.slug} · ${b.title}\n\n${b.body}`;
+const stateOf = (b: BlockParams) => `### Decision: ${b.slug} · ${b.title}\n\n${b.body}`;
 
 /** One question to the decision model per architecture decision the agent took with a basis. */
-const decisionJudgements = (c: Omit<Candidate, "judged">): JudgementRequest[] =>
+const decisionJudgements = (c: Omit<Candidate, "judged">): JudgementRequestParams[] =>
   c.plan.decisions.flatMap((b) => {
     const basis = basisOf(c, b);
     if (!basis) return [];
@@ -399,7 +399,7 @@ const decisionJudgements = (c: Omit<Candidate, "judged">): JudgementRequest[] =>
     ];
   });
 
-const judgements = (c: Omit<Candidate, "judged">): JudgementRequest[] =>
+const judgements = (c: Omit<Candidate, "judged">): JudgementRequestParams[] =>
   [...decisionJudgements(c), ...taskJudgements(c)];
 
 /** The decision model holds an agent's basis at this probability or more; below it, the person decides. */
@@ -409,7 +409,7 @@ const taskIsOneStep: Rule = (c) =>
   c.judged.configured
     ? taskJudgements(c).flatMap(({ block, state }) => {
         const answer = c.judged.answers.get(block);
-        const fail = (reason: string): Finding[] => [{
+        const fail = (reason: string): FindingParams[] => [{
           rule: "task-is-one-step",
           block,
           message: `${reason} for ${state.replace("\n\n", " — ")}: split the task into one task per file, object or command`,
@@ -426,7 +426,7 @@ const decisionBasisHolds: Rule = (c) =>
   c.judged.configured
     ? decisionJudgements(c).flatMap(({ block }) => {
         const answer = c.judged.answers.get(block);
-        const fail = (message: string): Finding[] => [{ rule: "decision-basis-holds", block, tag: "@basis", message }];
+        const fail = (message: string): FindingParams[] => [{ rule: "decision-basis-holds", block, tag: "@basis", message }];
         if (answer === undefined) return fail(`the decision model did not judge the architecture decision ${block}: validate again`);
         if (typeof answer !== "number")
           return fail(`the decision model could not judge the basis of the architecture decision ${block} (${answer.error}): validate again, or ask the person under Open questions and tag it @by:person`);

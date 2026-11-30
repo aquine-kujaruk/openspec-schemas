@@ -39,9 +39,9 @@ const modules: readonly HandlerModule[] = [
 ];
 
 const commands: Commands = Object.fromEntries(modules.flatMap(({ sources, load }) =>
-  Object.values(sources).map(({ command, usage, eachProduct }) => [command, {
+  Object.values(sources).map(({ command, usage, product }) => [command, {
     usage,
-    eachProduct,
+    product,
     async run(args: string[]) {
       await loadPlant();
 

@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 import { isAbsolute, win32 } from "node:path";
 import { z } from "zod";
 import { FileSystemAdapter } from "../../shared/infrastructure/adapters/file-system.adapter.ts";
-import { ProtectedAreaKind, type ProtectedAreaProps } from "../domain/schemas/protected-area.schema.ts";
+import { ProtectedAreaKind, type ProtectedAreaParams } from "../domain/schemas/protected-area.schema.ts";
 
 const LayoutAreaSchema = z.object({
   kind: z.enum(ProtectedAreaKind),
@@ -25,7 +25,7 @@ const layout = z.array(LayoutAreaSchema).parse(JSON.parse(fileSystem.readFileSyn
   fileURLToPath(new URL("./layout.json", import.meta.url)), "utf8",
 )));
 
-function addedArea(raw: unknown): ProtectedAreaProps[] {
+function addedArea(raw: unknown): ProtectedAreaParams[] {
   const parsed = AdditionalAreaSchema.safeParse(raw);
   if (!parsed.success) return [];
   const { name, paths, guidance } = parsed.data;
@@ -36,7 +36,7 @@ function addedArea(raw: unknown): ProtectedAreaProps[] {
   return [{ kind: ProtectedAreaKind.ProjectAddition, name, patterns, guidance }];
 }
 
-export function protectedAreas(acceptance: string[], additions: unknown = []): ProtectedAreaProps[] {
+export function protectedAreas(acceptance: string[], additions: unknown = []): ProtectedAreaParams[] {
   return [
     ...layout.map(({ paths, ...area }) => ({
       ...area,

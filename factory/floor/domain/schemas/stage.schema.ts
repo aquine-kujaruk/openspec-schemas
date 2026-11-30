@@ -6,4 +6,4 @@ export const StageSchema = z.object({
   operations: z.array(z.instanceof(OperationValueObject)),
 });
 
-export type StageProps = z.input<typeof StageSchema>;
+export type StageParams = z.input<typeof StageSchema>;

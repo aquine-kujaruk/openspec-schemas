@@ -79,8 +79,8 @@ const createGenerated = ({
     const adapters = new Map(
       globSync("**/*.feature.steps.ts", {
         cwd: root,
-        exclude: (f) => ["node_modules", "dist", "workstreams"].includes(f),
-      }).map((f) => [basename(f, ".feature.steps.ts"), dirname(f)]),
+        exclude: (file) => ["node_modules", "dist", "workstreams"].includes(file),
+      }).map((file) => [basename(file, ".feature.steps.ts"), dirname(file)]),
     );
 
     const layers = relative(
@@ -199,8 +199,8 @@ const createGenerate = <Loaded>({
 
     try {
       merged = await mergedSpecs(PROJECT_ROOT);
-    } catch (e) {
-      console.error(e instanceof Error ? e.message : String(e));
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : String(error));
 
       return 1;
     }

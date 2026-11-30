@@ -2,11 +2,11 @@ import { z } from "zod";
 
 const ParamSchema = z.object({ name: z.string(), type: z.string().optional() });
 
-export type Param = z.infer<typeof ParamSchema>;
+export type ParamParams = z.infer<typeof ParamSchema>;
 
 const ImportSchema = z.object({ names: z.array(z.string()), specifier: z.string(), resolved: z.string() });
 
-export type Import = z.infer<typeof ImportSchema>;
+export type ImportParams = z.infer<typeof ImportSchema>;
 
 const ClassDeclSchema = z.object({
   name: z.string(),
@@ -16,4 +16,4 @@ const ClassDeclSchema = z.object({
   implements: z.array(z.string()),
 });
 
-export type ClassDecl = z.infer<typeof ClassDeclSchema>;
+export type ClassDeclParams = z.infer<typeof ClassDeclSchema>;

@@ -1,12 +1,12 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { AuthorizationSchema, type AuthorizationProps, type Refusal } from "../schemas/authorization.schema.ts";
+import { AuthorizationSchema, type AuthorizationParams, type RefusalParams } from "../schemas/authorization.schema.ts";
 import type { ProtectedAreaValueObject } from "./protected-area.value-object.ts";
 
 export class AuthorizationValueObject {
   readonly blockedBy?: ProtectedAreaValueObject;
-  readonly refusals!: Refusal[];
+  readonly refusals!: RefusalParams[];
 
-  constructor(props: AuthorizationProps) {
+  constructor(props: AuthorizationParams) {
     validateSchema(this, AuthorizationSchema, props);
   }
 

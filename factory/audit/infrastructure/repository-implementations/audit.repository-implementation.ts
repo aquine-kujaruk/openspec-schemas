@@ -1,6 +1,6 @@
 import type { AuditRepositoryInterface } from "../../application/repository-interfaces/audit.repository-interface.ts";
 import { AuditException } from "../../domain/exceptions/audit.exceptions.ts";
-import type { AuditPass, AuditQuestion, AuditSource } from "../../domain/schemas/audit-material.schema.ts";
+import type { AuditPassParams, AuditQuestionParams, AuditSourceParams } from "../../domain/schemas/audit-material.schema.ts";
 import type { AuditAdapterInterface } from "../adapter-interfaces/audit.adapter-interface.ts";
 
 export class AuditRepositoryImplementation implements AuditRepositoryInterface {
@@ -26,7 +26,7 @@ export class AuditRepositoryImplementation implements AuditRepositoryInterface {
     return this.read(() => this.resources.readPass(root));
   }
 
-  savePass(root: string, pass: AuditPass): void {
+  savePass(root: string, pass: AuditPassParams): void {
     this.read(() => this.resources.savePass(root, pass));
   }
 
@@ -38,7 +38,7 @@ export class AuditRepositoryImplementation implements AuditRepositoryInterface {
     return this.resources.hashContent(content);
   }
 
-  async askQuestions(state: string, questions: AuditQuestion[]) {
+  async askQuestions(state: string, questions: AuditQuestionParams[]) {
     try {
       return await this.resources.askQuestions(state, questions);
     } catch (cause) {
@@ -46,11 +46,11 @@ export class AuditRepositoryImplementation implements AuditRepositoryInterface {
     }
   }
 
-  outlineSource(source: AuditSource) {
+  outlineSource(source: AuditSourceParams) {
     return this.read(() => this.resources.outlineSource(source));
   }
 
-  private read<T>(request: () => T): T {
+  private read<Result>(request: () => Result): Result {
     try {
       return request();
     } catch (cause) {

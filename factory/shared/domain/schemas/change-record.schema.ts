@@ -13,4 +13,4 @@ const ChangeSchema = z.object({
   linked: z.array(z.string()),
 });
 
-export type Change = z.infer<typeof ChangeSchema>;
+export type ChangeParams = z.infer<typeof ChangeSchema>;

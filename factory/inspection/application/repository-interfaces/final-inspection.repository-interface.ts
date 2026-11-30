@@ -1,15 +1,15 @@
 import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
-import type { FinalInspection, GaugeReport, ResourceRun } from "../../domain/schemas/inspect-work-order.schema.ts";
-import type { E2eResult } from "../../domain/schemas/quality-certificate.schema.ts";
+import type { FinalInspectionParams, GaugeReportParams, ResourceRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { E2eResultParams } from "../../domain/schemas/quality-certificate.schema.ts";
 
 export interface FinalInspectionRepositoryInterface {
-  loadInspection(name: string): Promise<FinalInspection>;
-  runGauges(files: string[]): Promise<GaugeReport>;
-  runCheck(workstream: string): Promise<ResourceRun>;
-  runTests(kind: "unit" | "integration"): Promise<ResourceRun>;
-  checkFreshness(): Promise<ResourceRun>;
-  runWholeCheck(): Promise<ResourceRun>;
-  runEndToEnd(): Promise<E2eResult[]>;
+  loadInspection(name: string): Promise<FinalInspectionParams>;
+  runGauges(files: string[]): Promise<GaugeReportParams>;
+  runCheck(workstream: string): Promise<ResourceRunParams>;
+  runTests(kind: "unit" | "integration"): Promise<ResourceRunParams>;
+  checkFreshness(): Promise<ResourceRunParams>;
+  runWholeCheck(): Promise<ResourceRunParams>;
+  runEndToEnd(): Promise<E2eResultParams[]>;
   findWorkstream(file: string): Promise<string | undefined>;
   runAudit(): Promise<string[]>;
   readDigest(name: string): Promise<string>;

@@ -7,7 +7,7 @@ import { change, scratchProject, write } from "../../schemas/support/factory-fix
 const roots: string[] = [];
 const productPath = "src/orders/domain/entities/order.entity.ts";
 const run = (root: string, ...args: string[]) =>
-  self(root, args, { ...process.env, CLAUDE_PROJECT_DIR: root });
+  self(root, args, { ...process.env, OPENAI_API_KEY: "", CLAUDE_PROJECT_DIR: root });
 const isStarted = (root: string, name: string) =>
   existsSync(join(root, "openspec/changes", name, "gate.json"));
 

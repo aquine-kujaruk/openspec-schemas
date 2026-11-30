@@ -9,11 +9,11 @@ const AuditLocationSchema = z.object({
 
 export const AuditFindingSchema = z.union([
   AuditLocationSchema.extend({
-    p: z.number().min(0).max(1),
-    from: z.number().int().min(1),
-    to: z.number().int().min(1),
+    probability: z.number().min(0).max(1),
+    firstLine: z.number().int().min(1),
+    lastLine: z.number().int().min(1),
   }),
-  AuditLocationSchema.extend({ p: z.never().optional(), from: z.never().optional(), to: z.never().optional() }),
+  AuditLocationSchema.extend({ probability: z.never().optional(), firstLine: z.never().optional(), lastLine: z.never().optional() }),
 ]);
 
-export type AuditFindingProps = z.input<typeof AuditFindingSchema>;
+export type AuditFindingParams = z.input<typeof AuditFindingSchema>;

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import type { AuditQuestion } from "../../../factory/audit/domain/schemas/audit-material.schema.ts";
+import type { AuditQuestionParams } from "../../../factory/audit/domain/schemas/audit-material.schema.ts";
 import { AuditLedgerEntity } from "../../../factory/audit/domain/entities/audit-ledger.entity.ts";
 import { AuditException } from "../../../factory/audit/domain/exceptions/audit.exceptions.ts";
 import type { AuditAdapterInterface } from "../../../factory/audit/infrastructure/adapter-interfaces/audit.adapter-interface.ts";
@@ -12,7 +12,7 @@ import { AuditAdapter } from "../../../factory/audit/infrastructure/adapters/aud
 import { DecisionModelAdapter, inspect } from "../../../factory/shared/infrastructure/adapters/decision-model.adapter.ts";
 import { AuditRepositoryImplementation } from "../../../factory/audit/infrastructure/repository-implementations/audit.repository-implementation.ts";
 
-const q = (name: string): AuditQuestion => ({
+const q = (name: string): AuditQuestionParams => ({
   name,
   instructions: `Is ${name} present?`,
   excerpt: "",
@@ -185,14 +185,14 @@ describe("audit material", () => {
   it("splits a class and method through its configured parser", () => {
     const repository = repositoryWith(fileAdapter());
     const [unit] = repository.outlineSource({ path: "order.entity.ts", content: CLASS });
-    expect([unit.label, unit.from, unit.to]).toEqual(["class Order", 3, 16]);
-    expect(unit.parts.map(({label, from, to}) => [label, from, to])).toEqual([
+    expect([unit.label, unit.firstLine, unit.lastLine]).toEqual(["class Order", 3, 16]);
+    expect(unit.parts.map(({label, firstLine, lastLine: to}) => [label, firstLine, to])).toEqual([
       ["header of class Order", 3, 3],
       ["constructor Order", 4, 6],
       ["method Order.total", 8, 11],
       ["method Order.isEmpty", 13, 15],
     ]);
-    expect(unit.parts[2].parts.map(({label, from, to}) => [label, from, to])).toEqual([
+    expect(unit.parts[2].parts.map(({label, firstLine, lastLine: to}) => [label, firstLine, to])).toEqual([
       ["const base", 9, 9],
       ["statement", 10, 10],
     ]);

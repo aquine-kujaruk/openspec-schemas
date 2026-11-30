@@ -9,7 +9,7 @@ import { RestrictedAreaSchema } from "./restricted-area.schema.ts";
 import { PlantEntity } from "../entities/plant.entity.ts";
 import { LineEntity } from "../entities/line.entity.ts";
 
-export type WritableLine = z.infer<typeof LineSchema>;
+export type WritableLineParams = z.infer<typeof LineSchema>;
 
 const WriteBoundarySchema = z.object({
   root: z.string().min(1),
@@ -18,7 +18,7 @@ const WriteBoundarySchema = z.object({
   restrictedAreas: z.array(RestrictedAreaSchema),
 });
 
-export type WriteBoundary = z.infer<typeof WriteBoundarySchema>;
+export type WriteBoundaryParams = z.infer<typeof WriteBoundarySchema>;
 
 export const PathKind = { Harness: "harness", Restricted: "restricted", Outside: "outside", Product: "product" } as const;
 
@@ -31,7 +31,7 @@ const PathResolutionSchema = z.discriminatedUnion("kind", [
   z.object({ kind: PathKindSchema.extract(["Product"]), line: z.instanceof(LineEntity).optional() }),
 ]);
 
-export type PathResolution = z.infer<typeof PathResolutionSchema>;
+export type PathResolutionParams = z.infer<typeof PathResolutionSchema>;
 
 export const WriteBoundaryAggregateSchema = z.object({
   plant: z.instanceof(PlantEntity),
@@ -39,6 +39,6 @@ export const WriteBoundaryAggregateSchema = z.object({
   restrictedAreas: z.array(z.instanceof(RestrictedAreaValueObject)),
 });
 
-export type WriteBoundaryAggregateProps = z.infer<typeof WriteBoundaryAggregateSchema>;
+export type WriteBoundaryAggregateParams = z.infer<typeof WriteBoundaryAggregateSchema>;
 
-export type ReleasedWorkOrder = z.infer<typeof WorkOrderSchema>;
+export type ReleasedWorkOrderParams = z.infer<typeof WorkOrderSchema>;

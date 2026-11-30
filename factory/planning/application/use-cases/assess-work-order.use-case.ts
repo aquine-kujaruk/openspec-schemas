@@ -1,8 +1,8 @@
 import { NotValidatable } from "../../domain/exceptions/planning.exceptions.ts";
 import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { WorkOrderAssessmentService } from "../../domain/services/work-order-assessment.service.ts";
-import type { Judged, JudgementRequest, Verdict } from "../../domain/schemas/work-order-assessment.schema.ts";
-import type { Change } from "../../../shared/domain/schemas/change-record.schema.ts";
+import type { JudgedParams, JudgementRequestParams, VerdictParams } from "../../domain/schemas/work-order-assessment.schema.ts";
+import type { ChangeParams } from "../../../shared/domain/schemas/change-record.schema.ts";
 import type { WorkOrderAssessmentRepositoryInterface, WorkOrderProcess } from "../repository-interfaces/work-order-assessment.repository-interface.ts";
 
 export class AssessWorkOrderUseCase {
@@ -13,7 +13,7 @@ export class AssessWorkOrderUseCase {
     this.records = records;
   }
 
-  private workOrder(root: string, name: string): Change {
+  private workOrder(root: string, name: string): ChangeParams {
     const change = this.records.findWorkOrder(root, name);
 
     if (!change)
@@ -28,7 +28,7 @@ export class AssessWorkOrderUseCase {
     return this.policy.knownSchema(this.workOrder(root, name), available);
   }
 
-  async execute(root: string, name: string, process: WorkOrderProcess): Promise<Verdict> {
+  async execute(root: string, name: string, process: WorkOrderProcess): Promise<VerdictParams> {
     const change = this.workOrder(root, name);
     const missing = this.policy.planFindings(change);
     const findings = change.plan === undefined ? missing : await this.judgeAndValidate(root, change, change.plan, process);
@@ -46,7 +46,7 @@ export class AssessWorkOrderUseCase {
     };
   }
 
-  private async judgeAndValidate(root: string, change: Change, plan: string, schema: WorkOrderProcess) {
+  private async judgeAndValidate(root: string, change: ChangeParams, plan: string, schema: WorkOrderProcess) {
     const candidate = {
       change,
       plan: parsePlan(plan),
@@ -60,8 +60,8 @@ export class AssessWorkOrderUseCase {
     return schema.validator.ready({ ...candidate, judged });
   }
 
-  private async judge(root: string, change: Change, requests: JudgementRequest[]): Promise<Judged> {
-    const answers: Judged["answers"] = new Map();
+  private async judge(root: string, change: ChangeParams, requests: JudgementRequestParams[]): Promise<JudgedParams> {
+    const answers: JudgedParams["answers"] = new Map();
     if (!requests.length) return { configured: false, answers };
     const judge = await this.records.findJudge(root, change.product);
     if (!judge) return { configured: false, answers };
@@ -78,8 +78,8 @@ export class AssessWorkOrderUseCase {
         const probability = await judge.ask(request);
         this.records.recordJudgement(root, change.name, judge.model, request, probability);
         answers.set(request.block, probability);
-      } catch (e) {
-        answers.set(request.block, { error: e instanceof Error ? e.message : String(e) });
+      } catch (error) {
+        answers.set(request.block, { error: error instanceof Error ? error.message : String(error) });
       }
     }
 

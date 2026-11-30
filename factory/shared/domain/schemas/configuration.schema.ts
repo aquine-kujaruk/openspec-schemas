@@ -1,16 +1,16 @@
 import { z } from "zod";
 import { PlantException } from "../exceptions/plant.exceptions.ts";
 import { PLATFORMS } from "./platform.schema.ts";
-import type { FactoryConfig, Platform } from "./line-types.schema.ts";
+import type { FactoryConfig, PlatformParams } from "./line-types.schema.ts";
 
-export type DeepPartial<T> = T extends readonly unknown[]
-  ? T
-  : T extends object
-    ? { [K in keyof T]?: DeepPartial<T[K]> }
-    : T;
+export type DeepPartial<Shape> = Shape extends readonly unknown[]
+  ? Shape
+  : Shape extends object
+    ? { [Key in keyof Shape]?: DeepPartial<Shape[Key]> }
+    : Shape;
 
 export type Overrides = Omit<DeepPartial<FactoryConfig>, "platform"> & {
-  platform?: string | Platform;
+  platform?: string | PlatformParams;
 };
 
 export type ProductEntry = Overrides & { root: string; schema: string };
@@ -21,7 +21,7 @@ export type RestrictedAreaAddition = { name: string; paths: string[]; guidance: 
 export type ProjectConfig = Overrides & {
   schema?: string;
   products?: Record<string, ProductEntry>;
-  implement?: { runner?: Runner };
+  implement?: { runner?: RunnerParams };
   /** Project-specific write protections are added to the installed layout. */
   protectedAreas?: ProtectedAreaAddition[];
   /** Areas writable while a change is in implementation. */
@@ -31,18 +31,18 @@ export type ProjectConfig = Overrides & {
 };
 
 export const RunnerSchema = z.union([z.literal("session"), z.object({ command: z.string() })]);
-export type Runner = z.infer<typeof RunnerSchema>;
+export type RunnerParams = z.infer<typeof RunnerSchema>;
 
-export const defineFactory = (c: ProjectConfig): ProjectConfig => c;
+export const defineFactory = (config: ProjectConfig): ProjectConfig => config;
 
-const isSection = (v: unknown): v is Record<string, unknown> =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
+const isSection = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const merge = (base: unknown, over: unknown): unknown => {
   if (over === undefined) return base;
   if (!isSection(base) || !isSection(over)) return over;
   const out: Record<string, unknown> = { ...base };
-  for (const [k, v] of Object.entries(over)) out[k] = merge(base[k], v);
+  for (const [key, value] of Object.entries(over)) out[key] = merge(base[key], value);
 
   return out;
 };
@@ -74,7 +74,7 @@ export const resolveConfig = (
     : { ...resolved, platform: platformNamed(platform) };
 };
 
-const platformNamed = (platform: string | Platform): Platform => {
+const platformNamed = (platform: string | PlatformParams): PlatformParams => {
   if (typeof platform !== "string") return platform;
   const found = PLATFORMS[platform];
 

@@ -1,25 +1,25 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import type { ProcessName } from "../../../shared/domain/schemas/process-name.schema.ts";
-import { EquipmentRecordSchema, EquipmentSchema, type EquipmentProps, type EquipmentRecord } from "../schemas/equipment.schema.ts";
+import type { ProcessNameParams } from "../../../shared/domain/schemas/process-name.schema.ts";
+import { EquipmentRecordSchema, EquipmentSchema, type EquipmentParams, type EquipmentRecordParams } from "../schemas/equipment.schema.ts";
 
 export class EquipmentEntity {
   readonly name!: string;
   readonly version!: string;
-  readonly processes!: ProcessName[];
+  readonly processes!: ProcessNameParams[];
   readonly workInstructions!: string[];
   readonly controls!: string[];
   readonly command!: string;
   readonly assets!: string;
   readonly agents!: string[];
   readonly instructions!: Record<string, string>;
-  readonly packageManager!: EquipmentProps["packageManager"];
-  readonly project!: EquipmentProps["project"];
+  readonly packageManager!: EquipmentParams["packageManager"];
+  readonly project!: EquipmentParams["project"];
 
-  constructor(props: EquipmentProps) {
+  constructor(props: EquipmentParams) {
     validateSchema(this, EquipmentSchema, props);
   }
 
-  static from(record: EquipmentRecord): EquipmentEntity {
+  static from(record: EquipmentRecordParams): EquipmentEntity {
     const { installed, assets } = EquipmentRecordSchema.parse(record);
 
     return new EquipmentEntity({

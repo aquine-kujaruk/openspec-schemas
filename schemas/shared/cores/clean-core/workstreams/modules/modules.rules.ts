@@ -1,5 +1,8 @@
-import { globSync, statSync } from "node:fs";
-import { basename } from "node:path";
+import { spawnSync } from "node:child_process";
+import { globSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
 import { codeOnly, glued, not } from "factory/sdk";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
@@ -16,6 +19,22 @@ const NO_ANY_FOLDERS = [
 const DIRECTIVE =
   /(?:\/\/|\/\*)[^\n]*(?:\b(?:eslint|oxlint)-disable\b|\bfallow-ignore\b|@ts-(?:ignore|nocheck|expect-error)\b)/;
 const CAST_THROUGH_UNKNOWN = /\bas\s+unknown\s+as\b/;
+
+/** identifiers-are-words: oxlint's `id-length`, with the three names short by convention. */
+const ID_LENGTH = { min: 3, exceptions: ["i", "j", "id"] };
+const OXLINT = join(dirname(createRequire(import.meta.url).resolve("oxlint/package.json")), "bin", "oxlint");
+
+/** The files under `folder` where oxlint's `id-length` finds a name shorter than three characters, as absolute paths. */
+const shortNamed = (folder: string): Set<string> => {
+  const config = join(mkdtempSync(join(tmpdir(), "identifiers-are-words-")), "oxlintrc.json");
+  writeFileSync(config, JSON.stringify({ categories: { correctness: "off" }, rules: { "id-length": ["error", ID_LENGTH] } }));
+  const run = spawnSync(process.execPath, [OXLINT, "-c", config, "-f", "json", folder], { encoding: "utf8" });
+  const report = JSON.parse(run.stdout.slice(run.stdout.indexOf("{"), run.stdout.lastIndexOf("}") + 1)) as {
+    diagnostics: { code?: string; filename: string }[];
+  };
+
+  return new Set(report.diagnostics.filter(({ code }) => code?.includes("id-length")).map(({ filename }) => resolve(filename)));
+};
 
 /** Cross-module rules: isolation between modules, cycles, no tests inside the product, and what holds for the whole core. Spec: `openspec/specs/architecture/modules`. */
 export const modules = (o: Options): Layer => ({
@@ -91,6 +110,23 @@ export const modules = (o: Options): Layer => ({
               "[code-breathes] leave a blank line between statements when either takes multiple lines or the latter is a return or throw, and between class members other than consecutive fields",
             )
             .check(ctx.opts),
+      },
+      {
+        id: "identifiers-are-words",
+        title: `every identifier in ${root} is a whole word: three characters or more, except i, j and id`,
+        check: () => {
+          let found: Set<string> | undefined;
+
+          return ctx
+            .files()
+            .inFolder(`${root}/**`)
+            .should()
+            .adhereTo(
+              (file) => !(found ??= shortNamed(root)).has(resolve(file.path)),
+              "[identifiers-are-words] name every identifier with a whole word of three characters or more; only i, j and id are shorter",
+            )
+            .check(ctx.opts);
+        },
       },
       {
         id: "no-any-in-core",

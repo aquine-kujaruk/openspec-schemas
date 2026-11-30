@@ -1,21 +1,21 @@
 import { expect } from "vitest";
 import type { AuditRepositoryInterface } from "../../../../factory/audit/application/repository-interfaces/audit.repository-interface.ts";
 import type {
-  AuditFile, AuditPass, AuditQuestion, AuditRubric, AuditSource, AuditSpan,
+  AuditFileParams, AuditPassParams, AuditQuestionParams, AuditRubricParams, AuditSourceParams, AuditSpan,
 } from "../../../../factory/audit/domain/schemas/audit-material.schema.ts";
 
 export class InMemoryAuditRepository implements AuditRepositoryInterface {
   private readonly files: Record<string, string> = {};
   private readonly rubrics = new Map<string, string>();
-  private pass: AuditPass = { files: {} };
-  private judge = (question: AuditQuestion): number => question.excerpt.includes("SMELL") ? 0.95 : 0.05;
-  readonly calls: AuditQuestion[][] = [];
+  private pass: AuditPassParams = { files: {} };
+  private judge = (question: AuditQuestionParams): number => question.excerpt.includes("SMELL") ? 0.95 : 0.05;
+  readonly calls: AuditQuestionParams[][] = [];
 
   seed(input: {
     files?: Record<string, string>;
-    rubric?: AuditRubric;
-    pass?: AuditPass;
-    judge?: (question: AuditQuestion) => number;
+    rubric?: AuditRubricParams;
+    pass?: AuditPassParams;
+    judge?: (question: AuditQuestionParams) => number;
   }): void {
     if (input.files) Object.assign(this.files, input.files);
     if (input.rubric) this.rubrics.set(input.rubric.path, input.rubric.markdown);
@@ -27,7 +27,7 @@ export class InMemoryAuditRepository implements AuditRepositoryInterface {
     delete this.files[path];
   }
 
-  listRubrics(_root: string, paths: string[]): AuditRubric[] {
+  listRubrics(_root: string, paths: string[]): AuditRubricParams[] {
     return paths.map((path) => {
       const markdown = this.rubrics.get(path);
       expect(markdown, path).toBeDefined();
@@ -39,17 +39,17 @@ export class InMemoryAuditRepository implements AuditRepositoryInterface {
     return [];
   }
 
-  listCoreFiles(_root: string, modules: string, folders: string[]): AuditFile[] {
+  listCoreFiles(_root: string, modules: string, folders: string[]): AuditFileParams[] {
     return folders.flatMap((folder) => Object.entries(this.files)
       .filter(([path]) => path.startsWith(modules.split("*")[0]) && path.includes(`/${folder}/`))
       .map(([path, content]) => ({ path, content, folder })));
   }
 
-  readPass(): AuditPass {
+  readPass(): AuditPassParams {
     return this.pass;
   }
 
-  savePass(_root: string, pass: AuditPass): void {
+  savePass(_root: string, pass: AuditPassParams): void {
     this.pass = pass;
   }
 
@@ -61,19 +61,19 @@ export class InMemoryAuditRepository implements AuditRepositoryInterface {
     return content;
   }
 
-  async askQuestions(_state: string, questions: AuditQuestion[]) {
+  async askQuestions(_state: string, questions: AuditQuestionParams[]) {
     this.calls.push(questions);
     return new Map(questions.map((question) => [question.name, this.judge(question)]));
   }
 
-  outlineSource(_source: AuditSource): AuditSpan[] {
+  outlineSource(_source: AuditSourceParams): AuditSpan[] {
     return [{
-      from: 1, to: 14, label: "class Order",
+      firstLine: 1, lastLine: 14, label: "class Order",
       parts: [
-        { from: 1, to: 1, label: "header of class Order", parts: [] },
-        { from: 2, to: 4, label: "constructor Order", parts: [] },
-        { from: 6, to: 9, label: "method Order.total", parts: [] },
-        { from: 11, to: 13, label: "method Order.isEmpty", parts: [] },
+        { firstLine: 1, lastLine: 1, label: "header of class Order", parts: [] },
+        { firstLine: 2, lastLine: 4, label: "constructor Order", parts: [] },
+        { firstLine: 6, lastLine: 9, label: "method Order.total", parts: [] },
+        { firstLine: 11, lastLine: 13, label: "method Order.isEmpty", parts: [] },
       ],
     }];
   }

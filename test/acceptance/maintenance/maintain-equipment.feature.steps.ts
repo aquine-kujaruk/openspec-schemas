@@ -7,7 +7,7 @@ import type { MaintenanceReportAggregate } from "../../../factory/maintenance/do
 import { MaintenanceKind } from "../../../factory/maintenance/domain/schemas/maintenance-item.schema.ts";
 import { NeedKind } from "../../../factory/maintenance/domain/schemas/procedure-reading.schema.ts";
 import { EquipmentInstallationService } from "../../../factory/maintenance/domain/services/equipment-installation.service.ts";
-import { RuleChange, type RuleConformance } from "../../../factory/maintenance/domain/schemas/rule-conformance.schema.ts";
+import { RuleChange, type RuleConformanceParams } from "../../../factory/maintenance/domain/schemas/rule-conformance.schema.ts";
 
 import { InMemoryEquipmentRepository } from "./repositories/in-memory-equipment.repository.ts";
 
@@ -165,7 +165,7 @@ export function createSteps() {
       repository.ruleConformance = [{ rule, change: RuleChange.Unchanged, files: [] }];
     },
     installedLedger(rule: string, change: string): void {
-      repository.ruleConformance = [{ rule, change: change as RuleConformance["change"], files: [] }];
+      repository.ruleConformance = [{ rule, change: change as RuleConformanceParams["change"], files: [] }];
     },
     codeAgainstRule(state: string, rule: string): void {
       const files = state === "breaks" ? [`src/orders/${rule}.ts`] : [];

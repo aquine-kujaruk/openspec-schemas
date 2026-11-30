@@ -1,5 +1,5 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { TaskProofSchema, type TaskProofProps } from "../schemas/task-proof.schema.ts";
+import { TaskProofSchema, type TaskProofParams } from "../schemas/task-proof.schema.ts";
 
 export class TaskProofValueObject {
   readonly task!: string;
@@ -7,7 +7,7 @@ export class TaskProofValueObject {
   readonly paths!: string[];
   readonly unchanged!: string[];
 
-  constructor(props: TaskProofProps) {
+  constructor(props: TaskProofParams) {
     validateSchema(this, TaskProofSchema, props);
   }
 

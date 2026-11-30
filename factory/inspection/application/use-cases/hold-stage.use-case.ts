@@ -2,9 +2,9 @@ import { BuildingStageEntity } from "../../domain/entities/building-stage.entity
 import { StageHoldValueObject } from "../../domain/value-objects/stage-hold.value-object.ts";
 import type { StageHoldRepositoryInterface } from "../repository-interfaces/stage-hold.repository-interface.ts";
 
-import type { BuildingStage, StageWorkstream } from "../../domain/schemas/stage-hold.schema.ts";
+import type { BuildingStageParams, StageWorkstream } from "../../domain/schemas/stage-hold.schema.ts";
 
-export type StageInspection = { stage: BuildingStage; workstreams: StageWorkstream[] };
+export type StageInspection = { stage: BuildingStageParams; workstreams: StageWorkstream[] };
 export type StageHoldOutcome = { hold: StageHoldValueObject; feedback: { change: string; findings: string[] }[] };
 
 export class HoldStageUseCase {

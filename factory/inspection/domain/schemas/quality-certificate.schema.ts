@@ -38,8 +38,8 @@ export const QualityCertificateSchema = z.object({
   tasks: z.array(TaskProofSchema).default([]),
 });
 
-export type QualityCertificateProps = z.input<typeof QualityCertificateSchema>;
-export type InspectionVerdict = z.infer<typeof InspectionVerdictSchema>;
-export type E2eResult = z.infer<typeof E2eResultSchema>;
-export type ProcedureEvidence = z.infer<typeof ProcedureEvidenceSchema>;
-export type CheckFailure = z.infer<typeof CheckFailureSchema>;
+export type QualityCertificateParams = z.input<typeof QualityCertificateSchema>;
+export type InspectionVerdictParams = z.infer<typeof InspectionVerdictSchema>;
+export type E2eResultParams = z.infer<typeof E2eResultSchema>;
+export type ProcedureEvidenceParams = z.infer<typeof ProcedureEvidenceSchema>;
+export type CheckFailureParams = z.infer<typeof CheckFailureSchema>;

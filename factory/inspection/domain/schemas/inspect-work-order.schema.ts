@@ -9,10 +9,10 @@ const InspectionDrawingsSchema = z.array(
   }),
 );
 
-export type InspectionDrawings = z.infer<typeof InspectionDrawingsSchema>;
+export type InspectionDrawingsParams = z.infer<typeof InspectionDrawingsSchema>;
 
 const FindingSchema = z.object({ source: z.string(), names: z.string(), findings: z.array(z.string()) });
-export type Finding = z.infer<typeof FindingSchema>;
+export type FindingParams = z.infer<typeof FindingSchema>;
 
 const ProcedureSchema = z.object({ slug: z.string(), environments: z.array(z.string()), declined: z.boolean() });
 
@@ -22,10 +22,10 @@ const WorkstreamSchema = z.object({
   tests: z.array(z.enum(["unit", "integration", "acceptance"])),
 });
 
-export type Workstream = z.infer<typeof WorkstreamSchema>;
+export type WorkstreamParams = z.infer<typeof WorkstreamSchema>;
 
 const ResourceRunSchema = z.object({ status: z.number().nullable(), output: z.string() });
-export type ResourceRun = z.infer<typeof ResourceRunSchema>;
+export type ResourceRunParams = z.infer<typeof ResourceRunSchema>;
 
 const GaugeReportSchema = z.array(
   z.object({
@@ -34,7 +34,7 @@ const GaugeReportSchema = z.array(
   }),
 );
 
-export type GaugeReport = z.infer<typeof GaugeReportSchema>;
+export type GaugeReportParams = z.infer<typeof GaugeReportSchema>;
 
 export const FinalInspectionSchema = z.object({
   // The work order name identifies its final inspection in the plant.
@@ -49,4 +49,4 @@ export const FinalInspectionSchema = z.object({
   tickedTasks: z.array(z.object({ text: z.string(), workstream: z.string().optional() })).default([]),
 });
 
-export type FinalInspection = z.input<typeof FinalInspectionSchema>;
+export type FinalInspectionParams = z.input<typeof FinalInspectionSchema>;

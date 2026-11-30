@@ -1,12 +1,12 @@
-import type { ResourceRun } from "../../domain/schemas/inspect-work-order.schema.ts";
-import type { BuildingStage, StageRecord } from "../../domain/schemas/stage-hold.schema.ts";
+import type { ResourceRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { BuildingStageParams, StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
 
 export interface StageHoldRepositoryInterface {
   hasCurrentVerification(name: string): Promise<boolean>;
   listHarnessFindings(): Promise<string[]>;
-  readRecord(name: string): Promise<StageRecord>;
-  saveRecord(name: string, record: StageRecord): Promise<void>;
+  readRecord(name: string): Promise<StageRecordParams>;
+  saveRecord(name: string, record: StageRecordParams): Promise<void>;
   resetRecord(name: string): Promise<void>;
-  runCheck(stage: BuildingStage, workstream: string): Promise<ResourceRun>;
-  runTests(stage: BuildingStage, kind: "unit" | "integration" | "acceptance"): Promise<ResourceRun>;
+  runCheck(stage: BuildingStageParams, workstream: string): Promise<ResourceRunParams>;
+  runTests(stage: BuildingStageParams, kind: "unit" | "integration" | "acceptance"): Promise<ResourceRunParams>;
 }

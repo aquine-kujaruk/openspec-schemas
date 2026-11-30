@@ -1,12 +1,12 @@
 import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { PlanTextSchema, type PlanFeedback, type PlanTextProps } from "../schemas/plan-text.schema.ts";
+import { PlanTextSchema, type PlanFeedbackParams, type PlanTextParams } from "../schemas/plan-text.schema.ts";
 
 export class PlanTextEntity {
   readonly change!: string;
   readonly text!: string;
 
-  constructor(props: PlanTextProps) {
+  constructor(props: PlanTextParams) {
     validateSchema(this, PlanTextSchema, props);
   }
 
@@ -30,7 +30,7 @@ export class PlanTextEntity {
     return findings;
   }
 
-  withFeedback({ source, says, phase, questions = [] }: PlanFeedback): PlanTextEntity {
+  withFeedback({ source, says, phase, questions = [] }: PlanFeedbackParams): PlanTextEntity {
     const lines = this.text.split("\n");
 
     if (phase !== undefined) {
@@ -53,14 +53,14 @@ export class PlanTextEntity {
     lines: string[],
     title: string,
   ): { start: number; end: number } | undefined {
-    const at = lines.findIndex(
-      (l) => l.trim().toLowerCase() === `## ${title}`.toLowerCase(),
+    const index = lines.findIndex(
+      (line) => line.trim().toLowerCase() === `## ${title}`.toLowerCase(),
     );
 
-    if (at === -1) return undefined;
-    const next = lines.findIndex((l, i) => i > at && /^#{1,2} /.test(l));
+    if (index === -1) return undefined;
+    const next = lines.findIndex((line, i) => i > index && /^#{1,2} /.test(line));
 
-    return { start: at + 1, end: next === -1 ? lines.length : next };
+    return { start: index + 1, end: next === -1 ? lines.length : next };
   }
 
   private static append(
@@ -74,11 +74,11 @@ export class PlanTextEntity {
 
     if (!found) {
       const anchor = lines.findIndex(
-        (l) => l.trim().toLowerCase() === `## ${before}`.toLowerCase(),
+        (line) => line.trim().toLowerCase() === `## ${before}`.toLowerCase(),
       );
 
-      const at = anchor === -1 ? lines.length : anchor;
-      lines.splice(at, 0, `## ${title}`, "", "");
+      const index = anchor === -1 ? lines.length : anchor;
+      lines.splice(index, 0, `## ${title}`, "", "");
       found = PlanTextEntity.section(lines, title)!;
     }
 

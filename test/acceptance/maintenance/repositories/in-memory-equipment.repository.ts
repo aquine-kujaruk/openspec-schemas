@@ -1,14 +1,14 @@
 import type { EquipmentRepositoryInterface } from "../../../../factory/maintenance/application/repository-interfaces/equipment.repository-interface.ts";
 import type { EquipmentEntity } from "../../../../factory/maintenance/domain/entities/equipment.entity.ts";
-import { RepairKind, type EquipmentNotes, type EquipmentReading, type EquipmentRepair } from "../../../../factory/maintenance/domain/schemas/equipment-reading.schema.ts";
-import type { EquipmentHoldings, EquipmentProcedure } from "../../../../factory/maintenance/domain/schemas/procedure-reading.schema.ts";
-import type { EquipmentRecord } from "../../../../factory/maintenance/domain/schemas/equipment.schema.ts";
-import type { RuleConformance } from "../../../../factory/maintenance/domain/schemas/rule-conformance.schema.ts";
+import { RepairKind, type EquipmentNotesParams, type EquipmentReadingParams, type EquipmentRepairParams } from "../../../../factory/maintenance/domain/schemas/equipment-reading.schema.ts";
+import type { EquipmentHoldings, EquipmentProcedureParams } from "../../../../factory/maintenance/domain/schemas/procedure-reading.schema.ts";
+import type { EquipmentRecordParams } from "../../../../factory/maintenance/domain/schemas/equipment.schema.ts";
+import type { RuleConformanceParams } from "../../../../factory/maintenance/domain/schemas/rule-conformance.schema.ts";
 import { EquipmentInstallationService } from "../../../../factory/maintenance/domain/services/equipment-installation.service.ts";
 
 export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface {
   equipment: EquipmentEntity | null = null;
-  reading: EquipmentReading = {
+  reading: EquipmentReadingParams = {
     links: [],
     hasDefault: true,
     missingRoots: [],
@@ -19,15 +19,15 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
   };
   defaultSchema?: string;
   lockfileVersion?: string;
-  readonly repairs: EquipmentRepair[] = [];
-  readonly procedures = new Map<string, EquipmentProcedure>();
+  readonly repairs: EquipmentRepairParams[] = [];
+  readonly procedures = new Map<string, EquipmentProcedureParams>();
   readonly dotenvKeys = new Set<string>();
   readonly scripts = new Set<string>();
   readonly binaries = new Set<string>();
   readonly files = new Set<string>();
-  ruleConformance: RuleConformance[] = [];
+  ruleConformance: RuleConformanceParams[] = [];
 
-  findEquipment(): EquipmentRecord | null {
+  findEquipment(): EquipmentRecordParams | null {
     const found = this.equipment;
     if (!found) return null;
 
@@ -41,11 +41,11 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     };
   }
 
-  async inspectEquipment(): Promise<EquipmentReading> {
+  async inspectEquipment(): Promise<EquipmentReadingParams> {
     return this.reading;
   }
 
-  repairEquipment(_root: string, installed: EquipmentEntity, repair: EquipmentRepair): void {
+  repairEquipment(_root: string, installed: EquipmentEntity, repair: EquipmentRepairParams): void {
     const { reading } = this;
     this.repairs.push(repair);
     switch (repair.kind) {
@@ -76,7 +76,7 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     }
   }
 
-  readNotes(_root: string, _installed: EquipmentEntity, env: Record<string, string | undefined> = {}): EquipmentNotes {
+  readNotes(_root: string, _installed: EquipmentEntity, env: Record<string, string | undefined> = {}): EquipmentNotesParams {
     return {
       missingKeys: [...this.procedures].flatMap(([slug, { file, keys = [] }]) =>
         keys.filter((name) => !env[name] && !this.dotenvKeys.has(name)).map((name) => ({ name, slug, file })),
@@ -85,7 +85,7 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     };
   }
 
-  listProcedures(): Map<string, EquipmentProcedure> {
+  listProcedures(): Map<string, EquipmentProcedureParams> {
     return this.procedures;
   }
 
@@ -97,7 +97,7 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     };
   }
 
-  async inferRuleConformance(): Promise<RuleConformance[]> {
+  async inferRuleConformance(): Promise<RuleConformanceParams[]> {
     return this.ruleConformance;
   }
 }

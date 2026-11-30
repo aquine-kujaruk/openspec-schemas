@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { graph, project } from "../../factory/plant.ts";
 const { DEFAULTS } = project;
-import type { Folders } from "../../factory/engineering/domain/schemas/process.schema.ts";
+import type { FoldersParams } from "../../factory/engineering/domain/schemas/process.schema.ts";
 const { loadWorkstreams, mayRunTogether, ownerOf, runOrder } = graph;
 import type {
   Layer,
-  Topology,
+  TopologyParams,
   WorkstreamDeclaration,
 } from "../../factory/shared/domain/schemas/line-types.schema.ts";
 
@@ -23,16 +23,16 @@ const DECLARATIONS = {
 };
 const folders = (
   d: Record<string, WorkstreamDeclaration> = DECLARATIONS,
-): Folders =>
+): FoldersParams =>
   Object.fromEntries(
     Object.entries(d).map(([id, w]) => [
       id,
       { layerFiles: w.layers(DEFAULTS).map((l) => l.name) },
     ]),
   );
-const load = (topology: Topology, d = DECLARATIONS, f = folders(d)) =>
+const load = (topology: TopologyParams, d = DECLARATIONS, f = folders(d)) =>
   loadWorkstreams(d, f, topology, DEFAULTS);
-const SEQUENCE: Topology = {
+const SEQUENCE: TopologyParams = {
   "app-domain": { dependsOn: [] },
   infrastructure: { dependsOn: ["app-domain"] },
   adapters: { dependsOn: ["infrastructure"] },

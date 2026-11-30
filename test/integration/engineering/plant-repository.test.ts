@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { PlantRepositoryImplementation } from "../../../factory/engineering/infrastructure/repository-implementations/plant.repository-implementation.ts";
-import type { PlantAdapterInterface, PlantRecord } from "../../../factory/engineering/infrastructure/adapter-interfaces/plant.adapter-interface.ts";
+import type { PlantAdapterInterface, PlantRecordParams } from "../../../factory/engineering/infrastructure/adapter-interfaces/plant.adapter-interface.ts";
 import { PlantEntity } from "../../../factory/shared/domain/entities/plant.entity.ts";
 import { EngineeringException } from "../../../factory/engineering/domain/exceptions/engineering.exceptions.ts";
 
-const record: PlantRecord = {
+const record: PlantRecordParams = {
   root: "/factory",
   lines: [{
     name: "", folder: ".", process: "clean-cli",

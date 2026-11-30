@@ -1,12 +1,12 @@
 import { assign, createActor, fromPromise, setup, toPromise } from "xstate";
 import type { InspectionOptions, InspectionOutcome } from "../../application/use-cases/inspect-work-order.use-case.ts";
 import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
-import type { Finding } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { FindingParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 
 type InspectionOperations<Process> = {
   loadProcess(name: string): Promise<Process>;
   inspect(name: string, options: InspectionOptions, process: Process): Promise<InspectionOutcome>;
-  raise(name: string, finding: Finding): Promise<void>;
+  raise(name: string, finding: FindingParams): Promise<void>;
 };
 
 const inspection = <Process>() => {

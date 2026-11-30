@@ -5,7 +5,7 @@ export const ScenarioResultSchema = z.object({
   requirement: z.string(),
   scenario: z.string(),
   result: z.enum(["passed", "failed", "missing"]),
-  by: z.literal("the person").optional(),
+  vouchedBy: z.literal("the person").optional(),
 });
 
-export type ScenarioResultProps = z.input<typeof ScenarioResultSchema>;
+export type ScenarioResultParams = z.input<typeof ScenarioResultSchema>;

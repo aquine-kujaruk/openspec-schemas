@@ -1,24 +1,24 @@
-import * as fs from "node:fs";
+import * as nodeFileSystem from "node:fs";
 import type { FileSystemAdapterInterface } from "../adapter-interfaces/file-system.adapter-interface.ts";
 
 export class FileSystemAdapter implements FileSystemAdapterInterface {
-  readonly closeSync = fs.closeSync;
-  readonly cpSync = fs.cpSync;
-  readonly existsSync = fs.existsSync;
-  readonly globSync = fs.globSync;
-  readonly lstatSync = fs.lstatSync;
-  readonly mkdirSync = fs.mkdirSync;
-  readonly mkdtempSync = fs.mkdtempSync;
-  readonly openSync = fs.openSync;
-  readonly readFileSync = fs.readFileSync;
-  readonly readdirSync = fs.readdirSync;
-  readonly realpathSync = fs.realpathSync;
-  readonly renameSync = fs.renameSync;
-  readonly rmSync = fs.rmSync;
-  readonly statSync = fs.statSync;
-  readonly symlinkSync = fs.symlinkSync;
-  readonly unlinkSync = fs.unlinkSync;
-  readonly writeFileSync = fs.writeFileSync;
+  readonly closeSync = nodeFileSystem.closeSync;
+  readonly cpSync = nodeFileSystem.cpSync;
+  readonly existsSync = nodeFileSystem.existsSync;
+  readonly globSync = nodeFileSystem.globSync;
+  readonly lstatSync = nodeFileSystem.lstatSync;
+  readonly mkdirSync = nodeFileSystem.mkdirSync;
+  readonly mkdtempSync = nodeFileSystem.mkdtempSync;
+  readonly openSync = nodeFileSystem.openSync;
+  readonly readFileSync = nodeFileSystem.readFileSync;
+  readonly readdirSync = nodeFileSystem.readdirSync;
+  readonly realpathSync = nodeFileSystem.realpathSync;
+  readonly renameSync = nodeFileSystem.renameSync;
+  readonly rmSync = nodeFileSystem.rmSync;
+  readonly statSync = nodeFileSystem.statSync;
+  readonly symlinkSync = nodeFileSystem.symlinkSync;
+  readonly unlinkSync = nodeFileSystem.unlinkSync;
+  readonly writeFileSync = nodeFileSystem.writeFileSync;
 }
 
 export const fileSystem = new FileSystemAdapter();

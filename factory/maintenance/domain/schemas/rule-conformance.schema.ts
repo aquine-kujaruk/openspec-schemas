@@ -9,4 +9,4 @@ export const RuleConformanceSchema = z.object({
   product: z.string().optional(),
 });
 
-export type RuleConformance = z.infer<typeof RuleConformanceSchema>;
+export type RuleConformanceParams = z.infer<typeof RuleConformanceSchema>;

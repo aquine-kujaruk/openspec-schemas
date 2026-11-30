@@ -17,5 +17,5 @@ const RuleConformanceSchema = z.object({
   files: z.array(z.string()),
 });
 
-export type RulesLedger = z.infer<typeof RulesLedgerSchema>;
-export type RuleConformance = z.infer<typeof RuleConformanceSchema>;
+export type RulesLedgerParams = z.infer<typeof RulesLedgerSchema>;
+export type RuleConformanceParams = z.infer<typeof RuleConformanceSchema>;

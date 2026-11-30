@@ -1,12 +1,12 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { PlantSchema, type PlantProps } from "../schemas/plant.schema.ts";
+import { PlantSchema, type PlantParams } from "../schemas/plant.schema.ts";
 import type { LineEntity } from "./line.entity.ts";
 
 export class PlantEntity {
   readonly root!: string;
   readonly lines!: LineEntity[];
 
-  constructor(props: PlantProps) {
+  constructor(props: PlantParams) {
     validateSchema(this, PlantSchema, props);
   }
 

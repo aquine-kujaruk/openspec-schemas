@@ -1,11 +1,11 @@
 import type { DispatchRepositoryInterface } from "../../../../factory/floor/application/repository-interfaces/dispatch.repository-interface.ts";
 
-import type { Runner } from "../../../../factory/shared/domain/schemas/configuration.schema.ts";
+import type { RunnerParams } from "../../../../factory/shared/domain/schemas/configuration.schema.ts";
 type Readiness = { ready: boolean; findings: { rule: string; message: string }[] };
 
 export class InMemoryDispatchRepository implements DispatchRepositoryInterface {
   private readonly workOrders = new Map<string, Readiness>();
-  private runner: Runner = "session";
+  private runner: RunnerParams = "session";
   private exitStatus: number | null = 0;
   readonly commands: string[] = [];
 
@@ -13,7 +13,7 @@ export class InMemoryDispatchRepository implements DispatchRepositoryInterface {
     this.workOrders.set(name, verdict);
   }
 
-  configureRunner(runner: Runner, exitStatus: number | null = 0): void {
+  configureRunner(runner: RunnerParams, exitStatus: number | null = 0): void {
     this.runner = runner;
     this.exitStatus = exitStatus;
   }
@@ -27,7 +27,7 @@ export class InMemoryDispatchRepository implements DispatchRepositoryInterface {
 
   resolveCheckout(path: string): string { return path; }
 
-  async getRunner(): Promise<Runner> {
+  async getRunner(): Promise<RunnerParams> {
     return this.runner;
   }
 

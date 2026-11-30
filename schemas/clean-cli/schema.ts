@@ -1,7 +1,7 @@
-import type { SchemaVariant, Vetoed } from "factory/sdk";
+import type { SchemaVariant, VetoedParams } from "factory/sdk";
 import { artifacts, defaults, planInstruction } from "../spec-plan/schema.ts";
 
-const delivery: Vetoed = {
+const delivery: VetoedParams = {
   packages: ["express", "fastify", "koa", "hono", "@nestjs/common", "@nestjs/core"],
   patterns: ["express/*", "fastify/*", "koa/*", "hono/*", "@nestjs/*"],
 };

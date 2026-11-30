@@ -8,4 +8,4 @@ export const WorkCenterSchema = z.object({
   waitsFor: z.array(WorkCenterIdSchema),
 });
 
-export type WorkCenterProps = z.infer<typeof WorkCenterSchema>;
+export type WorkCenterParams = z.infer<typeof WorkCenterSchema>;

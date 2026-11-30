@@ -1,12 +1,12 @@
-import type { RulesLedger } from "../../domain/schemas/rules-ledger.schema.ts";
+import type { RulesLedgerParams } from "../../domain/schemas/rules-ledger.schema.ts";
 import { RuleConformanceService } from "../../domain/services/rule-conformance.service.ts";
 
 export class ReviewRulesUseCase {
   private readonly conformance = new RuleConformanceService();
 
   async execute(
-    recorded: RulesLedger | undefined,
-    installed: RulesLedger,
+    recorded: RulesLedgerParams | undefined,
+    installed: RulesLedgerParams,
     deterministic: Set<string>,
     brokenBy: (rules: Set<string>) => Promise<Map<string, string[]>>,
   ) {

@@ -1,22 +1,22 @@
-import type { Change } from "../../../shared/domain/schemas/change-record.schema.ts";
+import type { ChangeParams } from "../../../shared/domain/schemas/change-record.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { DrawingSchema, type DrawingProps, type DrawingRecord, type Scenario } from "../schemas/drawing.schema.ts";
+import { DrawingSchema, type DrawingParams, type DrawingRecordParams, type ScenarioParams } from "../schemas/drawing.schema.ts";
 
 export class DrawingEntity {
   readonly path!: string;
-  readonly scenarios!: Scenario[];
+  readonly scenarios!: ScenarioParams[];
 
-  constructor(props: DrawingProps) {
+  constructor(props: DrawingParams) {
     validateSchema(this, DrawingSchema, props);
   }
 
-  static projectionOrder(orders: Change[]): Change[] {
+  static projectionOrder(orders: ChangeParams[]): ChangeParams[] {
     return orders.filter(({ deltaSpecs }) => deltaSpecs.length > 0).sort((left, right) =>
       (left.created ?? "").localeCompare(right.created ?? "") || left.name.localeCompare(right.name));
   }
 
-  static from({ path, gherkin }: Pick<DrawingRecord, "path" | "gherkin">): DrawingEntity {
-    const scenarios: Scenario[] = [];
+  static from({ path, gherkin }: Pick<DrawingRecordParams, "path" | "gherkin">): DrawingEntity {
+    const scenarios: ScenarioParams[] = [];
     let requirement = "Feature";
 
     for (const line of gherkin.split("\n")) {

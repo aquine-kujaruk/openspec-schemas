@@ -247,7 +247,7 @@ export function createSteps() {
       const row = report.find((entry) => entry.change === change);
       expect(row?.place, row?.reason).toBe(place);
       expect((await repository.listOrders()).some((order) => order.name === change)).toBe(place === "still active");
-      if (place === "archived") expect(repository.readClosedPlan(row!.as!)).toBeDefined();
+      if (place === "archived") expect(repository.readClosedPlan(row!.archivedAs!)).toBeDefined();
     },
     async consolidatedDecisionsAfter(after: string): Promise<void> {
       const { standing: { decisions } } = await repository.listStanding();
@@ -269,7 +269,7 @@ export function createSteps() {
     },
     archivedPlanAlternatives(change: string, archivedAlternatives: string, slug: string): void {
       const row = report.find((entry) => entry.change === change);
-      const text = blockAt(repository.readClosedPlan(row!.as!) ?? "", "Decision", slug);
+      const text = blockAt(repository.readClosedPlan(row!.archivedAs!) ?? "", "Decision", slug);
       expect(text.match(/^- Alternative /gm) ?? []).toHaveLength(Number(archivedAlternatives));
     },
     feedbackNamesBlock(slug: string): void {
@@ -284,7 +284,7 @@ export function createSteps() {
     async consolidatedProcedureEnvs(slug: string, envs: string): Promise<void> {
       const text = await procedure(slug);
       expect(text).toContain(`@env:${envs.replaceAll(", ", ",")}`);
-      expect(text).toContain(`@origin:${report[0]!.as}`);
+      expect(text).toContain(`@origin:${report[0]!.archivedAs}`);
       expect(text).toContain("**Verification** It shows.");
     },
     consolidatedSpecsCarry(merged: string): void {

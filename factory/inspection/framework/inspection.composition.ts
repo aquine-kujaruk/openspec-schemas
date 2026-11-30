@@ -15,8 +15,8 @@ import { runtime } from "../../shared/infrastructure/adapters/process.adapter.ts
 
 import { DrawingProjectionAdapter } from "../infrastructure/adapters/drawing-projection.adapter.ts";
 import { QualityException } from "../domain/exceptions/quality.exceptions.ts";
-import { RulesRecordSchema, type RulesLedger } from "../domain/schemas/rules-ledger.schema.ts";
-import type { InspectionCertificateRecord } from "../infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts";
+import { RulesRecordSchema, type RulesLedgerParams } from "../domain/schemas/rules-ledger.schema.ts";
+import type { InspectionCertificateRecordResponse } from "../infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts";
 import { FinalInspectionAdapter } from "../infrastructure/adapters/final-inspection.adapter.ts";
 import { FinalInspectionRepositoryImplementation } from "../infrastructure/repository-implementations/final-inspection.repository-implementation.ts";
 import { QualityCertificateFileAdapter } from "../infrastructure/adapters/quality-certificate-file.adapter.ts";
@@ -24,14 +24,14 @@ import { StageHoldAdapter } from "../infrastructure/adapters/stage-hold.adapter.
 import { StageHoldRepositoryImplementation } from "../infrastructure/repository-implementations/stage-hold.repository-implementation.ts";
 import { capture, PROJECT_ROOT } from "../../shared/infrastructure/adapters/process.adapter.ts";
 
-import type { Review } from "../../shared/domain/schemas/line-types.schema.ts";
+import type { ReviewParams } from "../../shared/domain/schemas/line-types.schema.ts";
 import { RubricEvidenceAdapter } from "../infrastructure/adapters/rubric-evidence.adapter.ts";
 
 import * as paths from "../../shared/infrastructure/adapters/process.adapter.ts";
 import * as plan from "../../shared/domain/schemas/plan-document.schema.ts";
 import { hookInput, projectOf } from "../../shared/framework/hook-input.ts";
 import type { EnvironmentAdapter } from "../../shared/infrastructure/adapters/environment.adapter.ts";
-import { CHANGES, GATE, type OpenSpecAdapterInterface, type Raised } from "../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import { CHANGES, GATE, type OpenSpecAdapterInterface, type RaisedResponse } from "../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering } from "../../plant-types.ts";
 
 /** archunit checks for vitest globals as it loads, so it is loaded only when a rule runs, not when the plant is composed. */
@@ -44,7 +44,7 @@ export function composeInspection(
   environment: EnvironmentAdapter,
   building: PlantBuildingWorkOrders,
   inImplementation: (root: string, name: string) => Promise<boolean>,
-  recordFeedback: (root: string, name: string, finding: Raised) => void,
+  recordFeedback: (root: string, name: string, finding: RaisedResponse) => void,
 ) {
   const generated = GherkinAdapter.layout({
       globSync: fileSystem.globSync,
@@ -146,7 +146,7 @@ export function composeInspection(
         ].join("\n");
       },
       productTestOf: generated.productTestOf,
-      mergedSpecs: (at) => controller.projectDrawings(at, (name) => inImplementation(at, name)),
+      mergedSpecs: (root) => controller.projectDrawings(root, (name) => inImplementation(root, name)),
       DEVELOPING: paths.DEVELOPING,
       PROJECT_ROOT: paths.PROJECT_ROOT,
       runTool: paths.runTool,
@@ -182,7 +182,7 @@ export function composeInspection(
   const rulesRecord = () => path.join(paths.PROJECT_ROOT, project.product.root, ".factory-rules.json");
   const installedLedger = () => rules.ledger(project.architecture, project.EXAMPLE_FILES, project.RUBRICS);
 
-  const recordedLedger = (): RulesLedger | undefined =>
+  const recordedLedger = (): RulesLedgerParams | undefined =>
     fileSystem.existsSync(rulesRecord())
       ? RulesRecordSchema.parse(JSON.parse(fileSystem.readFileSync(rulesRecord(), "utf8"))).rules
       : undefined;
@@ -203,7 +203,7 @@ export function composeInspection(
     return certificateFiles(root).readEvidence(name);
   }
 
-  function writeEvidence(root: string, record: InspectionCertificateRecord): void {
+  function writeEvidence(root: string, record: InspectionCertificateRecordResponse): void {
     certificateFiles(root).writeEvidence(record);
   }
 

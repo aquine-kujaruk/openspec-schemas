@@ -8,24 +8,24 @@ const StandingSchema = z.object({
   body: z.string(),
 });
 
-export type Standing = z.infer<typeof StandingSchema>;
+export type StandingParams = z.infer<typeof StandingSchema>;
 
 const ConsolidatedSchema = z.object({
   decisions: z.map(z.string(), StandingSchema),
   procedures: z.map(z.string(), StandingSchema),
 });
 
-export type Consolidated = z.infer<typeof ConsolidatedSchema>;
+export type ConsolidatedParams = z.infer<typeof ConsolidatedSchema>;
 
 export function indexStanding(
   documents: { file: string; document: string }[],
   kind: "Decision" | "Procedure",
-): Map<string, Standing> {
-  const blocks = new Map<string, Standing>();
+): Map<string, StandingParams> {
+  const blocks = new Map<string, StandingParams>();
   const heading = new RegExp(`^### ${kind}: (\\S+)`);
 
   for (const { file, document } of documents) {
-    let current: Standing | undefined;
+    let current: StandingParams | undefined;
     let fenced = false;
 
     for (const line of document.split("\n")) {
@@ -47,8 +47,8 @@ export function indexStanding(
 
       if (current && !fenced && line.trim().startsWith("@")) {
         const tags = tagsOf(line);
-        current.origin ??= tags.find((t) => t.name === "origin")?.value;
-        const keys = tags.find((t) => t.name === "keys")?.value;
+        current.origin ??= tags.find((tag) => tag.name === "origin")?.value;
+        const keys = tags.find((tag) => tag.name === "keys")?.value;
         if (keys) current.keys ??= keys.split(",").filter(Boolean);
       }
     }

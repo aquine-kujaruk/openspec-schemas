@@ -2,26 +2,26 @@ import { QualityException } from "../../../../factory/inspection/domain/exceptio
 import type { FinalInspectionRepositoryInterface } from "../../../../factory/inspection/application/repository-interfaces/final-inspection.repository-interface.ts";
 import type { QualityCertificateAggregate } from "../../../../factory/inspection/domain/aggregates/quality-certificate.aggregate.ts";
 import type {
-  FinalInspection, Finding, GaugeReport, ResourceRun,
+  FinalInspectionParams, FindingParams, GaugeReportParams, ResourceRunParams,
 } from "../../../../factory/inspection/domain/schemas/inspect-work-order.schema.ts";
-import type { E2eResult } from "../../../../factory/inspection/domain/schemas/quality-certificate.schema.ts";
+import type { E2eResultParams } from "../../../../factory/inspection/domain/schemas/quality-certificate.schema.ts";
 
 type Seed = {
-  inspection: FinalInspection;
-  gauges: GaugeReport;
+  inspection: FinalInspectionParams;
+  gauges: GaugeReportParams;
   checkFailures: Map<string, string>;
   wholeOutput: string;
   workstreamOwners: Map<string, string>;
-  endToEnd: E2eResult[];
+  endToEnd: E2eResultParams[];
   warnings: string[];
   changed?: string[];
 };
-const pass: ResourceRun = { status: 0, output: "" };
+const pass: ResourceRunParams = { status: 0, output: "" };
 
 export class InMemoryFinalInspectionRepository implements FinalInspectionRepositoryInterface {
   private data!: Seed;
   readonly certificates = new Map<string, QualityCertificateAggregate>();
-  readonly findings: Finding[] = [];
+  readonly findings: FindingParams[] = [];
   requested: string[] = [];
   auditUnavailable = false;
 
@@ -29,33 +29,33 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
     this.data = data;
   }
 
-  async loadInspection(name: string): Promise<FinalInspection> {
+  async loadInspection(name: string): Promise<FinalInspectionParams> {
     return { ...this.data.inspection, name };
   }
 
-  async runGauges(files: string[]): Promise<GaugeReport> {
+  async runGauges(files: string[]): Promise<GaugeReportParams> {
     this.requested = files;
     return this.data.gauges.filter(({ name }) => files.includes(name));
   }
 
-  async runCheck(workstream: string): Promise<ResourceRun> {
+  async runCheck(workstream: string): Promise<ResourceRunParams> {
     const output = this.data.checkFailures.get(workstream);
     return output ? { status: 1, output } : pass;
   }
 
-  async runTests(): Promise<ResourceRun> {
+  async runTests(): Promise<ResourceRunParams> {
     return pass;
   }
 
-  async checkFreshness(): Promise<ResourceRun> {
+  async checkFreshness(): Promise<ResourceRunParams> {
     return pass;
   }
 
-  async runWholeCheck(): Promise<ResourceRun> {
+  async runWholeCheck(): Promise<ResourceRunParams> {
     return this.data.wholeOutput ? { status: 1, output: this.data.wholeOutput } : pass;
   }
 
-  async runEndToEnd(): Promise<E2eResult[]> {
+  async runEndToEnd(): Promise<E2eResultParams[]> {
     return this.data.endToEnd;
   }
 
@@ -80,7 +80,7 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
     this.certificates.set(certificate.workOrder, certificate);
   }
 
-  async raiseFeedback(_name: string, finding: Finding): Promise<void> {
+  async raiseFeedback(_name: string, finding: FindingParams): Promise<void> {
     this.findings.push(finding);
   }
 }

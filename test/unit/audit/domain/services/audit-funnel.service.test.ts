@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AuditFunnelService } from "../../../../../factory/audit/domain/services/audit-funnel.service.ts";
-import type { AuditFile, AuditQuestion, AuditRow, AuditSpan } from "../../../../../factory/audit/domain/schemas/audit-material.schema.ts";
+import type { AuditFileParams, AuditQuestionParams, AuditRowParams, AuditSpan } from "../../../../../factory/audit/domain/schemas/audit-material.schema.ts";
 
-const S09: AuditRow = {
+const S09: AuditRowParams = {
   id: "S09",
   title: "A domain name says what happens in the business",
   question: "Does this file name a technology?",
@@ -38,7 +38,7 @@ const file = (
   folder,
 });
 
-const outline = (source: AuditFile): AuditSpan[] =>
+const outline = (source: AuditFileParams): AuditSpan[] =>
   source.content.startsWith("import ")
     ? [
       span(3, 16, "class Order", [
@@ -50,14 +50,14 @@ const outline = (source: AuditFile): AuditSpan[] =>
     ]
     : [span(1, 1, "class")];
 
-const span = (from: number, to: number, label: string, parts: AuditSpan[] = []): AuditSpan =>
-  ({ from, to, label, parts });
+const span = (firstLine: number, lastLine: number, label: string, parts: AuditSpan[] = []): AuditSpan =>
+  ({ firstLine, lastLine, label, parts });
 
-const fakeClient = (judge: (question: AuditQuestion) => number) => {
-  const calls: Array<{ state: string; questions: AuditQuestion[] }> = [];
+const fakeClient = (judge: (question: AuditQuestionParams) => number) => {
+  const calls: Array<{ state: string; questions: AuditQuestionParams[] }> = [];
   return {
     calls,
-    async ask(state: string, questions: AuditQuestion[]): Promise<Map<string, number>> {
+    async ask(state: string, questions: AuditQuestionParams[]): Promise<Map<string, number>> {
       calls.push({ state, questions });
       return new Map(questions.map((question) => [question.name, judge(question)]));
     },
@@ -90,10 +90,10 @@ describe("audit funnel", () => {
       {
         row: "S09",
         verdict: "accepted",
-        p: 0.95,
+        probability: 0.95,
         file: file("").path,
-        from: 8,
-        to: 11,
+        firstLine: 8,
+        lastLine: 11,
         title: S09.title,
       },
     ]);
@@ -125,7 +125,7 @@ describe("audit funnel", () => {
         "=== 0; // SMELL",
       ),
     );
-    expect(findings.map((f) => [f.from, f.to])).toEqual([
+    expect(findings.map((f) => [f.firstLine, f.lastLine])).toEqual([
       [8, 11],
       [13, 15],
     ]);
@@ -134,14 +134,14 @@ describe("audit funnel", () => {
     const findings = await run(
       CLASS.replace("class Order {", "class Order { // SMELL"),
     );
-    expect(findings.map((f) => [f.from, f.to])).toEqual([[3, 3]]);
+    expect(findings.map((f) => [f.firstLine, f.lastLine])).toEqual([[3, 3]]);
   });
   it("keeps narrowing a long method down to the statement", async () => {
     const findings = await run(
       CLASS.replace("return base;", "return base; // SMELL"),
       2,
     );
-    expect(findings.map((f) => [f.from, f.to])).toEqual([[10, 10]]);
+    expect(findings.map((f) => [f.firstLine, f.lastLine])).toEqual([[10, 10]]);
   });
   it("asks only the rows of a file's folder, in batches capped by files and size", async () => {
     const client = markerClient();

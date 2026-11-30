@@ -6,4 +6,4 @@ export const StandingRecordSchema = z.object({
   text: z.string().min(1),
 });
 
-export type StandingRecordProps = z.input<typeof StandingRecordSchema>;
+export type StandingRecordParams = z.input<typeof StandingRecordSchema>;

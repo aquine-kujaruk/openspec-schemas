@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AuthorizeWriteUseCase } from "../../factory/change-control/application/use-cases/authorize-write.use-case.ts";
 import { configureChangeControlController } from "../../factory/change-control/framework/controllers/change-control.controller.ts";
-import type { Io } from "../../factory/shared/domain/schemas/io.schema.ts";
+import type { Terminal } from "../../factory/shared/domain/schemas/io.schema.ts";
 
 const boundary = {
   getBoundary: async () => ({
@@ -15,12 +15,12 @@ const boundary = {
 
 const memory = () => {
   const said: string[] = [];
-  const io: Io = { write: (line) => said.push(line), warn: (line) => said.push(line), stdin: () => "" };
+  const io: Terminal = { write: (line) => said.push(line), warn: (line) => said.push(line), stdin: () => "" };
 
   return { said, io };
 };
 
-const controllerWith = (io: Io) => configureChangeControlController({
+const controllerWith = (io: Terminal) => configureChangeControlController({
   configuration: boundary.getBoundary,
   released: async () => [],
   hookInput: () => ({}),

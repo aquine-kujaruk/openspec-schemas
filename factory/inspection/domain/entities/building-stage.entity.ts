@@ -1,9 +1,9 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { BuildingStageSchema, type BuildingStage, type StageRecord, type StageWorkstream } from "../schemas/stage-hold.schema.ts";
+import { BuildingStageSchema, type BuildingStageParams, type StageRecordParams, type StageWorkstream } from "../schemas/stage-hold.schema.ts";
 
 const ATTEMPTS = 3;
 
-type Phase = BuildingStage["phases"][number];
+type Phase = BuildingStageParams["phases"][number];
 
 export class BuildingStageEntity {
   readonly name!: string;
@@ -12,7 +12,7 @@ export class BuildingStageEntity {
   readonly pendingFeedback?: boolean;
   readonly phases!: Phase[];
 
-  constructor(props: BuildingStage) {
+  constructor(props: BuildingStageParams) {
     validateSchema(this, BuildingStageSchema, props);
   }
 
@@ -64,10 +64,10 @@ export class BuildingStageEntity {
     return `${this.name}: ${next.title === started || !started ? "continue" : "start"} ${next.title}${task ? ` — ${task}` : ""}`;
   }
 
-  failed(previous: StageRecord, findings: string[]): { record: StageRecord; refused: string[]; handed: string[]; escalated: boolean } {
+  failed(previous: StageRecordParams, findings: string[]): { record: StageRecordParams; refused: string[]; handed: string[]; escalated: boolean } {
     const failures = previous.failures + 1;
     const exhausted = failures >= ATTEMPTS;
-    const record: StageRecord = { phase: previous.phase, failures, findings, waitingFor: exhausted ? "the person" : "the agent" };
+    const record: StageRecordParams = { phase: previous.phase, failures, findings, waitingFor: exhausted ? "the person" : "the agent" };
 
     if (exhausted) return {
       record, refused: [], escalated: true,

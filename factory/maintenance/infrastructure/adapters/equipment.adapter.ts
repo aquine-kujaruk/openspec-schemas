@@ -4,7 +4,7 @@ import { parse, parseAllDocuments, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 
 import { EquipmentManifestSchema, InstalledRecordSchema, PackageVersionRecordSchema, PLACES, RepairKind,
-  RuleConformanceRecordSchema, SchemaConfigurationRecordSchema, SECTION, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallation, type RuleConformanceRecord } from "../adapter-interfaces/equipment.adapter-interface.ts";
+  RuleConformanceRecordSchema, SchemaConfigurationRecordSchema, SECTION, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 const { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } = fileSystem;
 
@@ -29,7 +29,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     this.authority = authority;
   }
 
-  readInstalled(root: string): EquipmentInstallation | undefined {
+  readInstalled(root: string): EquipmentInstallationResponse | undefined {
     for (const place of Object.values(PLACES)) {
       const assets = join(place.skills, SETUP_ASSETS);
       const record = text(join(root, assets, INSTALLED));
@@ -75,13 +75,13 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     node = this.authority.nodeVersion,
   ): ReturnType<EquipmentAdapterInterface["inspectEquipment"]> {
     const own = manifest(root);
-    const at = (path: string) => join(root, path);
+    const inRoot = (path: string) => join(root, path);
 
     const reading = {
       pinned: this.pinnedVersion(root),
       links: equipment.processes.map((schema) => {
         const path = join(SCHEMAS, schema);
-        const link = at(path);
+        const link = inRoot(path);
 
         return {
           schema, path,
@@ -89,8 +89,8 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
           ownFolder: existsSync(link) && !lstatSync(link).isSymbolicLink(),
         };
       }),
-      hasDefault: SchemaConfigurationRecordSchema.safeParse(fromYAML(at(CONFIG))).data?.schema !== undefined,
-      missingRoots: ROOTS.filter((path) => !existsSync(at(path))),
+      hasDefault: SchemaConfigurationRecordSchema.safeParse(fromYAML(inRoot(CONFIG))).data?.schema !== undefined,
+      missingRoots: ROOTS.filter((path) => !existsSync(inRoot(path))),
       declared: { ...own.dependencies, ...own.devDependencies },
       web: equipment.project.e2e ? await this.authority.hasWebProduct(root) : false,
       node,
@@ -103,14 +103,14 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
           name,
           skills: place.skills,
           missingSkills: equipment.workInstructions.filter((phase) =>
-            !existsSync(at(join(place.skills, phase, "SKILL.md")))),
+            !existsSync(inRoot(join(place.skills, phase, "SKILL.md")))),
           ...("rules" in instruction ? {
             rules: instruction.rules,
             missingRules: Object.keys(equipment.instructions).filter((key) =>
-              !existsSync(at(join(instruction.rules, `${key}.md`)))),
+              !existsSync(inRoot(join(instruction.rules, `${key}.md`)))),
           } : {
             instructionFile: instruction.file,
-            instructionText: text(at(instruction.file)),
+            instructionText: text(inRoot(instruction.file)),
           }),
           hooks: place.hooks,
           unwiredGuards: equipment.controls.length ? this.unwiredGuards(root, name) : [],
@@ -126,7 +126,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     equipment: Parameters<EquipmentAdapterInterface["repairEquipment"]>[1],
     repair: Parameters<EquipmentAdapterInterface["repairEquipment"]>[2],
   ): void {
-    const at = (path: string) => join(root, path);
+    const inRoot = (path: string) => join(root, path);
 
     switch (repair.kind) {
       case RepairKind.Pin: {
@@ -148,15 +148,15 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
         break;
       }
       case RepairKind.Link: {
-        const link = at(join(SCHEMAS, repair.schema));
-        const inside = at(join("node_modules", COMMAND, SCHEMAS, repair.schema));
+        const link = inRoot(join(SCHEMAS, repair.schema));
+        const inside = inRoot(join("node_modules", COMMAND, SCHEMAS, repair.schema));
         rmSync(link, { force: true });
         mkdirSync(dirname(link), { recursive: true });
         symlinkSync(relative(dirname(link), inside), link);
         break;
       }
       case RepairKind.Default: {
-        const path = at(CONFIG);
+        const path = inRoot(CONFIG);
         const document = parseDocument(text(path) ?? "");
         document.set("schema", equipment.processes[0]);
         mkdirSync(dirname(path), { recursive: true });
@@ -165,15 +165,15 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       }
       case RepairKind.Roots:
         for (const path of repair.paths) {
-          mkdirSync(at(path), { recursive: true });
-          writeFileSync(at(join(path, ".gitkeep")), "");
+          mkdirSync(inRoot(path), { recursive: true });
+          writeFileSync(inRoot(join(path, ".gitkeep")), "");
         }
 
         break;
       case RepairKind.Instruction: {
         const bodies = Object.values(equipment.instructions);
-        writeFileSync(at(repair.file), this.authority.withSection(repair.before, bodies));
-        const manifestPath = at("apm.yml");
+        writeFileSync(inRoot(repair.file), this.authority.withSection(repair.before, bodies));
+        const manifestPath = inRoot("apm.yml");
         const before = text(manifestPath);
         if (!before) break;
         const document = parseDocument(before);
@@ -223,7 +223,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     return this.holdingsOf(root, folders);
   }
 
-  async readRuleConformance(root: string): Promise<RuleConformanceRecord[]> {
+  async readRuleConformance(root: string): Promise<RuleConformanceRecordResponse[]> {
     return (await this.authority.readRules(root)).map((record) => RuleConformanceRecordSchema.parse(record));
   }
 

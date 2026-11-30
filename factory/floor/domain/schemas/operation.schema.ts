@@ -7,4 +7,4 @@ export const OperationSchema = z.object({
   done: z.boolean(),
 });
 
-export type OperationProps = z.input<typeof OperationSchema>;
+export type OperationParams = z.input<typeof OperationSchema>;

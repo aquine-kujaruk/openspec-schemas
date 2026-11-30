@@ -11,10 +11,10 @@ const OPERATIONS = [
 type Operation = (typeof OPERATIONS)[number];
 
 const TagSchema = z.object({ name: z.string(), value: z.string().optional() });
-export type Tag = z.infer<typeof TagSchema>;
+export type TagParams = z.infer<typeof TagSchema>;
 
 const BlockSchema = z.object({ slug: z.string(), title: z.string(), tags: z.array(TagSchema), body: z.string() });
-export type Block = z.infer<typeof BlockSchema>;
+export type BlockParams = z.infer<typeof BlockSchema>;
 
 const TaskSchema = z.object({ text: z.string(), done: z.boolean(), workstream: z.string().optional() });
 type Task = z.infer<typeof TaskSchema>;
@@ -36,7 +36,7 @@ const PlanSchema = z.object({
   strayTasks: z.array(TaskSchema),
 });
 
-export type Plan = z.infer<typeof PlanSchema>;
+export type PlanParams = z.infer<typeof PlanSchema>;
 
 const TAG = /@([a-z][a-z-]*)(?::(\S+))?/g;
 const TASK = /^\s*[-*] \[([ xX])\] (.*)$/;
@@ -44,23 +44,23 @@ const ITEM = /^(?:[-*]|\d+\.) (.*)$/;
 const BLOCK = /^### (Decision|Procedure|Screen): (\S+)(?: · (.*))?$/;
 const WORKSTREAM = /^([a-z][a-z0-9-]*):\s+\S/;
 
-export const tagsOf = (line: string): Tag[] =>
-  [...line.matchAll(TAG)].map((m) => ({ name: m[1]!, value: m[2] }));
+export const tagsOf = (line: string): TagParams[] =>
+  [...line.matchAll(TAG)].map((match) => ({ name: match[1]!, value: match[2] }));
 
-export const operationsOf = (block: Block): Tag[] =>
-  block.tags.filter((t) => (OPERATIONS as readonly string[]).includes(t.name));
+export const operationsOf = (block: BlockParams): TagParams[] =>
+  block.tags.filter((tag) => (OPERATIONS as readonly string[]).includes(tag.name));
 
-export const tagOf = (block: Block, name: string): Tag | undefined =>
-  block.tags.find((t) => t.name === name);
+export const tagOf = (block: BlockParams, name: string): TagParams | undefined =>
+  block.tags.find((tag) => tag.name === name);
 
-const task = (m: RegExpExecArray): Task => ({
-  text: m[2]!,
-  done: m[1] !== " ",
-  workstream: WORKSTREAM.exec(m[2]!)?.[1],
+const task = (match: RegExpExecArray): Task => ({
+  text: match[2]!,
+  done: match[1] !== " ",
+  workstream: WORKSTREAM.exec(match[2]!)?.[1],
 });
 
-export const parsePlan = (text: string): Plan => {
-  const plan: Plan = {
+export const parsePlan = (text: string): PlanParams => {
+  const plan: PlanParams = {
     openQuestions: [],
     changeDecisions: [],
     decisions: [],
@@ -77,7 +77,7 @@ export const parsePlan = (text: string): Plan => {
 
   if (approved) plan.approvedAt = approved.replace(/^["']|["']$/g, "");
   let section = "";
-  let block: Block | undefined;
+  let block: BlockParams | undefined;
   let phase: Phase | undefined;
   let tagging = false;
   let fence: string | undefined;
@@ -174,12 +174,12 @@ export const parsePlan = (text: string): Plan => {
 };
 
 const DeltaRequirementSchema = z.object({ name: z.string(), tags: z.array(TagSchema) });
-export type DeltaRequirement = z.infer<typeof DeltaRequirementSchema>;
+export type DeltaRequirementParams = z.infer<typeof DeltaRequirementSchema>;
 
-export const deltaRequirementsOf = (text: string): DeltaRequirement[] => {
-  const found: DeltaRequirement[] = [];
+export const deltaRequirementsOf = (text: string): DeltaRequirementParams[] => {
+  const found: DeltaRequirementParams[] = [];
   let counted = false;
-  let current: DeltaRequirement | undefined;
+  let current: DeltaRequirementParams | undefined;
   let first = false;
 
   for (const line of text.replace(/<!--[\s\S]*?-->/g, "").split("\n")) {

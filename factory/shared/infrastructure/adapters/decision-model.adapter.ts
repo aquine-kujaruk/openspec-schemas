@@ -33,28 +33,28 @@ export const inspect = (
     ? (raw as PredicateAnswer[])
     : [];
 
-  const byName = new Map(list.map((a) => [a.name, a] as const));
+  const byName = new Map(list.map((answer) => [answer.name, answer] as const));
   const answers: Answers = new Map();
   const issues: string[] = [];
 
-  for (const q of questions) {
-    const a = byName.get(q.name);
+  for (const question of questions) {
+    const answer = byName.get(question.name);
 
-    if (!a) issues.push(`${q.name}: missing answer`);
-    else if (a.type === REFUSAL) issues.push(`${q.name}: refused`);
+    if (!answer) issues.push(`${question.name}: missing answer`);
+    else if (answer.type === REFUSAL) issues.push(`${question.name}: refused`);
     else if (
-      typeof a.probability !== "number" ||
-      a.probability < 0 ||
-      a.probability > 1
+      typeof answer.probability !== "number" ||
+      answer.probability < 0 ||
+      answer.probability > 1
     )
-      issues.push(`${q.name}: probability not in [0,1]`);
-    else answers.set(q.name, a.probability);
+      issues.push(`${question.name}: probability not in [0,1]`);
+    else answers.set(question.name, answer.probability);
   }
 
-  const ps = [...answers.values()];
+  const probabilities = [...answers.values()];
 
   const unreadable =
-    ps.length >= 2 && ps.every((p) => Math.abs(p - 0.5) < 0.05);
+    probabilities.length >= 2 && probabilities.every((probability) => Math.abs(probability - 0.5) < 0.05);
 
   return { answers, issues, unreadable };
 };
@@ -72,12 +72,12 @@ export type DecisionModelOptions = {
   onIssue?: (issue: string) => void;
 };
 
-const chunk = <T>(items: T[], size: number): T[][] =>
-  Array.from({ length: Math.ceil(items.length / size) }, (_, i) =>
+const chunk = <Item>(items: Item[], size: number): Item[][] =>
+  Array.from({ length: Math.ceil(items.length / size) }, (unused, i) =>
     items.slice(i * size, (i + 1) * size),
   );
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export class DecisionModelAdapter implements DecisionClient {
   requests = 0;
@@ -95,7 +95,7 @@ export class DecisionModelAdapter implements DecisionClient {
       const body = JSON.stringify({
         model: this.options.model,
         input: state,
-        questions: group.map((q) => ({ type: "predicate", name: q.name, instructions: q.instructions })),
+        questions: group.map((question) => ({ type: "predicate", name: question.name, instructions: question.instructions })),
       });
 
       const response = await this.post(body);

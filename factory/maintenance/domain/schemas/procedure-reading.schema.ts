@@ -10,10 +10,10 @@ const ProcedureNeedSchema = z.discriminatedUnion("kind", [
   z.object({ kind: NeedKindSchema.extract(["File"]), path: z.string() }),
 ]);
 
-export type ProcedureNeed = z.infer<typeof ProcedureNeedSchema>;
+export type ProcedureNeedParams = z.infer<typeof ProcedureNeedSchema>;
 
 const ProcedureRunSchema = z.object({ command: z.string(), need: ProcedureNeedSchema });
-export type ProcedureRun = z.infer<typeof ProcedureRunSchema>;
+export type ProcedureRunParams = z.infer<typeof ProcedureRunSchema>;
 
 const EquipmentProcedureSchema = z.object({
   file: z.string(),
@@ -21,7 +21,7 @@ const EquipmentProcedureSchema = z.object({
   keys: z.array(z.string()).optional(),
 });
 
-export type EquipmentProcedure = z.infer<typeof EquipmentProcedureSchema>;
+export type EquipmentProcedureParams = z.infer<typeof EquipmentProcedureSchema>;
 
 export type EquipmentHoldings = {
   scripts: Set<string>;

@@ -14,22 +14,22 @@ export const runCli = async (
 
   const usage = (only?: string): string =>
     (only && commands[only] ? [commands[only]!] : Object.values(commands))
-      .map((c) => `factory ${c.usage}`)
+      .map((command) => `factory ${command.usage}`)
       .join("\n");
 
-  const at = rest.indexOf("--product");
+  const index = rest.indexOf("--product");
 
   const args =
-    at === -1 ? rest : rest.filter((_, i) => i !== at && i !== at + 1);
+    index === -1 ? rest : rest.filter((unused, i) => i !== index && i !== index + 1);
 
-  if (at !== -1) {
-    if (!rest[at + 1]) {
+  if (index !== -1) {
+    if (!rest[index + 1]) {
       host.warn("--product needs the name of a product");
 
       return 2;
     }
 
-    host.selectProduct(rest[at + 1]!);
+    host.selectProduct(rest[index + 1]!);
   }
 
   if (command === "--version" || command === "-v") {
@@ -49,7 +49,7 @@ export const runCli = async (
   if (
     handler &&
     command !== "openspec run" &&
-    args.some((a) => a === "--help" || a === "-h")
+    args.some((argument) => argument === "--help" || argument === "-h")
   ) {
     host.say(usage(command));
 
@@ -63,7 +63,7 @@ export const runCli = async (
   }
 
   if (
-    handler.eachProduct &&
+    handler.product &&
     !host.selectedProduct()
   ) {
     const products = await host.products();

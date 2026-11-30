@@ -1,6 +1,6 @@
 import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
-import { PlantRecordSchema, type PlantAdapterInterface, type PlantRecord, type Product, type RootRecord } from "../adapter-interfaces/plant.adapter-interface.ts";
+import { PlantRecordSchema, type PlantAdapterInterface, type PlantRecordParams, type Product, type RootRecord } from "../adapter-interfaces/plant.adapter-interface.ts";
 
 const { existsSync, mkdirSync } = fileSystem;
 
@@ -13,7 +13,7 @@ export class PlantAdapter implements PlantAdapterInterface {
     this.readProducts = readProducts;
   }
 
-  async readPlant(): Promise<PlantRecord> {
+  async readPlant(): Promise<PlantRecordParams> {
     const products = await this.readProducts(this.root);
 
     return PlantRecordSchema.parse({
@@ -40,7 +40,7 @@ const DEFAULT_BASE = [
 
 type Roots = Pick<RootRecord, "modules" | "acceptance" | "integration" | "unit" | "base">;
 
-export const prepareRoots = (cwd: string, o: Roots): string[] => {
+export const prepareRoots = (cwd: string, roots: Roots): string[] => {
   const created: string[] = [];
 
   const make = (dir: string) => {
@@ -49,16 +49,16 @@ export const prepareRoots = (cwd: string, o: Roots): string[] => {
     created.push(dir);
   };
 
-  const moduleRoot = o.modules.replace(/\/\*$/, "");
+  const moduleRoot = roots.modules.replace(/\/\*$/, "");
 
   if (!existsSync(join(cwd, moduleRoot))) {
     make(moduleRoot);
-    for (const dir of o.base ?? DEFAULT_BASE) make(`${moduleRoot}/${dir}`);
+    for (const dir of roots.base ?? DEFAULT_BASE) make(`${moduleRoot}/${dir}`);
   }
 
-  make(o.acceptance);
-  make(o.integration);
-  make(o.unit);
+  make(roots.acceptance);
+  make(roots.integration);
+  make(roots.unit);
 
   return created;
 };

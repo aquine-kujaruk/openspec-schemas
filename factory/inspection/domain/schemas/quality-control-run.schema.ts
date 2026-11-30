@@ -11,5 +11,5 @@ export const QualityControlRunRecordSchema = z.object({
   defects: z.array(z.object({ file: z.string(), standard: z.string(), tool: z.string() })),
 });
 
-export type QualityControlRunProps = z.input<typeof QualityControlRunSchema>;
-export type QualityControlRunRecord = z.input<typeof QualityControlRunRecordSchema>;
+export type QualityControlRunParams = z.input<typeof QualityControlRunSchema>;
+export type QualityControlRunRecordParams = z.input<typeof QualityControlRunRecordSchema>;

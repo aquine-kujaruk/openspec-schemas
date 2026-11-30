@@ -9,4 +9,4 @@ export const WorkOrderRecordSchema = z.object({
   feedback: z.array(z.object({ from: z.string(), names: z.string(), says: z.string() })),
 });
 
-export type WorkOrderRecord = z.infer<typeof WorkOrderRecordSchema>;
+export type WorkOrderRecordParams = z.infer<typeof WorkOrderRecordSchema>;

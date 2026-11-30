@@ -63,7 +63,7 @@ export type ExpectationsPorts = {
 declare const fileOf: (value: unknown) => string;
 
 declare const examples: (
-  a: Architecture,
+  architecture: Architecture,
   dir: string,
   layer: string,
   modules?: Record<string, Files>,

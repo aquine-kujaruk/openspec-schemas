@@ -1,7 +1,7 @@
-import { operationsOf, tagOf, type Block } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import { operationsOf, tagOf, type BlockParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { StandingRecordEntity } from "../entities/standing-record.entity.ts";
-import { StandardizationSchema, type ArchiveFinding, type Certificate, type StandingChange, type StandardizationProps } from "../schemas/standardization.schema.ts";
+import { StandardizationSchema, type ArchiveFinding, type Certificate, type StandingChange, type StandardizationParams } from "../schemas/standardization.schema.ts";
 
 type Kind = "Decision" | "Procedure";
 type Standing = { decisions: ReadonlyMap<string, { file: string }>; procedures: ReadonlyMap<string, { file: string }> };
@@ -15,11 +15,11 @@ export class StandardizationAggregate {
   readonly workOrder!: string;
   readonly origin!: string;
   readonly line!: string;
-  readonly decisions!: Block[];
-  readonly procedures!: Block[];
+  readonly decisions!: BlockParams[];
+  readonly procedures!: BlockParams[];
   private readonly proposed: Map<Kind, Map<string, StandingRecordEntity>>;
 
-  constructor(props: StandardizationProps) {
+  constructor(props: StandardizationParams) {
     validateSchema(this, StandardizationSchema, props);
 
     this.proposed = new Map([
@@ -29,7 +29,7 @@ export class StandardizationAggregate {
   }
 
   filesToRead(work: StandardWork): string[] {
-    return [...new Set(this.revisions(work).flatMap(({ from, to }) => [...(from ? [from] : []), ...(to ? [to] : [])]))];
+    return [...new Set(this.revisions(work).flatMap(({ from, target }) => [...(from ? [from] : []), ...(target ? [target] : [])]))];
   }
 
   standardize(work: StandardWork, snapshot: ReadonlyMap<string, string | null>): StandingChange[] {
@@ -52,11 +52,11 @@ export class StandardizationAggregate {
       return file;
     };
 
-    for (const { kind, block, operation, from, to } of this.revisions(work)) {
+    for (const { kind, block, operation, from, target } of this.revisions(work)) {
       const next = this.proposed.get(kind)!.get(block.slug)!;
 
       if (operation.name === "adds") {
-        open(to!, kind).records.push(next);
+        open(target!, kind).records.push(next);
 
         continue;
       }
@@ -66,10 +66,10 @@ export class StandardizationAggregate {
 
       if (operation.name === "renames") records[index] = records[index]!.renamed(kind, block, this.origin);
       else if (operation.name === "removes") records.splice(index, 1);
-      else if (from === to) records[index] = next;
+      else if (from === target) records[index] = next;
       else {
         records.splice(index, 1);
-        open(to!, kind).records.push(next);
+        open(target!, kind).records.push(next);
       }
     }
 
@@ -83,7 +83,7 @@ export class StandardizationAggregate {
   }
 
   static closingOrder(active: Array<{ name: string; created: string }>): string[] {
-    return [...active].sort((a, b) => a.created.localeCompare(b.created) || a.name.localeCompare(b.name)).map(({ name }) => name);
+    return [...active].sort((first, second) => first.created.localeCompare(second.created) || first.name.localeCompare(second.name)).map(({ name }) => name);
   }
 
   static needsDigest(certificate: Certificate | null): boolean {
@@ -112,7 +112,7 @@ export class StandardizationAggregate {
   }
 
   private revisions(work: StandardWork) {
-    const revise = (kind: Kind, blocks: Block[]) => blocks.map((block) => {
+    const revise = (kind: Kind, blocks: BlockParams[]) => blocks.map((block) => {
       const standing = kind === "Decision" ? work.standing.decisions : work.standing.procedures;
 
       const home = () => [
@@ -124,10 +124,10 @@ export class StandardizationAggregate {
       const operation = operationsOf(block)[0]!;
       const from = operation.name !== "adds" && operation.value ? standing.get(operation.value)!.file : undefined;
 
-      const to = operation.name === "adds" || ((operation.name === "modifies" || operation.name === "replaces") && tagOf(block, "topic"))
+      const target = operation.name === "adds" || ((operation.name === "modifies" || operation.name === "replaces") && tagOf(block, "topic"))
         ? home() : from;
 
-      return { kind, block, operation, from, to };
+      return { kind, block, operation, from, target };
     });
 
     return [...revise("Decision", this.decisions), ...revise("Procedure", this.procedures)];

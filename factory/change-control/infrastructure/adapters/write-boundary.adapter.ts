@@ -1,10 +1,10 @@
 import { isAbsolute, relative, resolve } from "node:path";
 
 import {
-  WriteBoundaryRecordSchema,
+  WriteBoundaryRecordResponseSchema,
   type WriteBoundaryAdapterInterface,
   type WriteBoundaryConfiguration,
-  type WriteBoundaryRecord,
+  type WriteBoundaryRecordResponse,
 } from "../adapter-interfaces/write-boundary.adapter-interface.ts";
 
 export class WriteBoundaryAdapter implements WriteBoundaryAdapterInterface {
@@ -18,8 +18,8 @@ export class WriteBoundaryAdapter implements WriteBoundaryAdapterInterface {
     this.configuration = configuration;
   }
 
-  async readConfiguration(): Promise<WriteBoundaryRecord> {
-    return WriteBoundaryRecordSchema.parse(this.configuration);
+  async readConfiguration(): Promise<WriteBoundaryRecordResponse> {
+    return WriteBoundaryRecordResponseSchema.parse(this.configuration);
   }
 
   projectPath(file: string): string | null {

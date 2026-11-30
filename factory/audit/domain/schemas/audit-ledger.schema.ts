@@ -7,4 +7,4 @@ export const AuditLedgerSchema = z.object({
   pass: AuditPassSchema,
 });
 
-export type AuditLedgerProps = z.input<typeof AuditLedgerSchema>;
+export type AuditLedgerParams = z.input<typeof AuditLedgerSchema>;

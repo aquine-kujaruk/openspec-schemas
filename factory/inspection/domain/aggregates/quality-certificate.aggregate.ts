@@ -1,21 +1,21 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { AuditStateSchema, QualityCertificateSchema, type InspectionVerdict, type QualityCertificateProps } from "../schemas/quality-certificate.schema.ts";
-import type { Finding } from "../schemas/inspect-work-order.schema.ts";
+import { AuditStateSchema, QualityCertificateSchema, type InspectionVerdictParams, type QualityCertificateParams } from "../schemas/quality-certificate.schema.ts";
+import type { FindingParams } from "../schemas/inspect-work-order.schema.ts";
 import type { ScenarioResultValueObject } from "../value-objects/scenario-result.value-object.ts";
-import type { TaskProofProps } from "../schemas/task-proof.schema.ts";
+import type { TaskProofParams } from "../schemas/task-proof.schema.ts";
 import { TaskProofValueObject } from "../value-objects/task-proof.value-object.ts";
 
 export class QualityCertificateAggregate {
   readonly workOrder!: string;
   readonly digest!: string;
   readonly scenarios!: ScenarioResultValueObject[];
-  readonly failing!: QualityCertificateProps["failing"];
-  readonly review!: QualityCertificateProps["review"];
-  readonly procedures!: QualityCertificateProps["procedures"];
-  readonly e2e?: QualityCertificateProps["e2e"];
-  readonly tasks!: TaskProofProps[];
+  readonly failing!: QualityCertificateParams["failing"];
+  readonly review!: QualityCertificateParams["review"];
+  readonly procedures!: QualityCertificateParams["procedures"];
+  readonly e2e?: QualityCertificateParams["e2e"];
+  readonly tasks!: TaskProofParams[];
 
-  constructor(props: QualityCertificateProps) {
+  constructor(props: QualityCertificateParams) {
     validateSchema(this, QualityCertificateSchema, props);
   }
 
@@ -27,7 +27,7 @@ export class QualityCertificateAggregate {
     return this.scenarios.filter((scenario) => scenario.result !== "passed");
   }
 
-  get unexercised(): QualityCertificateProps["procedures"] {
+  get unexercised(): QualityCertificateParams["procedures"] {
     return this.procedures.filter((entry) => entry.treatment === "not executed" || entry.outcome === "failed");
   }
 
@@ -35,11 +35,11 @@ export class QualityCertificateAggregate {
     return this.tasks.map((task) => new TaskProofValueObject(task)).filter((task) => !task.proved);
   }
 
-  get verdict(): InspectionVerdict {
+  get verdict(): InspectionVerdictParams {
     return this.unproved.length || this.unprovedTasks.length || this.failing.length || this.unexercised.length || this.review.state === AuditStateSchema.enum.incomplete ? "not verified" : "verified";
   }
 
-  feedbackFindings(prover: string): Finding[] {
+  feedbackFindings(prover: string): FindingParams[] {
     const source = "the verify phase";
     const { failing, unproved, unexercised, unprovedTasks } = this;
 

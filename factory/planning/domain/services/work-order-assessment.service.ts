@@ -1,10 +1,10 @@
 import { NotValidatable } from "../../domain/exceptions/planning.exceptions.ts";
-import type { Plan } from "../../../shared/domain/schemas/plan-document.schema.ts";
-import type { Candidate, Finding, Judged, JudgementRequest, Validator, Verdict } from "../schemas/work-order-assessment.schema.ts";
-import type { Change } from "../../../shared/domain/schemas/change-record.schema.ts";
+import type { PlanParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import type { Candidate, FindingParams, JudgedParams, JudgementRequestParams, Validator, VerdictParams } from "../schemas/work-order-assessment.schema.ts";
+import type { ChangeParams } from "../../../shared/domain/schemas/change-record.schema.ts";
 
 export class WorkOrderAssessmentService {
-  productFindings(change: Change, products: Record<string, { schema: string }>): Finding[] {
+  productFindings(change: ChangeParams, products: Record<string, { schema: string }>): FindingParams[] {
     const names = Object.keys(products);
     if (!names.length) return [];
     const rule = "names-a-product";
@@ -38,7 +38,7 @@ export class WorkOrderAssessmentService {
     return [];
   }
 
-  knownSchema(change: Change, schemas: string[]): string {
+  knownSchema(change: ChangeParams, schemas: string[]): string {
     if (change.schema && schemas.includes(change.schema)) return change.schema;
 
     throw new NotValidatable(
@@ -46,11 +46,11 @@ export class WorkOrderAssessmentService {
     );
   }
 
-  planFindings(change: Change): Finding[] {
+  planFindings(change: ChangeParams): FindingParams[] {
     return change.plan === undefined ? [{ rule: "has-a-plan", message: "the change has no plan.md: every change has a plan" }] : [];
   }
 
-  linkFindings(change: Change, lookup: (name: string) => Change | undefined): Finding[] {
+  linkFindings(change: ChangeParams, lookup: (name: string) => ChangeParams | undefined): FindingParams[] {
     return change.linked.flatMap((name) => {
       const other = lookup(name);
 

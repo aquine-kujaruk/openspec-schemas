@@ -45,7 +45,7 @@ it("archives after standardizing and remakes the gauges", async () => {
     return { success: true, output: "" };
   });
 
-  await expect(saga.execute(name)).resolves.toEqual([{ change: name, place: "archived", as: `2026-11-28-${name}` }]);
+  await expect(saga.execute(name)).resolves.toEqual([{ change: name, place: "archived", archivedAs: `2026-11-28-${name}` }]);
   expect(operations.makeGauges).toHaveBeenCalledOnce();
 });
 

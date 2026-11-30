@@ -4,8 +4,8 @@ import { expect } from "vitest";
 import { protectedAreas } from "../../../factory/change-control/framework/layout.ts";
 import { AuthorizeWriteUseCase } from "../../../factory/change-control/application/use-cases/authorize-write.use-case.ts";
 import { AuthorizeWriteSaga } from "../../../factory/change-control/framework/sagas/authorize-write.saga.ts";
-import type { WritableLine } from "../../../factory/change-control/domain/schemas/write-boundary.schema.ts";
-import type { RestrictedAreaProps } from "../../../factory/change-control/domain/schemas/restricted-area.schema.ts";
+import type { WritableLineParams } from "../../../factory/change-control/domain/schemas/write-boundary.schema.ts";
+import type { RestrictedAreaParams } from "../../../factory/change-control/domain/schemas/restricted-area.schema.ts";
 import type { AuthorizationValueObject } from "../../../factory/change-control/domain/value-objects/authorization.value-object.ts";
 import { InMemoryWriteBoundaryRepository } from "./repositories/in-memory-write-boundary.repository.ts";
 
@@ -18,10 +18,10 @@ export function createSteps() {
   let made = "clean-cli";
   let active: string | undefined;
   let line: string | undefined;
-  let declared: Array<WritableLine & { process: string }> = [];
+  let declared: Array<WritableLineParams & { process: string }> = [];
   let implicitRoots = configuredRoots;
   const additions: unknown[] = [];
-  const restrictedAreas: RestrictedAreaProps[] = [];
+  const restrictedAreas: RestrictedAreaParams[] = [];
   let authorization: AuthorizationValueObject;
 
   const judge = async (files: string[]): Promise<void> => {

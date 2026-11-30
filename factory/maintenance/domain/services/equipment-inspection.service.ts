@@ -3,14 +3,14 @@ import type { EquipmentEntity } from "../entities/equipment.entity.ts";
 import {
   RepairKind,
   type EquipmentFinding,
-  type EquipmentNotes,
-  type EquipmentReading,
+  type EquipmentNotesParams,
+  type EquipmentReadingParams,
 } from "../schemas/equipment-reading.schema.ts";
 
 import { MaintenanceKind } from "../schemas/maintenance-item.schema.ts";
 
 export class EquipmentInspectionService {
-  findings(equipment: EquipmentEntity, reading: EquipmentReading): EquipmentFinding[] {
+  findings(equipment: EquipmentEntity, reading: EquipmentReadingParams): EquipmentFinding[] {
     const found: EquipmentFinding[] = [];
 
     const missing = (
@@ -104,7 +104,7 @@ export class EquipmentInspectionService {
     return found;
   }
 
-  notes(equipment: EquipmentEntity, reading: EquipmentNotes): string[] {
+  notes(equipment: EquipmentEntity, reading: EquipmentNotesParams): string[] {
     const found = reading.missingKeys.map(({ name, slug, file }) =>
       `the key ${name} that the procedure ${slug} (${file}) needs is in neither the environment nor .env: only the person can add it`,
     );
@@ -119,7 +119,7 @@ export class EquipmentInspectionService {
 
     const { typeChecker } = equipment.project;
     const have = reading.typeCheckerVersion;
-    const major = (v: string) => Number(v.split(".")[0]);
+    const major = (version: string) => Number(version.split(".")[0]);
 
     if (have && major(have) < major(typeChecker.version))
       found.push(`${typeChecker.name} ${have} is older than ${typeChecker.version}: the language server the package declares will not start`);
@@ -131,12 +131,12 @@ export class EquipmentInspectionService {
   }
 
   private static atLeast(version: string, least: string): boolean {
-    const [a, b] = [version, least].map((value) =>
+    const [current, minimum] = [version, least].map((value) =>
       value.replace(/^v/, "").split(".").map(Number),
     );
 
     for (let i = 0; i < 3; i++) {
-      if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+      if ((current[i] ?? 0) !== (minimum[i] ?? 0)) return (current[i] ?? 0) > (minimum[i] ?? 0);
     }
 
     return true;

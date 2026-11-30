@@ -7,4 +7,4 @@ export const TaskProofSchema = z.object({
   unchanged: z.array(z.string()),
 });
 
-export type TaskProofProps = z.input<typeof TaskProofSchema>;
+export type TaskProofParams = z.input<typeof TaskProofSchema>;

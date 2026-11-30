@@ -2,9 +2,9 @@ import { z } from "zod";
 import type { RunInspectionTool } from "./lint.adapter-interface.ts";
 
 export type DrawingRecord = { path: string; file: string; gherkin: string };
-export type GaugeRunRecord = { exitStatus: number; drawings: DrawingRecord[] };
+export type GaugeRunRecordResponse = { exitStatus: number; drawings: DrawingRecord[] };
 
-export const GaugeRunRecordSchema: z.ZodType<GaugeRunRecord> = z.object({
+export const GaugeRunRecordSchema: z.ZodType<GaugeRunRecordResponse> = z.object({
   exitStatus: z.number().int(),
   drawings: z.array(z.object({ path: z.string().min(1), file: z.string(), gherkin: z.string() })),
 });
@@ -74,6 +74,6 @@ export type GeneratedPorts = {
 };
 
 export interface GherkinAdapterInterface {
-  makeGauges(args: readonly string[]): Promise<GaugeRunRecord>;
+  makeGauges(args: readonly string[]): Promise<GaugeRunRecordResponse>;
   generate(args: string[], record?: (drawing: DrawingRecord) => void): Promise<number>;
 }

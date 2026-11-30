@@ -2,7 +2,7 @@ import type { WorkOrderAssessmentRepositoryInterface } from "../../application/r
 import { indexStanding } from "../../../shared/domain/schemas/standing-record.schema.ts";
 import { DECISIONS, PROCEDURES, type OpenSpecAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import type { DecisionJudgeAdapterInterface } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
-import type { JudgementRequest } from "../../domain/schemas/work-order-assessment.schema.ts";
+import type { JudgementRequestParams } from "../../domain/schemas/work-order-assessment.schema.ts";
 
 export class WorkOrderAssessmentRepositoryImplementation implements WorkOrderAssessmentRepositoryInterface {
   private readonly orders: OpenSpecAdapterInterface;
@@ -29,11 +29,11 @@ export class WorkOrderAssessmentRepositoryImplementation implements WorkOrderAss
 
   findJudge(root: string, product?: string) { return this.judges.judgeOf(root, product); }
 
-  findJudgement(root: string, name: string, model: string, request: JudgementRequest) {
+  findJudgement(root: string, name: string, model: string, request: JudgementRequestParams) {
     return this.judges.recorded(root, name, model, request);
   }
 
-  recordJudgement(root: string, name: string, model: string, request: JudgementRequest, probability: number) {
+  recordJudgement(root: string, name: string, model: string, request: JudgementRequestParams, probability: number) {
     this.judges.record(root, name, model, request, probability);
   }
 }

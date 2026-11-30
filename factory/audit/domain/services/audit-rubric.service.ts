@@ -1,5 +1,5 @@
 import { AuditException } from "../exceptions/audit.exceptions.ts";
-import type { AuditFile, AuditRubric, AuditRow as Row, LoadedAuditRow as LoadedRow } from "../schemas/audit-material.schema.ts";
+import type { AuditFileParams, AuditRubricParams, AuditRowParams as Row, LoadedAuditRowParams as LoadedRow } from "../schemas/audit-material.schema.ts";
 import { AuditFindingValueObject } from "../value-objects/audit-finding.value-object.ts";
 
 const CROSS_FILE = "across files";
@@ -44,7 +44,7 @@ export class AuditRubricService {
     return rows.some((row) => row.id === "S28" && !row.crossFile);
   }
 
-  warningTitle(row: Row, file: AuditFile, inventory: AuditFile[]): string {
+  warningTitle(row: Row, file: AuditFileParams, inventory: AuditFileParams[]): string {
     const service = /^(.*\/domain)\/services\/(?:.*\/)?([\w-]+)\.service\.ts$/.exec(file.path);
     if (row.id !== "S28" || !service) return row.title;
 
@@ -98,20 +98,20 @@ export class AuditRubricService {
 
     const product = [
       ...(VOCABULARY.exec(section)?.[1] ?? "").matchAll(/`([^`]+)`/g),
-    ].map((m) => m[1].toLowerCase());
+    ].map((match) => match[1].toLowerCase());
 
     const rows: Row[] = [];
 
     for (const line of section.split("\n")) {
-      const c = AuditRubricService.cells(line);
-      if (!c || !/^S\d{2}$/.test(c[0])) continue;
+      const cells = AuditRubricService.cells(line);
+      if (!cells || !/^S\d{2}$/.test(cells[0])) continue;
 
-      if (c.length < 4)
+      if (cells.length < 4)
         throw new AuditException(
-          `rubric row ${c[0]}: expected ID, rule, question and layers (${c.length} cells)`,
+          `rubric row ${cells[0]}: expected ID, rule, question and layers (${cells.length} cells)`,
         );
 
-      const [id, rule, question, layers] = c;
+      const [id, rule, question, layers] = cells;
       const crossFile = layers === CROSS_FILE;
 
       rows.push({
@@ -122,7 +122,7 @@ export class AuditRubricService {
           ? []
           : layers
               .split(",")
-              .map((f) => f.trim())
+              .map((cell) => cell.trim())
               .filter(Boolean),
         crossFile,
       });
@@ -136,12 +136,12 @@ export class AuditRubricService {
     vocabulary: { packages: string[]; product: string[] },
   ): string | undefined {
     const named = [
-      ...AuditRubricService.terms(vocabulary.packages).filter((t) => AuditRubricService.mentions(question, t)),
-      ...AuditRubricService.terms(vocabulary.product).filter((t) => AuditRubricService.mentions(question, t)),
+      ...AuditRubricService.terms(vocabulary.packages).filter((term) => AuditRubricService.mentions(question, term)),
+      ...AuditRubricService.terms(vocabulary.product).filter((term) => AuditRubricService.mentions(question, term)),
     ];
 
     return named.length
-      ? `names ${named.map((n) => `\`${n}\``).join(", ")}`
+      ? `names ${named.map((name) => `\`${name}\``).join(", ")}`
       : undefined;
   }
 
@@ -159,7 +159,7 @@ export class AuditRubricService {
     });
   }
 
-  loadDocuments(documents: AuditRubric[], packages: string[]): LoadedRow[] {
+  loadDocuments(documents: AuditRubricParams[], packages: string[]): LoadedRow[] {
     const from = new Map<string, string>();
     const rows: LoadedRow[] = [];
 
@@ -181,7 +181,7 @@ export class AuditRubricService {
     return /^\|(.*)\|\s*$/
       .exec(line)?.[1]
       .split(" | ")
-      .map((c) => c.trim());
+      .map((cells) => cells.trim());
   }
 
   private static firstSentence(text: string): string {
@@ -199,8 +199,8 @@ export class AuditRubricService {
     return [
     ...new Set(
       words
-        .flatMap((w) => [w, w.replace(/^@[^/]+\//, "")])
-        .map((w) => w.toLowerCase()),
+        .flatMap((word) => [word, word.replace(/^@[^/]+\//, "")])
+        .map((word) => word.toLowerCase()),
     ),
   ];
   }

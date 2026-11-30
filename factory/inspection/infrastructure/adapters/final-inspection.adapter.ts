@@ -2,11 +2,11 @@ import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.
 import { join } from "node:path";
 import { cacheDir, capture, self } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
-import { EndToEndReportSchema, FileGaugeReportSchema, FinalInspectionRecordSchema } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
+import { EndToEndReportSchema, FileGaugeReportSchema, FinalInspectionRecordResponseSchema } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 
 import type {
-  EndToEndRecord, FileGaugeRecord, FinalInspectionAdapterInterface, FinalInspectionRecord,
-  InspectionCertificateRecord,
+  EndToEndRecordResponse, FileGaugeRecordResponse, FinalInspectionAdapterInterface, FinalInspectionRecordResponse,
+  InspectionCertificateRecordResponse,
 } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 
 import type { QualityCertificateFileAdapterInterface } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
@@ -14,7 +14,7 @@ import type { QualityCertificateFileAdapterInterface } from "../adapter-interfac
 const { existsSync, readFileSync, rmSync } = fileSystem;
 
 export type InspectionResources = {
-  snapshot: FinalInspectionRecord;
+  snapshot: FinalInspectionRecordResponse;
   line?: string;
   auditEnvironment: NodeJS.ProcessEnv;
   findWorkstream(file: string): string | undefined;
@@ -31,15 +31,15 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     this.certificates = certificates;
   }
 
-  async load(): Promise<FinalInspectionRecord> {
-    return FinalInspectionRecordSchema.parse(this.resources.snapshot);
+  async load(): Promise<FinalInspectionRecordResponse> {
+    return FinalInspectionRecordResponseSchema.parse(this.resources.snapshot);
   }
 
   private get selection(): string[] {
     return this.resources.line ? ["--product", this.resources.line] : [];
   }
 
-  async gauges(files: string[]): Promise<FileGaugeRecord[]> {
+  async gauges(files: string[]): Promise<FileGaugeRecordResponse[]> {
     const report = join(cacheDir(this.root), "evidence.json");
     rmSync(report, { force: true });
 
@@ -63,7 +63,7 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     return self(this.root, [...args, ...this.selection]);
   }
 
-  async endToEnd(): Promise<EndToEndRecord[]> {
+  async endToEnd(): Promise<EndToEndRecordResponse[]> {
     const report = join(cacheDir(this.root), "e2e.json");
     rmSync(report, { force: true });
     const result = await this.run(["gauge", "run", "e2e", "--report", report]);
@@ -104,7 +104,7 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     return this.certificates.digestOf(name);
   }
 
-  async save(record: InspectionCertificateRecord): Promise<void> {
+  async save(record: InspectionCertificateRecordResponse): Promise<void> {
     this.certificates.writeEvidence(record);
   }
 }

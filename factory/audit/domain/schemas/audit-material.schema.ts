@@ -8,20 +8,20 @@ const AuditRowSchema = z.object({
   crossFile: z.boolean(),
 });
 
-export type AuditRow = z.infer<typeof AuditRowSchema>;
+export type AuditRowParams = z.infer<typeof AuditRowSchema>;
 
 const LoadedAuditRowSchema = AuditRowSchema.extend({
   verdict: z.enum(["accepted", "rejected"]),
   reason: z.string().optional(),
 });
 
-export type LoadedAuditRow = z.infer<typeof LoadedAuditRowSchema>;
+export type LoadedAuditRowParams = z.infer<typeof LoadedAuditRowSchema>;
 
 const AuditSourceSchema = z.object({ path: z.string(), content: z.string() });
-export type AuditSource = z.infer<typeof AuditSourceSchema>;
+export type AuditSourceParams = z.infer<typeof AuditSourceSchema>;
 const AuditFileSchema = AuditSourceSchema.extend({ folder: z.string() });
-export type AuditFile = z.infer<typeof AuditFileSchema>;
-export type AuditSpan = { from: number; to: number; label: string; parts: AuditSpan[] };
+export type AuditFileParams = z.infer<typeof AuditFileSchema>;
+export type AuditSpan = { firstLine: number; lastLine: number; label: string; parts: AuditSpan[] };
 
 const AuditQuestionSchema = z.object({
   name: z.string(),
@@ -29,16 +29,16 @@ const AuditQuestionSchema = z.object({
   excerpt: z.string(),
 });
 
-export type AuditQuestion = z.infer<typeof AuditQuestionSchema>;
+export type AuditQuestionParams = z.infer<typeof AuditQuestionSchema>;
 
 export type AuditAnswers = Map<string, number>;
 
 const AuditRubricSchema = z.object({ path: z.string(), markdown: z.string() });
-export type AuditRubric = z.infer<typeof AuditRubricSchema>;
+export type AuditRubricParams = z.infer<typeof AuditRubricSchema>;
 
 export const AuditPassSchema = z.object({
   rubric: z.string().optional(),
   files: z.record(z.string(), z.object({ hash: z.string(), commit: z.string().nullable() })),
 });
 
-export type AuditPass = z.infer<typeof AuditPassSchema>;
+export type AuditPassParams = z.infer<typeof AuditPassSchema>;

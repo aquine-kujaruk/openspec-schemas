@@ -38,6 +38,8 @@ describe("Rule: The command's own tests are generated from its specs as changes 
       {
         cwd,
         encoding: "utf8",
+        // The decision model judges no task here: the setup exports the developer's key for the rubric tests.
+        env: { ...process.env, OPENAI_API_KEY: "" },
       },
     );
     expect(r.status, `${r.stdout}\n${r.stderr}`).toBe(0);

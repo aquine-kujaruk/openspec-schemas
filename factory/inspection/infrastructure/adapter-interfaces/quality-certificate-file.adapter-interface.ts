@@ -1,7 +1,7 @@
-import type { InspectionCertificateRecord } from "./final-inspection.adapter-interface.ts";
+import type { InspectionCertificateRecordResponse } from "./final-inspection.adapter-interface.ts";
 
 export interface QualityCertificateFileAdapterInterface {
   digestOf(name: string): Promise<string>;
-  readEvidence(name: string): Pick<InspectionCertificateRecord, "verdict" | "digest"> | undefined;
-  writeEvidence(record: InspectionCertificateRecord): void;
+  readEvidence(name: string): Pick<InspectionCertificateRecordResponse, "verdict" | "digest"> | undefined;
+  writeEvidence(record: InspectionCertificateRecordResponse): void;
 }

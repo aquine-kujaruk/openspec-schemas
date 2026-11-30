@@ -1,23 +1,23 @@
 import type { FileConditionBuilder } from "archunit";
 import { z } from "zod";
-import type { Platform } from "./platform.schema.ts";
-import type { Review } from "./review.schema.ts";
+import type { PlatformParams } from "./platform.schema.ts";
+import type { ReviewParams } from "./review.schema.ts";
 
-export type { Platform } from "./platform.schema.ts";
-export type { Review } from "./review.schema.ts";
+export type { PlatformParams } from "./platform.schema.ts";
+export type { ReviewParams } from "./review.schema.ts";
 
 export type LintRules = Record<string, unknown>;
 export type OxlintOverride = { files?: string[]; rules?: LintRules };
 
 export type Layer = {
   name: string;
-  fallow?: Fallow;
+  fallow?: FallowParams;
   oxlint?: Oxlint;
   archunit?: Archunit;
 };
 
 const VetoedSchema = z.object({ packages: z.array(z.string()), patterns: z.array(z.string()) });
-export type Vetoed = z.infer<typeof VetoedSchema>;
+export type VetoedParams = z.infer<typeof VetoedSchema>;
 
 const ZoneSchema = z.object({ name: z.string(), patterns: z.array(z.string()) });
 type Zone = z.infer<typeof ZoneSchema>;
@@ -44,9 +44,9 @@ const FallowSchema = z.object({
   forbiddenCalls: z.array(ForbiddenCallsSchema),
 });
 
-export type Fallow = z.infer<typeof FallowSchema>;
+export type FallowParams = z.infer<typeof FallowSchema>;
 
-export type Oxlint = (platform: Platform) => OxlintOverride[];
+export type Oxlint = (platform: PlatformParams) => OxlintOverride[];
 
 export type RuleContext = {
   files: () => FileConditionBuilder;
@@ -59,18 +59,18 @@ export type Rule = {
   check: () => Promise<unknown[]>;
 };
 
-export type Archunit = (ctx: RuleContext) => Rule[];
+export type Archunit = (context: RuleContext) => Rule[];
 
 
 export type Check = {
   id: string;
   args: string[];
-  config: (o: Options) => Record<string, unknown>;
+  config: (options: Options) => Record<string, unknown>;
 };
 
 export type WorkstreamDeclaration = {
   examples?: string[];
-  layers: (o: Options) => Layer[];
+  layers: (options: Options) => Layer[];
   checks?: Check[];
   tests?: Array<"acceptance" | "integration" | "unit">;
 };
@@ -91,27 +91,27 @@ export type Options = {
   e2e: string;
   base?: string[];
   entry: string[];
-  frameworks: { core: Vetoed; infrastructure: Vetoed };
+  frameworks: { core: VetoedParams; infrastructure: VetoedParams };
   schemaPackage: string;
   emergent?: Record<string, string>;
 };
 
 const TopologySchema = z.record(z.string(), z.object({ dependsOn: z.array(z.string()) }));
-export type Topology = z.infer<typeof TopologySchema>;
+export type TopologyParams = z.infer<typeof TopologySchema>;
 
 export type FactoryConfig = Options & {
-  platform: Platform;
-  review: Review;
+  platform: PlatformParams;
+  review: ReviewParams;
   ignore: string[];
   allowUnmatched: string[];
-  workstreams: Topology;
+  workstreams: TopologyParams;
 };
 
 export type Architecture = {
-  platform: Platform;
+  platform: PlatformParams;
   workstreams: Workstream[];
   folders?: Record<string, string>;
-  review: Review;
+  review: ReviewParams;
   ignore: string[];
   allowUnmatched: string[];
   checks?: Check[];
@@ -145,7 +145,7 @@ export type CoreDefinition = {
   name: string;
   description: string;
   workstreams: string[];
-  topology: Topology;
+  topology: TopologyParams;
   checks?: Check[];
   examples?: Partial<FactoryConfig>;
 };
@@ -161,7 +161,7 @@ const LanguageServerSchema = z.object({
   extensionToLanguage: z.record(z.string(), z.string()),
 });
 
-export type LanguageServer = z.infer<typeof LanguageServerSchema>;
+export type LanguageServerParams = z.infer<typeof LanguageServerSchema>;
 
 export type PackageManifest = {
   name: string;
@@ -173,7 +173,7 @@ export type PackageManifest = {
     | { tool: string; path: string }
     | { repository: string; commit?: string; path: string }
   >;
-  languageServers: LanguageServer[];
+  languageServers: LanguageServerParams[];
   packageManager: { name: string; version: string };
   /**
    * What a project supplies itself: its test runner, its type checker at the version the language

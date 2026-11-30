@@ -1,8 +1,8 @@
 import { z } from "zod";
-import type { Plan } from "../../../shared/domain/schemas/plan-document.schema.ts";
-import type { Consolidated } from "../../../shared/domain/schemas/standing-record.schema.ts";
+import type { PlanParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import type { ConsolidatedParams } from "../../../shared/domain/schemas/standing-record.schema.ts";
 
-import type { Change } from "../../../shared/domain/schemas/change-record.schema.ts";
+import type { ChangeParams } from "../../../shared/domain/schemas/change-record.schema.ts";
 
 const FindingSchema = z.object({
   rule: z.string(),
@@ -11,18 +11,18 @@ const FindingSchema = z.object({
   tag: z.string().optional(),
 });
 
-export type Finding = z.infer<typeof FindingSchema>;
+export type FindingParams = z.infer<typeof FindingSchema>;
 
 const JudgementRequestSchema = z.object({ block: z.string(), state: z.string(), instructions: z.string() });
 
-export type JudgementRequest = z.infer<typeof JudgementRequestSchema>;
+export type JudgementRequestParams = z.infer<typeof JudgementRequestSchema>;
 
 const JudgedSchema = z.object({
   configured: z.boolean(),
   answers: z.map(z.string(), z.union([z.number(), z.object({ error: z.string() })])),
 });
 
-export type Judged = z.infer<typeof JudgedSchema>;
+export type JudgedParams = z.infer<typeof JudgedSchema>;
 
 const VerdictSchema = z.object({
   change: z.string(),
@@ -31,18 +31,18 @@ const VerdictSchema = z.object({
   findings: z.array(FindingSchema),
 });
 
-export type Verdict = z.infer<typeof VerdictSchema>;
+export type VerdictParams = z.infer<typeof VerdictSchema>;
 
 export type Candidate = {
-  change: Change;
-  plan: Plan;
-  consolidated: Consolidated;
+  change: ChangeParams;
+  plan: PlanParams;
+  consolidated: ConsolidatedParams;
   workstreams: string[];
   spike?: string;
-  judged: Judged;
+  judged: JudgedParams;
 };
 
 export type Validator = {
-  ready: (candidate: Candidate) => Finding[];
-  judgements?: (candidate: Omit<Candidate, "judged">) => JudgementRequest[];
+  ready: (candidate: Candidate) => FindingParams[];
+  judgements?: (candidate: Omit<Candidate, "judged">) => JudgementRequestParams[];
 };

@@ -2,20 +2,20 @@ import { z } from "zod";
 
 const FingerprintSchema = z.string().regex(/^[a-f0-9]{64}$/);
 
-const RubricObservationSchema = z.object({
+const RubricObservationResponseSchema = z.object({
   score: z.number().min(0).max(1),
   model: z.string().min(1),
   question: FingerprintSchema,
   case: FingerprintSchema,
   date: z.string().datetime(),
-  baseline: z.object({ by: z.literal("person"), reason: z.string().min(1) }).optional(),
+  baseline: z.object({ decidedBy: z.literal("person"), reason: z.string().min(1) }).optional(),
 });
 
-export const RubricHistorySchema = z.record(z.string(), z.array(RubricObservationSchema));
-export type RubricObservation = z.infer<typeof RubricObservationSchema>;
+export const RubricHistorySchema = z.record(z.string(), z.array(RubricObservationResponseSchema));
+export type RubricObservationResponse = z.infer<typeof RubricObservationResponseSchema>;
 
 
 export interface RubricEvidenceAdapterInterface {
-  read(id: string): RubricObservation[];
-  append(id: string, observation: RubricObservation): Promise<RubricObservation[]>;
+  read(id: string): RubricObservationResponse[];
+  append(id: string, observation: RubricObservationResponse): Promise<RubricObservationResponse[]>;
 }

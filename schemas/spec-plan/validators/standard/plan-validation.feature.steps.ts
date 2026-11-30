@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect } from "vitest";
 import { loadSchema } from "factory/sdk";
-import { validateChange, type Verdict } from "factory/sdk";
+import { validateChange, type VerdictParams } from "factory/sdk";
 import { declareProducts } from "factory/sdk";
 
 /**
@@ -70,7 +70,7 @@ export function createSteps() {
   let approvedAt: string | undefined = "2026-11-12";
   const changeDecisions: string[] = [];
   const extraSpecs: Record<string, string> = {};
-  let verdict: Verdict | undefined;
+  let verdict: VerdictParams | undefined;
   let name = CHANGE;
   let product: string | undefined;
   let links: string[] = [];

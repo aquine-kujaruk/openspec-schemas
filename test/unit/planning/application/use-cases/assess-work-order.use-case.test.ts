@@ -5,13 +5,13 @@ import type {
   WorkOrderAssessmentRepositoryInterface,
   WorkOrderProcess,
 } from "../../../../../factory/planning/application/repository-interfaces/work-order-assessment.repository-interface.ts";
-import type { Candidate, JudgementRequest } from "../../../../../factory/planning/domain/schemas/work-order-assessment.schema.ts";
+import type { Candidate, JudgementRequestParams } from "../../../../../factory/planning/domain/schemas/work-order-assessment.schema.ts";
 
 const PLAN = "---\nname: c\napproved_at: 2026-11-27\n---\n\n# C\n\n## Goal\n\n## Decisions\n\n## Open questions\n";
 
-const setup = (judge: Judge | null, requests: JudgementRequest[]) => {
+const setup = (judge: Judge | null, requests: JudgementRequestParams[]) => {
   const recorded = new Map<string, number>();
-  const key = (model: string, r: JudgementRequest) => `${model}|${r.block}|${r.instructions}|${r.state}`;
+  const key = (model: string, r: JudgementRequestParams) => `${model}|${r.block}|${r.instructions}|${r.state}`;
   let seen: Candidate["judged"] | undefined;
   const records: WorkOrderAssessmentRepositoryInterface = {
     findWorkOrder: (_root, name) => ({ name, dir: "/c", schema: "spec-plan", plan: PLAN, noBehaviour: true, deltaSpecs: [], linked: [] }),
@@ -40,7 +40,7 @@ const setup = (judge: Judge | null, requests: JudgementRequest[]) => {
   return { use, judged: () => seen!, recorded };
 };
 
-const request = (state: string): JudgementRequest => ({ block: "money-in-cents", state, instructions: "holds?" });
+const request = (state: string): JudgementRequestParams => ({ block: "money-in-cents", state, instructions: "holds?" });
 
 describe("judging an agent's decisions before validation", () => {
   it("asks once per text and model, then reuses the record", async () => {
