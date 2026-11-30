@@ -83,7 +83,7 @@ export const filesOfHook: (input: unknown) => string[];
 **Tests**
 
 - `test/integration/change-control/plant-repository.test.ts` (renamed from `write-boundary-repository.test.ts`) passes with the new names.
-- `test/unit/shared/framework/hook-input.test.ts` (moved from `test/unit/change-control/domain/schemas/write-request.schema.test.ts`) keeps every case of `writeRequestOfHook` for `filesOfHook`.
+- `test/schemas/hook-input.test.ts` (moved from `test/unit/change-control/domain/schemas/write-request.schema.test.ts`) keeps every case of `writeRequestOfHook` for `filesOfHook`.
 
 - [x] infrastructure: rename `write-boundary.repository-interface.ts` to `plant.repository-interface.ts` with `PlantRepositoryInterface.readPlant`
 - [x] infrastructure: rename `write-boundary.adapter-interface.ts` to `plant.adapter-interface.ts`, with `PlantResponseSchema` and `PlantResponse`
@@ -91,10 +91,12 @@ export const filesOfHook: (input: unknown) => string[];
 - [x] infrastructure: rename `write-boundary.repository-implementation.ts` to `plant.repository-implementation.ts` with `PlantRepositoryImplementation`
 - [x] infrastructure: rename the integration test to `test/integration/change-control/plant-repository.test.ts` and the in-memory repository under `test/acceptance/change-control/repositories/`
 - [x] cli-framework: move `writeRequestOfHook` from `factory/change-control/domain/schemas/write-request.schema.ts` to `filesOfHook` in `factory/shared/framework/hook-input.ts`, delete `write-request.schema.ts`, and call it from `ChangeControlController`
-- [x] cli-framework: move `write-request.schema.test.ts` to `test/unit/shared/framework/hook-input.test.ts`
+- [x] cli-framework: move `write-request.schema.test.ts` to `test/schemas/hook-input.test.ts`
 - [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the verify phase**: The hook-input test lives in `test/schemas/hook-input.test.ts`: `factory/shared/framework` is not core, so a unit test under `test/unit/shared/framework/` breaks unit-test-targets-core-file. The task now names where it is.
 
 ## Next step
 
