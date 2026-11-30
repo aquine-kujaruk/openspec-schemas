@@ -15,6 +15,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:changed": "vitest run --changed origin/main",
     "factory:dev": "node factory/main.ts",
     "check": "pnpm run typecheck && pnpm run factory:dev gauge make --check && pnpm run test"
   },

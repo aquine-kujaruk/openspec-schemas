@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -96,6 +96,22 @@ describe("the release workflow installs the release it published", () => {
       "pnpm exec factory equipment inspect --fix",
     ]);
     expect(git(remote, "log", "-1", "--format=%s", "main")).toBe("chore(deps): install factory 1.1.0 [skip ci]");
+  });
+
+  it("removes the schema folders gauge make emitted, keeping links, before linking the installed schemas", () => {
+    const { root, run, calls } = repository("1.1.0", "1.0.0", ["packages-v1.1.0"]);
+    const schemas = join(root, "openspec/schemas");
+
+    mkdirSync(join(schemas, "clean-cli"), { recursive: true });
+    writeFileSync(join(schemas, "clean-cli/schema.yaml"), "emitted\n");
+    symlinkSync(root, join(schemas, "spec-plan"));
+
+    const result = run();
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(existsSync(join(schemas, "clean-cli"))).toBe(false);
+    expect(lstatSync(join(schemas, "spec-plan")).isSymbolicLink()).toBe(true);
+    expect(calls().at(-1)).toBe("pnpm exec factory equipment inspect --fix");
   });
 
   it("does nothing when apm.yml already installs the version", () => {
