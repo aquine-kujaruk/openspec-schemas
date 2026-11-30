@@ -67,8 +67,8 @@ const forbiddenNames: () => Set<string>; // schemas, workstreams, layer folders,
 
 - `test/schemas/factory-knows-no-schema.test.ts` (new) lists every offending literal with its file and line. It is expected to fail until phase 3.
 
-- [x] modules: write `forbiddenNames` in `test/schemas/factory-knows-no-schema.test.ts`, reading schema names from `schemas/*/schema.ts`, workstream ids and layer folders from each `workstream.ts`, rubric ids from each `RUBRIC.md`, and harness paths from `layout.json`
-- [x] modules: write the test: parse each `factory/**/*.ts` but `sdk.ts` and `plant.ts` with the TypeScript compiler API, and report each string or template literal equal to a forbidden name
+- [x] modules: write `forbiddenNames` in `test/schemas/factory-knows-no-schema.test.ts`, reading schema names from each schema file, workstream ids and layer folders from each workstream file, rubric ids from each rubric, and harness paths from the layout file
+- [x] modules: write the test: parse each `factory/**/*.ts` but the SDK and plant seams with the TypeScript compiler API, and report each string or template literal equal to a forbidden name
 - [x] modules: run `pnpm run test -- test/schemas/factory-knows-no-schema.test.ts` and record the offending literals under Feedback as the list the later tasks clear
 
 #### Rubric rows declare their kind
@@ -118,7 +118,7 @@ readLayout(): Promise<LayoutResponse>;        // from the installed package's la
 - [x] infrastructure: declare `coreLayout` and `CoreLayoutResponseSchema` in `audit.adapter-interface.ts`
 - [x] adapters: implement `coreLayout` in `audit.adapter.ts` from the catalog's description of the product's core layers, including the domain layer's `roles`
 - [x] app-domain: replace the folder literals in `AuditUseCase`/`AuditScopeValueObject` and the folder and suffix patterns in `RubricEntity` and `AuditRoundEntity` with the values of `coreLayout`
-- [x] adapters: in `catalog.adapter.ts`, replace the `"clean-cli"` default with the project's default schema read from `openspec/config.yaml`
+- [x] adapters: in `catalog.adapter.ts`, replace the `"clean-cli"` default with the project's default schema read from the OpenSpec config
 - [x] modules: move `factory/change-control/framework/layout.json` to `schemas/shared/layout.json`, and make `tools/build.ts` copy it into the package's command
 - [x] adapters: read the layout from the installed package in change control's plant adapter, and delete `factory/change-control/framework/layout.schema.ts`, keeping its schema in the adapter interface
 - [x] infrastructure: add the two integration cases to `test/integration/audit/audit-repository.test.ts` and `test/integration/change-control/plant-repository.test.ts`
@@ -171,6 +171,7 @@ readLayout(): Promise<LayoutResponse>;        // from the installed package's la
   - `factory/shared/domain/schemas/configuration.schema.ts:65 "modules"`
   - `factory/shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts:44 "openspec/adr"`
   - `factory/shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts:45 "openspec/runbooks"`
+- **the verify phase**: Three tasks named files they only read (`workstream.ts`, `sdk.ts`, `openspec/config.yaml`); they now name them without backticks as sources, not targets. The checks of app-domain, infrastructure and adapters fail on the new line-types schema's type name, an adapter interface importing an adapter, and the audit and plant adapters importing domain schemas.
 
 ## Next step
 
