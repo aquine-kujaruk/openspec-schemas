@@ -6,8 +6,8 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { projectOf } from "../../../factory/plant.ts";
 import { LayoutSchema, type LayoutParams } from "../../../factory/change-control/framework/layout.schema.ts";
-import { WriteBoundaryAdapter } from "../../../factory/change-control/infrastructure/adapters/write-boundary.adapter.ts";
-import { WriteBoundaryRepositoryImplementation } from "../../../factory/change-control/infrastructure/repository-implementations/write-boundary.repository-implementation.ts";
+import { PlantAdapter } from "../../../factory/change-control/infrastructure/adapters/plant.adapter.ts";
+import { PlantRepositoryImplementation } from "../../../factory/change-control/infrastructure/repository-implementations/plant.repository-implementation.ts";
 import { readyChange, scratchProject, write } from "../../schemas/support/factory-fixtures.ts";
 
 const CLI = fileURLToPath(new URL("../../../factory/main.ts", import.meta.url));
@@ -119,9 +119,9 @@ describe("the command as an agent's hook", () => {
   }, 60_000);
 });
 
-describe("the project write boundary repository", () => {
+describe("the plant repository", () => {
   it("keeps paths in the configured project root and preserves the actual configured line", async () => {
-    const root = mkdtempSync(join(tmpdir(), "write-boundary-"));
+    const root = mkdtempSync(join(tmpdir(), "plant-repository-"));
     temporaryRoots.push(root);
     const config = {
       lines: [{
@@ -131,14 +131,14 @@ describe("the project write boundary repository", () => {
       protectedAreas: [],
       restrictedAreas: [],
     };
-    const boundary = new WriteBoundaryRepositoryImplementation(
-      new WriteBoundaryAdapter(root, join(root, "apps/api"), config),
+    const plant = new PlantRepositoryImplementation(
+      new PlantAdapter(root, join(root, "apps/api"), config),
     );
 
-    expect(await boundary.getBoundary()).toEqual(config);
-    expect(boundary.findProjectPath("src/order.ts")).toBe("apps/api/src/order.ts");
-    expect(boundary.findProjectPath(join(root, "factory.config.ts"))).toBe("factory.config.ts");
-    expect(boundary.findProjectPath("../../../other-project/file.ts")).toBeNull();
+    expect(await plant.readPlant()).toEqual(config);
+    expect(plant.projectPath("src/order.ts")).toBe("apps/api/src/order.ts");
+    expect(plant.projectPath(join(root, "factory.config.ts"))).toBe("factory.config.ts");
+    expect(plant.projectPath("../../../other-project/file.ts")).toBeNull();
   });
 
   const restrictedAreas = [{ name: "rules", paths: ["schemas"], guidance: "plan the rule change" }];
@@ -154,8 +154,8 @@ describe("the project write boundary repository", () => {
       protectedAreas: [],
       ...addition,
     };
-    const boundary = new WriteBoundaryRepositoryImplementation(new WriteBoundaryAdapter(root, root, config));
+    const plant = new PlantRepositoryImplementation(new PlantAdapter(root, root, config));
 
-    expect(await boundary.getBoundary()).toEqual({ ...config, restrictedAreas: expected });
+    expect(await plant.readPlant()).toEqual({ ...config, restrictedAreas: expected });
   });
 });

@@ -3,14 +3,14 @@ import { AuthorizeWriteUseCase } from "../../factory/change-control/application/
 import { ChangeControlController } from "../../factory/change-control/framework/controllers/change-control.controller.ts";
 import { BaseController, type CliRequest } from "../../factory/shared/framework/router/index.ts";
 
-const boundary = {
-  getBoundary: async () => ({
+const plant = {
+  readPlant: async () => ({
     lines: [{ name: "", folder: ".", roots: ["src"], acceptance: "test/acceptance" }],
     root: "/project",
     protectedAreas: [],
     restrictedAreas: [],
   }),
-  findProjectPath: (file: string) => file,
+  projectPath: (file: string) => file,
 };
 
 BaseController.register({
@@ -29,7 +29,7 @@ describe("the change-control controller", () => {
     ["src/orders/order.entity.ts", "refused"],
     ["README.md", undefined],
   ])("keeps the use case's decision on %s in its result", async (path, failure) => {
-    const direct = await new AuthorizeWriteUseCase(boundary).execute([path]);
+    const direct = await new AuthorizeWriteUseCase(plant).execute([path]);
     const result = await ChangeControlController.authorizeWrite(request(path));
 
     expect(result.failure?.kind).toBe(failure);

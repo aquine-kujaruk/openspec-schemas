@@ -1,0 +1,23 @@
+import type { PlantRepositoryInterface } from "../../application/repository-interfaces/plant.repository-interface.ts";
+import { ChangeControlException } from "../../domain/exceptions/change-control.exceptions.ts";
+import type { PlantAdapterInterface } from "../adapter-interfaces/plant.adapter-interface.ts";
+
+export class PlantRepositoryImplementation implements PlantRepositoryInterface {
+  private readonly files: PlantAdapterInterface;
+
+  constructor(files: PlantAdapterInterface) {
+    this.files = files;
+  }
+
+  async readPlant() {
+    try {
+      return await this.files.readConfiguration();
+    } catch (cause) {
+      throw new ChangeControlException("Unable to read the project's write boundaries", { cause });
+    }
+  }
+
+  projectPath(file: string): string | null {
+    return this.files.projectPath(file);
+  }
+}

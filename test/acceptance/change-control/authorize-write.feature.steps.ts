@@ -7,11 +7,11 @@ import { AuthorizeWriteSaga } from "../../../factory/change-control/framework/sa
 import type { LineParams } from "../../../factory/change-control/domain/schemas/line.schema.ts";
 import type { RestrictedAreaParams } from "../../../factory/change-control/domain/schemas/restricted-area.schema.ts";
 import type { AuthorizationValueObject } from "../../../factory/change-control/domain/value-objects/authorization.value-object.ts";
-import { InMemoryWriteBoundaryRepository } from "./repositories/in-memory-write-boundary.repository.ts";
+import { InMemoryPlantRepository } from "./repositories/in-memory-plant.repository.ts";
 
 export function createSteps() {
-  const boundary = new InMemoryWriteBoundaryRepository();
-  const authorize = new AuthorizeWriteUseCase(boundary);
+  const plant = new InMemoryPlantRepository();
+  const authorize = new AuthorizeWriteUseCase(plant);
   const configuredRoots = ["src", "test/acceptance", "test/integration", "test/unit"];
   let building = 0;
   let releasedOrderReads = 0;
@@ -26,7 +26,7 @@ export function createSteps() {
 
   const judge = async (files: string[]): Promise<void> => {
     const lines = declared.length ? declared : [{ name: "", folder: ".", roots: implicitRoots, acceptance: "test/acceptance" }];
-    boundary.seed({
+    plant.seed({
       root: "/plant",
       lines,
       protectedAreas: protectedAreas(lines.map(({ acceptance }) => acceptance), additions),
