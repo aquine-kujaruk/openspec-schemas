@@ -49,6 +49,10 @@ export interface ClientRepositoryInterface {
 ```
 
 ```ts src/module/infrastructure/adapter-interfaces/client.adapter-interface.ts
+import { z } from "zod";
+
+export const ClientListResponseSchema = z.array(z.string());
+
 export interface ClientAdapterInterface {
   listClients(segment: string): Promise<string[]>;
 }

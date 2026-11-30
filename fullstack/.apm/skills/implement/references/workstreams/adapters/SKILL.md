@@ -19,6 +19,8 @@ description: Build the adapters workstream of the implementer: the resource adap
 2. Build one adapter class per external system. Give it operations named for the system's resources and reuse the class across callers. Keep it in its bounded context when used there alone. Put it in `shared/infrastructure/adapters` when multiple contexts use it. The composition root chooses the implementation. In a web product the `e2e` environment can select an in-memory implementation seeded with the approved spike's data.
 3. Parse external data with the adapter interface's record schemas. Return validated records for the repository to map (`repository-parses-nothing`). Translate the resource's failures into domain exceptions with the caught error in `cause`.
 
+Parse what the adapter reads without type assertions other than `as const` (`adapter-casts-nothing`). Place imports and declarations before the adapter class, with no statements after it (`adapter-file-reads-top-down`).
+
 Expose the external system through its adapter interface (`adapter-interface-paired`) and name the class for its adapter role (`infrastructure-names-the-role`). Use a backend saga to coordinate local use cases across contexts.
 
 No product tests for now: the rules are the check. Contract tests against the real services (testcontainers or similar) are a later decision; when they come, they belong here.
