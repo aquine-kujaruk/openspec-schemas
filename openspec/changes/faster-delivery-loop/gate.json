@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 1: The release installs its own version",
+  "phase": "Phase 2: A short loop per task",
   "failures": 0,
   "waitingFor": "the agent",
   "findings": []

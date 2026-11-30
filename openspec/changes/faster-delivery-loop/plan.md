@@ -21,6 +21,7 @@ Every merge to main ends with main already installing the release it published, 
 - `pnpm run test` takes about 4 minutes locally (8 cores, 904 s of summed file time over 100 files). Its floor is set by three files that run their scenarios one after another: `tools/build.feature.test.ts` 170 s, `tools/release.feature.test.ts` 121 s, `test/schemas/implementer.test.ts` 110 s. Their steps call `spawnSync`, so running a file's scenarios concurrently would gain nothing. Source: `vitest run --reporter=json`, 2026-11-30.
 - The checks the completion gate runs per phase are already short: `gauge run unit` 3 s, `gauge run acceptance` 2 s, `gauge run integration` 24 s. Only the whole suite is slow. Source: timing each `factory:dev gauge run <kind>`, 2026-11-30.
 - `vitest run --changed origin/main` with one test file edited ran that file alone in 2 s. Source: probe in this worktree, 2026-11-30.
+- `pnpm run test:changed` runs the whole suite (223 s) when the edits touch `package.json` or the vitest configuration, as vitest does for any change that can affect every test; this change edits `package.json`, so its own run was full. Source: phase 2 verification, 2026-11-30.
 - In CI the `check` workflow took 4–5 minutes per pull request, and the release workflow 4–5 minutes, of which 3.3 minutes was `pnpm run check`. Source: `gh run view 46365735867 --json jobs`, 2026-11-30.
 
 ## Decisions
@@ -73,8 +74,8 @@ Every merge to main ends with main already installing the release it published, 
 
 - No new suite; the script is the procedure `bucle-corto`, which verify executes.
 
-- [ ] Add the script `test:changed` to `package.json` as `vitest run --changed origin/main`, so it runs only the tests the edits reach.
-- [ ] Verify the phase: `pnpm run test:changed`
+- [x] Add the script `test:changed` to `package.json` as `vitest run --changed origin/main`, so it runs only the tests the edits reach.
+- [x] Verify the phase: `pnpm run test:changed`
 
 ## Feedback
 
