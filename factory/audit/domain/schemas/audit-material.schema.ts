@@ -11,13 +11,6 @@ const AuditRowSchema = z.object({
 
 export type AuditRowParams = z.infer<typeof AuditRowSchema>;
 
-const LoadedAuditRowSchema = AuditRowSchema.extend({
-  verdict: z.enum(["accepted", "rejected"]),
-  reason: z.string().optional(),
-});
-
-export type LoadedAuditRowParams = z.infer<typeof LoadedAuditRowSchema>;
-
 const AuditSourceSchema = z.object({ path: z.string(), content: z.string() });
 export type AuditSourceParams = z.infer<typeof AuditSourceSchema>;
 const AuditFileSchema = AuditSourceSchema.extend({ folder: z.string() });

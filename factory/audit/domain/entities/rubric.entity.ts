@@ -1,6 +1,11 @@
+import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { AuditException } from "../exceptions/audit.exceptions.ts";
-import type { AuditFileParams, AuditRubricParams, AuditRowParams as Row, LoadedAuditRowParams as LoadedRow } from "../schemas/audit-material.schema.ts";
+import type { AuditFileParams, AuditRubricParams as AuditRubricResponse, AuditRowParams as Row } from "../schemas/audit-material.schema.ts";
+import { RubricSchema, type RubricParams } from "../schemas/rubric.schema.ts";
 import { AuditFindingValueObject } from "../value-objects/audit-finding.value-object.ts";
+import type { RubricRowParams } from "../schemas/rubric-row.schema.ts";
+import { RubricRowValueObject } from "../value-objects/rubric-row.value-object.ts";
+import { AuditLedgerEntity } from "./audit-ledger.entity.ts";
 
 const CROSS_FILE = "across files";
 
@@ -8,71 +13,48 @@ const VOCABULARY = /^Product vocabulary[^:]*:\s*(.*)$/m;
 
 const RUBRIC_HEADING = /^### Reviewer rubric/m;
 
-export class AuditRubricService {
-  entitySchemas(files: readonly { path: string; content: string }[]): Set<string> {
-    return new Set(files.flatMap(({ path, content }) => {
-      const match = /^(.*\/domain)\/entities\/([^/]+)\.entity\.tsx?$/.exec(path);
-      if (!match) return [];
-      const identifier = /\bvalidateSchema\(\s*this\s*,\s*(\w+)/.exec(content)?.[1];
-      const imports = [...content.matchAll(/\bimport\s*\{([^}]+)\}\s*from\s*["']\.\.\/schemas\/([^"']+)["']/g)];
-      const schema = imports.find(([, names]) => names!.split(",").some((name) => name.trim().split(/\s+as\s+/).at(-1) === identifier))?.[2];
-      const filename = schema ?? `${match[2]}.schema`;
+export class RubricEntity {
+  readonly id!: string;
+  readonly rows: RubricRowValueObject[];
 
-      return [`${match[1]}/schemas/${filename.endsWith(".ts") ? filename : `${filename}.ts`}`];
-    }));
+  private constructor(props: RubricParams) {
+    const valid = validateSchema(this, RubricSchema, props);
+    this.rows = valid.rows.map((row) => new RubricRowValueObject(row));
   }
 
-  precondition(key: string | undefined, rubrics: string[], keyVariable: string): string | undefined {
+  static fromDocuments(documents: AuditRubricResponse[], packages: string[], hashContent: (content: string) => string): RubricEntity {
+    const rows = this.loadDocuments(documents, packages);
+    const asked = rows.filter((row) => row.verdict === "accepted" && !row.crossFile);
+
+    return new RubricEntity({ id: AuditLedgerEntity.rubricHash(asked, hashContent), rows });
+  }
+
+  static precondition(key: string | undefined, rubrics: string[], keyVariable: string): string | undefined {
     if (!key) return `${keyVariable} is not set: factory line audit needs the decision model's key in the environment or in .env`;
     if (!rubrics.length) return "the schema this project is checked with has no rubric: there is nothing to review";
 
     return undefined;
   }
 
-  gaps(rows: LoadedRow[], selected: number, coreFiles: number): string[] {
+  askedRows(): RubricRowValueObject[] {
+    return this.rows.filter((row) => row.verdict === "accepted" && !row.crossFile);
+  }
+
+  inventoryRow(): RubricRowValueObject | undefined {
+    return this.rows.find((row) => row.verdict === "accepted" && row.id === "S27" && row.crossFile);
+  }
+
+  gapsFor(selected: number, coreFiles: number): string[] {
     return [
-      ...rows.filter((row) => row.verdict === "rejected").map((row) => `a row was rejected: ${row.id} ${row.reason}`),
+      ...this.rows.filter((row) => row.verdict === "rejected").map((row) => `a row was rejected: ${row.id} ${row.reason}`),
       ...(!selected && coreFiles ? ["no core file selected"] : []),
     ];
   }
 
-  inventoryRow(rows: Row[]): Row | undefined {
-    return rows.find((row) => row.id === "S27" && row.crossFile);
-  }
+  missingEntities(paths: string[]): AuditFindingValueObject[] {
+    const row = this.inventoryRow();
+    if (!row) return [];
 
-  appliesOwnershipReview(rows: Row[]): boolean {
-    return rows.some((row) => row.id === "S28" && !row.crossFile);
-  }
-
-  warningTitle(row: Row, file: AuditFileParams, inventory: AuditFileParams[]): string {
-    const service = /^(.*\/domain)\/services\/(?:.*\/)?([\w-]+)\.service\.ts$/.exec(file.path);
-    if (row.id !== "S28" || !service) return row.title;
-
-    const [, domain, stem] = service;
-    const roles = { entity: "Entity", aggregate: "Aggregate", "value-object": "ValueObject" };
-    const ownerName = AuditRubricService.className(stem);
-
-    const candidates = inventory.flatMap((other) => {
-      if (!other.path.startsWith(`${domain}/`)) return [];
-
-      const model = /\/(?:entities|aggregates|value-objects)\/([\w-]+)\.(entity|aggregate|value-object)\.ts$/.exec(other.path);
-      if (!model) return [];
-
-      const name = AuditRubricService.className(model[1]);
-      const owner = name + roles[model[2] as keyof typeof roles];
-
-      return name === ownerName || AuditRubricService.mentions(file.content, owner) ? [{ name, owner }] : [];
-    });
-
-    const namedOwner = candidates.find(({ name }) => name === ownerName)?.owner;
-    const proposedOwner = namedOwner ?? (candidates.length === 1 ? candidates[0].owner : undefined);
-
-    return proposedOwner
-      ? `${row.title}. Consider moving this logic to ${proposedOwner}.`
-      : `${row.title}. Consider modelling ${ownerName} as the domain object that owns this logic.`;
-  }
-
-  missingEntities(paths: string[], row: Row): AuditFindingValueObject[] {
     const contexts = new Map<string, boolean>();
 
     for (const path of paths) {
@@ -90,7 +72,52 @@ export class AuditRubricService {
     ]);
   }
 
-  parseRubric(
+  warningTitle(row: RubricRowValueObject, file: AuditFileParams, inventory: AuditFileParams[]): string {
+    const service = /^(.*\/domain)\/services\/(?:.*\/)?([\w-]+)\.service\.ts$/.exec(file.path);
+    if (row.id !== "S28" || !service) return row.title;
+
+    const [, domain, stem] = service;
+    const roles = { entity: "Entity", aggregate: "Aggregate", "value-object": "ValueObject" };
+    const ownerName = RubricEntity.className(stem);
+
+    const candidates = inventory.flatMap((other) => {
+      if (!other.path.startsWith(`${domain}/`)) return [];
+
+      const model = /\/(?:entities|aggregates|value-objects)\/([\w-]+)\.(entity|aggregate|value-object)\.ts$/.exec(other.path);
+      if (!model) return [];
+
+      const name = RubricEntity.className(model[1]);
+      const owner = name + roles[model[2] as keyof typeof roles];
+
+      return name === ownerName || RubricEntity.mentions(file.content, owner) ? [{ name, owner }] : [];
+    });
+
+    const namedOwner = candidates.find(({ name }) => name === ownerName)?.owner;
+    const proposedOwner = namedOwner ?? (candidates.length === 1 ? candidates[0].owner : undefined);
+
+    return proposedOwner
+      ? `${row.title}. Consider moving this logic to ${proposedOwner}.`
+      : `${row.title}. Consider modelling ${ownerName} as the domain object that owns this logic.`;
+  }
+
+  appliesOwnershipReview(): boolean {
+    return this.askedRows().some((row) => row.id === "S28" && !row.crossFile);
+  }
+
+  entitySchemas(files: readonly { path: string; content: string }[]): Set<string> {
+    return new Set(files.flatMap(({ path, content }) => {
+      const match = /^(.*\/domain)\/entities\/([^/]+)\.entity\.tsx?$/.exec(path);
+      if (!match) return [];
+      const identifier = /\bvalidateSchema\(\s*this\s*,\s*(\w+)/.exec(content)?.[1];
+      const imports = [...content.matchAll(/\bimport\s*\{([^}]+)\}\s*from\s*["']\.\.\/schemas\/([^"']+)["']/g)];
+      const schema = imports.find(([, names]) => names!.split(",").some((name) => name.trim().split(/\s+as\s+/).at(-1) === identifier))?.[2];
+      const filename = schema ?? `${match[2]}.schema`;
+
+      return [`${match[1]}/schemas/${filename.endsWith(".ts") ? filename : `${filename}.ts`}`];
+    }));
+  }
+
+  private static parseRubric(
     markdown: string,
   ): { rows: Row[]; product: string[] } {
     const start = markdown.search(RUBRIC_HEADING);
@@ -103,7 +130,7 @@ export class AuditRubricService {
     const rows: Row[] = [];
 
     for (const line of section.split("\n")) {
-      const cells = AuditRubricService.cells(line);
+      const cells = RubricEntity.cells(line);
       if (!cells || !/^S\d{2}$/.test(cells[0])) continue;
 
       if (cells.length < 4)
@@ -117,7 +144,7 @@ export class AuditRubricService {
 
       rows.push({
         id,
-        title: AuditRubricService.firstSentence(rule),
+        title: RubricEntity.firstSentence(rule),
         question,
         folders: crossFile
           ? []
@@ -126,20 +153,20 @@ export class AuditRubricService {
               .map((cell) => cell.trim())
               .filter(Boolean),
         crossFile,
-        ...(checklist.length ? { checklist } : {}),
+        checklist,
       });
     }
 
     return { rows, product };
   }
 
-  checkGeneric(
+  private static checkGeneric(
     question: string,
     vocabulary: { packages: string[]; product: string[] },
   ): string | undefined {
     const named = [
-      ...AuditRubricService.terms(vocabulary.packages).filter((term) => AuditRubricService.mentions(question, term)),
-      ...AuditRubricService.terms(vocabulary.product).filter((term) => AuditRubricService.mentions(question, term)),
+      ...RubricEntity.terms(vocabulary.packages).filter((term) => RubricEntity.mentions(question, term)),
+      ...RubricEntity.terms(vocabulary.product).filter((term) => RubricEntity.mentions(question, term)),
     ];
 
     return named.length
@@ -147,7 +174,7 @@ export class AuditRubricService {
       : undefined;
   }
 
-  loadRubric(markdown: string, packages: string[]): LoadedRow[] {
+  private static loadRubric(markdown: string, packages: string[]): RubricRowParams[] {
     const { rows, product } = this.parseRubric(markdown);
 
     return rows.map((row) => {
@@ -156,14 +183,14 @@ export class AuditRubricService {
         : "has no question";
 
       return reason
-        ? { ...row, verdict: "rejected", reason }
-        : { ...row, verdict: "accepted" };
+        ? { ...row, checklist: row.checklist ?? [], verdict: "rejected", reason }
+        : { ...row, checklist: row.checklist ?? [], verdict: "accepted" };
     });
   }
 
-  loadDocuments(documents: AuditRubricParams[], packages: string[]): LoadedRow[] {
+  private static loadDocuments(documents: AuditRubricResponse[], packages: string[]): RubricRowParams[] {
     const from = new Map<string, string>();
-    const rows: LoadedRow[] = [];
+    const rows: RubricRowParams[] = [];
 
     for (const { path, markdown } of documents)
       for (const row of this.loadRubric(markdown, packages)) {

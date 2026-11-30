@@ -8,12 +8,12 @@ import type {
 
 import { AuditFindingValueObject } from "../value-objects/audit-finding.value-object.ts";
 
-type AuditFunnelOptions = {
+type AuditFunnelOptions<Row extends AuditRowParams> = {
   ask: (state: string, questions: AuditQuestionParams[], locations: string[]) => Promise<AuditAnswers>;
   outline: (file: AuditFileParams) => AuditSpan[];
-  warningTitle?: (row: AuditRowParams, file: AuditFileParams) => string;
+  warningTitle?: (row: Row, file: AuditFileParams) => string;
   applies?: (row: AuditRowParams, file: AuditFileParams) => boolean;
-  rows: AuditRowParams[];
+  rows: Row[];
   files: AuditFileParams[];
   threshold: number;
   spanLines: number;
@@ -21,7 +21,7 @@ type AuditFunnelOptions = {
 };
 
 export class AuditFunnelService {
-  async inspect(options: AuditFunnelOptions): Promise<AuditFindingValueObject[]> {
+  async inspect<Row extends AuditRowParams>(options: AuditFunnelOptions<Row>): Promise<AuditFindingValueObject[]> {
     const rows = options.rows.filter((row) => !row.crossFile);
 
     const yes = (probability: number | undefined): probability is number =>
@@ -78,7 +78,7 @@ export class AuditFunnelService {
       const units = options.outline(file);
       const rowsHere = rows.filter((row) => byRow.has(row.id));
 
-      const ask = async (row: AuditRowParams, spans: AuditSpan[]) => {
+      const ask = async (row: Row, spans: AuditSpan[]) => {
         const questions = spans.map((span, i) => ({
           name: `${row.id}_s${i}`,
           instructions: `Evaluate ${row.id} at ${path}, lines ${span.firstLine}-${span.lastLine} (${span.label}). Use the surrounding file to interpret this range. The predicate is true when the specified range itself exhibits the violation. Rubric: ${AuditFunnelService.questionOf(row)}`,
@@ -95,7 +95,7 @@ export class AuditFunnelService {
         });
       };
 
-      const narrow = async (row: AuditRowParams, span: AuditSpan, probability: number): Promise<void> => {
+      const narrow = async (row: Row, span: AuditSpan, probability: number): Promise<void> => {
         const parts =
           span.lastLine - span.firstLine + 1 > options.spanLines ? span.parts : [];
 

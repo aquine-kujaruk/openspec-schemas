@@ -62,14 +62,14 @@ export class RubricEntity {
 - `test/unit/audit/domain/entities/rubric.entity.test.ts` takes over every case of `audit-rubric.service.test.ts`, and the old file is deleted.
 - `test/unit/audit/domain/value-objects/rubric-row.value-object.test.ts` (new): `appliesTo` holds for a file in one of the row's folders and not otherwise.
 
-- [ ] app-domain: write `RubricRowSchema` and `RubricRowParams` in `factory/audit/domain/schemas/rubric-row.schema.ts`
-- [ ] app-domain: write `RubricRowValueObject` with `appliesTo` in `factory/audit/domain/value-objects/rubric-row.value-object.ts`
-- [ ] app-domain: write `RubricSchema` (identity `id` first, documented) in `factory/audit/domain/schemas/rubric.schema.ts`
-- [ ] app-domain: write `RubricEntity` in `factory/audit/domain/entities/rubric.entity.ts`, moving `parseRubric`, `checkGeneric`, `loadRubric` and `loadDocuments` into `fromDocuments` and its private methods
-- [ ] app-domain: move `precondition`, `gaps`, `inventoryRow`, `appliesOwnershipReview`, `warningTitle`, `missingEntities` and `entitySchemas` from `AuditRubricService` into `RubricEntity`
-- [ ] app-domain: delete `factory/audit/domain/services/audit-rubric.service.ts`
-- [ ] app-domain: move `test/unit/audit/domain/services/audit-rubric.service.test.ts` to `test/unit/audit/domain/entities/rubric.entity.test.ts`, and write `rubric-row.value-object.test.ts`
-- [ ] app-domain: verify the phase: `pnpm run test -- test/unit/audit`
+- [x] app-domain: write `RubricRowSchema` and `RubricRowParams` in `factory/audit/domain/schemas/rubric-row.schema.ts`
+- [x] app-domain: write `RubricRowValueObject` with `appliesTo` in `factory/audit/domain/value-objects/rubric-row.value-object.ts`
+- [x] app-domain: write `RubricSchema` (identity `id` first, documented) in `factory/audit/domain/schemas/rubric.schema.ts`
+- [x] app-domain: write `RubricEntity` in `factory/audit/domain/entities/rubric.entity.ts`, moving `parseRubric`, `checkGeneric`, `loadRubric` and `loadDocuments` into `fromDocuments` and its private methods
+- [x] app-domain: move `precondition`, `gaps`, `inventoryRow`, `appliesOwnershipReview`, `warningTitle`, `missingEntities` and `entitySchemas` from `AuditRubricService` into `RubricEntity`
+- [x] app-domain: delete `factory/audit/domain/services/audit-rubric.service.ts`
+- [x] app-domain: move `test/unit/audit/domain/services/audit-rubric.service.test.ts` to `test/unit/audit/domain/entities/rubric.entity.test.ts`, and write `rubric-row.value-object.test.ts`
+- [x] app-domain: verify the phase: `pnpm run test -- test/unit/audit`
 
 ### Phase 2: The scope and the rounds replace the funnel
 

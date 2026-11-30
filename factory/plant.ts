@@ -2,7 +2,7 @@ import { validatorModuleResponseSchema } from "./engineering/infrastructure/adap
 import { DEFAULTS as REVIEW_DEFAULTS } from "./shared/domain/schemas/review.schema.ts";
 import { join } from "node:path";
 import { AuditFunnelService } from "./audit/domain/services/audit-funnel.service.ts";
-import { AuditRubricService } from "./audit/domain/services/audit-rubric.service.ts";
+import { RubricEntity } from "./audit/domain/entities/rubric.entity.ts";
 import { AuditAdapter } from "./audit/infrastructure/adapters/audit.adapter.ts";
 import { DecisionModelAdapter } from "./shared/infrastructure/adapters/decision-model.adapter.ts";
 import type { Validator } from "factory/sdk";
@@ -249,9 +249,10 @@ export function judgements(layer: string, dir: string) {
   const client = key ? new DecisionModelAdapter({ key, model: config.model }) : undefined;
   const adapter = new AuditAdapter(async () => new Map(), () => null);
 
-  const rows = new AuditRubricService().loadDocuments(
+  const rows = RubricEntity.fromDocuments(
     adapter.listRubrics(PROJECT_ROOT, project.RUBRICS), adapter.listPackageNames(PROJECT_ROOT),
-  );
+    (content) => adapter.hashContent(content),
+  ).rows;
 
   return judgementCases({
     layer, dir, model: config.model,

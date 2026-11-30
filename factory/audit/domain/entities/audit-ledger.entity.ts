@@ -16,6 +16,10 @@ export class AuditLedgerEntity {
   }
 
   rubricHash(rows: AuditRowParams[], hashContent: (content: string) => string): string {
+    return AuditLedgerEntity.rubricHash(rows, hashContent);
+  }
+
+  static rubricHash(rows: AuditRowParams[], hashContent: (content: string) => string): string {
     return hashContent(
       JSON.stringify({
         scope: "named-file-and-line-range-with-entity-schema-scope",

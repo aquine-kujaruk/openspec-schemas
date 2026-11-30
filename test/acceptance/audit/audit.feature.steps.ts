@@ -2,10 +2,10 @@
 
 import { expect } from "vitest";
 import { AuditUseCase, type AuditReport } from "../../../factory/audit/application/use-cases/audit.use-case.ts";
-import type { LoadedAuditRowParams } from "../../../factory/audit/domain/schemas/audit-material.schema.ts";
+import type { RubricRowValueObject } from "../../../factory/audit/domain/value-objects/rubric-row.value-object.ts";
 import { DEFAULTS } from "../../../factory/shared/domain/schemas/review.schema.ts";
 import { AuditLedgerEntity } from "../../../factory/audit/domain/entities/audit-ledger.entity.ts";
-import { AuditRubricService } from "../../../factory/audit/domain/services/audit-rubric.service.ts";
+import { RubricEntity } from "../../../factory/audit/domain/entities/rubric.entity.ts";
 import { InMemoryAuditRepository } from "./repositories/in-memory-audit.repository.ts";
 
 const WARNING = /^S\d{2} p=\d\.\d{2} \S+:\d+-\d+ — /;
@@ -61,13 +61,12 @@ const entity = (i: number) =>
 
 export function createSteps() {
   const repository = new InMemoryAuditRepository();
-  const rubric = new AuditRubricService();
   const records = new AuditLedgerEntity({ root: "/plant", pass: { files: {} } });
   const hashContent = (content: string) => repository.hashContent(content);
   const audit = new AuditUseCase(repository);
   const files: Record<string, string> = {};
   let credential: string | undefined = "sk-test";
-  let rows: LoadedAuditRowParams[] = [];
+  let rows: RubricRowValueObject[] = [];
   let modulePattern = "src/*";
   let fixtureRows = [S09];
   let config = { ...DEFAULTS };
@@ -126,12 +125,7 @@ export function createSteps() {
         const fingerprint =
           previous === "recorded under another rubric"
             ? "0000000000000000"
-            : records.rubricHash(
-                rubric.loadRubric(rubricMarkdown([S09, S11]), []).filter(
-                  (r) => !r.crossFile,
-                ),
-                hashContent,
-              );
+            : RubricEntity.fromDocuments([{ path: "RUBRIC.md", markdown: rubricMarkdown([S09, S11]) }], [], hashContent).id;
         repository.seed({ pass: records.recordPass(judged, "abc123", fingerprint, hashContent) });
       }
     },
@@ -166,10 +160,11 @@ export function createSteps() {
       repository.seed({ judge: (question) => question.name.startsWith(`${row}_`) ? Number(probability) : 0 });
     },
     async rowWorded(row: string, wording: string): Promise<void> {
-      rows = rubric.loadRubric(
-        rubricMarkdown([{ ...S09, id: row, question: `${wording}?` }]),
+      rows = RubricEntity.fromDocuments(
+        [{ path: "RUBRIC.md", markdown: rubricMarkdown([{ ...S09, id: row, question: `${wording}?` }]) }],
         [],
-      );
+        hashContent,
+      ).rows;
     },
     async coreRubricRows(coreRows: string): Promise<void> {
       files[entity(0)] = CLASS;

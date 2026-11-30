@@ -1,7 +1,7 @@
 import type { ReviewParams } from "../../../shared/domain/schemas/line-types.schema.ts";
 import { AuditFunnelService } from "../../domain/services/audit-funnel.service.ts";
 import { AuditLedgerEntity } from "../../domain/entities/audit-ledger.entity.ts";
-import { AuditRubricService } from "../../domain/services/audit-rubric.service.ts";
+import { RubricEntity } from "../../domain/entities/rubric.entity.ts";
 import type { AuditFindingValueObject } from "../../domain/value-objects/audit-finding.value-object.ts";
 import type { AuditRepositoryInterface } from "../repository-interfaces/audit.repository-interface.ts";
 
@@ -21,14 +21,13 @@ const byRange = (first: AuditFindingValueObject, second: AuditFindingValueObject
 export class AuditUseCase {
   private readonly repository: AuditRepositoryInterface;
   private readonly funnel = new AuditFunnelService();
-  private readonly rubric = new AuditRubricService();
 
   constructor(repository: AuditRepositoryInterface) {
     this.repository = repository;
   }
 
   async execute({ root, modules, config, rubrics, key, full = false }: AuditInput): Promise<AuditReport> {
-    const issue = this.rubric.precondition(key, rubrics, config.keyVariable);
+    const issue = RubricEntity.precondition(key, rubrics, config.keyVariable);
     if (issue) return { code: 2, issue };
 
     const incomplete: string[] = [];
@@ -43,33 +42,34 @@ export class AuditUseCase {
     });
 
     try {
-      const rows = this.rubric.loadDocuments(
+      const hashContent = (text: string) => this.repository.hashContent(text);
+      const rubric = RubricEntity.fromDocuments(
         this.repository.listRubrics(root, rubrics),
         this.repository.listPackageNames(root),
+        hashContent,
       );
 
-      const accepted = rows.filter((row) => row.verdict === "accepted");
-      const asked = accepted.filter((row) => !row.crossFile);
+      const accepted = rubric.rows.filter((row) => row.verdict === "accepted");
+      const asked = rubric.askedRows();
       const folders = [...new Set(asked.flatMap((row) => row.folders))];
       const all = this.repository.listCoreFiles(root, modules, folders);
-      const inventoryRow = this.rubric.inventoryRow(accepted);
+      const inventoryRow = rubric.inventoryRow();
 
-      const domain = inventoryRow || asked.some(({ id }) => id === "S26") || this.rubric.appliesOwnershipReview(asked)
+      const domain = inventoryRow || asked.some(({ id }) => id === "S26") || rubric.appliesOwnershipReview()
         ? (folders.includes("domain") ? all.filter((file) => file.folder === "domain")
           : this.repository.listCoreFiles(root, modules, ["domain"]))
         : [];
 
-      const inventoryFindings = inventoryRow ? this.rubric.missingEntities(domain.map((file) => file.path), inventoryRow) : [];
-      const entitySchemas = this.rubric.entitySchemas(domain);
+      const inventoryFindings = rubric.missingEntities(domain.map((file) => file.path));
+      const entitySchemas = rubric.entitySchemas(domain);
 
       const coreCount = all.length || domain.length || this.repository.listCoreFiles(root, modules, ["domain", "application", "infrastructure", "framework"]).length;
       const selectedCount = asked.length || !inventoryRow ? all.length : coreCount;
-      incomplete.push(...this.rubric.gaps(rows, selectedCount, coreCount));
+      incomplete.push(...rubric.gapsFor(selectedCount, coreCount));
       if (incomplete.length) return reportIncomplete(inventoryFindings);
 
       const ledger = new AuditLedgerEntity({ root: root || ".", pass: this.repository.readPass(root) });
-      const hashContent = (text: string) => this.repository.hashContent(text);
-      const fingerprint = ledger.rubricHash(asked, hashContent);
+      const fingerprint = rubric.id;
       const files = full ? all : ledger.selectTouched(all, fingerprint, hashContent);
 
       const findings = [...inventoryFindings, ...await this.funnel.inspect({
@@ -91,7 +91,7 @@ export class AuditUseCase {
           }
         },
         outline: (file) => this.repository.outlineSource(file),
-        warningTitle: (row, file) => this.rubric.warningTitle(row, file, domain),
+        warningTitle: (row, file) => rubric.warningTitle(row, file, domain),
         rows: asked,
         files,
         threshold: config.threshold,
