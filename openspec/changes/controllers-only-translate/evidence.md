@@ -1,7 +1,7 @@
 ---
 change: controllers-only-translate
-verdict: not verified
-digest: a205cbd06b142a675b32c5d65e1713b9c8b51454f0ef29042032c6a4942644e6
+verdict: verified
+digest: 9b81c8ebbdf8e255ece51cbff2d94fb87e0e2aa9d38828eae5378ff8dfb15e89
 ---
 
 # Evidence of controllers-only-translate
@@ -53,11 +53,11 @@ Run: 0 warning(s).
 | cli-framework: write `transport-translates-results` in `schemas/shared/frameworks/backend/handlers.rules.ts`: only `shared/framework/router/<transport>.ts` names a `FailureKind` next to a number or status | `schemas/shared/frameworks/backend/handlers.rules.ts` | changed |
 | cli-framework: write the case `handler-maps-exit-code` under `## transport-translates-results` in `schemas/shared/frameworks/backend/handlers.examples.md`, whose `expect` block says the rule flags it | `schemas/shared/frameworks/backend/handlers.examples.md` | changed |
 | cli-framework: make the reference controller in `schemas/shared/frameworks/backend/controllers.examples.md` take a request and return a `ControllerResult` | `schemas/shared/frameworks/backend/controllers.examples.md` | changed |
-| cli-framework: add to `schemas/shared/frameworks/backend/controllers.examples.md` the `ejs` scaffold of `src/shared/framework/router/controller-result.ts` | `schemas/shared/frameworks/backend/controllers.examples.md`, `src/shared/framework/router/controller-result.ts` | unchanged: src/shared/framework/router/controller-result.ts |
-| cli-framework: add to `schemas/shared/frameworks/backend/handlers.examples.md` the `ejs` scaffold of `src/shared/framework/router/cli.ts` | `schemas/shared/frameworks/backend/handlers.examples.md`, `src/shared/framework/router/cli.ts` | unchanged: src/shared/framework/router/cli.ts |
+| cli-framework: add to `schemas/shared/frameworks/backend/controllers.examples.md` the `ejs` scaffold whose destination is src/shared/framework/router/controller-result.ts | `schemas/shared/frameworks/backend/controllers.examples.md` | changed |
+| cli-framework: add to `schemas/shared/frameworks/backend/handlers.examples.md` the `ejs` scaffold whose destination is src/shared/framework/router/cli.ts | `schemas/shared/frameworks/backend/handlers.examples.md` | changed |
 | cli-framework: add to `schemas/clean-cli/workstreams/cli-framework/SKILL.md` the pattern in two sentences: a controller takes a request and returns a `ControllerResult`, and one transport file turns it into output and an exit code, as Express turns a controller's answer into HTTP | `schemas/clean-cli/workstreams/cli-framework/SKILL.md` | changed |
-| cli-framework: teach the same in `schemas/clean-lambda/workstreams/lambda-framework/SKILL.md`, naming `shared/framework/router/lambda.ts` as its transport file | `schemas/clean-lambda/workstreams/lambda-framework/SKILL.md`, `shared/framework/router/lambda.ts` | unchanged: shared/framework/router/lambda.ts |
-| cli-framework: regenerate `schemas/shared/frameworks/backend/controllers.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the new controller cases | `schemas/shared/frameworks/backend/controllers.feature.test.ts` | unchanged: schemas/shared/frameworks/backend/controllers.feature.test.ts |
+| cli-framework: teach the same in `schemas/clean-lambda/workstreams/lambda-framework/SKILL.md`, naming shared/framework/router/lambda.ts as its transport file | `schemas/clean-lambda/workstreams/lambda-framework/SKILL.md` | changed |
+| cli-framework: regenerate `schemas/clean-cli/workstreams/cli-framework/controllers.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the new controller cases | `schemas/clean-cli/workstreams/cli-framework/controllers.feature.test.ts` | changed |
 | cli-framework: write `factory/shared/framework/router/controller-result.ts` with `FailureKind` and `ControllerResult` | `factory/shared/framework/router/controller-result.ts` | changed |
 | cli-framework: extend `CliRequest` in `factory/shared/framework/router/index.ts` with `input`, `workingDirectory` and `projectDirectory` | `factory/shared/framework/router/index.ts` | changed |
 | cli-framework: write `requestOf(command, args, host)` in `factory/shared/framework/router/cli.ts`, returning a `CliRequest` whose `input` is the parsed piped JSON or `{}` | `factory/shared/framework/router/cli.ts` | changed |
@@ -208,10 +208,10 @@ Run: 0 warning(s).
 | modules: point each type of `factory/plant-types.ts` at the plant services instead of a composition file | `factory/plant-types.ts` | changed |
 | cli-framework: make `test/schemas/change-control-controller.test.ts` call `authorizeWrite` with a `CliRequest` and assert on its `ControllerResult` | `test/schemas/change-control-controller.test.ts` | changed |
 | cli-framework: change each call of a controller method under `test/schemas/` to pass a `CliRequest`; afterwards `pnpm run typecheck` passes | `test/schemas` | changed |
-| cli-framework: write `framework-json-has-schema` in `controllers.rules.ts`: every `.json` under a module's `framework/` has a `<name>.schema.ts` beside it that parses it | `controllers.rules.ts`, `.json`, `framework` | unchanged: .json, framework |
+| cli-framework: write `framework-json-has-schema` in `controllers.rules.ts`: every .json under a module's framework folder has a `<name>.schema.ts` beside it that parses it | `controllers.rules.ts` | changed |
 | cli-framework: write the case `framework-json-without-schema` in `controllers.examples.md` | `controllers.examples.md` | changed |
-| cli-framework: rename `factory/change-control/framework/layout.ts` to `factory/change-control/framework/layout.schema.ts`, holding `LayoutSchema` | `factory/change-control/framework/layout.ts`, `factory/change-control/framework/layout.schema.ts` | unchanged: factory/change-control/framework/layout.ts |
-| cli-framework: parse `layout.json` with `LayoutSchema` in the loader of `factory/change-control/framework/layout.schema.ts`; afterwards `pnpm run typecheck` passes | `layout.json`, `factory/change-control/framework/layout.schema.ts` | unchanged: layout.json |
+| cli-framework: rename factory/change-control/framework/layout.ts to `factory/change-control/framework/layout.schema.ts`, holding `LayoutSchema` | `factory/change-control/framework/layout.schema.ts` | changed |
+| cli-framework: parse layout.json with `LayoutSchema` in the loader of `factory/change-control/framework/layout.schema.ts`; afterwards `pnpm run typecheck` passes | `factory/change-control/framework/layout.schema.ts` | changed |
 | cli-framework: teach the rule in `schemas/clean-cli/workstreams/cli-framework/SKILL.md` | `schemas/clean-cli/workstreams/cli-framework/SKILL.md` | changed |
 
 ## Procedures
