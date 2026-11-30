@@ -1,11 +1,14 @@
+import type { CoreRole } from "../../../shared/domain/schemas/line-types.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { AuditException } from "../exceptions/audit.exceptions.ts";
-import type { AuditFileParams, AuditRubricParams as AuditRubricResponse, AuditRowParams as Row } from "../schemas/audit-material.schema.ts";
+import type { AuditFileParams, AuditRubricParams as AuditRubricResponse, AuditRowParams, CoreLayoutParams } from "../schemas/audit-material.schema.ts";
 import { RubricSchema, type RubricParams } from "../schemas/rubric.schema.ts";
 import { AuditFindingValueObject } from "../value-objects/audit-finding.value-object.ts";
-import type { RubricRowParams } from "../schemas/rubric-row.schema.ts";
+import { RubricRowKind, RubricRowSchema, type RubricRowParams } from "../schemas/rubric-row.schema.ts";
 import { RubricRowValueObject } from "../value-objects/rubric-row.value-object.ts";
 import { AuditLedgerEntity } from "./audit-ledger.entity.ts";
+
+type Row = AuditRowParams & Pick<RubricRowParams, "kind">;
 
 const CROSS_FILE = "across files";
 
@@ -45,15 +48,13 @@ export class RubricEntity {
   }
 
   skippedRows(): string[] {
-    const inventory = this.inventoryRow();
-
     return this.rows
-      .filter((row) => row.verdict === "accepted" && row.crossFile && row !== inventory)
+      .filter((row) => row.verdict === "accepted" && row.crossFile && row.kind !== RubricRowKind.Inventory)
       .map((row) => row.id);
   }
 
   inventoryRow(): RubricRowValueObject | undefined {
-    return this.rows.find((row) => row.verdict === "accepted" && row.id === "S27" && row.crossFile);
+    return this.rows.find((row) => row.verdict === "accepted" && row.kind === RubricRowKind.Inventory);
   }
 
   gapsFor(selected: number, coreFiles: number): string[] {
@@ -63,46 +64,50 @@ export class RubricEntity {
     ];
   }
 
-  missingEntities(paths: string[]): AuditFindingValueObject[] {
-    const row = this.inventoryRow();
-    if (!row) return [];
+  missingEntities(paths: string[], layout: CoreLayoutParams): AuditFindingValueObject[] {
+    const inventory = this.rows.filter((row) => row.verdict === "accepted" && row.kind === RubricRowKind.Inventory);
+    if (!inventory.length || !layout.domainFolder || !layout.roles.entity) return [];
 
+    const boundary = `/${layout.domainFolder}/`;
     const contexts = new Map<string, boolean>();
 
     for (const path of paths) {
-      const domain = path.lastIndexOf("/domain/");
+      const domain = path.lastIndexOf(boundary);
       if (domain === -1) continue;
+
       const context = path.slice(0, domain);
       if (context === "shared" || context.endsWith("/shared")) continue;
 
-      const entity = /^entities\/.+\.entity\.ts$/.test(path.slice(domain + "/domain/".length));
+      const entity = !!RubricEntity.roleFile(path, layout, "entity");
       contexts.set(context, contexts.get(context) === true || entity);
     }
 
-    return [...contexts].flatMap(([file, hasEntity]) => hasEntity ? [] : [
-      new AuditFindingValueObject({ file, row: row.id, title: row.title }),
-    ]);
+    return [...contexts].flatMap(([file, hasEntity]) => hasEntity ? [] : inventory.map(
+      (row) => new AuditFindingValueObject({ file, row: row.id, title: row.title }),
+    ));
   }
 
-  warningTitle(row: RubricRowValueObject, file: AuditFileParams, inventory: AuditFileParams[]): string {
-    const service = /^(.*\/domain)\/services\/(?:.*\/)?([\w-]+)\.service\.ts$/.exec(file.path);
-    if (row.id !== "S28" || !service) return row.title;
+  warningTitle(row: RubricRowValueObject, file: AuditFileParams, inventory: AuditFileParams[], layout: CoreLayoutParams): string {
+    if (row.kind !== RubricRowKind.Ownership) return row.title;
 
-    const [, domain, stem] = service;
-    const roles = { entity: "Entity", aggregate: "Aggregate", "value-object": "ValueObject" };
-    const ownerName = RubricEntity.className(stem);
+    const service = RubricEntity.roleFile(file.path, layout, "service");
+    if (!service) return row.title;
 
-    const candidates = inventory.flatMap((other) => {
-      if (!other.path.startsWith(`${domain}/`)) return [];
+    const ownerName = RubricEntity.className(service.stem);
+    const owners: CoreRole[] = ["entity", "aggregate", "value-object"];
 
-      const model = /\/(?:entities|aggregates|value-objects)\/([\w-]+)\.(entity|aggregate|value-object)\.ts$/.exec(other.path);
+    const candidates = inventory.flatMap((other) => owners.flatMap((role) => {
+      const classSuffix = layout.roles[role]?.classSuffix;
+      if (!classSuffix || !other.path.startsWith(`${service.domain}/`)) return [];
+
+      const model = RubricEntity.roleFile(other.path, layout, role);
       if (!model) return [];
 
-      const name = RubricEntity.className(model[1]);
-      const owner = name + roles[model[2] as keyof typeof roles];
+      const name = RubricEntity.className(model.stem);
+      const owner = name + classSuffix;
 
       return name === ownerName || RubricEntity.mentions(file.content, owner) ? [{ name, owner }] : [];
-    });
+    }));
 
     const namedOwner = candidates.find(({ name }) => name === ownerName)?.owner;
     const proposedOwner = namedOwner ?? (candidates.length === 1 ? candidates[0].owner : undefined);
@@ -112,21 +117,49 @@ export class RubricEntity {
       : `${row.title}. Consider modelling ${ownerName} as the domain object that owns this logic.`;
   }
 
-  appliesOwnershipReview(): boolean {
-    return this.askedRows().some((row) => row.id === "S28" && !row.crossFile);
+  ownershipRows(): RubricRowValueObject[] {
+    return this.askedRows().filter((row) => row.kind === RubricRowKind.Ownership);
   }
 
-  entitySchemas(files: readonly { path: string; content: string }[]): Set<string> {
-    return new Set(files.flatMap(({ path, content }) => {
-      const match = /^(.*\/domain)\/entities\/([^/]+)\.entity\.tsx?$/.exec(path);
-      if (!match) return [];
-      const identifier = /\bvalidateSchema\(\s*this\s*,\s*(\w+)/.exec(content)?.[1];
-      const imports = [...content.matchAll(/\bimport\s*\{([^}]+)\}\s*from\s*["']\.\.\/schemas\/([^"']+)["']/g)];
-      const schema = imports.find(([, names]) => names!.split(",").some((name) => name.trim().split(/\s+as\s+/).at(-1) === identifier))?.[2];
-      const filename = schema ?? `${match[2]}.schema`;
+  entitySchemas(files: readonly { path: string; content: string }[], layout: CoreLayoutParams): Set<string> {
+    const schema = layout.roles.schema;
+    if (!schema) return new Set();
 
-      return [`${match[1]}/schemas/${filename.endsWith(".ts") ? filename : `${filename}.ts`}`];
+    return new Set(files.flatMap(({ path, content }) => {
+      const entity = RubricEntity.roleFile(path, layout, "entity");
+      if (!entity) return [];
+
+      const identifier = /\bvalidateSchema\(\s*this\s*,\s*(\w+)/.exec(content)?.[1];
+      const imports = [...content.matchAll(/\bimport\s*\{([^}]+)\}\s*from\s*["']([^"']+)["']/g)];
+      const prefix = `../${schema.folder}/`;
+
+      const imported = imports.find(([, names, source]) => source.startsWith(prefix) &&
+        names.split(",").some((name) => name.trim().split(/\s+as\s+/).at(-1) === identifier))?.[2].slice(prefix.length);
+
+      const extension = schema.suffix.endsWith(".tsx") ? ".tsx" : ".ts";
+
+      const filename = imported
+        ? /\.tsx?$/.test(imported) ? imported : imported + extension
+        : `${entity.stem}.${schema.suffix}`;
+
+      return [`${entity.domain}/${schema.folder}/${filename}`];
     }));
+  }
+
+  private static roleFile(path: string, layout: CoreLayoutParams, role: CoreRole): { domain: string; stem: string } | undefined {
+    const entry = layout.roles[role];
+    if (!entry || !layout.domainFolder) return undefined;
+
+    const prefix = `/${layout.domainFolder}/${entry.folder}/`;
+    const start = path.lastIndexOf(prefix);
+    const suffix = `.${entry.suffix}`;
+    const file = path.endsWith(suffix) ? path : path.replace(/\.tsx$/, ".ts");
+    if (start === -1 || !file.endsWith(suffix)) return undefined;
+
+    const stem = file.slice(start + prefix.length, -suffix.length).split("/").at(-1);
+    if (!stem) return undefined;
+
+    return { domain: path.slice(0, start + layout.domainFolder.length + 1), stem };
   }
 
   private static parseRubric(
@@ -141,21 +174,38 @@ export class RubricEntity {
 
     const rows: Row[] = [];
 
+    let kindColumn = -1;
+    let checklistColumn = 4;
+
     for (const line of section.split("\n")) {
       const cells = RubricEntity.cells(line);
-      if (!cells || !/^S\d{2}$/.test(cells[0])) continue;
+      if (!cells) continue;
+
+      if (cells[0] === "ID") {
+        kindColumn = cells.indexOf("Kind");
+        checklistColumn = cells.indexOf("Where it hides");
+        continue;
+      }
+
+      if (!/^[\w][\w.-]*$/.test(cells[0]) || /^-+$/.test(cells[0])) continue;
 
       if (cells.length < 4)
         throw new AuditException(
           `rubric row ${cells[0]}: expected ID, rule, question and layers (${cells.length} cells)`,
         );
 
-      const [id, rule, question, layers, hides = ""] = cells;
-      const crossFile = layers === CROSS_FILE;
-      const checklist = hides.split(";").map((sign) => sign.trim()).filter(Boolean);
+      const [id, rule, question, layers] = cells;
+      const checklist = (cells[checklistColumn] ?? "").split(";").map((sign) => sign.trim()).filter(Boolean);
+      const declaredKind = cells[kindColumn];
+      const kind = RubricRowSchema.shape.kind.safeParse(declaredKind || undefined);
+
+      if (!kind.success) throw new AuditException(`rubric row ${id}: unknown kind ${declaredKind}`, { cause: kind.error });
+
+      const crossFile = layers === CROSS_FILE || kind.data === RubricRowKind.Inventory;
 
       rows.push({
         id,
+        ...(kind.data ? { kind: kind.data } : {}),
         title: RubricEntity.firstSentence(rule),
         question,
         folders: crossFile
@@ -221,7 +271,7 @@ export class RubricEntity {
   private static cells(line: string): string[] | undefined {
     return /^\|(.*)\|\s*$/
       .exec(line)?.[1]
-      .split(" | ")
+      .split(/(?<!\\)\|/)
       .map((cells) => cells.trim());
   }
 

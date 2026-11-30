@@ -1,5 +1,6 @@
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
+import type { Workstream } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { ReviewParams } from "../../../shared/domain/schemas/review.schema.ts";
 import { DecisionModelAdapter } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
@@ -13,7 +14,7 @@ const { capture } = runtime;
 
 type Project = {
   initialize(): Promise<void>;
-  architecture: { review: ReviewParams };
+  architecture: { review: ReviewParams; workstreams: Workstream[] };
   config: { modules: string };
   RUBRICS: string[];
 };
@@ -65,6 +66,7 @@ export class AuditController extends BaseController {
 
         return result.status === 0 ? result.stdout.trim() : null;
       },
+      () => ({ modules: project.config.modules, workstreams: project.architecture.workstreams }),
     );
 
     return {

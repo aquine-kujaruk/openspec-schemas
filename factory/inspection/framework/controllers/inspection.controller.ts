@@ -10,6 +10,7 @@ import { ReviewRulesUseCase } from "../../application/use-cases/review-rules.use
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering, PlantInspection, PlantProject, PlantRecordFeedback } from "../../../plant-types.ts";
 import * as path from "node:path";
+import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import * as paths from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
@@ -342,7 +343,7 @@ export class InspectionController extends BaseController {
           const source = path.join(order.dir, file);
           const text = fileSystem.readFileSync(source, "utf8");
           const gauge = generated.testOf(spec, layout);
-          const suite = path.join("test", "schemas", spec + ".test.ts");
+          const suite = path.join("test", HarnessAdapter.paths.schemaTests, spec + ".test.ts");
 
           if (!gauge && layout.repository && fileSystem.existsSync(path.join(root, suite)))
             return { spec, text, gauge: suite, expected: GherkinAdapter.scenariosOfDelta(source) };

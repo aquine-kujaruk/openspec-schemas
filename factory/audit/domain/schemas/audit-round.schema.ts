@@ -1,11 +1,12 @@
 import { z } from "zod";
-import { AuditFileSchema, AuditQuestionSchema } from "./audit-material.schema.ts";
+import { AuditFileSchema, AuditQuestionSchema, CoreLayoutSchema } from "./audit-material.schema.ts";
 
 const AuditSettingsSchema = z.object({
   commit: z.string().nullable(),
   threshold: z.number(),
   spanLines: z.number(),
   batch: z.object({ files: z.number(), chars: z.number() }),
+  layout: CoreLayoutSchema,
   domainFiles: z.array(AuditFileSchema),
 });
 

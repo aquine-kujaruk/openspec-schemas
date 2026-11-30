@@ -29,6 +29,8 @@ The factory's modules, every layer of them, are generic. Everything that belongs
 - With no schema named, a product takes the project's default schema from `openspec/config.yaml`, which doctor already requires. A hard-coded default was discarded. @by:agent
 - The harness layout moves to `schemas/shared/layout.json`. The build copies it into the package, and change control reads it from the installed package through its adapter. @by:agent
 - `test/schemas/factory-knows-no-schema.test.ts` builds the forbidden names from `schemas/`: schema names, workstream ids, layer folders and rubric ids. It fails on any string literal in `factory/**/*.ts` equal to one of them, `factory/sdk.ts` and `factory/plant.ts` excepted because they are the declared seams. @by:agent
+- Its three phases are one: `stage start` generates every acceptance test of the change at once, and the gate runs them when a phase closes, so the line, the row kinds and the layout can only pass together. @by:agent
+- The domain layer declares its file roles (entity, aggregate, value object, service, schema: folder, file suffix, class suffix), and `coreLayout` carries them to the audit. A core that declares no roles gets no role-based review: no inventory finding, the ownership warning keeps its plain title, and no entity schema is singled out. @by:agent
 
 ## Open questions
 
@@ -52,7 +54,7 @@ No file of the factory's modules SHALL name a schema, a layer folder, a workstre
 
 ## Phases
 
-### Phase 1: The line is drawn and tested
+### Phase 1: The line is drawn, and the factory keeps it
 
 **Seams**
 
@@ -65,12 +67,11 @@ const forbiddenNames: () => Set<string>; // schemas, workstreams, layer folders,
 
 - `test/schemas/factory-knows-no-schema.test.ts` (new) lists every offending literal with its file and line. It is expected to fail until phase 3.
 
-- [ ] modules: write `forbiddenNames` in `test/schemas/factory-knows-no-schema.test.ts`, reading schema names from `schemas/*/schema.ts`, workstream ids and layer folders from each `workstream.ts`, rubric ids from each `RUBRIC.md`, and harness paths from `layout.json`
-- [ ] modules: write the test: parse each `factory/**/*.ts` but `sdk.ts` and `plant.ts` with the TypeScript compiler API, and report each string or template literal equal to a forbidden name
-- [ ] modules: run `pnpm run test -- test/schemas/factory-knows-no-schema.test.ts` and record the offending literals under Feedback as the list phases 2 and 3 clear
-- [ ] modules: verify the phase: `pnpm run typecheck`
+- [x] modules: write `forbiddenNames` in `test/schemas/factory-knows-no-schema.test.ts`, reading schema names from `schemas/*/schema.ts`, workstream ids and layer folders from each `workstream.ts`, rubric ids from each `RUBRIC.md`, and harness paths from `layout.json`
+- [x] modules: write the test: parse each `factory/**/*.ts` but `sdk.ts` and `plant.ts` with the TypeScript compiler API, and report each string or template literal equal to a forbidden name
+- [x] modules: run `pnpm run test -- test/schemas/factory-knows-no-schema.test.ts` and record the offending literals under Feedback as the list the later tasks clear
 
-### Phase 2: Rubric rows declare their kind
+#### Rubric rows declare their kind
 
 **Seams**
 
@@ -87,20 +88,22 @@ ownershipRows(): RubricRowValueObject[];          // by kind
 - `test/acceptance/audit/audit.feature.test.ts`, regenerated, runs `review-reads-row-kinds` with rows `X01`–`X04`.
 - `test/unit/audit/domain/entities/rubric.entity.test.ts`: a row with kind `inventory` and any id is the inventory row.
 
-- [ ] modules: add the `Kind` column to `schemas/shared/cores/clean-core/review/RUBRIC.md`, with `entity-schema` on S26, `inventory` on S27 and `ownership` on S28
-- [ ] app-domain: read `Kind` into `RubricRowValueObject.kind` and its schema
-- [ ] app-domain: in `RubricEntity`, replace the comparisons with `"S27"` and `"S28"` by the row's kind
-- [ ] app-domain: in `AuditUseCase` and `AuditScopeValueObject`, replace the comparisons with `"S26"` by the `entity-schema` kind
-- [ ] app-domain: write the steps `rubricRowOfKind` and `rowTreatedAs` in `test/acceptance/audit/audit.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
-- [ ] app-domain: verify the phase: `pnpm run test -- test/unit/audit test/acceptance/audit`
+- [x] modules: add the `Kind` column to `schemas/shared/cores/clean-core/review/RUBRIC.md`, with `entity-schema` on S26, `inventory` on S27 and `ownership` on S28
+- [x] app-domain: read `Kind` into `RubricRowValueObject.kind` and its schema
+- [x] app-domain: in `RubricEntity`, replace the comparisons with `"S27"` and `"S28"` by the row's kind
+- [x] app-domain: in `AuditUseCase` and `AuditScopeValueObject`, replace the comparisons with `"S26"` by the `entity-schema` kind
+- [x] app-domain: write the steps `rubricRowOfKind` and `rowTreatedAs` in `test/acceptance/audit/audit.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
 
-### Phase 3: Folders, defaults and layout come from the package
+#### Folders, defaults and layout come from the package
 
 **Seams**
 
 ```ts
 // factory/audit/infrastructure/adapter-interfaces/audit.adapter-interface.ts
-coreLayout(root: string): CoreLayoutResponse; // { domainFolder: string; entitySuffix: string; coreFolders: string[] }
+coreLayout(root: string): CoreLayoutResponse; // { domainFolder: string; coreFolders: string[]; roles: Partial<Record<CoreRole, { folder: string; suffix: string; classSuffix?: string }>> }
+type CoreRole = "entity" | "aggregate" | "value-object" | "service" | "schema";
+// schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts — the domain Layer declares them
+roles: Record<CoreRole, { folder: string; suffix: string; classSuffix?: string }>; // built from VOCABULARY and ROLE
 // factory/change-control/infrastructure/adapter-interfaces/plant.adapter-interface.ts
 readLayout(): Promise<LayoutResponse>;        // from the installed package's layout.json
 ```
@@ -111,18 +114,63 @@ readLayout(): Promise<LayoutResponse>;        // from the installed package's la
 - `test/integration/change-control/plant-repository.test.ts`: the layout is read from a fixture package's `layout.json`.
 - `test/schemas/factory-knows-no-schema.test.ts` passes.
 
-- [ ] infrastructure: declare `coreLayout` and `CoreLayoutResponseSchema` in `audit.adapter-interface.ts`
-- [ ] adapters: implement `coreLayout` in `audit.adapter.ts` from the catalog's description of the product's core layers
-- [ ] app-domain: replace the folder literals in `AuditUseCase`/`AuditScopeValueObject` and the `/domain/` and `entities/…\.entity\.ts` patterns in `RubricEntity.missingEntities` with the values of `coreLayout`
-- [ ] adapters: in `catalog.adapter.ts`, replace the `"clean-cli"` default with the project's default schema read from `openspec/config.yaml`
-- [ ] modules: move `factory/change-control/framework/layout.json` to `schemas/shared/layout.json`, and make `tools/build.ts` copy it into the package's command
-- [ ] adapters: read the layout from the installed package in change control's plant adapter, and delete `factory/change-control/framework/layout.schema.ts`, keeping its schema in the adapter interface
-- [ ] infrastructure: add the two integration cases to `test/integration/audit/audit-repository.test.ts` and `test/integration/change-control/plant-repository.test.ts`
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: expose `roles` on the domain layer in `domain.rules.ts`, built from `VOCABULARY` and `ROLE`, as an optional field of the layer type
+- [x] infrastructure: declare `coreLayout` and `CoreLayoutResponseSchema` in `audit.adapter-interface.ts`
+- [x] adapters: implement `coreLayout` in `audit.adapter.ts` from the catalog's description of the product's core layers, including the domain layer's `roles`
+- [x] app-domain: replace the folder literals in `AuditUseCase`/`AuditScopeValueObject` and the folder and suffix patterns in `RubricEntity` and `AuditRoundEntity` with the values of `coreLayout`
+- [x] adapters: in `catalog.adapter.ts`, replace the `"clean-cli"` default with the project's default schema read from `openspec/config.yaml`
+- [x] modules: move `factory/change-control/framework/layout.json` to `schemas/shared/layout.json`, and make `tools/build.ts` copy it into the package's command
+- [x] adapters: read the layout from the installed package in change control's plant adapter, and delete `factory/change-control/framework/layout.schema.ts`, keeping its schema in the adapter interface
+- [x] infrastructure: add the two integration cases to `test/integration/audit/audit-repository.test.ts` and `test/integration/change-control/plant-repository.test.ts`
+- [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
 
 - **the implement phase**: Validation task-names-target: the Phase 3 task adding the two integration cases named no target; it now names both test files. The layout task names layout.schema.ts, which controllers-only-translate left.
+- **the implement phase**: Stage start generates every acceptance test of the change at once, and the completion gate runs them at the close of each phase: the review-reads-row-kinds cases need Phase 2's steps, and factory-knows-no-schema.test.ts needs Phase 3. The three phases join into one, keeping their tasks in order, closed by `pnpm run check`.
+- **the implement phase**: The signed coreLayout (domainFolder, entitySuffix, coreFolders) cannot describe what RubricEntity and AuditRoundEntity match: the folder and suffix of entities, aggregates, value objects, services and schemas. The domain layer already declares them (VOCABULARY and ROLE in domain.rules.ts); the layer now exposes them as roles, and coreLayout carries them.
+
+- **the implement phase**: The initial catalogue sweep found these literals:
+  - `factory/audit/application/use-cases/audit.use-case.ts:53 "domain"`
+  - `factory/audit/application/use-cases/audit.use-case.ts:57 "domain"`
+  - `factory/audit/application/use-cases/audit.use-case.ts:57 "application"`
+  - `factory/audit/application/use-cases/audit.use-case.ts:57 "infrastructure"`
+  - `factory/audit/application/use-cases/audit.use-case.ts:57 "framework"`
+  - `factory/audit/domain/entities/audit-round.entity.ts:109 "S26"`
+  - `factory/audit/domain/entities/rubric.entity.ts:56 "S27"`
+  - `factory/audit/domain/entities/rubric.entity.ts:89 "S28"`
+  - `factory/audit/domain/entities/rubric.entity.ts:116 "S28"`
+  - `factory/audit/domain/value-objects/audit-scope.value-object.ts:15 "domain"`
+  - `factory/audit/domain/value-objects/audit-scope.value-object.ts:19 "domain"`
+  - `factory/audit/domain/value-objects/audit-scope.value-object.ts:22 "S26"`
+  - `factory/engineering/infrastructure/adapter-interfaces/plant.adapter-interface.ts:42 "modules"`
+  - `factory/engineering/infrastructure/adapters/catalog.adapter.ts:40 "schemas"`
+  - `factory/engineering/infrastructure/adapters/catalog.adapter.ts:844 "clean-cli"`
+  - `factory/inspection/framework/controllers/inspection.controller.ts:345 "schemas"`
+  - `factory/inspection/infrastructure/adapters/drawing-projection.adapter.ts:25 "openspec/specs"`
+  - `factory/inspection/infrastructure/adapters/drawing-projection.adapter.ts:29 "openspec/schemas"`
+  - `factory/inspection/infrastructure/adapters/drawing-projection.adapter.ts:31 "openspec/schemas"`
+  - `factory/inspection/infrastructure/adapters/drawing-projection.adapter.ts:32 "openspec/schemas"`
+  - `factory/inspection/infrastructure/adapters/gherkin.adapter.ts:84 "node_modules"`
+  - `factory/inspection/infrastructure/adapters/gherkin.adapter.ts:89 "openspec/specs"`
+  - `factory/inspection/infrastructure/adapters/gherkin.adapter.ts:166 "openspec/schemas"`
+  - `factory/inspection/infrastructure/adapters/gherkin.adapter.ts:208 "openspec/specs"`
+  - `factory/inspection/infrastructure/adapters/gherkin.adapter.ts:218 "openspec/specs"`
+  - `factory/inspection/infrastructure/adapters/lint.adapter.ts:472 "node_modules"`
+  - `factory/maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts:68 ".claude/skills"`
+  - `factory/maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts:70 ".claude/settings.json"`
+  - `factory/maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts:73 ".agents/skills"`
+  - `factory/maintenance/infrastructure/adapters/equipment.adapter.ts:21 "openspec/schemas"`
+  - `factory/maintenance/infrastructure/adapters/equipment.adapter.ts:23 "openspec/specs"`
+  - `factory/maintenance/infrastructure/adapters/equipment.adapter.ts:23 "openspec/adr"`
+  - `factory/maintenance/infrastructure/adapters/equipment.adapter.ts:23 "openspec/runbooks"`
+  - `factory/maintenance/infrastructure/adapters/equipment.adapter.ts:101 "node_modules"`
+  - `factory/maintenance/infrastructure/adapters/equipment.adapter.ts:194 "node_modules"`
+  - `factory/maintenance/infrastructure/adapters/equipment.adapter.ts:248 "node_modules"`
+  - `factory/maintenance/infrastructure/adapters/equipment.adapter.ts:281 "node_modules"`
+  - `factory/shared/domain/schemas/configuration.schema.ts:65 "modules"`
+  - `factory/shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts:44 "openspec/adr"`
+  - `factory/shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts:45 "openspec/runbooks"`
 
 ## Next step
 

@@ -1,7 +1,8 @@
-import { ConfigResponseSchema, CoreModuleResponseSchema, DefinitionModuleResponseSchema, ProjectConfigModuleResponseSchema, WorkstreamModuleResponseSchema } from "../adapter-interfaces/catalog.adapter-interface.ts";
+import { DefaultSchemaResponseSchema, ConfigResponseSchema, CoreModuleResponseSchema, DefinitionModuleResponseSchema, ProjectConfigModuleResponseSchema, WorkstreamModuleResponseSchema } from "../adapter-interfaces/catalog.adapter-interface.ts";
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { stringify } from "yaml";
+import { parse, stringify } from "yaml";
+import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
 import { ProcessResponseSchema, type CatalogAdapterInterface, type ProcessResponse } from "../adapter-interfaces/catalog.adapter-interface.ts";
@@ -37,7 +38,7 @@ function createProcessCatalog<Validator>(
   loadModule: (specifier: string) => Promise<unknown>,
   validatorModule: { parse(input: unknown): { default: Validator } },
 ) {
-  const SCHEMAS = "schemas";
+  const SCHEMAS = HarnessAdapter.paths.schemaCatalogue;
 
   const SHARED = "shared";
 
@@ -830,6 +831,7 @@ const emitSchema = (schema: CatalogSchema, dir: string): string[] => {
 
 const productsOf = (
   text: string,
+  defaultSchema: () => string,
 ): Record<string, { root: string; schema: string }> =>
   Object.fromEntries(
     text.split(",").map((item) => {
@@ -841,15 +843,25 @@ const productsOf = (
 
       return [
         match[1]!,
-        { root: match[2] ?? `apps/${match[1]}`, schema: match[3] ?? "clean-cli" },
+        { root: match[2] ?? `apps/${match[1]}`, schema: match[3] ?? defaultSchema() },
       ];
     }),
   );
 
 export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
   static declareProducts(root: string, declarations: string): void {
+    const products = productsOf(declarations, () => {
+      const config = join(root, HarnessAdapter.paths.configuration);
+
+      try {
+        return DefaultSchemaResponseSchema.parse(parse(readFileSync(config, "utf8"))).schema;
+      } catch (cause) {
+        throw new EngineeringException(`Unable to read the default schema from ${config}`, { cause });
+      }
+    });
+
     mkdirSync(root, { recursive: true });
-    writeFileSync(join(root, "factory.config.ts"), `export default ${JSON.stringify({ products: productsOf(declarations) })};\n`);
+    writeFileSync(join(root, "factory.config.ts"), `export default ${JSON.stringify({ products })};\n`);
   }
 
   async listProcesses(active?: string[]): Promise<ProcessResponse[]> {

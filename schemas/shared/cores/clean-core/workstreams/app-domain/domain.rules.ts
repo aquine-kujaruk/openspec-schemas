@@ -40,11 +40,17 @@ const VOCABULARY = {
 };
 
 /** Folder → the role its exported classes end in (class-name-carries-role). */
-const ROLE: Record<string, string> = {
+const ROLE: Partial<Record<string, string>> = {
   entities: "Entity",
   aggregates: "Aggregate",
   "value-objects": "ValueObject",
 };
+
+const fileRole = (folder: keyof typeof VOCABULARY) => ({
+  folder,
+  suffix: VOCABULARY[folder],
+  classSuffix: ROLE[folder],
+});
 
 /** The number of top-level keys of `export const <name> = z.object({ … })` in `text`, or none when it is not one. */
 const objectKeys = (text: string, name: string): number | undefined => {
@@ -93,6 +99,13 @@ export const domain = (o: Options): Layer => {
     );
   return {
     name: "domain",
+    roles: {
+      entity: fileRole("entities"),
+      aggregate: fileRole("aggregates"),
+      "value-object": fileRole("value-objects"),
+      service: fileRole("services"),
+      schema: fileRole("schemas"),
+    },
     fallow: {
       zones: [
         {

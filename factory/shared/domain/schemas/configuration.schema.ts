@@ -62,8 +62,9 @@ export const resolveConfig = (
     ...over
   } = project ?? {};
 
-  if (over.review && "modules" in over.review) {
-    const { modules: _legacyRoot, ...review } = over.review;
+  if (over.review) {
+    const previous: typeof over.review & { modules?: unknown } = over.review;
+    const { modules: _legacyRoot, ...review } = previous;
     over.review = review;
   }
 

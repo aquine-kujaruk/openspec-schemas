@@ -2,6 +2,7 @@ import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { COMMAND } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import type { DrawingProjectionAdapterInterface } from "../adapter-interfaces/drawing-projection.adapter-interface.ts";
 import { CHANGES, type OpenSpecAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
@@ -22,14 +23,14 @@ export class DrawingProjectionAdapter implements DrawingProjectionAdapterInterfa
     try {
       mkdirSync(join(copy, CHANGES), { recursive: true });
 
-      for (const part of ["openspec/specs", "openspec/config.yaml"])
+      for (const part of [HarnessAdapter.paths.specifications, HarnessAdapter.paths.configuration])
         if (existsSync(join(root, part)))
           cpSync(join(root, part), join(copy, part), { recursive: true });
 
-      if (existsSync(join(root, "openspec/schemas")))
+      if (existsSync(join(root, HarnessAdapter.paths.installedSchemas)))
         symlinkSync(
-          realpathSync(join(root, "openspec/schemas")),
-          join(copy, "openspec/schemas"),
+          realpathSync(join(root, HarnessAdapter.paths.installedSchemas)),
+          join(copy, HarnessAdapter.paths.installedSchemas),
         );
 
       for (const name of changes) {

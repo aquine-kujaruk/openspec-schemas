@@ -23,7 +23,13 @@ describe("rubric", () => {
       { path: "src/orders/domain/entities/order.entity.ts", content: "" },
       { path: "src/clients/domain/entities/contact.entity.ts", content: 'import { PersonSchema } from "../schemas/person.schema.ts";\n\nclass ContactEntity { constructor(props) { validateSchema(this, PersonSchema, props); } }' },
       { path: "src/orders/domain/value-objects/scenario-result.value-object.ts", content: "" },
-    ])).toEqual(new Set(["src/orders/domain/schemas/order.schema.ts", "src/clients/domain/schemas/person.schema.ts"]));
+    ], {
+      domainFolder: "domain", coreFolders: ["domain"],
+      roles: {
+        entity: { folder: "entities", suffix: "entity.ts" },
+        schema: { folder: "schemas", suffix: "schema.ts" },
+      },
+    })).toEqual(new Set(["src/orders/domain/schemas/order.schema.ts", "src/clients/domain/schemas/person.schema.ts"]));
   });
 
   it("parses every row into id, title, question, folders and cross-file flag", () => {
@@ -105,6 +111,24 @@ describe("rubric", () => {
     const [row] = load(withChecklist).rows;
 
     expect(row).toMatchObject({ id: "S09", checklist: ["a library named in a class", "a provider named in a method"] });
+  });
+
+  it("finds an inventory row by its declared kind", () => {
+    const withKind = RUBRIC
+      .replace("| Layers |", "| Layers | Kind |")
+      .replace("| S11 |", "| inventory-check |")
+      .replace("obligation? | across files |", "obligation? | across files | inventory |");
+
+    const rubric = load(withKind);
+    const path = "src/orders/model/values/key.value.ts";
+
+    expect(rubric.inventoryRow()).toMatchObject({ id: "inventory-check", checklist: [] });
+    expect(rubric.missingEntities([path], { domainFolder: "model", coreFolders: ["model"], roles: {} })).toEqual([]);
+    expect(rubric.missingEntities([path], {
+      domainFolder: "model",
+      coreFolders: ["model"],
+      roles: { entity: { folder: "records", suffix: "record.ts" } },
+    })).toMatchObject([{ row: "inventory-check", file: "src/orders" }]);
   });
 
   it("yields no checklist for a table without the column", () => {

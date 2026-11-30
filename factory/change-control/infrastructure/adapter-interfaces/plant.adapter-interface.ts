@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { LineSchema } from "../../domain/schemas/line.schema.ts";
-import { ProtectedAreaSchema } from "../../domain/schemas/protected-area.schema.ts";
+import { ProtectedAreaKind, ProtectedAreaSchema } from "../../domain/schemas/protected-area.schema.ts";
 import { RestrictedAreaSchema } from "../../domain/schemas/restricted-area.schema.ts";
 
 export const PlantResponseSchema = z.object({
@@ -13,7 +13,26 @@ export const PlantResponseSchema = z.object({
 export type PlantConfiguration = z.input<typeof PlantResponseSchema>;
 export type PlantResponse = z.infer<typeof PlantResponseSchema>;
 
+const LayoutAreaSchema = z.object({
+  kind: z.enum(ProtectedAreaKind),
+  name: z.string().min(1),
+  paths: z.array(z.string()).min(1),
+  guidance: z.string().min(1),
+  suffix: z.string().optional(),
+  regularExpression: z.boolean().optional(),
+});
+
+export const LayoutResponseSchema = z.array(LayoutAreaSchema);
+export type LayoutResponse = z.infer<typeof LayoutResponseSchema>;
+
+export const AdditionalAreaSchema = z.strictObject({
+  name: z.string().trim().min(1),
+  paths: z.array(z.string().trim().min(1)).min(1),
+  guidance: z.string().trim().min(1),
+});
+
 export interface PlantAdapterInterface {
+  readLayout(): Promise<LayoutResponse>;
   readConfiguration(): Promise<PlantResponse>;
   projectPath(file: string): string | null;
 }

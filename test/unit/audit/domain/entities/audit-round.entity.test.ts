@@ -87,7 +87,7 @@ const drive = async (
   ask: ReturnType<typeof fakeClient>["ask"],
 ) => {
   const round = AuditRoundEntity.open(RUBRIC, files, {
-    commit: null, threshold: 0.85, spanLines, batch, domainFiles: [],
+    commit: null, threshold: 0.85, spanLines, batch, layout: { domainFolder: "domain", coreFolders: ["domain"], roles: {} }, domainFiles: [],
   });
   const outlines = files.map(outline);
 

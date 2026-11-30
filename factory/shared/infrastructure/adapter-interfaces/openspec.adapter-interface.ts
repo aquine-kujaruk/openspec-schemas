@@ -1,3 +1,4 @@
+import { HarnessAdapter } from "../adapters/harness.adapter.ts";
 import { z } from "zod";
 import { WorkOrderRecordSchema, type WorkOrderRecordParams } from "../../domain/schemas/work-order-record.schema.ts";
 import type { ChangeParams } from "../../domain/schemas/change-record.schema.ts";
@@ -41,8 +42,8 @@ export type WorkOrderAdapterInterface = Pick<OpenSpecAdapterInterface, "readOrde
 
 export const CHANGES = "openspec/changes";
 export const GATE = "gate.json";
-export const DECISIONS = "openspec/adr";
-export const PROCEDURES = "openspec/runbooks";
+export const DECISIONS = HarnessAdapter.paths.decisions;
+export const PROCEDURES = HarnessAdapter.paths.procedures;
 
 export const ChangeMetadataResponseSchema = z.object({
   schema: z.string().optional(),

@@ -9,8 +9,18 @@ export type { ReviewParams } from "./review.schema.ts";
 export type LintRules = Record<string, unknown>;
 export type OxlintOverride = { files?: string[]; rules?: LintRules };
 
+const CoreRoleSchema = z.enum(["entity", "aggregate", "value-object", "service", "schema"]);
+export type CoreRole = z.infer<typeof CoreRoleSchema>;
+
+export const CoreRolesSchema = z.partialRecord(CoreRoleSchema, z.object({
+  folder: z.string().min(1),
+  suffix: z.string().min(1),
+  classSuffix: z.string().optional(),
+}));
+
 export type Layer = {
   name: string;
+  roles?: z.infer<typeof CoreRolesSchema>;
   fallow?: FallowParams;
   oxlint?: Oxlint;
   archunit?: Archunit;

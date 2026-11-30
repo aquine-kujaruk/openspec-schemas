@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { projectOf } from "../../../factory/plant.ts";
-import { LayoutSchema, type LayoutParams } from "../../../factory/change-control/framework/layout.schema.ts";
+import { LayoutResponseSchema, type LayoutResponse } from "../../../factory/change-control/infrastructure/adapter-interfaces/plant.adapter-interface.ts";
 import { PlantAdapter } from "../../../factory/change-control/infrastructure/adapters/plant.adapter.ts";
 import { PlantRepositoryImplementation } from "../../../factory/change-control/infrastructure/repository-implementations/plant.repository-implementation.ts";
 import { readyChange, scratchProject, write } from "../../schemas/support/factory-fixtures.ts";
@@ -31,10 +31,10 @@ const PATCH = [
 
 describe("the command as an agent's hook", () => {
   it("validates the published protected areas before applying them", () => {
-    const path = new URL("../../../factory/change-control/framework/layout.json", import.meta.url);
-    const layout: LayoutParams = LayoutSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+    const path = new URL("../../../schemas/shared/layout.json", import.meta.url);
+    const layout: LayoutResponse = LayoutResponseSchema.parse(JSON.parse(readFileSync(path, "utf8")));
     expect(layout.length).toBeGreaterThan(0);
-    expect(LayoutSchema.safeParse([{ ...layout[0], paths: [] }]).success).toBe(false);
+    expect(LayoutResponseSchema.safeParse([{ ...layout[0], paths: [] }]).success).toBe(false);
   });
 
   const project = () => {
@@ -120,6 +120,24 @@ describe("the command as an agent's hook", () => {
 });
 
 describe("the plant repository", () => {
+  it("applies the protected areas declared by the installed package", async () => {
+    const root = mkdtempSync(join(tmpdir(), "plant-layout-"));
+    temporaryRoots.push(root);
+    const packageRoot = join(root, "package");
+    const layout = [{
+      kind: "gauges", name: "fixture gauges", paths: ["{acceptance}"],
+      suffix: ".feature.test.ts", guidance: "regenerate from the drawing",
+    }];
+    write(packageRoot, "schemas/shared/layout.json", JSON.stringify(layout));
+    const lines = [{ name: "api", folder: "api", roots: ["api/src"], acceptance: "api/test" }];
+    const adapter = new PlantAdapter(root, root, { root, lines }, packageRoot);
+
+    expect(await adapter.readLayout()).toEqual(layout);
+    expect((await new PlantRepositoryImplementation(adapter).readPlant()).protectedAreas).toMatchObject([
+      { name: "fixture gauges" },
+    ]);
+  });
+
   it("keeps paths in the configured project root and preserves the actual configured line", async () => {
     const root = mkdtempSync(join(tmpdir(), "plant-repository-"));
     temporaryRoots.push(root);

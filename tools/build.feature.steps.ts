@@ -121,6 +121,8 @@ export const repository = (): string => {
     "schemas/clean-cli-strict/validators/strict/validator.ts":
       "export default { ready: () => [] };\n",
     "schemas/clean-cli-quiet/questions/ask-less.md": "Ask less.\n",
+    "schemas/shared/layout.json": readFileSync(join(PACKAGE_ROOT, "schemas/shared/layout.json"), "utf8"),
+    "schemas/shared/harness-paths.json": readFileSync(join(PACKAGE_ROOT, "schemas/shared/harness-paths.json"), "utf8"),
     "schemas/shared/skills/setup/SKILL.md": skillText("setup"),
     "schemas/shared/instructions/flow.md":
       "---\ndescription: The flow\n---\n\nEnter through plan.\n",

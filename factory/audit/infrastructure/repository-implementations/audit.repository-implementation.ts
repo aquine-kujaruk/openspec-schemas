@@ -10,6 +10,10 @@ export class AuditRepositoryImplementation implements AuditRepositoryInterface {
     this.resources = resources;
   }
 
+  coreLayout(root: string) {
+    return this.read(() => this.resources.coreLayout(root));
+  }
+
   listRubrics(root: string, paths: string[]) {
     return this.read(() => this.resources.listRubrics(root, paths));
   }

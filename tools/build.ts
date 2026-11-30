@@ -311,7 +311,8 @@ export const build = async (
       );
     chmodSync(join(command, "factory/main.js"), 0o755);
     for (const file of [
-      ...files("factory", "**/framework/layout.json"),
+      "schemas/shared/layout.json",
+      "schemas/shared/harness-paths.json",
       ...new Set([...references.values()].flat().map((file) => relative(root, file))),
       ...found(["question policy", "template"]),
       ...new Set(

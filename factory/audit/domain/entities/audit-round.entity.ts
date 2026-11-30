@@ -1,3 +1,4 @@
+import { RubricRowKind } from "../schemas/rubric-row.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 
 import type {
@@ -28,7 +29,7 @@ export class AuditRoundEntity {
 
   static open(rubric: RubricEntity, files: AuditFileParams[], settings: AuditSettingsParams): AuditRoundEntity {
     const round = new AuditRoundEntity({ id: JSON.stringify([rubric.id, settings.commit]), files, settings });
-    round.warnings.push(...rubric.missingEntities(settings.domainFiles.map((file) => file.path)));
+    round.warnings.push(...rubric.missingEntities(settings.domainFiles.map((file) => file.path), settings.layout));
     round.sequence = round.inspect(rubric);
     round.pending = round.sequence.next().value ?? undefined;
 
@@ -92,7 +93,7 @@ export class AuditRoundEntity {
   }
 
   private *screen(rubric: RubricEntity, rows: RubricRowValueObject[]): Generator<AuditQuestionBatchParams, Map<string, Map<string, number>>, AuditAnswersResponse> {
-    const entitySchemas = rubric.entitySchemas(this.settings.domainFiles);
+    const entitySchemas = rubric.entitySchemas(this.settings.domainFiles, this.settings.layout);
     const folders = new Set(rows.flatMap((row) => row.folders));
     const candidates = new Map<string, Map<string, number>>();
 
@@ -106,7 +107,7 @@ export class AuditRoundEntity {
 
         for (const row of rows)
           for (const [index, file] of batch.entries()) {
-            if (!row.appliesTo(file) || (row.id === "S26" && !entitySchemas.has(file.path))) continue;
+            if (!row.appliesTo(file) || (row.kind === RubricRowKind.EntitySchema && !entitySchemas.has(file.path))) continue;
 
             rowIds.push(row.id);
             locations.push(file.path);
@@ -172,7 +173,7 @@ export class AuditRoundEntity {
       file: file.path,
       firstLine,
       lastLine,
-      title: rubric.warningTitle(row, file, this.settings.domainFiles),
+      title: rubric.warningTitle(row, file, this.settings.domainFiles, this.settings.layout),
       ...(row.checklist.length ? { checklist: row.checklist } : {}),
     }));
   }

@@ -56,11 +56,3 @@ const EquipmentNotesSchema = z.object({
 });
 
 export type EquipmentNotesParams = z.infer<typeof EquipmentNotesSchema>;
-
-const EquipmentPlaceSchema = z.object({
-  skills: z.string(),
-  instruction: z.union([z.object({ rules: z.string() }), z.object({ file: z.string() })]),
-  hooks: z.string(),
-});
-
-export type EquipmentPlaceParams = z.infer<typeof EquipmentPlaceSchema>;

@@ -5,10 +5,8 @@ import type { FactoryConfig } from "../../../shared/domain/schemas/line-types.sc
 import type { ProjectConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
 import { AuthorizeWriteUseCase } from "../../application/use-cases/authorize-write.use-case.ts";
 import type { WorkOrderParams } from "../../domain/schemas/work-order.schema.ts";
-import type { PlantResponse } from "../../domain/schemas/plant.schema.ts";
 import { PlantAdapter } from "../../infrastructure/adapters/plant.adapter.ts";
 import { PlantRepositoryImplementation } from "../../infrastructure/repository-implementations/plant.repository-implementation.ts";
-import { protectedAreas } from "../layout.schema.ts";
 import { AuthorizeWriteSaga } from "../sagas/authorize-write.saga.ts";
 
 type Products = {
@@ -41,7 +39,7 @@ export class ChangeControlController extends BaseController {
       : { data: { refusals } };
   }
 
-  private static async configuration(root: string): Promise<PlantResponse> {
+  private static async configuration(root: string) {
     const products = this.plant<Products>("products");
     const [registered, config] = await Promise.all([products.projectProducts(root), products.readProjectConfig(root)]);
 
@@ -52,7 +50,7 @@ export class ChangeControlController extends BaseController {
     return {
       root,
       lines,
-      protectedAreas: protectedAreas(lines.map(({ acceptance }) => acceptance), config?.protectedAreas),
+      additions: config?.protectedAreas,
       restrictedAreas: config?.restrictedAreas ?? [],
     };
   }

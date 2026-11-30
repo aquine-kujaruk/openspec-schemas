@@ -1,7 +1,7 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
 import { expect } from "vitest";
-import { protectedAreas } from "../../../factory/change-control/framework/layout.schema.ts";
+import { PlantAdapter } from "../../../factory/change-control/infrastructure/adapters/plant.adapter.ts";
 import { AuthorizeWriteUseCase } from "../../../factory/change-control/application/use-cases/authorize-write.use-case.ts";
 import { AuthorizeWriteSaga } from "../../../factory/change-control/framework/sagas/authorize-write.saga.ts";
 import type { LineParams } from "../../../factory/change-control/domain/schemas/line.schema.ts";
@@ -26,12 +26,9 @@ export function createSteps() {
 
   const judge = async (files: string[]): Promise<void> => {
     const lines = declared.length ? declared : [{ name: "", folder: ".", roots: implicitRoots, acceptance: "test/acceptance" }];
-    plant.seed({
-      root: "/plant",
-      lines,
-      protectedAreas: protectedAreas(lines.map(({ acceptance }) => acceptance), additions),
-      restrictedAreas,
-    });
+    const root = "/plant";
+    const layout = new PlantAdapter(root, root, { root, lines, additions, restrictedAreas });
+    plant.seed(await layout.readConfiguration());
     const orders = Array.from({ length: building }, (_, i) => ({
       name: i === 0 && active ? active : `change-${i + 1}`,
       process: made,

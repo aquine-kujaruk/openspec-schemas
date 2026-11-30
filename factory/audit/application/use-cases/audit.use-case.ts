@@ -46,29 +46,30 @@ export class AuditUseCase {
         hashContent,
       );
 
+      const layout = this.repository.coreLayout(root);
       const folders = rubric.askedFolders();
       const all = this.repository.listCoreFiles(root, modules, folders);
 
-      const domainInventory = AuditScopeValueObject.needsDomainInventory(rubric, folders)
-        ? this.repository.listCoreFiles(root, modules, ["domain"])
+      const domainInventory = AuditScopeValueObject.needsDomainInventory(rubric, folders, layout)
+        ? this.repository.listCoreFiles(root, modules, [layout.domainFolder])
         : undefined;
 
       const fallbackCoreCount = AuditScopeValueObject.needsCoreCount(all, domainInventory)
-        ? this.repository.listCoreFiles(root, modules, ["domain", "application", "infrastructure", "framework"]).length
+        ? this.repository.listCoreFiles(root, modules, layout.coreFolders).length
         : 0;
 
       const scope = new AuditScopeValueObject({
-        files: all, domainInventory, fallbackCoreCount,
+        files: all, domainFolder: layout.domainFolder, domainInventory, fallbackCoreCount,
         hashes: new Map(all.map(({ content }) => [content, hashContent(content)])),
       });
 
       const gaps = rubric.gapsFor(scope.selectionCount(rubric), scope.coreCount);
-      if (gaps.length) return { code: 4, incomplete: gaps, findings: rubric.missingEntities(scope.domainFiles.map((file) => file.path)) };
+      if (gaps.length) return { code: 4, incomplete: gaps, findings: rubric.missingEntities(scope.domainFiles.map((file) => file.path), layout) };
 
       const ledger = new AuditLedgerEntity({ root: root || ".", pass: this.repository.readPass(root) });
       const files = scope.toJudge(ledger, rubric, full);
       const commit = this.repository.findCommit(root);
-      round = AuditRoundEntity.open(rubric, files, { ...config, domainFiles: scope.domainFiles, commit });
+      round = AuditRoundEntity.open(rubric, files, { ...config, layout, domainFiles: scope.domainFiles, commit });
 
       let outline: AuditSpan[][] | undefined;
 

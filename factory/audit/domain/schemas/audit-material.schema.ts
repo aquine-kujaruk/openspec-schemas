@@ -1,4 +1,13 @@
 import { z } from "zod";
+import { CoreRolesSchema } from "../../../shared/domain/schemas/line-types.schema.ts";
+
+export const CoreLayoutSchema = z.object({
+  domainFolder: z.string(),
+  coreFolders: z.array(z.string()),
+  roles: CoreRolesSchema,
+});
+
+export type CoreLayoutParams = z.infer<typeof CoreLayoutSchema>;
 
 export const AuditRowSchema = z.object({
   id: z.string(),

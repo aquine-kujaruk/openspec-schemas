@@ -7,7 +7,7 @@ const rubric = RubricEntity.fromDocuments([], [], () => "rubric");
 const stable = { path: "audit/domain/stable.ts", content: "same", folder: "domain" };
 const changed = { path: "audit/domain/changed.ts", content: "new", folder: "domain" };
 const files = [stable, changed];
-const scope = new AuditScopeValueObject({
+const scope = new AuditScopeValueObject({ domainFolder: "domain",
   files,
   fallbackCoreCount: 0,
   hashes: new Map([[stable.content, "same"], [changed.content, "new"]]),

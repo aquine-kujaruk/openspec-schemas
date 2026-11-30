@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+
 import type {
   Check,
   CoreDefinition,
@@ -168,3 +169,5 @@ export function validatorModuleResponseSchema<
 >() {
   return z.object({ default: z.object({ ready: callable<Ready>(), judgements: callable<Judgements>().optional() }) });
 }
+
+export const DefaultSchemaResponseSchema = z.object({ schema: z.string().min(1) });

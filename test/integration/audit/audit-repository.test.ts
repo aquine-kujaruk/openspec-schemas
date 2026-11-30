@@ -31,6 +31,33 @@ const RECORDED = {
   usage: { input_tokens: 476, input_tokens_details: { cached_tokens: 0 } },
 };
 
+it("reads the core folders and roles declared by a product", () => {
+  const adapter = new AuditAdapter(async () => new Map(), () => null, (root) => {
+    expect(root).toBe("/product");
+
+    return {
+      modules: "src/*",
+      workstreams: [{
+        id: "build", dependsOn: [], checks: [],
+        layers: [{
+          name: "model",
+          roles: { entity: { folder: "records", suffix: "record.ts", classSuffix: "Record" } },
+          fallow: {
+            boundaries: [], forbiddenCalls: [],
+            zones: [{ name: "model", patterns: ["src/*/model/records/**", "src/*/commands/**"] }],
+          },
+        }],
+      }],
+    };
+  });
+
+  expect(repositoryWith(adapter).coreLayout("/product")).toEqual({
+    domainFolder: "model",
+    coreFolders: ["model", "commands"],
+    roles: { entity: { folder: "records", suffix: "record.ts", classSuffix: "Record" } },
+  });
+});
+
 describe("decision client", () => {
   it("parses the probabilities of a recorded response and reports the rest as issues", () => {
     const { answers, issues, unreadable } = inspect(
@@ -236,6 +263,7 @@ describe("audit material", () => {
   it("keeps the resource failure as the cause of the domain exception", async () => {
     const cause = new Error("model unavailable");
     const resources: AuditAdapterInterface = {
+      coreLayout: () => ({ domainFolder: "", coreFolders: [], roles: {} }),
       listRubrics: () => [],
       listPackageNames: () => [],
       listCoreFiles: () => [],

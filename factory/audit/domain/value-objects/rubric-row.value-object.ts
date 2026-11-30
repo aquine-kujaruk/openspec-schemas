@@ -8,6 +8,7 @@ export class RubricRowValueObject {
   readonly question!: string;
   readonly folders!: string[];
   readonly checklist!: string[];
+  readonly kind?: "entity-schema" | "inventory" | "ownership";
   readonly crossFile!: boolean;
   readonly verdict!: "accepted" | "rejected";
   readonly reason?: string;
