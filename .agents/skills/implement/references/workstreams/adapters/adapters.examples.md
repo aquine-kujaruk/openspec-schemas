@@ -5,13 +5,13 @@
 ```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
 import type { z } from "zod";
 import { InvoiceSchema } from "../../domain/schemas/invoice.schema";
-export const InvoiceRecordSchema = InvoiceSchema;
-export type InvoiceRecord = z.infer<typeof InvoiceRecordSchema>;
+export const InvoiceRecordResponseSchema = InvoiceSchema;
+export type InvoiceRecordResponse = z.infer<typeof InvoiceRecordResponseSchema>;
 
 export interface InvoiceAdapterInterface {
-  listInvoices(): Promise<InvoiceRecord[]>;
-  findInvoice(invoiceId: string): Promise<InvoiceRecord | null>;
-  saveInvoice(invoice: InvoiceRecord): Promise<void>;
+  listInvoices(): Promise<InvoiceRecordResponse[]>;
+  findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null>;
+  saveInvoice(invoice: InvoiceRecordResponse): Promise<void>;
 }
 ```
 
@@ -28,22 +28,22 @@ import type { DomainException } from "../../domain/exceptions/domain.exceptions"
 export class HttpApiAdapter {
   constructor(private readonly baseUrl: string) {}
 
-  async get<S extends z.ZodType>(
+  async get<Schema extends z.ZodType>(
     path: string,
-    schema: S,
+    schema: Schema,
     fail: (response: Response) => DomainException,
-  ): Promise<z.output<S>> {
+  ): Promise<z.output<Schema>> {
     const response = await fetch(`${this.baseUrl}${path}`);
     if (!response.ok) throw fail(response);
 
     return schema.parse(await response.json());
   }
 
-  async find<S extends z.ZodType>(
+  async find<Schema extends z.ZodType>(
     path: string,
-    schema: S,
+    schema: Schema,
     fail: (response: Response) => DomainException,
-  ): Promise<z.output<S> | null> {
+  ): Promise<z.output<Schema> | null> {
     const response = await fetch(`${this.baseUrl}${path}`);
     if (response.status === 404) return null;
     if (!response.ok) throw fail(response);
@@ -70,30 +70,30 @@ export class HttpApiAdapter {
 ```ts src/module/infrastructure/adapters/http-invoice.adapter.ts
 import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions";
 import { HttpApiAdapter } from "../../../shared/infrastructure/adapters/http-api.adapter";
-import { InvoiceRecordSchema, type InvoiceAdapterInterface, type InvoiceRecord } from "../adapter-interfaces/invoice.adapter-interface";
+import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../adapter-interfaces/invoice.adapter-interface";
 const unavailable = (response: Response) => new InvoiceUnavailableException({ cause: response });
 
 export class HttpInvoiceAdapter implements InvoiceAdapterInterface {
   constructor(private readonly api = new HttpApiAdapter("/api")) {}
 
-  listInvoices(): Promise<InvoiceRecord[]> {
-    return this.api.get("/invoices", InvoiceRecordSchema.array(), unavailable);
+  listInvoices(): Promise<InvoiceRecordResponse[]> {
+    return this.api.get("/invoices", InvoiceRecordResponseSchema.array(), unavailable);
   }
 
-  findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
-    return this.api.find(`/invoices/${invoiceId}`, InvoiceRecordSchema, unavailable);
+  findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null> {
+    return this.api.find(`/invoices/${invoiceId}`, InvoiceRecordResponseSchema, unavailable);
   }
 
-  saveInvoice(invoice: InvoiceRecord): Promise<void> {
+  saveInvoice(invoice: InvoiceRecordResponse): Promise<void> {
     return this.api.put(`/invoices/${invoice.id}`, invoice, unavailable);
   }
 }
 ```
 
 ```ts src/module/infrastructure/adapters/in-memory-invoice.adapter.ts
-import { InvoiceRecordSchema, type InvoiceAdapterInterface, type InvoiceRecord } from "../adapter-interfaces/invoice.adapter-interface";
+import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../adapter-interfaces/invoice.adapter-interface";
 
-const SEED: InvoiceRecord[] = InvoiceRecordSchema.array().parse([
+const SEED: InvoiceRecordResponse[] = InvoiceRecordResponseSchema.array().parse([
   { id: "1", total: 10, status: "paid" },
   { id: "2", total: 25, status: "pending" },
 ]);
@@ -101,19 +101,19 @@ const SEED: InvoiceRecord[] = InvoiceRecordSchema.array().parse([
 export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
   private readonly rows = SEED.map((row) => ({ ...row }));
 
-  async listInvoices(): Promise<InvoiceRecord[]> {
+  async listInvoices(): Promise<InvoiceRecordResponse[]> {
     return [...this.rows];
   }
 
-  async findInvoice(invoiceId: string): Promise<InvoiceRecord | null> {
+  async findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null> {
     return this.rows.find((row) => row.id === invoiceId) ?? null;
   }
 
-  async saveInvoice(invoice: InvoiceRecord): Promise<void> {
-    const at = this.rows.findIndex((row) => row.id === invoice.id);
+  async saveInvoice(invoice: InvoiceRecordResponse): Promise<void> {
+    const index = this.rows.findIndex((row) => row.id === invoice.id);
 
-    if (at < 0) this.rows.push({ ...invoice });
-    else this.rows[at] = { ...invoice };
+    if (index < 0) this.rows.push({ ...invoice });
+    else this.rows[index] = { ...invoice };
   }
 }
 ```
@@ -145,22 +145,22 @@ import type { DomainException } from "../../domain/exceptions/domain.exceptions"
 export class HttpApiAdapter {
   constructor(private readonly baseUrl: string) {}
 
-  async get<S extends z.ZodType>(
+  async get<Schema extends z.ZodType>(
     path: string,
-    schema: S,
+    schema: Schema,
     fail: (response: Response) => DomainException,
-  ): Promise<z.output<S>> {
+  ): Promise<z.output<Schema>> {
     const response = await fetch(`${this.baseUrl}${path}`);
     if (!response.ok) throw fail(response);
 
     return schema.parse(await response.json());
   }
 
-  async find<S extends z.ZodType>(
+  async find<Schema extends z.ZodType>(
     path: string,
-    schema: S,
+    schema: Schema,
     fail: (response: Response) => DomainException,
-  ): Promise<z.output<S> | null> {
+  ): Promise<z.output<Schema> | null> {
     const response = await fetch(`${this.baseUrl}${path}`);
     if (response.status === 404) return null;
     if (!response.ok) throw fail(response);

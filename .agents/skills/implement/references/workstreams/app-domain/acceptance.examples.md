@@ -31,10 +31,10 @@ The system SHALL list every invoice the repository holds.
 
 ```ts test/acceptance/module/repositories/in-memory-invoice.repository.ts
 import type { InvoiceRepositoryInterface } from "../../../../src/module/application/repository-interfaces/invoice.repository-interface.ts";
-import type { InvoiceProps } from "../../../../src/module/domain/schemas/invoice.schema";
+import type { InvoiceParams } from "../../../../src/module/domain/schemas/invoice.schema";
 export class InMemoryInvoiceRepository implements InvoiceRepositoryInterface {
-  private invoices: InvoiceProps[] = [];
-  seed(invoices: InvoiceProps[]) {
+  private invoices: InvoiceParams[] = [];
+  seed(invoices: InvoiceParams[]) {
     this.invoices = invoices;
   }
   async listInvoices() {
@@ -43,7 +43,7 @@ export class InMemoryInvoiceRepository implements InvoiceRepositoryInterface {
   async findInvoice(invoiceId: string) {
     return this.invoices.find((invoice) => invoice.id === invoiceId) ?? null;
   }
-  async saveInvoice(invoice: InvoiceProps) {
+  async saveInvoice(invoice: InvoiceParams) {
     this.invoices = [...this.invoices.filter((stored) => stored.id !== invoice.id), invoice];
   }
 }
@@ -156,12 +156,12 @@ export const run = async () => {
 
 ```ejs test/acceptance/<module>/repositories/in-memory-<name>.repository.ts
 import type { <%= Name %>RepositoryInterface } from "../../../../src/<%= module %>/application/repository-interfaces/<%= name %>.repository-interface";
-import type { <%= Name %>Props } from "../../../../src/<%= module %>/domain/schemas/<%= name %>.schema";
+import type { <%= Name %>Params } from "../../../../src/<%= module %>/domain/schemas/<%= name %>.schema";
 
 export class InMemory<%= Name %>Repository implements <%= Name %>RepositoryInterface {
-  private items: <%= Name %>Props[] = [];
+  private items: <%= Name %>Params[] = [];
 
-  seed(items: <%= Name %>Props[]) {
+  seed(items: <%= Name %>Params[]) {
     this.items = items;
   }
 }
@@ -257,9 +257,9 @@ export class InMemoryInvoiceRepository {
 
 ```ts test/acceptance/module/repositories/in-memory-invoice.repository.ts
 import type { InvoiceRepositoryInterface } from "../../../../src/module/application/repository-interfaces/invoice.repository-interface";
-import type { InvoiceProps } from "../../../../src/module/domain/schemas/invoice.schema";
+import type { InvoiceParams } from "../../../../src/module/domain/schemas/invoice.schema";
 export class InMemoryInvoiceRepository implements InvoiceRepositoryInterface {
-  constructor(private readonly invoices: InvoiceProps[]) {}
+  constructor(private readonly invoices: InvoiceParams[]) {}
   async listInvoices() {
     return this.invoices;
   }

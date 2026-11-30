@@ -3,12 +3,12 @@
 ## reference
 
 ```ts src/module/application/repository-interfaces/invoice.repository-interface.ts
-import type { InvoiceProps } from "../../domain/schemas/invoice.schema";
+import type { InvoiceParams } from "../../domain/schemas/invoice.schema";
 
 export interface InvoiceRepositoryInterface {
-  listInvoices(): Promise<InvoiceProps[]>;
-  findInvoice(invoiceId: string): Promise<InvoiceProps | null>;
-  saveInvoice(invoice: InvoiceProps): Promise<void>;
+  listInvoices(): Promise<InvoiceParams[]>;
+  findInvoice(invoiceId: string): Promise<InvoiceParams | null>;
+  saveInvoice(invoice: InvoiceParams): Promise<void>;
 }
 ```
 
@@ -285,15 +285,15 @@ export const InvoiceStatus = { Due: "due", Paid: "paid" } as const;
 
 export const InvoiceSchema = z.object({ id: z.string(), status: z.enum(InvoiceStatus) });
 
-export type InvoiceProps = z.infer<typeof InvoiceSchema>;
+export type InvoiceParams = z.infer<typeof InvoiceSchema>;
 ```
 
 ```ts src/module/application/repository-interfaces/invoice.repository-interface.ts
-import type { InvoiceProps } from "../../domain/schemas/invoice.schema";
+import type { InvoiceParams } from "../../domain/schemas/invoice.schema";
 
 export interface InvoiceRepositoryInterface {
-  getInvoice(id: string): Promise<InvoiceProps>;
-  saveInvoice(invoice: InvoiceProps): Promise<void>;
+  getInvoice(id: string): Promise<InvoiceParams>;
+  saveInvoice(invoice: InvoiceParams): Promise<void>;
 }
 ```
 
