@@ -36,7 +36,7 @@
     "@types/ejs": "3.1.5",
     "@types/node": "26.6.5",
     "ejs": "7.0.2",
-    "factory": "file:.claude/skills/setup/assets/factory-1.7.1.tgz",
+    "factory": "file:.claude/skills/setup/assets/factory-1.8.0.tgz",
     "vitest": "5.0.5"
   },
   "engines": {
