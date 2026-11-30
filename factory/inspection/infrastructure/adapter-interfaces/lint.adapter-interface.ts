@@ -1,3 +1,4 @@
+import type { FileSystemAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/file-system.adapter-interface.ts";
 import { z } from "zod";
 import type { Architecture, Check, FactoryConfig, Layer, OxlintOverride, Rule, Workstream } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { QualityControlRunRecordParams } from "../../domain/schemas/quality-control-run.schema.ts";
@@ -21,21 +22,13 @@ export const OxlintReportSchema = z.object({
 export type QualityCheck = (args: string[], record?: (finding: InspectionFinding) => void, say?: (line: string) => void) => Promise<number>;
 
 export type InspectionTools = {
-  globSync: (typeof import("node:fs"))["globSync"];
-  writeFileSync: (typeof import("node:fs"))["writeFileSync"];
-  join: (typeof import("node:path"))["join"];
-  resolve: (typeof import("node:path"))["resolve"];
-  sep: string;
-  COVERAGE_RULE: string;
-  fallowConfig(architecture: Architecture): object;
-  oxlintConfig(overrides: OxlintOverride[], root?: string): object;
+  files?: Pick<FileSystemAdapterInterface, "globSync" | "writeFileSync">;
   fileOf(violation: unknown): string;
   generate(args: string[]): Promise<number>;
   withUpstream(workstreams: Workstream[], id: string): Workstream[];
   cacheDir(root: string): string;
-  jsonOf(stdout: string): unknown;
   PROJECT_ROOT: string;
-  runTool: RunInspectionTool;
+  runTool?: RunInspectionTool;
   architecture: Architecture;
   config: FactoryConfig;
   product: { elsewhere: string[] };
@@ -80,14 +73,9 @@ export declare const ledger: (
 
 export type RulesPorts = {
   workingDirectory: () => string;
-  existsSync: (typeof import("node:fs"))["existsSync"];
-  writeFileSync: (typeof import("node:fs"))["writeFileSync"];
-  join: (typeof import("node:path"))["join"];
   projectFiles: (typeof import("archunit"))["projectFiles"];
   withUpstream: (workstreams: Workstream[], id: string) => Workstream[];
-  cacheDir(root?: string): string;
   product: { root: string };
-  readFileSync: (typeof import("node:fs"))["readFileSync"];
   digest: (text: string) => string;
 };
 

@@ -11,7 +11,6 @@ import type { ControllerResult } from "../../../shared/framework/router/controll
 import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering, PlantInspection, PlantProject, PlantRecordFeedback } from "../../../plant-types.ts";
 import * as path from "node:path";
 import * as paths from "../../../shared/infrastructure/adapters/process.adapter.ts";
-import * as lint from "../../infrastructure/adapters/lint.adapter.ts";
 import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
@@ -51,7 +50,7 @@ export class InspectionController extends BaseController {
     const repository = new DrawingProjectionRepositoryImplementation(this.workOrders(root), this.drawingProjection(root));
     const ready = this.plant<PlantInspection["inImplementation"]>("inImplementation");
 
-    return { data: await new ProjectDrawingsUseCase(repository).execute(root, (name) => ready(root, name)) };
+    return { data: await new ProjectDrawingsUseCase(repository).execute(ready, root) };
   }
 
   static async generate(request: CliRequest): Promise<ControllerResult> {
@@ -101,12 +100,10 @@ export class InspectionController extends BaseController {
 
   static async verify(request: CliRequest): Promise<ControllerResult> {
     const { args, workingDirectory: root } = request;
-    const [name] = args;
-    const known = this.activeChanges(root);
-
-    if (!name || !known.includes(name)) {
-      return { failure: { kind: "invalid", message: `Name the change to verify. Changes: ${known.join(", ") || "none"}` } };
-    }
+    const [requested] = args;
+    const order = this.activeOrder(root, requested, "Name the change to verify.");
+    if ("failure" in order) return order;
+    const { name } = order;
 
     const procedures: NonNullable<InspectionOptions["procedures"]> = {};
     const proved = args.flatMap((arg, i) => arg === "--proved" && args[i + 1] ? [args[i + 1]!] : []);
@@ -185,26 +182,27 @@ export class InspectionController extends BaseController {
     return this.plant<PlantProject>("project").product.name;
   }
 
+  private static get products() {
+    return this.plant<PlantEngineering["products"]>("products");
+  }
+
+  private static get schema() {
+    return this.plant<PlantEngineering["schema"]>("schema");
+  }
+
+  private static get gaugeLayout() {
+    return this.plant<PlantInspection["gaugeLayout"]>("gaugeLayout");
+  }
+
   private static drawings(root: string) {
-    const generated = this.plant<PlantInspection["gaugeLayout"]>("gaugeLayout");
+    const generated = this.gaugeLayout;
     const exampleFile = this.plant<PlantInspection["exampleFile"]>("exampleFile");
     const project = this.plant<PlantProject>("project");
-    const schema = this.plant<PlantEngineering["schema"]>("schema");
+    const schema = this.schema;
     const schemaYaml = this.plant<PlantEngineering["schemaYaml"]>("schemaYaml");
-    const inImplementation = this.plant<PlantInspection["inImplementation"]>("inImplementation");
     const projectDrawings = this.plant<PlantInspection["projectDrawings"]>("projectDrawings");
 
     return new GherkinAdapter({
-      existsSync: fileSystem.existsSync,
-      lstatSync: fileSystem.lstatSync,
-      globSync: fileSystem.globSync,
-      mkdirSync: fileSystem.mkdirSync,
-      readFileSync: fileSystem.readFileSync,
-      rmSync: fileSystem.rmSync,
-      basename: path.basename,
-      dirname: path.dirname,
-      join: path.join,
-      relative: path.relative,
       layoutOf: generated.layoutOf,
       rubricExamples: (dir, layer) => {
         const source = path.join(dir, layer + ".examples.md");
@@ -225,10 +223,9 @@ export class InspectionController extends BaseController {
         ].join("\n");
       },
       productTestOf: generated.productTestOf,
-      mergedSpecs: (root) => projectDrawings(root, (name) => inImplementation(root, name)),
+      mergedSpecs: projectDrawings,
       DEVELOPING: paths.DEVELOPING,
       PROJECT_ROOT: root,
-      runTool: paths.runTool,
       config: project.config,
       loadSchema: schema.loadSchema,
       schemaNames: schema.schemaNames,
@@ -248,21 +245,11 @@ export class InspectionController extends BaseController {
     const generate = this.drawings(root);
 
     return new LintAdapter({
-      globSync: fileSystem.globSync,
-      writeFileSync: fileSystem.writeFileSync,
-      join: path.join,
-      resolve: path.resolve,
-      sep: path.sep,
-      COVERAGE_RULE: lint.COVERAGE_RULE,
-      fallowConfig: lint.fallowConfig,
-      oxlintConfig: lint.oxlintConfig,
       fileOf: this.plant<PlantInspection["examples"]>("examples").fileOf,
       generate: generate.generate,
       withUpstream: graph.withUpstream,
       cacheDir: paths.cacheDir,
-      jsonOf: paths.jsonOf,
       PROJECT_ROOT: root,
-      runTool: paths.runTool,
       architecture: project.architecture,
       config: project.config,
       product: project.product,
@@ -303,15 +290,11 @@ export class InspectionController extends BaseController {
     return this.lint(root).brokenBy(wanted);
   }
 
-  private static activeChanges(root: string): string[] {
-    return this.workOrders(root).activeChanges(root);
-  }
-
   private static async loadProcess(root: string, name: string): Promise<FinalInspectionRepositoryInterface> {
     const workOrders = this.workOrders(root);
-    const products = this.plant<PlantEngineering["products"]>("products");
-    const schema = this.plant<PlantEngineering["schema"]>("schema");
-    const generated = this.plant<PlantInspection["gaugeLayout"]>("gaugeLayout");
+    const products = this.products;
+    const schema = this.schema;
+    const generated = this.gaugeLayout;
     const certificateFiles = this.plant<PlantInspection["certificateFiles"]>("certificateFiles");
     const environment = new EnvironmentAdapter();
     const order = workOrders.readChange(root, name);
@@ -328,6 +311,8 @@ export class InspectionController extends BaseController {
     const lineProcess = await schema.loadSchema(product.schema);
     const keyVariable = product.config.review.keyVariable;
     const key = environment.loadEnv(root, paths.runtime.environment())[keyVariable];
+
+    const plan = parsePlan(order.plan ?? "");
 
     const zones = Object.entries(workOrderProcess.workstreams).flatMap(([id, workstream]) =>
       workstream.layers(product.config).flatMap((layer) =>
@@ -360,19 +345,19 @@ export class InspectionController extends BaseController {
 
           return { spec, text, gauge };
         }),
-        workstreams: !parsePlan(order.plan ?? "").phases.some((phase) => phase.tasks.length) ? [] : Object.entries(workOrderProcess.workstreams).map(([id, workstream]) => ({
+        workstreams: !plan.phases.some((phase) => phase.tasks.length) ? [] : Object.entries(workOrderProcess.workstreams).map(([id, workstream]) => ({
           id,
           upstream: product.config.workstreams[id]?.dependsOn ?? [],
           tests: workstream.tests ?? [],
         })),
-        procedures: parsePlan(order.plan ?? "").procedures.map((block) => ({
+        procedures: plan.procedures.map((block) => ({
           slug: block.slug,
           environments: (tagOf(block, "env")?.value ?? "").split(",").filter(Boolean),
           declined: tagOf(block, "probed")?.value === "declined",
         })),
         platform: product.config.platform.name,
         review: { hasRubric: lineProcess.rubrics.length > 0, keyVariable, configured: Boolean(key) },
-        tickedTasks: parsePlan(order.plan ?? "").phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({ text, workstream }))),
+        tickedTasks: plan.phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({ text, workstream }))),
       },
     }, certificateFiles(root));
 
@@ -414,8 +399,8 @@ export class InspectionController extends BaseController {
 
   private static async loadStages(root: string): Promise<StageInspection[]> {
     const workOrders = this.workOrders(root);
-    const products = this.plant<PlantEngineering["products"]>("products");
-    const schema = this.plant<PlantEngineering["schema"]>("schema");
+    const products = this.products;
+    const schema = this.schema;
     const building = this.plant<PlantBuildingWorkOrders>("buildingWorkOrders");
     const workOrdersInProgress = await building(root);
 

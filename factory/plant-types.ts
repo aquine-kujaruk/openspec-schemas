@@ -1,6 +1,6 @@
 type PlantModule = typeof import("./plant.ts");
 
-export type PlantEngineering = Pick<PlantModule, "graph" | "products" | "project" | "schema" | "schemaYaml">;
+export type PlantEngineering = Pick<PlantModule, "loadValidationProcess" | "graph" | "products" | "project" | "schema" | "schemaYaml">;
 export type PlantProducts = PlantEngineering["products"];
 export type PlantProject = PlantEngineering["project"];
 export type PlantDoctor = PlantModule["doctor"];

@@ -1,3 +1,7 @@
+import { join, resolve, sep } from "node:path";
+import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { NodeToolAdapter, type RunNodeTool } from "../../../shared/infrastructure/adapters/node-tool.adapter.ts";
+import { cacheDir as factoryCacheDir, jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { FallowReportSchema, InspectionRecordSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
 
 import type {
@@ -132,16 +136,14 @@ export const schemaPackageVeto = (options: {
 
 const createRules = ({
   workingDirectory,
-  existsSync,
-  writeFileSync,
-  join,
   projectFiles,
   withUpstream,
-  cacheDir,
   product,
-  readFileSync,
   digest,
 }: RulesPorts): Pick<typeof RuleCatalogue, "archunitRules" | "idsInMessages" | "ownRuleIds" | "ruleIds" | "deterministicIds" | "ledger"> => {
+  const { existsSync, writeFileSync, readFileSync } = fileSystem;
+  const cacheDir = factoryCacheDir;
+
   const projectTsconfig = (): string => {
     const own = join(product.root, "tsconfig.json");
     if (product.root !== "." && existsSync(own)) return own;
@@ -295,26 +297,19 @@ const createRules = ({
 };
 
 const createCheck = ({
-  globSync,
-  writeFileSync,
-  join,
-  resolve,
-  sep,
-  COVERAGE_RULE,
-  fallowConfig,
-  oxlintConfig,
+  files = fileSystem,
   fileOf,
   generate,
   withUpstream,
   cacheDir,
-  jsonOf,
   PROJECT_ROOT,
-  runTool,
   architecture,
   config,
   product,
   archunitRules,
-}: InspectionTools): {check: QualityCheck} => {
+}: InspectionTools, runTool: RunNodeTool): {check: QualityCheck} => {
+  const { globSync, writeFileSync } = files;
+
   type Selection = { layers: Layer[]; checks: Check[]; whole: boolean };
 
   const option = (args: string[], name: string): string | undefined => {
@@ -567,12 +562,9 @@ const createCheck = ({
   return { check };
 };
 
-export class LintAdapter implements LintAdapterInterface {
-  async inspectLine(_line: string, scope: readonly string[]) {
-    const defects: InspectionFinding[] = [];
-    const exitStatus = await this.check([...scope], (finding) => defects.push(finding));
-
-    return InspectionRecordSchema.parse({ defects, exitStatus });
+export class LintAdapter extends NodeToolAdapter implements LintAdapterInterface {
+  inspectLine(_line: string, scope: readonly string[]) {
+    return this.collect(this.check, scope, "defects", InspectionRecordSchema);
   }
 
   async brokenBy(wanted: Set<string>): Promise<Map<string, string[]>> {
@@ -589,6 +581,7 @@ export class LintAdapter implements LintAdapterInterface {
   readonly check: QualityCheck;
 
   constructor(tools: InspectionTools) {
-    this.check = createCheck(tools).check;
+    super(tools.runTool);
+    this.check = createCheck(tools, this.runTool).check;
   }
 }

@@ -10,23 +10,13 @@ export const GaugeRunRecordSchema: z.ZodType<GaugeRunRecordResponse> = z.object(
 });
 
 export type DrawingTools<Loaded> = {
-  existsSync: (typeof import("node:fs"))["existsSync"];
-  lstatSync: (typeof import("node:fs"))["lstatSync"];
-  globSync: (typeof import("node:fs"))["globSync"];
-  mkdirSync: (typeof import("node:fs"))["mkdirSync"];
-  readFileSync: (typeof import("node:fs"))["readFileSync"];
-  rmSync: (typeof import("node:fs"))["rmSync"];
-  basename: (typeof import("node:path"))["basename"];
-  dirname: (typeof import("node:path"))["dirname"];
-  join: (typeof import("node:path"))["join"];
-  relative: (typeof import("node:path"))["relative"];
   layoutOf(root: string): Promise<Layout>;
   productTestOf(spec: string, acceptance: string): string;
   mergedSpecs(root: string): Promise<{ root: string; dispose(): void } | undefined>;
   DEVELOPING: boolean;
   PROJECT_ROOT: string;
   rubricExamples(dir: string, layer: string): string;
-  runTool: RunInspectionTool;
+  runTool?: RunInspectionTool;
   config: { productSpecs: string; acceptance: string };
   loadSchema(name: string): Promise<Loaded>;
   schemaNames(): string[];
@@ -60,11 +50,6 @@ export type GaugeLayout = {
 };
 
 export type GeneratedPorts = {
-  globSync: (typeof import("node:fs"))["globSync"];
-  basename: (typeof import("node:path"))["basename"];
-  dirname: (typeof import("node:path"))["dirname"];
-  join: (typeof import("node:path"))["join"];
-  relative: (typeof import("node:path"))["relative"];
   ARCHITECTURE_SPECS: string;
   FACTORY_REPOSITORY: string;
   SOURCE_EXT: string;

@@ -1,3 +1,6 @@
+import { basename, join } from "node:path";
+import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { cacheDir, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { E2eToolReportSchema } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
 
 import type { E2eTest, E2eRun, E2eRunner } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
@@ -5,20 +8,13 @@ import type { GaugeRunAdapterInterface, GaugeRunnerTools } from "../adapter-inte
 import type * as GaugeRunAdapterInterfaceModule from "../adapter-interfaces/gauge-run.adapter-interface.ts";
 
 const createTest = ({
-  environment,
-  nodeExecutable,
-  spawnSync,
-  existsSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-  basename,
-  join,
-  cacheDir,
   PROJECT_ROOT,
   config,
   product,
 }: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfaceModule, "E2E_TOOLS" | "testsOf" | "runE2e" | "test"> => {
+  const { readFileSync, rmSync, writeFileSync, existsSync } = fileSystem;
+  const { spawnSync, environment, nodeExecutable } = runtime;
+
   const KINDS = {
     acceptance: () => config.acceptance,
     integration: () => config.integration,

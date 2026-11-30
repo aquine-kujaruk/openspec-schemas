@@ -63,12 +63,10 @@ export class FloorController extends BaseController {
 
   static async implement(request: CliRequest): Promise<ControllerResult> {
     const root = request.workingDirectory;
-    const [name] = request.args;
-    const known = this.activeChanges(root);
-
-    if (!name || !known.includes(name)) {
-      return { failure: { kind: "invalid", message: `Name the change to implement. Changes: ${known.join(", ") || "none"}` } };
-    }
+    const [requested] = request.args;
+    const order = this.activeOrder(root, requested, "Name the change to implement.");
+    if ("failure" in order) return order;
+    const { name } = order;
 
     const findings = await this.findings(name);
     const preparation = findings.length ? { code: false } : await this.preparation(root, name);
@@ -137,10 +135,6 @@ export class FloorController extends BaseController {
     if (!item?.schema) return { code: false };
 
     return { code: await this.builds(item.schema), line: item.product };
-  }
-
-  private static activeChanges(root: string): string[] {
-    return this.orders(root).activeChanges(root);
   }
 
   private static productOf(root: string, name: string): string | undefined {

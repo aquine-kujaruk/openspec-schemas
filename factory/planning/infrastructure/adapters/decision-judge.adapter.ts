@@ -1,3 +1,5 @@
+import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
+import { runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { createHash } from "node:crypto";
 import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
@@ -23,11 +25,33 @@ type Settings = {
   environment(root: string): Record<string, string | undefined>;
 };
 
+type ReviewConfig = { keyVariable: string; model: string };
+
+type ProjectSettings = {
+  productOf(root: string, product?: string): Promise<{ config: { review: ReviewConfig } }>;
+  readProjectConfig(root: string): Promise<{ review?: Partial<ReviewConfig> } | undefined>;
+};
+
 export class DecisionJudgeAdapter implements DecisionJudgeAdapterInterface {
   private readonly settings: Settings;
 
   constructor(settings: Settings) {
     this.settings = settings;
+  }
+
+  static forProject(project: ProjectSettings, defaults: ReviewConfig): DecisionJudgeAdapter {
+    const environment = new EnvironmentAdapter();
+
+    return new DecisionJudgeAdapter({
+      async reviewOf(root, product) {
+        try {
+          return (await project.productOf(root, product)).config.review;
+        } catch {
+          return { ...defaults, ...(await project.readProjectConfig(root))?.review };
+        }
+      },
+      environment: (root) => environment.loadEnv(root, runtime.environment()),
+    });
   }
 
   async judgeOf(root: string, product?: string): Promise<Judge | null> {

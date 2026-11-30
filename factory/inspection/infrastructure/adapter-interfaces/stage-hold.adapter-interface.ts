@@ -1,21 +1,9 @@
-import { z } from "zod";
+import { StageRecordSchema, type BuildingStageParams, type StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
 
-export type BuildingRecord = {
-  name: string;
-  process: string;
-  line?: string;
-  pendingFeedback?: boolean;
-  phases: { title: string; tasks: { done: boolean; text?: string; workstream?: string }[] }[];
-};
+export type BuildingRecord = BuildingStageParams;
 
-export const GateRecordResponseSchema = z.object({
-  phase: z.string().optional(),
-  failures: z.number(),
-  waitingFor: z.enum(["the agent", "the person"]),
-  findings: z.array(z.string()),
-});
-
-export type GateRecordResponse = z.infer<typeof GateRecordResponseSchema>;
+export const GateRecordResponseSchema = StageRecordSchema;
+export type GateRecordResponse = StageRecordParams;
 
 export interface StageHoldAdapterInterface {
   hasCurrentVerification(name: string): Promise<boolean>;

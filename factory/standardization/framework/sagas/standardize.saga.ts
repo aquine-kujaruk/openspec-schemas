@@ -1,4 +1,5 @@
-import { assign, createActor, fromPromise, setup, toPromise } from "xstate";
+import { assign, fromPromise, setup } from "xstate";
+import { runSaga, sagaStep } from "../../../shared/framework/saga.ts";
 import type { ArchiveFinding, ClosingOrder, StandingChange } from "../../application/repository-interfaces/standardization.repository-interface.ts";
 import type { StandardizeWorkOrderUseCase } from "../../application/use-cases/standardize-work-order.use-case.ts";
 
@@ -47,32 +48,29 @@ const standardize = setup({
   states: {
     inspecting: {
       invoke: {
+        ...sagaStep(),
         src: "inspect",
-        input: ({ context }) => context,
         onDone: [
           { guard: ({ event }) => Boolean(event.output), target: "done", actions: assign({ reason: ({ event }) => event.output }) },
           { target: "validating" },
         ],
-        onError: { actions: ({ event }) => { throw event.error; } },
       },
     },
     validating: {
       invoke: {
+        ...sagaStep(),
         src: "validate",
-        input: ({ context }) => context,
         onDone: [
           { guard: ({ event }) => Boolean(event.output), target: "done", actions: assign({ reason: ({ event }) => event.output }) },
           { target: "planning" },
         ],
-        onError: { actions: ({ event }) => { throw event.error; } },
       },
     },
     planning: {
       invoke: {
+        ...sagaStep(),
         src: "plan",
-        input: ({ context }) => context,
         onDone: { target: "standardizing", actions: assign({ edits: ({ event }) => event.output }) },
-        onError: { actions: ({ event }) => { throw event.error; } },
       },
     },
     standardizing: {
@@ -130,7 +128,7 @@ export class StandardizeSaga {
       const order = (await this.operations.listOrders()).find((candidate) => candidate.name === change);
 
       result.push(order
-        ? await toPromise(createActor(standardize, { input: { ...this.operations, order, origin: `${date}-${change}` } }).start())
+        ? await runSaga(standardize, { ...this.operations, order, origin: `${date}-${change}` })
         : { change, place: "still active", reason: "no active change has that name" });
     }
 

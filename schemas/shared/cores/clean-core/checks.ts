@@ -57,7 +57,7 @@ export const wholeProduct: Check[] = [
     },
     {
       id: "duplication-below-threshold",
-      args: ["dupes", "--threshold", "4", "--quiet"],
+      args: ["dupes", "--mode", "semantic", "--threshold", "2", "--quiet"],
       config: (o) => ({ ignorePatterns: [`${o.acceptance}/**/*.feature.test.ts`] }),
     },
 ];

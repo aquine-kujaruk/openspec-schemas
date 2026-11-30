@@ -837,6 +837,15 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
   readonly schemaFiles = schemaFiles;
   readonly emitSchema = emitSchema;
 
+  loadValidationProcess = async (root: string, name: string) => {
+    const [{ definition, validator }, config] = await Promise.all([
+      this.schema.loadSchema(name),
+      this.products.readProjectConfig(root),
+    ]);
+
+    return { validator, workstreams: definition.workstreams, spike: definition.spike?.workstream, products: config?.products ?? {} };
+  };
+
   constructor(
     packageRoot: string,
     projectRoot: string,

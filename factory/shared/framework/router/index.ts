@@ -1,3 +1,5 @@
+import { OpenSpecAdapter } from "../../infrastructure/adapters/openspec.adapter.ts";
+import type { ControllerResult, FailureKind } from "./controller-result.ts";
 import { projectOf } from "../hook-input.ts";
 
 export abstract class BaseController {
@@ -21,6 +23,17 @@ export abstract class BaseController {
 
     return projectOf(request.projectDirectory || cwd);
   }
+
+  protected static activeChanges(root: string): string[] {
+    return new OpenSpecAdapter(root).activeChanges(root);
+  }
+
+  protected static activeOrder(root: string, name: string | undefined, prompt: string): { name: string } | { failure: { kind: FailureKind; message: string } } {
+    const known = this.activeChanges(root);
+    if (name && known.includes(name)) return { name };
+
+    return { failure: { kind: "invalid", message: `${prompt} Changes: ${known.join(", ") || "none"}` } };
+  }
 }
 
 export type Route<Source> = {
@@ -38,6 +51,10 @@ export class Router<Source, Request, Response> {
     this.controllers = new Set(controllers);
     this.routes = routes;
     this.matches = matches;
+  }
+
+  static forCli(controller: typeof BaseController, routes: readonly Route<CliSource>[]): Router<CliSource, CliRequest, ControllerResult> {
+    return new Router([controller], routes, (source, request) => source.command === request.command);
   }
 
   async route(request: Request): Promise<Response> {
