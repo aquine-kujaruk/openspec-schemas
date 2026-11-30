@@ -72,13 +72,13 @@ The repository check fails on the type errors the editor shows, and the duplicat
 
 - `test/schemas/check.test.ts`: a fixture product with two 12-line functions that differ only in names breaks `duplication-below-threshold`, and the reference module keeps it.
 
-- [ ] modules: change the duplication check args in `schemas/shared/cores/clean-core/checks.ts` to semantic mode with a threshold of 2
-- [ ] modules: add the structural-clone fixture and its case to `test/schemas/check.test.ts`
-- [ ] modules: prove the approved duplication scenarios in `test/schemas/implementer.test.ts` and run pnpm run factory:dev gauge make
-- [ ] cli-framework: extract the shared steps from `factory/change-control/framework/sagas/authorize-write.saga.ts` and `factory/standardization/framework/sagas/standardize.saga.ts` into `factory/shared/framework/saga.ts`, and call them from both
-- [ ] modules: merge the remaining inspection composition clones in `factory/inspection/framework/controllers/inspection.controller.ts` and `factory/plant.ts` where fallow locates the moved code
-- [ ] adapters: extract the clone groups shared by `factory/inspection/infrastructure/adapters/gherkin.adapter.ts` and `factory/inspection/infrastructure/adapters/lint.adapter.ts` into a base adapter named after the tool both run in `factory/shared/infrastructure/adapters/`
-- [ ] modules: merge the remaining clone groups fallow reports under `factory/` until duplication is under 2 %, and record the merged groups under Feedback
+- [x] modules: change the duplication check args in `schemas/shared/cores/clean-core/checks.ts` to semantic mode with a threshold of 2
+- [x] modules: add the structural-clone fixture and its case to `test/schemas/check.test.ts`
+- [x] modules: prove the approved duplication scenarios in `test/schemas/implementer.test.ts` and run pnpm run factory:dev gauge make
+- [x] cli-framework: extract the shared steps from `factory/change-control/framework/sagas/authorize-write.saga.ts` and `factory/standardization/framework/sagas/standardize.saga.ts` into `factory/shared/framework/saga.ts`, and call them from both
+- [x] modules: merge the remaining inspection composition clones in `factory/inspection/framework/controllers/inspection.controller.ts` and `factory/plant.ts` where fallow locates the moved code
+- [x] adapters: extract the clone groups shared by `factory/inspection/infrastructure/adapters/gherkin.adapter.ts` and `factory/inspection/infrastructure/adapters/lint.adapter.ts` into a base adapter named after the tool both run in `factory/shared/infrastructure/adapters/`
+- [x] modules: merge the remaining clone groups fallow reports under `factory/` until duplication is under 2 %, and record the merged groups under Feedback
 - [ ] modules: verify the phase: `pnpm run check`
 
 ## Feedback
@@ -90,6 +90,12 @@ The repository check fails on the type errors the editor shows, and the duplicat
 - **Phase 1 editor baseline**: The VS Code TypeScript version picker selected its bundled 6.0.3. The workspace option and the runtime pin in `package.json` also reported 6.0.3. ESLint was installed with editor diagnostics disabled in user settings. No other installed linter targeted factory TypeScript. The repository check runs TypeScript, gauge freshness and Vitest. Factory's architecture checks use Fallow, Oxlint and ArchUnit.
 - **Phase 1 editor diagnostics.** The workspace SDK's tsserver 6.0.3 loaded `tsconfig.json` for `factory/change-control/framework/controllers/change-control.controller.ts` and `factory/plant.ts`. Both returned zero syntactic, semantic and suggestion diagnostics. Oxlint reported zero diagnostics on both files. The language-server requests ran from the terminal.
 - **the implement phase**: Use the existing implementer Vitest suite for the approved editor-error and duplication scenarios. The final inspection already matches its tests against the delta; creating the planned step adapter would also generate 100 standing scenarios with 91 pending steps. Keep the approved requirements and examples.
+- **Phase 2 saga workflows.** Shared XState invocation and execution in `factory/shared/framework/saga.ts` for change-control and standardization. Authorization, planning and both inspection sagas share a staged workflow. The inspection sagas share delivery of findings.
+- **Phase 2 CLI wiring.** Consolidated router construction across the eight handlers and active work-order lookup across the floor, planning and inspection controllers in `factory/shared/framework/router/index.ts`.
+- **Phase 2 composition.** Bound inspection drawing readiness once in `factory/plant.ts` and reused the parsed plan and catalog services in `factory/inspection/framework/controllers/inspection.controller.ts`. Shared the planning decision-judge setup and validation-process loading with the plant.
+- **Phase 2 adapter tooling.** Shared Node command execution and validated result collection in `factory/shared/infrastructure/adapters/node-tool.adapter.ts`. Removed repeated forwarding of Node filesystem, path and process operations in Gherkin, lint, sample and gauge wiring.
+- **Phase 2 records and exports.** Reused the stage-hold validation schemas for adapter records, grouped the write-boundary location fields, and consolidated the static service exports in `factory/sdk.ts`.
+- **Phase 2 duplication measurement.** Whole-product Fallow with the configured exclusions dropped from 864 of 16,097 lines (5.37%) to 310 of 15,792 (1.96%). The unconfigured scan scoped to findings under `factory/` reported 335 duplicated lines (1.4%).
 
 ## Next step
 

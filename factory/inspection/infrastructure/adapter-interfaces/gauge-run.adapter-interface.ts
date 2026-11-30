@@ -49,16 +49,6 @@ export declare const runE2e: (
 export declare const test: (args: string[]) => Promise<number>;
 
 export type GaugeRunnerTools = {
-  environment: () => NodeJS.ProcessEnv;
-  nodeExecutable: string;
-  spawnSync: (typeof import("node:child_process"))["spawnSync"];
-  existsSync: (typeof import("node:fs"))["existsSync"];
-  readFileSync: (typeof import("node:fs"))["readFileSync"];
-  rmSync: (typeof import("node:fs"))["rmSync"];
-  writeFileSync: (typeof import("node:fs"))["writeFileSync"];
-  basename: (typeof import("node:path"))["basename"];
-  join: (typeof import("node:path"))["join"];
-  cacheDir(root?: string): string;
   PROJECT_ROOT: string;
   config: { acceptance: string; unit: string; integration: string; e2e: string; platform: { name: string } };
   product: { root: string };

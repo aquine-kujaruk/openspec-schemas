@@ -1,3 +1,4 @@
+import { DEFAULTS as REVIEW_DEFAULTS } from "../../../shared/domain/schemas/review.schema.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import { MakeReadingCopiesUseCase } from "../../application/use-cases/make-reading-copies.use-case.ts";
 import { RecordFeedbackUseCase } from "../../application/use-cases/record-feedback.use-case.ts";
@@ -7,8 +8,6 @@ import { PlanTextEntity } from "../../domain/entities/plan-text.entity.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import { isAbsolute, relative, resolve } from "node:path";
 import type { PlantEngineering, PlantProducts } from "../../../plant-types.ts";
-import { DEFAULTS as REVIEW_DEFAULTS } from "../../../shared/domain/schemas/review.schema.ts";
-import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter, SOURCES } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 
@@ -71,12 +70,10 @@ export class PlanningController extends BaseController {
 
   static async feedback(request: CliRequest): Promise<ControllerResult> {
     const { args, workingDirectory: root } = request;
-    const [name, action] = args;
-    const known = this.activeChanges(root);
-
-    if (!name || !known.includes(name)) {
-      return { failure: { kind: "invalid", message: `Name the change the feedback is about. Changes: ${known.join(", ") || "none"}` } };
-    }
+    const [requested, action] = args;
+    const order = this.activeOrder(root, requested, "Name the change the feedback is about.");
+    if ("failure" in order) return order;
+    const { name } = order;
 
     if (!action) return this.listFeedback(request);
     if (action === "reviewer-repair") return this.reviewerRepair(request);
@@ -166,35 +163,15 @@ export class PlanningController extends BaseController {
   }
 
   private static decisions(): DecisionJudgeAdapter {
-    const products = this.plant<PlantProducts>("products");
-    const environment = new EnvironmentAdapter();
-
-    return new DecisionJudgeAdapter({
-      reviewOf: async (root, product) => {
-        try {
-          return (await products.productOf(root, product)).config.review;
-        } catch {
-          return { ...REVIEW_DEFAULTS, ...(await products.readProjectConfig(root))?.review };
-        }
-      },
-      environment: (root) => environment.loadEnv(root, runtime.environment()),
-    });
+    return DecisionJudgeAdapter.forProject(this.plant<PlantProducts>("products"), REVIEW_DEFAULTS);
   }
 
   private static schemaNames(): string[] {
     return this.plant<PlantEngineering["schema"]>("schema").schemaNames();
   }
 
-  private static async loadProcess(root: string, name: string): Promise<WorkOrderProcess> {
-    const schema = this.plant<PlantEngineering["schema"]>("schema");
-    const products = this.plant<PlantProducts>("products");
-    const [{ definition, validator }, config] = await Promise.all([schema.loadSchema(name), products.readProjectConfig(root)]);
-
-    return { validator, workstreams: definition.workstreams, spike: definition.spike?.workstream, products: config?.products ?? {} };
-  }
-
-  private static activeChanges(root: string): string[] {
-    return this.documents(root).activeChanges(root);
+  private static loadProcess(root: string, name: string): Promise<WorkOrderProcess> {
+    return this.plant<PlantEngineering["loadValidationProcess"]>("loadValidationProcess")(root, name);
   }
 
   private static schemaOf(root: string, name: string): string | undefined {

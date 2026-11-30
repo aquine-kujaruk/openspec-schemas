@@ -8,13 +8,11 @@ import {
 } from "../adapter-interfaces/write-boundary.adapter-interface.ts";
 
 export class WriteBoundaryAdapter implements WriteBoundaryAdapterInterface {
-  private readonly root: string;
-  private readonly cwd: string;
+  private readonly location: { root: string; cwd: string };
   private readonly configuration: WriteBoundaryConfiguration;
 
   constructor(root: string, cwd: string, configuration: WriteBoundaryConfiguration) {
-    this.root = root;
-    this.cwd = cwd;
+    this.location = { root, cwd };
     this.configuration = configuration;
   }
 
@@ -23,7 +21,8 @@ export class WriteBoundaryAdapter implements WriteBoundaryAdapterInterface {
   }
 
   projectPath(file: string): string | null {
-    const path = relative(this.root, resolve(this.cwd, file)).split("\\").join("/");
+    const { root, cwd } = this.location;
+    const path = relative(root, resolve(cwd, file)).split("\\").join("/");
 
     return path.startsWith("..") || isAbsolute(path) ? null : path;
   }

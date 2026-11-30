@@ -45,18 +45,22 @@ export { web } from "./shared/domain/schemas/platform.schema.ts";
 export { judgements } from "./plant.ts";
 export type { Judgement } from "./inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
 export { assertRubricCase } from "./inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
-export const classesOf = ArchitectureStandardsService.classesOf;
-export const codeOnly = ArchitectureStandardsService.codeOnly;
-export const constructorBody = ArchitectureStandardsService.constructorBody;
-export const constructorParams = ArchitectureStandardsService.constructorParams;
-export const glued = ArchitectureStandardsService.glued;
-export const has = ArchitectureStandardsService.has;
-export const importsOf = ArchitectureStandardsService.importsOf;
-export const namesTheRoleRule = ArchitectureStandardsService.namesTheRoleRule;
-export const not = ArchitectureStandardsService.not;
-export const pascal = ArchitectureStandardsService.pascal;
-export const throws = ArchitectureStandardsService.throws;
-export const throwsDomainExceptionsRule = ArchitectureStandardsService.throwsDomainExceptionsRule;
-export const vocabularyRules = ArchitectureStandardsService.vocabularyRules;
+
+export const {
+  classesOf,
+  codeOnly,
+  constructorBody,
+  constructorParams,
+  glued,
+  has,
+  importsOf,
+  namesTheRoleRule,
+  not,
+  pascal,
+  throws,
+  throwsDomainExceptionsRule,
+  vocabularyRules,
+} = ArchitectureStandardsService;
+
 export { rubricWarnings } from "./inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
 export { prepareRoots } from "./engineering/infrastructure/adapters/plant.adapter.ts";

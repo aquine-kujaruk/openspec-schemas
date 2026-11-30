@@ -1,3 +1,7 @@
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { jsonOf, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import type { Architecture } from "../adapter-interfaces/lint.adapter-interface.ts";
 
@@ -269,24 +273,15 @@ const createExpectations = ({
 };
 
 const createExamples = ({
-  workingDirectory,
-  changeDirectory,
-  globSync,
-  mkdirSync,
-  mkdtempSync,
-  writeFileSync,
-  tmpdir,
-  basename,
-  dirname,
-  join,
   clearGraphCache,
   withUpstream,
   archunitRules,
   idsInMessages,
   parseExampleFile,
-  jsonOf,
-  runTool,
 }: ExamplesPorts): SampleInspection => {
+  const { globSync, mkdirSync, mkdtempSync, writeFileSync } = fileSystem;
+  const { workingDirectory, changeDirectory, runTool } = runtime;
+
   type Hits = Map<string, Set<string>>;
 
   const hit = (hits: Hits, id: string | undefined, file: string) =>
@@ -547,7 +542,7 @@ const createExamples = ({
   return { fileOf, examples };
 };
 
-type SampleTools = Omit<ExamplesPorts, "parseExampleFile"> & Pick<ExampleFilePorts, "readFileSync">;
+type SampleTools = Omit<ExamplesPorts, "parseExampleFile">;
 
 export class ArchitectureSamplesAdapter implements ArchitectureSamplesAdapterInterface {
   readonly NO_FINDINGS: ExpectationFormat["NO_FINDINGS"];
@@ -560,9 +555,9 @@ export class ArchitectureSamplesAdapter implements ArchitectureSamplesAdapterInt
   readonly fileOf: SampleInspection["fileOf"];
   readonly examples: SampleInspection["examples"];
 
-  constructor({ readFileSync, ...tools }: SampleTools) {
+  constructor(tools: SampleTools) {
     const format = createExpectFile();
-    const files = createExampleFile({ readFileSync, ...format });
+    const files = createExampleFile({ readFileSync: fileSystem.readFileSync, ...format });
     const proofs = createExpectations({ parseExampleFile: files.parseExampleFile, findingLines: format.findingLines });
     const inspection = createExamples({ ...tools, parseExampleFile: files.parseExampleFile });
 

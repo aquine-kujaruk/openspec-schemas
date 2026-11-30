@@ -1,3 +1,4 @@
+import { DEFAULTS as REVIEW_DEFAULTS } from "./shared/domain/schemas/review.schema.ts";
 import { join } from "node:path";
 import { AuditFunnelService } from "./audit/domain/services/audit-funnel.service.ts";
 import { AuditRubricService } from "./audit/domain/services/audit-rubric.service.ts";
@@ -16,7 +17,6 @@ import { ListBuildingWorkOrdersUseCase } from "./floor/application/use-cases/lis
 import { WorkOrderRepositoryImplementation } from "./floor/infrastructure/repository-implementations/work-order.repository-implementation.ts";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { ProjectDrawingsUseCase } from "./inspection/application/use-cases/project-drawings.use-case.ts";
 import { ArchitectureSamplesAdapter } from "./inspection/infrastructure/adapters/architecture-samples.adapter.ts";
@@ -42,7 +42,6 @@ import { ValidateSaga } from "./planning/framework/sagas/validate.saga.ts";
 import { DecisionJudgeAdapter } from "./planning/infrastructure/adapters/decision-judge.adapter.ts";
 import { FeedbackRepositoryImplementation } from "./planning/infrastructure/repository-implementations/feedback.repository-implementation.ts";
 import { WorkOrderAssessmentRepositoryImplementation } from "./planning/infrastructure/repository-implementations/work-order-assessment.repository-implementation.ts";
-import { DEFAULTS as REVIEW_DEFAULTS } from "./shared/domain/schemas/review.schema.ts";
 import { NotValidatable } from "./planning/domain/exceptions/planning.exceptions.ts";
 import { EnvironmentAdapter } from "./shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter } from "./shared/infrastructure/adapters/openspec.adapter.ts";
@@ -68,7 +67,7 @@ const catalog = new CatalogAdapter<Validator>(
   PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, runtime.environment, resolveConfig, runtime.loadModule, graph.loadWorkstreams,
 );
 
-export const { schema, products, project } = catalog;
+export const { schema, products, project, loadValidationProcess } = catalog;
 export const schemaYaml = { schemaFiles: catalog.schemaFiles, emitSchema: catalog.emitSchema };
 
 export const sdkLoadSchema = schema.loadSchema;
@@ -116,23 +115,15 @@ export const suspects = {
   suspectsOf: procedures.suspectsOf.bind(procedures),
 };
 
-const assessment = new AssessWorkOrderUseCase(new WorkOrderAssessmentRepositoryImplementation(documents, new DecisionJudgeAdapter({
-  reviewOf: async (root, product) => {
-    try {
-      return (await products.productOf(root, product)).config.review;
-    } catch {
-      return { ...REVIEW_DEFAULTS, ...(await products.readProjectConfig(root))?.review };
-    }
-  },
-  environment: (root) => environment.loadEnv(root, runtime.environment()),
-})));
+const assessment = new AssessWorkOrderUseCase(
+  new WorkOrderAssessmentRepositoryImplementation(documents, DecisionJudgeAdapter.forProject(products, REVIEW_DEFAULTS)),
+);
 
 const validation = new ValidateSaga({
   async processOf(root, name) {
     const process = assessment.processName(root, name, schema.schemaNames());
-    const [{ definition, validator }, config] = await Promise.all([schema.loadSchema(process), products.readProjectConfig(root)]);
 
-    return { validator, workstreams: definition.workstreams, spike: definition.spike?.workstream, products: config?.products ?? {} };
+    return loadValidationProcess(root, process);
   },
   validate: assessment.execute.bind(assessment),
 });
@@ -181,11 +172,6 @@ export const inImplementation = async (root: string, name: string) => (await bui
 const archunit = (): typeof import("archunit") => createRequire(import.meta.url)("archunit");
 
 export const gaugeLayout = GherkinAdapter.layout({
-  globSync: fileSystem.globSync,
-  basename: path.basename,
-  dirname: path.dirname,
-  join: path.join,
-  relative: path.relative,
   ARCHITECTURE_SPECS: paths.ARCHITECTURE_SPECS,
   FACTORY_REPOSITORY: paths.FACTORY_REPOSITORY,
   SOURCE_EXT: paths.SOURCE_EXT,
@@ -195,36 +181,19 @@ export const gaugeLayout = GherkinAdapter.layout({
 });
 
 export const rules = LintAdapter.rules({
-  existsSync: fileSystem.existsSync,
-  writeFileSync: fileSystem.writeFileSync,
-  join: path.join,
   projectFiles: (...args) => archunit().projectFiles(...args),
   withUpstream: graph.withUpstream,
-  cacheDir: paths.cacheDir,
   product: project.product,
   workingDirectory: runtime.workingDirectory,
-  readFileSync: fileSystem.readFileSync,
   digest: (text) => createHash("sha256").update(text).digest("hex").slice(0, 16),
 });
 
 const samples = new ArchitectureSamplesAdapter({
-  globSync: fileSystem.globSync,
-  mkdirSync: fileSystem.mkdirSync,
-  mkdtempSync: fileSystem.mkdtempSync,
-  writeFileSync: fileSystem.writeFileSync,
-  tmpdir,
-  basename: path.basename,
-  dirname: path.dirname,
-  join: path.join,
   clearGraphCache: () => archunit().clearGraphCache(),
   withUpstream: graph.withUpstream,
   archunitRules: rules.archunitRules,
   idsInMessages: rules.idsInMessages,
-  readFileSync: fileSystem.readFileSync,
-  jsonOf: paths.jsonOf,
-  runTool: paths.runTool,
-  workingDirectory: runtime.workingDirectory,
-  changeDirectory: runtime.changeDirectory,
+
 });
 
 const { examples: sampleExamples, expectations, fileOf, parseExampleFile, parseExampleText, recordFindings, ...format } = samples;
@@ -233,19 +202,10 @@ export const examples = { examples: sampleExamples, fileOf };
 export const expectFile = { NO_FINDINGS: format.NO_FINDINGS, findingLines: format.findingLines, parseFindingLines: format.parseFindingLines };
 
 export const test = new GaugeRunAdapter({
-  spawnSync: runtime.spawnSync,
-  existsSync: fileSystem.existsSync,
-  readFileSync: fileSystem.readFileSync,
-  rmSync: fileSystem.rmSync,
-  writeFileSync: fileSystem.writeFileSync,
-  basename: path.basename,
-  join: path.join,
-  cacheDir: paths.cacheDir,
   PROJECT_ROOT: paths.PROJECT_ROOT,
   config: project.config,
   product: project.product,
-  environment: runtime.environment,
-  nodeExecutable: runtime.nodeExecutable,
+
 });
 
 export const certificateFiles = (root: string) => new QualityCertificateFileAdapter(root, CHANGES, async (name) => {
@@ -270,7 +230,7 @@ const drawingProjection = new ProjectDrawingsUseCase(
   new DrawingProjectionRepositoryImplementation(documents, new DrawingProjectionAdapter(documents)),
 );
 
-export const projectDrawings = drawingProjection.execute.bind(drawingProjection);
+export const projectDrawings = drawingProjection.execute.bind(drawingProjection, inImplementation);
 
 export const judgementCases = RubricEvidenceAdapter.cases;
 export const sdkArchitecture = project.architecture;
@@ -303,7 +263,7 @@ export function judgements(layer: string, dir: string) {
 }
 
 BaseController.register({
-  graph, schema, products, project, schemaYaml, sdkLoadSchema, listProducts,
+  graph, schema, products, project, schemaYaml, sdkLoadSchema, listProducts, loadValidationProcess,
   buildingWorkOrders, archiveOrder, knownOrder, findings,
   projectDrawings, readEvidence, digestOf, writeEvidence, certificateFiles, gaugeLayout, inImplementation,
   exampleFile, examples, expectFile, rules, test, judgementCases,
@@ -322,7 +282,7 @@ export const consolidated = {
 
 export const merged = {
   async specsAsChangesInImplementationLeaveThem(root: string) {
-    const projection = await projectDrawings(root, (name) => inImplementation(root, name));
+    const projection = await projectDrawings(root);
 
     return projection ? { base: projection.root, dispose: projection.dispose } : { base: root, dispose: () => {} };
   },

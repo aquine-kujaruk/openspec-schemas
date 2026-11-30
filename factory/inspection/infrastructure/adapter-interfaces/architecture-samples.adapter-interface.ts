@@ -1,4 +1,4 @@
-import type { Architecture, RunInspectionTool, Workstream } from "./lint.adapter-interface.ts";
+import type { Architecture, Workstream } from "./lint.adapter-interface.ts";
 import type * as StandardCheckContractAdapterModule from "./lint.adapter-interface.ts";
 
 export type Tool = "fallow" | "oxlint" | "archunit";
@@ -77,23 +77,12 @@ declare const examples: (
 
 
 export type ExamplesPorts = {
-  workingDirectory: () => string;
-  changeDirectory: (directory: string) => void;
-  globSync: (typeof import("node:fs"))["globSync"];
-  mkdirSync: (typeof import("node:fs"))["mkdirSync"];
-  mkdtempSync: (typeof import("node:fs"))["mkdtempSync"];
-  writeFileSync: (typeof import("node:fs"))["writeFileSync"];
-  tmpdir: (typeof import("node:os"))["tmpdir"];
-  basename: (typeof import("node:path"))["basename"];
-  dirname: (typeof import("node:path"))["dirname"];
-  join: (typeof import("node:path"))["join"];
   clearGraphCache: (typeof import("archunit"))["clearGraphCache"];
   withUpstream: (workstreams: Workstream[], id: string) => Workstream[];
   archunitRules: (typeof StandardCheckContractAdapterModule)["archunitRules"];
   idsInMessages: (typeof StandardCheckContractAdapterModule)["idsInMessages"];
   parseExampleFile: typeof parseExampleFile;
-  jsonOf(stdout: string): unknown;
-  runTool: RunInspectionTool;
+
 };
 
 export interface ArchitectureSamplesAdapterInterface {

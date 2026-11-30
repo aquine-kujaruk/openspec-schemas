@@ -1,9 +1,14 @@
+import { basename, dirname, join, relative } from "node:path";
+import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { NodeToolAdapter, type RunNodeTool } from "../../../shared/infrastructure/adapters/node-tool.adapter.ts";
 import { randomUUID } from "node:crypto";
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from "@cucumber/gherkin";
 import { runTool } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { GaugeRunRecordSchema, type DrawingRecord, type DrawingTools } from "../adapter-interfaces/gherkin.adapter-interface.ts";
 import type { GaugeLayout, GeneratedPorts, GherkinAdapterInterface, Layout } from "../adapter-interfaces/gherkin.adapter-interface.ts";
+
+const { existsSync, globSync, lstatSync, mkdirSync, readFileSync, rmSync } = fileSystem;
 
 function scenariosOfDelta(file: string) {
   const feature = runTool("opsx-gherkin", [file], { bin: "opsx-to-feature" });
@@ -27,11 +32,6 @@ function scenariosOfDelta(file: string) {
 
 
 const createGenerated = ({
-  globSync,
-  basename,
-  dirname,
-  join,
-  relative,
   ARCHITECTURE_SPECS,
   FACTORY_REPOSITORY,
   SOURCE_EXT,
@@ -105,29 +105,18 @@ const createGenerated = ({
 };
 
 const createGenerate = <Loaded>({
-  existsSync,
-  lstatSync,
-  globSync,
-  mkdirSync,
-  readFileSync,
-  rmSync,
-  basename,
-  dirname,
-  join,
-  relative,
   layoutOf,
   productTestOf,
   mergedSpecs,
   DEVELOPING,
   PROJECT_ROOT,
-  runTool,
   rubricExamples,
   config,
   loadSchema,
   schemaNames,
   emitSchema,
   schemaFiles,
-}: DrawingTools<Loaded>): { generate(args: string[], record?: (drawing: DrawingRecord) => void): Promise<number> } => {
+}: DrawingTools<Loaded>, runTool: RunNodeTool): { generate(args: string[], record?: (drawing: DrawingRecord) => void): Promise<number> } => {
   const generate = async (args: string[], record?: (drawing: DrawingRecord) => void): Promise<number> => {
     const check = args.includes("--check");
     const flag = args.lastIndexOf("--product-specs");
@@ -236,20 +225,18 @@ const createGenerate = <Loaded>({
   return { generate };
 };
 
-export class GherkinAdapter<Loaded> implements GherkinAdapterInterface {
+export class GherkinAdapter<Loaded> extends NodeToolAdapter implements GherkinAdapterInterface {
   static layout = createGenerated;
   static scenariosOfDelta = scenariosOfDelta;
 
-  async makeGauges(args: readonly string[]) {
-    const drawings: DrawingRecord[] = [];
-    const exitStatus = await this.generate([...args], (drawing) => drawings.push(drawing));
-
-    return GaugeRunRecordSchema.parse({ exitStatus, drawings });
+  makeGauges(args: readonly string[]) {
+    return this.collect(this.generate, args, "drawings", GaugeRunRecordSchema);
   }
 
   readonly generate: GherkinAdapterInterface["generate"];
 
   constructor(tools: DrawingTools<Loaded>) {
-    this.generate = createGenerate(tools).generate;
+    super(tools.runTool);
+    this.generate = createGenerate(tools, this.runTool).generate;
   }
 }

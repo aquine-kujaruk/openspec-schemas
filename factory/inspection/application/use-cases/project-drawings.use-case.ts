@@ -8,11 +8,11 @@ export class ProjectDrawingsUseCase {
     this.drawings = drawings;
   }
 
-  async execute(root: string, isReady: (name: string) => Promise<boolean>): Promise<DrawingProjection | undefined> {
+  async execute(isReady: (root: string, name: string) => Promise<boolean>, root: string): Promise<DrawingProjection | undefined> {
     const ready: string[] = [];
 
     for (const { name } of DrawingEntity.projectionOrder(this.drawings.listWorkOrders(root))) {
-      if (await isReady(name)) ready.push(name);
+      if (await isReady(root, name)) ready.push(name);
     }
 
     return ready.length ? this.drawings.mergeDrawings(root, ready) : undefined;
