@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const AuditRowSchema = z.object({
+export const AuditRowSchema = z.object({
   id: z.string(),
   title: z.string(),
   question: z.string(),
@@ -27,7 +27,7 @@ export type AuditQuestionParams = z.infer<typeof AuditQuestionSchema>;
 
 export type AuditAnswers = Map<string, number>;
 
-const AuditRubricSchema = z.object({ path: z.string(), markdown: z.string() });
+const AuditRubricSchema = AuditSourceSchema.pick({ path: true }).extend({ markdown: z.string() });
 export type AuditRubricParams = z.infer<typeof AuditRubricSchema>;
 
 export const AuditPassSchema = z.object({

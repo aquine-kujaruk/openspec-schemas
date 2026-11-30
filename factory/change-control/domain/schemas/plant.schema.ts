@@ -25,13 +25,11 @@ export type PlantResponse = {
 
 export const PathKind = { Harness: "harness", Restricted: "restricted", Outside: "outside", Product: "product" } as const;
 
-const PathKindSchema = z.enum(PathKind);
-
 const PathResolutionSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: PathKindSchema.extract(["Harness"]), area: z.instanceof(ProtectedAreaValueObject) }),
-  z.object({ kind: PathKindSchema.extract(["Restricted"]), area: z.instanceof(RestrictedAreaValueObject) }),
-  z.object({ kind: PathKindSchema.extract(["Outside"]) }),
-  z.object({ kind: PathKindSchema.extract(["Product"]), line: z.instanceof(LineEntity).optional() }),
+  z.object({ kind: z.literal(PathKind.Harness), area: z.instanceof(ProtectedAreaValueObject) }),
+  z.object({ kind: z.literal(PathKind.Restricted), area: z.instanceof(RestrictedAreaValueObject) }),
+  z.object({ kind: z.literal(PathKind.Outside) }),
+  z.object({ kind: z.literal(PathKind.Product), line: z.instanceof(LineEntity).optional() }),
 ]);
 
 export type PathResolutionParams = z.infer<typeof PathResolutionSchema>;

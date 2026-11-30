@@ -1,12 +1,9 @@
 import { z } from "zod";
+import { AuditRowSchema } from "./audit-material.schema.ts";
 
-export const RubricRowSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  question: z.string(),
-  folders: z.array(z.string()),
-  checklist: z.array(z.string()),
-  crossFile: z.boolean(),
+export const RubricRowSchema = AuditRowSchema.omit({ crossFile: true, checklist: true }).extend({
+  checklist: AuditRowSchema.shape.checklist.unwrap(),
+  crossFile: AuditRowSchema.shape.crossFile,
   verdict: z.enum(["accepted", "rejected"]),
   reason: z.string().optional(),
 });
