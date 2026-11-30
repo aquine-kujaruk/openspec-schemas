@@ -84,42 +84,42 @@ export class PlantAdapter implements PlantAdapterInterface {
 
 - Each repository's integration test under `test/integration/<module>/` gains one case where the adapter reads malformed content and the repository receives a domain exception, not a half-typed object.
 
-- [ ] infrastructure: declare `AuditPassResponseSchema` and `PackageManifestResponseSchema` in `audit.adapter-interface.ts`
-- [ ] adapters: parse with them in `audit.adapter.ts` and remove both casts
-- [ ] infrastructure: declare the response schemas `typescript.adapter.ts` needs in `typescript.adapter-interface.ts`
-- [ ] adapters: parse with them in `typescript.adapter.ts` and remove both casts
-- [ ] infrastructure: declare the response schemas `catalog.adapter.ts` needs in `catalog.adapter-interface.ts`
-- [ ] adapters: parse with them in `catalog.adapter.ts` and remove both casts
-- [ ] infrastructure: declare the response schemas `lint.adapter.ts` needs in `lint.adapter-interface.ts`
-- [ ] adapters: parse with them in `lint.adapter.ts` and remove the three casts
-- [ ] infrastructure: declare the response schema `stage-hold.adapter.ts` needs in `stage-hold.adapter-interface.ts`
-- [ ] adapters: parse with it in `stage-hold.adapter.ts` and remove the cast
-- [ ] infrastructure: declare the response schemas of the decision model's answers in `factory/shared/infrastructure/adapter-interfaces/` for `decision-model.adapter.ts`
-- [ ] adapters: parse with them in `decision-model.adapter.ts` and remove both casts
-- [ ] infrastructure: declare the response schemas `openspec.adapter.ts` needs in `openspec.adapter-interface.ts`
-- [ ] adapters: parse with them in `openspec.adapter.ts` and remove both casts
-- [ ] infrastructure: declare the response schemas `process.adapter.ts` needs in `process.adapter-interface.ts`
-- [ ] adapters: parse with them in `process.adapter.ts` and remove both casts
-- [ ] infrastructure: declare the response schemas `terminal.adapter.ts` needs in `terminal.adapter-interface.ts`
-- [ ] adapters: parse with them in `terminal.adapter.ts` and remove the four casts
-- [ ] infrastructure: declare the response schemas `architecture-samples.adapter.ts` needs in `architecture-samples.adapter-interface.ts`
-- [ ] adapters: parse with them in `architecture-samples.adapter.ts` and remove its casts
-- [ ] infrastructure: declare the response schemas `gauge-run.adapter.ts` needs in `gauge-run.adapter-interface.ts`
-- [ ] adapters: parse with them in `gauge-run.adapter.ts` and remove its casts
-- [ ] infrastructure: declare the response schemas `quality-certificate-file.adapter.ts` needs in `quality-certificate-file.adapter-interface.ts`
-- [ ] adapters: parse with them in `quality-certificate-file.adapter.ts` and remove its casts
-- [ ] adapters: replace the casts in `rubric-evidence.adapter.ts` with parsing or type guards
-- [ ] infrastructure: declare the response schemas `equipment.adapter.ts` needs in `equipment.adapter-interface.ts`
-- [ ] adapters: parse with them in `equipment.adapter.ts` and remove its casts
-- [ ] infrastructure: add the malformed-content case to each affected repository test under `test/integration/<module>/`
-- [ ] adapters: in `plant.adapter.ts`, move `DEFAULT_BASE` and `Roots` above the class, make `prepareRoots` a method with `o` renamed `roots`, use `fileSystem` without the top-level destructuring, and update the callers of the free `prepareRoots`
-- [ ] adapters: in `rubric-evidence.adapter.ts`, move the 10 declarations after the class above it or into private methods
-- [ ] adapters: in `architecture-samples.adapter.ts`, move the declarations after the class above it or into private methods
-- [ ] adapters: in `environment.adapter.ts`, replace the declaration after the class
-- [ ] adapters: in `file-system.adapter.ts`, replace the exported `fileSystem` singleton after the class with instances built by its users
-- [ ] adapters: in `process.adapter.ts`, replace the two declarations after the class, moving `PACKAGE_ROOT`, `PROJECT_ROOT` and `SOURCE_EXT` above it
-- [ ] adapters: in `terminal.adapter.ts`, replace the declaration after the class
-- [ ] modules: verify the phase: `pnpm run factory:dev line check` and `pnpm run check`
+- [x] infrastructure: declare `AuditPassResponseSchema` and `PackageManifestResponseSchema` in `audit.adapter-interface.ts`
+- [x] adapters: parse with them in `audit.adapter.ts` and remove both casts
+- [x] infrastructure: declare the response schemas `typescript.adapter.ts` needs in `typescript.adapter-interface.ts`
+- [x] adapters: parse with them in `typescript.adapter.ts` and remove both casts
+- [x] infrastructure: declare the response schemas `catalog.adapter.ts` needs in `catalog.adapter-interface.ts`
+- [x] adapters: parse with them in `catalog.adapter.ts` and remove both casts
+- [x] infrastructure: declare the response schemas `lint.adapter.ts` needs in `lint.adapter-interface.ts`
+- [x] adapters: parse with them in `lint.adapter.ts` and remove the three casts
+- [x] infrastructure: declare the response schema `stage-hold.adapter.ts` needs in `stage-hold.adapter-interface.ts`
+- [x] adapters: parse with it in `stage-hold.adapter.ts` and remove the cast
+- [x] infrastructure: declare the response schemas of the decision model's answers in `factory/shared/infrastructure/adapter-interfaces/` for `decision-model.adapter.ts`
+- [x] adapters: parse with them in `decision-model.adapter.ts` and remove both casts
+- [x] infrastructure: declare the response schemas `openspec.adapter.ts` needs in `openspec.adapter-interface.ts`
+- [x] adapters: parse with them in `openspec.adapter.ts` and remove both casts
+- [x] infrastructure: declare the response schemas `process.adapter.ts` needs in `process.adapter-interface.ts`
+- [x] adapters: parse with them in `process.adapter.ts` and remove both casts
+- [x] infrastructure: declare the response schemas `terminal.adapter.ts` needs in `terminal.adapter-interface.ts`
+- [x] adapters: parse with them in `terminal.adapter.ts` and remove the four casts
+- [x] infrastructure: declare the response schemas `architecture-samples.adapter.ts` needs in `architecture-samples.adapter-interface.ts`
+- [x] adapters: parse with them in `architecture-samples.adapter.ts` and remove its casts
+- [x] infrastructure: declare the response schemas `gauge-run.adapter.ts` needs in `gauge-run.adapter-interface.ts`
+- [x] adapters: parse with them in `gauge-run.adapter.ts` and remove its casts
+- [x] infrastructure: declare the response schemas `quality-certificate-file.adapter.ts` needs in `quality-certificate-file.adapter-interface.ts`
+- [x] adapters: parse with them in `quality-certificate-file.adapter.ts` and remove its casts
+- [x] adapters: replace the casts in `rubric-evidence.adapter.ts` with parsing or type guards
+- [x] infrastructure: declare the response schemas `equipment.adapter.ts` needs in `equipment.adapter-interface.ts`
+- [x] adapters: parse with them in `equipment.adapter.ts` and remove its casts
+- [x] infrastructure: add the malformed-content case to each affected repository test under `test/integration/<module>/`
+- [x] adapters: in `plant.adapter.ts`, move `DEFAULT_BASE` and `Roots` above the class, make `prepareRoots` a method with `o` renamed `roots`, use `fileSystem` without the top-level destructuring, and update the callers of the free `prepareRoots`
+- [x] adapters: in `rubric-evidence.adapter.ts`, move the 10 declarations after the class above it or into private methods
+- [x] adapters: in `architecture-samples.adapter.ts`, move the declarations after the class above it or into private methods
+- [x] adapters: in `environment.adapter.ts`, replace the declaration after the class
+- [x] adapters: in `file-system.adapter.ts`, replace the exported `fileSystem` singleton after the class with instances built by its users
+- [x] adapters: in `process.adapter.ts`, replace the two declarations after the class, moving `PACKAGE_ROOT`, `PROJECT_ROOT` and `SOURCE_EXT` above it
+- [x] adapters: in `terminal.adapter.ts`, replace the declaration after the class
+- [x] modules: verify the phase: `pnpm run factory:dev line check` and `pnpm run check`
 
 
 ## Feedback

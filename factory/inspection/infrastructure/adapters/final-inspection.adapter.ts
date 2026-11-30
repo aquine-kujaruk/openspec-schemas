@@ -1,6 +1,6 @@
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
-import { cacheDir, capture, self } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { cacheDir, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { EndToEndReportSchema, FileGaugeReportSchema, FinalInspectionRecordResponseSchema } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 
@@ -11,7 +11,9 @@ import type {
 
 import type { QualityCertificateFileAdapterInterface } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
 
-const { existsSync, readFileSync, rmSync } = fileSystem;
+const { capture, self } = new ProcessAdapter();
+
+const { existsSync, readFileSync, rmSync } = new FileSystemAdapter();
 
 export type InspectionResources = {
   snapshot: FinalInspectionRecordResponse;

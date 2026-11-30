@@ -28,7 +28,7 @@ import {
 } from "../factory/shared/infrastructure/adapters/process.adapter.ts";
 import type { Schema } from "../factory/plant.ts";
 import { schema as repositoryschema } from "../factory/plant.ts";
-const { definitionFiles, loadSchema, misplaced, SCHEMAS, SHARED } =
+const { definitionFiles, loadPackageSchema, misplaced, SCHEMAS, SHARED } =
   repositoryschema;
 import { schemaYaml as repositoryschemaYaml } from "../factory/plant.ts";
 const { schemaFiles } = repositoryschemaYaml;
@@ -214,7 +214,7 @@ export const build = async (
     );
   const schemas: Schema[] = [];
   for (const schema of manifest.schemas)
-    schemas.push(await loadSchema(schema, root));
+    schemas.push(await loadPackageSchema(schema, root));
   const shared = (folder: string): string => join(SCHEMAS, SHARED, folder);
   const found = (kinds: string[]): string[] => [
     ...new Set(

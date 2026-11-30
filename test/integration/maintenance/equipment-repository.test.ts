@@ -1,3 +1,4 @@
+import { MaintenanceException } from "../../../factory/maintenance/domain/exceptions/maintenance.exceptions.ts";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -249,7 +250,7 @@ it("finds a script, a binary or a file in a product's folder", async () => {
 
 it("refuses a rule conformance record without a known change", async () => {
   await expect(repository({ readRules: async () => [{ rule: "code-breathes", change: "renamed", files: [] }] })
-    .inferRuleConformance(root)).rejects.toThrow();
+    .inferRuleConformance(root)).rejects.toBeInstanceOf(MaintenanceException);
 });
 
 it("reads the rule conformance the command reports", async () => {

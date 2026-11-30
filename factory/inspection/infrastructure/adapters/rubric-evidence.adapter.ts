@@ -2,71 +2,17 @@ import { join } from "node:path";
 import type { Case, RubricVerdict } from "../adapter-interfaces/architecture-samples.adapter-interface.ts";
 import type { RubricObservationResponse as Observation } from "../adapter-interfaces/rubric-evidence.adapter-interface.ts";
 import { createHash, randomUUID } from "node:crypto";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { RubricHistorySchema, type RubricEvidenceAdapterInterface, type RubricObservationResponse } from "../adapter-interfaces/rubric-evidence.adapter-interface.ts";
 
-const { closeSync, existsSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } = fileSystem;
+const { closeSync, existsSync, openSync, readFileSync, renameSync, unlinkSync, writeFileSync } = new FileSystemAdapter();
 
 const lockExists = "EEXIST";
 
-export class RubricEvidenceAdapter implements RubricEvidenceAdapterInterface {
-  static cases = createRubricCases;
-
-  private readonly path: string;
-
-  constructor(path: string) {
-    this.path = path;
-  }
-
-  private load(): Record<string, RubricObservationResponse[]> {
-    if (!existsSync(this.path)) return {};
-
-    try {
-      const input: unknown = JSON.parse(readFileSync(this.path, "utf8"));
-
-      return RubricHistorySchema.parse(input);
-    } catch (cause) {
-      throw new QualityException(`Invalid rubric score history in ${this.path}`, { cause });
-    }
-  }
-
-  read(id: string): RubricObservationResponse[] {
-    return this.load()[id] ?? [];
-  }
-
-  async append(id: string, observation: RubricObservationResponse): Promise<RubricObservationResponse[]> {
-    const path = this.path;
-    const lock = path + ".lock";
-    const deadline = Date.now() + 10_000;
-
-    while (true) {
-      try {
-        closeSync(openSync(lock, "wx"));
-        break;
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== lockExists || Date.now() >= deadline) throw error;
-        await delay(20);
-      }
-    }
-
-    const temporary = path + "." + randomUUID();
-
-    try {
-      const all = this.load();
-      const previous = all[id] ?? [];
-      all[id] = [...previous, observation];
-      writeFileSync(temporary, JSON.stringify(all, null, 2) + "\n");
-      renameSync(temporary, path);
-
-      return previous;
-    } finally {
-      if (existsSync(temporary)) unlinkSync(temporary);
-      unlinkSync(lock);
-    }
-  }
-}
+const hasErrorCode = (error: unknown, code: string): error is Error & { code: string } =>
+  error instanceof Error && "code" in error && error.code === code;
 
 export type Judgement = {
   verdict: RubricVerdict | "ambiguous";
@@ -174,4 +120,61 @@ function createRubricCases(options: {
 export function assertRubricCase(layer: string, row: string, name: string, result: ScoreResult, expected: RubricVerdict) {
   if (result.state === ConfidenceState.Failed || result.verdict !== expected)
     throw new QualityException(`${layer} ${row}/${name}: expected ${expected}, received ${result.verdict} (p=${result.score}, confidence=${result.confidence}, minimum=${confidenceBands.minimum}%). Rerun factory expect ${layer}.`, { cause: result });
+}
+
+export class RubricEvidenceAdapter implements RubricEvidenceAdapterInterface {
+  static cases = createRubricCases;
+
+  private readonly path: string;
+
+  constructor(path: string) {
+    this.path = path;
+  }
+
+  private load(): Record<string, RubricObservationResponse[]> {
+    if (!existsSync(this.path)) return {};
+
+    try {
+      const input: unknown = JSON.parse(readFileSync(this.path, "utf8"));
+
+      return RubricHistorySchema.parse(input);
+    } catch (cause) {
+      throw new QualityException(`Invalid rubric score history in ${this.path}`, { cause });
+    }
+  }
+
+  read(id: string): RubricObservationResponse[] {
+    return this.load()[id] ?? [];
+  }
+
+  async append(id: string, observation: RubricObservationResponse): Promise<RubricObservationResponse[]> {
+    const path = this.path;
+    const lock = path + ".lock";
+    const deadline = Date.now() + 10_000;
+
+    while (true) {
+      try {
+        closeSync(openSync(lock, "wx"));
+        break;
+      } catch (error) {
+        if (!hasErrorCode(error, lockExists) || Date.now() >= deadline) throw error;
+        await delay(20);
+      }
+    }
+
+    const temporary = path + "." + randomUUID();
+
+    try {
+      const all = this.load();
+      const previous = all[id] ?? [];
+      all[id] = [...previous, observation];
+      writeFileSync(temporary, JSON.stringify(all, null, 2) + "\n");
+      renameSync(temporary, path);
+
+      return previous;
+    } finally {
+      if (existsSync(temporary)) unlinkSync(temporary);
+      unlinkSync(lock);
+    }
+  }
 }

@@ -3,9 +3,9 @@ import { BaseController, type CliRequest } from "../../../shared/framework/route
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { RunnerParams } from "../../../shared/domain/schemas/configuration.schema.ts";
 import { CHANGES, GATE } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
-import { runtime, self } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import type { PlantEngineering, PlantFindings, PlantKnownOrder, PlantProducts } from "../../../plant-types.ts";
 import { ArchiveWorkOrderUseCase } from "../../application/use-cases/archive-work-order.use-case.ts";
 import { DispatchWorkOrderUseCase } from "../../application/use-cases/dispatch-work-order.use-case.ts";
@@ -16,6 +16,11 @@ import { StageStartAdapter } from "../../infrastructure/adapters/stage-start.ada
 import { DispatchRepositoryImplementation } from "../../infrastructure/repository-implementations/dispatch.repository-implementation.ts";
 import { StageStartRepositoryImplementation } from "../../infrastructure/repository-implementations/stage-start.repository-implementation.ts";
 import { WorkOrderRepositoryImplementation } from "../../infrastructure/repository-implementations/work-order.repository-implementation.ts";
+
+const runtime = new ProcessAdapter();
+const { self } = runtime;
+
+const fileSystem = new FileSystemAdapter();
 
 export class FloorController extends BaseController {
   static async buildingWorkOrders(request: CliRequest): Promise<ControllerResult> {

@@ -1,3 +1,4 @@
+import { QualityException } from "../../../factory/inspection/domain/exceptions/quality.exceptions.ts";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -130,4 +131,19 @@ describe("the final inspection repository", () => {
       rmSync(root, { recursive: true, force: true });
     }
   });
+});
+
+it("surfaces malformed certificate front matter as a quality exception", async () => {
+  const root = mkdtempSync(join(tmpdir(), "malformed-certificate-"));
+
+  try {
+    const change = join(root, "orders", NAME);
+    mkdirSync(change, { recursive: true });
+    writeFileSync(join(change, "evidence.md"), "---\nverdict: pending\ndigest: 42\n---\n");
+    const files = new QualityCertificateFileAdapter(root, "orders", async () => []);
+
+    expect(() => files.readEvidence(NAME)).toThrow(QualityException);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

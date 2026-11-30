@@ -1,3 +1,4 @@
+import { WorkOrderException } from "../../../factory/floor/domain/exceptions/work-order.exceptions.ts";
 import { describe, expect, it } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -57,4 +58,17 @@ describe("work order repository", () => {
     await orders.saveWorkOrder(order);
     expect(released).toBe("2026-11-17");
   });
+});
+
+it("surfaces malformed OpenSpec metadata as a work order exception", async () => {
+  const root = mkdtempSync(join(tmpdir(), "malformed-work-order-"));
+  const adapter = new OpenSpecAdapter(root);
+
+  try {
+    adapter.writeArtifact({ root, path: "openspec/changes/ship/.openspec.yaml" }, "schema: [clean-cli]\n");
+    const orders = new WorkOrderRepositoryImplementation(adapter);
+    await expect(orders.findWorkOrder("ship")).rejects.toBeInstanceOf(WorkOrderException);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

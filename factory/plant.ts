@@ -1,3 +1,4 @@
+import { validatorModuleResponseSchema } from "./engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
 import { DEFAULTS as REVIEW_DEFAULTS } from "./shared/domain/schemas/review.schema.ts";
 import { join } from "node:path";
 import { AuditFunnelService } from "./audit/domain/services/audit-funnel.service.ts";
@@ -28,7 +29,6 @@ import { QualityCertificateFileAdapter } from "./inspection/infrastructure/adapt
 import { RubricEvidenceAdapter } from "./inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
 import type { InspectionCertificateRecordResponse } from "./inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts";
 import { DrawingProjectionRepositoryImplementation } from "./inspection/infrastructure/repository-implementations/drawing-projection.repository-implementation.ts";
-import { fileSystem } from "./shared/infrastructure/adapters/file-system.adapter.ts";
 import * as paths from "./shared/infrastructure/adapters/process.adapter.ts";
 import { MaintainEquipmentUseCase } from "./maintenance/application/use-cases/maintain-equipment.use-case.ts";
 import { EquipmentInstallationService, SECTION } from "./maintenance/domain/services/equipment-installation.service.ts";
@@ -46,9 +46,11 @@ import { NotValidatable } from "./planning/domain/exceptions/planning.exceptions
 import { EnvironmentAdapter } from "./shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter } from "./shared/infrastructure/adapters/openspec.adapter.ts";
 import { CHANGES, DECISIONS, PROCEDURES } from "./shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
-import { PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, runtime } from "./shared/infrastructure/adapters/process.adapter.ts";
+import { PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, ProcessAdapter } from "./shared/infrastructure/adapters/process.adapter.ts";
 import { indexStanding } from "./shared/domain/schemas/standing-record.schema.ts";
 import { BaseController } from "./shared/framework/router/index.ts";
+
+const runtime = new ProcessAdapter();
 
 export { projectOf } from "./shared/framework/hook-input.ts";
 
@@ -65,6 +67,7 @@ export const graph = {
 
 const catalog = new CatalogAdapter<Validator>(
   PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, runtime.environment, resolveConfig, runtime.loadModule, graph.loadWorkstreams,
+  validatorModuleResponseSchema<Validator["ready"], NonNullable<Validator["judgements"]>>(),
 );
 
 export const { schema, products, project, loadValidationProcess } = catalog;
@@ -183,7 +186,7 @@ export const gaugeLayout = GherkinAdapter.layout({
 export const rules = LintAdapter.rules({
   projectFiles: (...args) => archunit().projectFiles(...args),
   withUpstream: graph.withUpstream,
-  product: project.product,
+  product: { get root() { return project.product.root; } },
   workingDirectory: runtime.workingDirectory,
   digest: (text) => createHash("sha256").update(text).digest("hex").slice(0, 16),
 });
@@ -203,8 +206,8 @@ export const expectFile = { NO_FINDINGS: format.NO_FINDINGS, findingLines: forma
 
 export const test = new GaugeRunAdapter({
   PROJECT_ROOT: paths.PROJECT_ROOT,
-  config: project.config,
-  product: project.product,
+  get config() { return project.config; },
+  get product() { return project.product; },
 
 });
 

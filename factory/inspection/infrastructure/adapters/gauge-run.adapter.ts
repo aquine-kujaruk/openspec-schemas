@@ -1,24 +1,26 @@
+import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { basename, join } from "node:path";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
-import { cacheDir, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
-import { E2eToolReportSchema } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { cacheDir, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { E2eToolReportSchema, GaugeKindResponseSchema } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
 
 import type { E2eTest, E2eRun, E2eRunner } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
 import type { GaugeRunAdapterInterface, GaugeRunnerTools } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
 import type * as GaugeRunAdapterInterfaceModule from "../adapter-interfaces/gauge-run.adapter-interface.ts";
 
-const createTest = ({
-  PROJECT_ROOT,
-  config,
-  product,
-}: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfaceModule, "E2E_TOOLS" | "testsOf" | "runE2e" | "test"> => {
+const runtime = new ProcessAdapter();
+
+const fileSystem = new FileSystemAdapter();
+
+const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfaceModule, "E2E_TOOLS" | "testsOf" | "runE2e" | "test"> => {
+  const { PROJECT_ROOT } = tools;
   const { readFileSync, rmSync, writeFileSync, existsSync } = fileSystem;
   const { spawnSync, environment, nodeExecutable } = runtime;
 
   const KINDS = {
-    acceptance: () => config.acceptance,
-    integration: () => config.integration,
-    unit: () => config.unit,
+    acceptance: () => tools.config.acceptance,
+    integration: () => tools.config.integration,
+    unit: () => tools.config.unit,
   };
 
   const E2E_TOOLS = {
@@ -92,8 +94,15 @@ const createTest = ({
         tests: [],
       };
 
-    const result = run(cwd, root, { ...environment(), E2E_TELEMETRY_DISABLED: "1" });
-    const tests = testsOf(result.report);
+    let result: E2eRun;
+    let tests: E2eTest[];
+
+    try {
+      result = run(cwd, root, { ...environment(), E2E_TELEMETRY_DISABLED: "1" });
+      tests = testsOf(result.report);
+    } catch (cause) {
+      throw new QualityException("Unable to read the end-to-end report", { cause });
+    }
 
     if (result.status === 0 || result.status === 1)
       return { status: result.status, output: result.output, tests };
@@ -119,6 +128,8 @@ const createTest = ({
     const report = args.indexOf("--report");
 
     if (kind === "e2e") {
+      const { config, product } = tools;
+
       const result = runE2e({
         platform: config.platform.name,
         cwd: join(PROJECT_ROOT, product.root),
@@ -136,7 +147,9 @@ const createTest = ({
       return result.status;
     }
 
-    if (!kind || !(kind in KINDS)) {
+    const gauge = GaugeKindResponseSchema.safeParse(kind);
+
+    if (!gauge.success) {
       console.error(
         `Unknown kind of test: ${kind}. Kinds: ${[...Object.keys(KINDS), "e2e"].join(", ")}`,
       );
@@ -154,7 +167,7 @@ const createTest = ({
       return 2;
     }
 
-    const root = KINDS[kind as keyof typeof KINDS]();
+    const root = KINDS[gauge.data]();
     const path = join(cacheDir(PROJECT_ROOT), `vitest.${kind}.config.mjs`);
 
     writeFileSync(

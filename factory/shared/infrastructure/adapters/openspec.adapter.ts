@@ -1,22 +1,18 @@
-import { fileSystem } from "./file-system.adapter.ts";
-import { runTool } from "./process.adapter.ts";
+import { ValidationException } from "../../domain/exceptions/validation.exceptions.ts";
+import { FileSystemAdapter } from "./file-system.adapter.ts";
+import { ProcessAdapter } from "./process.adapter.ts";
 import { dirname, join } from "node:path";
 import { parse } from "yaml";
-import { z } from "zod";
 
 import {
-  CHANGES, GATE, WorkOrderRecordSchema, type ArtifactReference, type ChangeParams,
+  CHANGES, GATE, ChangeMetadataResponseSchema, FeedbackResponseSchema, WorkOrderRecordSchema, type ArtifactReference, type ChangeParams,
   type OpenSpecAdapterInterface, type RaisedResponse, type StartedChangeResponse, type WorkOrderRecordParams,
 } from "../adapter-interfaces/openspec.adapter-interface.ts";
 
-const { existsSync, globSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } = fileSystem;
-const FILE_NOT_FOUND = "ENOENT";
+const { runTool } = new ProcessAdapter();
 
-const FeedbackSchema = z.array(z.object({
-  source: z.string(),
-  names: z.string(),
-  findings: z.array(z.string()),
-}).passthrough());
+const { existsSync, globSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } = new FileSystemAdapter();
+const FILE_NOT_FOUND = "ENOENT";
 
 export const SOURCES = [
   "the person",
@@ -25,6 +21,9 @@ export const SOURCES = [
   "the archive",
   "the implement phase",
 ] as const;
+
+const hasErrorCode = (error: unknown, code: string): error is Error & { code: string } =>
+  error instanceof Error && "code" in error && error.code === code;
 
 export class OpenSpecAdapter implements OpenSpecAdapterInterface {
   private readonly root: string;
@@ -37,7 +36,7 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
     try {
       return readFileSync(join(root, path), "utf8");
     } catch (cause) {
-      if ((cause as NodeJS.ErrnoException).code === FILE_NOT_FOUND) return undefined;
+      if (hasErrorCode(cause, FILE_NOT_FOUND)) return undefined;
 
       throw cause;
     }
@@ -243,33 +242,35 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
   }
 
   private feedbackFrom(text: string | undefined): RaisedResponse[] {
-    return text === undefined ? [] : FeedbackSchema.parse(JSON.parse(text));
+    return text === undefined ? [] : FeedbackResponseSchema.parse(JSON.parse(text));
+  }
+
+  private changeMetadata(yaml: string | undefined, name: string) {
+    try {
+      return ChangeMetadataResponseSchema.parse(yaml === undefined ? {} : parse(yaml) ?? {});
+    } catch (cause) {
+      throw new ValidationException(`OpenSpec metadata for ${name}`, cause);
+    }
   }
 
   private readChangeAt(dir: string, name: string): ChangeParams | undefined {
     if (!existsSync(dir)) return undefined;
     const yaml = this.readArtifact({ root: dir, path: ".openspec.yaml" });
 
-    const metadata = (yaml === undefined ? {} : parse(yaml) ?? {}) as {
-      schema?: unknown;
-      skip_specs?: unknown;
-      created?: unknown;
-      "x-product"?: unknown;
-      "x-linked"?: unknown;
-    };
+    const metadata = this.changeMetadata(yaml, name);
 
     const { schema, created, "x-product": product, "x-linked": linked } = metadata;
 
     return {
       name,
       dir,
-      schema: typeof schema === "string" ? schema : undefined,
-      created: created === undefined ? undefined : String(created).slice(0, 10),
+      schema,
+      created: (created instanceof Date ? created.toISOString() : created)?.slice(0, 10),
       noBehaviour: metadata.skip_specs === true,
       plan: this.readArtifact({ root: dir, path: "plan.md" }),
       deltaSpecs: this.listArtifacts(dir, "specs/**/*.md"),
-      product: typeof product === "string" ? product : undefined,
-      linked: Array.isArray(linked) ? linked.filter((value): value is string => typeof value === "string") : [],
+      product,
+      linked: linked ?? [],
     };
   }
 }

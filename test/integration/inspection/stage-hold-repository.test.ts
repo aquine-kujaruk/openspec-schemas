@@ -1,3 +1,4 @@
+import { QualityException } from "../../../factory/inspection/domain/exceptions/quality.exceptions.ts";
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -76,4 +77,19 @@ describe("the stage hold repository", () => {
       rmSync(root, { recursive: true, force: true });
     }
   }, 60_000);
+});
+
+it("surfaces a malformed APM lock as a quality exception", async () => {
+  const root = mkdtempSync(join(tmpdir(), "malformed-lock-"));
+
+  try {
+    writeFileSync(join(root, "apm.lock.yaml"), "dependencies: unavailable\n");
+    const adapter = new StageHoldAdapter(root, ORDERS, "gate.json", {
+      installed: () => undefined, linked: () => false, hooks: () => [], places: {},
+    });
+
+    await expect(new StageHoldRepositoryImplementation(adapter).listHarnessFindings()).rejects.toBeInstanceOf(QualityException);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

@@ -1,9 +1,9 @@
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
 import type { StagePreparation } from "../../application/repository-interfaces/stage-start.repository-interface.ts";
 import type { StageStartAdapterInterface } from "../adapter-interfaces/stage-start.adapter-interface.ts";
 
-const { existsSync, readFileSync, rmSync, writeFileSync } = fileSystem;
+const { existsSync, readFileSync, rmSync, writeFileSync } = new FileSystemAdapter();
 
 export class StageStartAdapter implements StageStartAdapterInterface {
   private readonly directory: string;

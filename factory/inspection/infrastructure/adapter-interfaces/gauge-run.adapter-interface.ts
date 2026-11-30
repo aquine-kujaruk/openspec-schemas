@@ -57,3 +57,5 @@ export type GaugeRunnerTools = {
 export interface GaugeRunAdapterInterface {
   test: typeof test;
 }
+
+export const GaugeKindResponseSchema = z.enum(["acceptance", "integration", "unit"]);

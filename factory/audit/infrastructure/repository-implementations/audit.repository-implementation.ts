@@ -42,7 +42,7 @@ export class AuditRepositoryImplementation implements AuditRepositoryInterface {
     try {
       return await this.resources.askQuestions(state, questions);
     } catch (cause) {
-      throw new AuditException(cause instanceof Error ? cause.message : String(cause), { cause });
+      throw this.failure(cause);
     }
   }
 
@@ -54,7 +54,13 @@ export class AuditRepositoryImplementation implements AuditRepositoryInterface {
     try {
       return request();
     } catch (cause) {
-      throw new AuditException(cause instanceof Error ? cause.message : String(cause), { cause });
+      throw this.failure(cause);
     }
+  }
+
+  private failure(cause: unknown): AuditException {
+    return cause instanceof AuditException
+      ? cause
+      : new AuditException(cause instanceof Error ? cause.message : String(cause), { cause });
   }
 }

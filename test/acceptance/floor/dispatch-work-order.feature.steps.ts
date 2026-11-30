@@ -4,12 +4,16 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileSystem } from "../../../factory/shared/infrastructure/adapters/file-system.adapter.ts";
-import { runtime } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { FileSystemAdapter } from "../../../factory/shared/infrastructure/adapters/file-system.adapter.ts";
+import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { DispatchRepositoryImplementation } from "../../../factory/floor/infrastructure/repository-implementations/dispatch.repository-implementation.ts";
 import { expect } from "vitest";
 import { DispatchWorkOrderUseCase } from "../../../factory/floor/application/use-cases/dispatch-work-order.use-case.ts";
 import { InMemoryDispatchRepository } from "./repositories/in-memory-dispatch.repository.ts";
+
+const runtime = new ProcessAdapter();
+
+const fileSystem = new FileSystemAdapter();
 
 export function createSteps() {
   const repository = new InMemoryDispatchRepository();

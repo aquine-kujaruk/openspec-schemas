@@ -1,7 +1,8 @@
+import { ConfigResponseSchema, CoreModuleResponseSchema, DefinitionModuleResponseSchema, ProjectConfigModuleResponseSchema, WorkstreamModuleResponseSchema } from "../adapter-interfaces/catalog.adapter-interface.ts";
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { stringify } from "yaml";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
 import { ProcessRecordSchema, type CatalogAdapterInterface, type ProcessRecordParams } from "../adapter-interfaces/catalog.adapter-interface.ts";
 
@@ -11,16 +12,30 @@ import type {
 } from "../adapter-interfaces/plant.adapter-interface.ts";
 
 import type {
-  CatalogResourceKind as Kind, CatalogSchema, CoreDefinition, MisplacedResource as Misplaced,
-  ProjectConfig, SchemaDefinition, SchemaVariant, TopologyParams, WorkstreamDeclaration,
+  CatalogDefinitionResponse, CatalogResourceKind as Kind, CatalogSchema, CoreDefinition, MisplacedResource as Misplaced,
+  ProjectConfig, SchemaDefinition, TopologyParams, WorkstreamDeclaration,
 } from "../adapter-interfaces/catalog.adapter-interface.ts";
 
-const { existsSync, globSync, mkdirSync, readdirSync, readFileSync, writeFileSync } = fileSystem;
+const { existsSync, globSync, mkdirSync, readdirSync, readFileSync, writeFileSync } = new FileSystemAdapter();
+
+const loadProjectConfig = async (path: string, loadModule: (specifier: string) => Promise<unknown>): Promise<ProjectConfig> => {
+  const parsed = ProjectConfigModuleResponseSchema.safeParse(await loadModule(pathToFileURL(path).href));
+  if (parsed.success) return parsed.data.default;
+
+  const [exportName, products, name, field] = parsed.error.issues[0]?.path ?? [];
+
+  const message = exportName === "default" && products === "products" && (field === "root" || field === "schema")
+    ? `the product ${String(name)} in factory.config.ts needs both a root and a schema`
+    : `Invalid project configuration in ${path}`;
+
+  throw new EngineeringException(message, { cause: parsed.error });
+};
 
 function createProcessCatalog<Validator>(
   PACKAGE_ROOT: string,
   SOURCE_EXT: string,
   loadModule: (specifier: string) => Promise<unknown>,
+  validatorModule: { parse(input: unknown): { default: Validator } },
 ) {
   const SCHEMAS = "schemas";
 
@@ -52,8 +67,8 @@ function createProcessCatalog<Validator>(
           .sort()
       : [];
 
-  const load = async <Loaded>(path: string): Promise<Loaded> =>
-    ((await loadModule(pathToFileURL(path).href)) as { default: Loaded }).default;
+  const load = async <Loaded>(path: string, response: { parse(input: unknown): { default: Loaded } }): Promise<Loaded> =>
+    response.parse(await loadModule(pathToFileURL(path).href)).default;
 
   const chain = async (
     name: string,
@@ -74,7 +89,7 @@ function createProcessCatalog<Validator>(
         { cause: { root } },
       );
 
-    const written = await load<SchemaDefinition | SchemaVariant>(path);
+    const written = await load(path, DefinitionModuleResponseSchema);
 
     return "extends" in written
       ? [name, ...(await chain(written.extends, root, [...seen, name]))]
@@ -90,15 +105,17 @@ function createProcessCatalog<Validator>(
   const writtenDefinition = async (
     name: string,
     root = PACKAGE_ROOT,
-  ): Promise<SchemaDefinition> => {
-    const written = await load<SchemaDefinition | SchemaVariant>(
-      definitionPath(root, name),
+  ): Promise<CatalogDefinitionResponse> => {
+    const written = await load(
+      definitionPath(root, name), DefinitionModuleResponseSchema,
     );
 
     if (!("extends" in written)) return written;
     const { extends: base, ...overrides } = written;
 
-    return { ...(await writtenDefinition(base, root)), ...overrides };
+    const inherited = await writtenDefinition(base, root);
+
+    return { ...inherited, ...overrides, defaults: { ...inherited.defaults, ...overrides.defaults } };
   };
 
   const loadCore = async (
@@ -112,7 +129,7 @@ function createProcessCatalog<Validator>(
         { cause: { root } },
       );
 
-    return load<CoreDefinition>(corePath(root, id));
+    return load(corePath(root, id), CoreModuleResponseSchema);
   };
 
   const joinTopology = (core: TopologyParams, own: TopologyParams): TopologyParams => {
@@ -126,10 +143,10 @@ function createProcessCatalog<Validator>(
     return joined;
   };
 
-  const loadDefinition = async (
+  const loadPackageDefinition = async (
     name: string,
     root = PACKAGE_ROOT,
-  ): Promise<SchemaDefinition> => {
+  ): Promise<CatalogDefinitionResponse> => {
     const definition = await withCore(
       await writtenDefinition(name, root),
       name,
@@ -147,11 +164,22 @@ function createProcessCatalog<Validator>(
     return definition;
   };
 
+  const runtimeDefinition = (definition: CatalogDefinitionResponse): SchemaDefinition => ({
+    ...definition,
+    defaults: ConfigResponseSchema.parse(definition.defaults),
+  });
+
+  const loadDefinition = async (name: string, root = PACKAGE_ROOT) => {
+    const definition = await loadPackageDefinition(name, root);
+
+    return runtimeDefinition(definition);
+  };
+
   const withCore = async (
-    written: SchemaDefinition,
+    written: CatalogDefinitionResponse,
     name: string,
     root: string,
-  ): Promise<SchemaDefinition> => {
+  ): Promise<CatalogDefinitionResponse> => {
     if (!written.core) return written;
     const core = await loadCore(written.core, name, root);
 
@@ -188,21 +216,29 @@ function createProcessCatalog<Validator>(
     template: (id: string) => join("templates", id),
   } as const;
 
-  const named = (definition: SchemaDefinition): Array<{ kind: Kind; id: string }> => [
+  const named = (definition: CatalogDefinitionResponse): Array<{ kind: Kind; id: string }> => [
     ...definition.workstreams.map((id) => ({ kind: "workstream" as const, id })),
     { kind: "validator", id: definition.validator },
     { kind: "question policy", id: definition.questions },
     ...definition.artifacts.map((artifactDefinition) => ({ kind: "template" as const, id: artifactDefinition.template })),
   ];
 
-  const loadSchema = async (
+  const loadPackageSchema = async (
     name: string,
     root = PACKAGE_ROOT,
   ): Promise<CatalogSchema<Validator>> =>
-    schemaOf(await loadDefinition(name, root), await chain(name, root), root);
+    schemaOf(await loadPackageDefinition(name, root), await chain(name, root), root);
+
+  const withRuntimeConfig = (schema: CatalogSchema<Validator>): CatalogSchema<Validator, SchemaDefinition> => ({
+    ...schema,
+    definition: runtimeDefinition(schema.definition),
+  });
+
+  const loadSchema = async (name: string, root = PACKAGE_ROOT) =>
+    withRuntimeConfig(await loadPackageSchema(name, root));
 
   const schemaOf = async (
-    definition: SchemaDefinition,
+    definition: CatalogDefinitionResponse,
     chained: string[],
     root: string,
   ): Promise<CatalogSchema<Validator>> => {
@@ -244,12 +280,12 @@ function createProcessCatalog<Validator>(
 
     for (const id of definition.workstreams) {
       const file = resource("workstream", id);
-      workstreams[id] = await load<WorkstreamDeclaration>(file);
+      workstreams[id] = await load(file, WorkstreamModuleResponseSchema);
       workstreamDirs[id] = dirname(file);
     }
 
-    const validator = await load<Validator>(
-      resource("validator", definition.validator),
+    const validator = await load(
+      resource("validator", definition.validator), validatorModule,
     );
 
     const questions = readFileSync(
@@ -303,7 +339,7 @@ function createProcessCatalog<Validator>(
   const loadHolder = async (
     name: string,
     root = PACKAGE_ROOT,
-  ): Promise<CatalogSchema<Validator>> => {
+  ): Promise<CatalogSchema<Validator, SchemaDefinition>> => {
     if (schemaNames(root).includes(name)) return loadSchema(name, root);
     const naming: string[][] = [];
 
@@ -332,7 +368,7 @@ function createProcessCatalog<Validator>(
 
     const definition = await withCore(alone, name, root);
 
-    return schemaOf(definition, await chain(base, root), root);
+    return withRuntimeConfig(await schemaOf(definition, await chain(base, root), root));
   };
 
   const misplaced = async (root = PACKAGE_ROOT): Promise<Misplaced[]> => {
@@ -398,14 +434,14 @@ function createProcessCatalog<Validator>(
     const building: string[] = [];
 
     for (const name of names)
-      if ((await loadDefinition(name, root)).workstreams.length)
+      if ((await loadPackageDefinition(name, root)).workstreams.length)
         building.push(name);
 
     if (building.length <= 1) return building[0] ?? names[0]!;
     const path = join(project, "factory.config.ts");
 
     const chosen = existsSync(path)
-      ? (await load<ProjectConfig>(path)).schema
+      ? (await loadProjectConfig(path, loadModule)).schema
       : undefined;
 
     if (chosen && building.includes(chosen)) return chosen;
@@ -432,6 +468,7 @@ function createProcessCatalog<Validator>(
     KINDS,
     named,
     loadSchema,
+    loadPackageSchema,
     holderNames,
     loadHolder,
     misplaced,
@@ -456,9 +493,7 @@ function createProductCatalog(
     const path = join(project, "factory.config.ts");
     if (!existsSync(path)) return undefined;
 
-    return (
-      (await loadModule(pathToFileURL(path).href)) as { default: ProjectConfig }
-    ).default;
+    return loadProjectConfig(path, loadModule);
   };
 
   const under = (root: string, path: string): string =>
@@ -642,44 +677,15 @@ function createActiveProject<Validator>(
   { loadHolder, currentProduct }: ActiveProjectDefinitions<Validator>,
   loadWorkstreams: BuildWorkstreams,
 ) {
-  const product = {} as Awaited<ReturnType<typeof currentProduct>>;
-
-  const schema = {} as Awaited<ReturnType<typeof loadHolder>>;
-
   const WORKSTREAM_DIRS: Record<string, string> = {};
-
   const RUBRICS: string[] = [];
-
   const EXAMPLE_FILES: string[] = [];
 
-  const DEFAULTS = {} as FactoryConfig;
-
-  const config = {} as FactoryConfig;
-
-  const architecture = {} as Architecture;
-
-  const exampleArchitecture = {} as Architecture;
-
-  const initialize = async (): Promise<void> => {
-    Object.assign(product, await currentProduct(PROJECT_ROOT));
-    Object.assign(schema, await loadHolder(product.schema));
-
-    Object.assign(WORKSTREAM_DIRS, schema.workstreamDirs);
-    RUBRICS.splice(0, RUBRICS.length, ...schema.rubrics);
-
-    EXAMPLE_FILES.splice(
-      0,
-      EXAMPLE_FILES.length,
-      ...[...new Set([
-        ...Object.values(WORKSTREAM_DIRS).flatMap((dir) => globSync(join(dir, "*.examples.md"))),
-        ...Object.values(schema.workstreams).flatMap(({ examples }) => examples ?? []),
-      ])].sort(),
-    );
-
-    Object.assign(DEFAULTS, schema.definition.defaults);
-
-    Object.assign(config, product.config);
-
+  const loadProject = async () => {
+    const product = await currentProduct(PROJECT_ROOT);
+    const schema = await loadHolder(product.schema);
+    const defaults = schema.definition.defaults;
+    const config = product.config;
     const RULES = `.rules${SOURCE_EXT}`;
 
     const folders: WorkCenterFolders = Object.fromEntries(
@@ -693,7 +699,7 @@ function createActiveProject<Validator>(
       ]),
     );
 
-    Object.assign(architecture, {
+    const architecture: Architecture = {
       platform: config.platform,
       workstreams: loadWorkstreams(
         schema.workstreams,
@@ -701,14 +707,14 @@ function createActiveProject<Validator>(
         config.workstreams,
         config,
       ),
-      folders: WORKSTREAM_DIRS,
+      folders: schema.workstreamDirs,
       review: config.review,
       ignore: config.ignore,
       allowUnmatched: config.allowUnmatched,
       checks: schema.definition.checks ?? [],
-    });
+    };
 
-    Object.assign(exampleArchitecture, {
+    const exampleArchitecture: Architecture = {
       ...architecture,
       workstreams: loadWorkstreams(
         schema.workstreams,
@@ -716,27 +722,66 @@ function createActiveProject<Validator>(
         config.workstreams,
         {
           ...config,
-          modules: DEFAULTS.modules,
-          acceptance: DEFAULTS.acceptance,
-          integration: DEFAULTS.integration,
-          unit: DEFAULTS.unit,
-          productSpecs: DEFAULTS.productSpecs,
-          entry: DEFAULTS.entry,
+          modules: defaults.modules,
+          acceptance: defaults.acceptance,
+          integration: defaults.integration,
+          unit: defaults.unit,
+          productSpecs: defaults.productSpecs,
+          entry: defaults.entry,
         },
       ),
-    });
+    };
+
+    return { product, schema, defaults, config, architecture, exampleArchitecture };
+  };
+
+  let project: Awaited<ReturnType<typeof loadProject>> | undefined;
+
+  const active = () => {
+    if (project) return project;
+
+    throw new EngineeringException("The project has not been initialized", { cause: PROJECT_ROOT });
+  };
+
+  const architectureView = (key: "architecture" | "exampleArchitecture"): Architecture => ({
+    get platform() { return active()[key].platform; },
+    get workstreams() { return active()[key].workstreams; },
+    get folders() { return active()[key].folders; },
+    get review() { return active()[key].review; },
+    get ignore() { return active()[key].ignore; },
+    get allowUnmatched() { return active()[key].allowUnmatched; },
+    get checks() { return active()[key].checks; },
+  });
+
+  const initialize = async (): Promise<void> => {
+    const loaded = await loadProject();
+    const { schema } = loaded;
+
+    Object.assign(WORKSTREAM_DIRS, schema.workstreamDirs);
+    RUBRICS.splice(0, RUBRICS.length, ...schema.rubrics);
+
+    EXAMPLE_FILES.splice(
+      0,
+      EXAMPLE_FILES.length,
+      ...[...new Set([
+        ...Object.values(WORKSTREAM_DIRS).flatMap((dir) => globSync(join(dir, "*.examples.md"))),
+        ...Object.values(schema.workstreams).flatMap(({ examples }) => examples ?? []),
+      ])].sort(),
+    );
+
+    project = loaded;
   };
 
   return {
-    product,
-    schema,
+    get product() { return active().product; },
+    get schema() { return active().schema; },
     WORKSTREAM_DIRS,
     RUBRICS,
     EXAMPLE_FILES,
-    DEFAULTS,
-    config,
-    architecture,
-    exampleArchitecture,
+    get DEFAULTS() { return active().defaults; },
+    get config() { return active().config; },
+    architecture: architectureView("architecture"),
+    exampleArchitecture: architectureView("exampleArchitecture"),
     initialize,
   };
 }
@@ -820,7 +865,7 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
           description: definition.description,
           pilot: definition.spike?.workstream,
           workCenters: definition.workstreams.map((id) => ({
-            id, waitsFor: definition.defaults.workstreams[id]?.dependsOn ?? [], parts: [],
+            id, waitsFor: definition.defaults.workstreams?.[id]?.dependsOn ?? [], parts: [],
           })),
         };
       }));
@@ -854,8 +899,9 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
     resolveConfig: ProductConfiguration,
     loadModule: (specifier: string) => Promise<unknown>,
     loadWorkstreams: BuildWorkstreams,
+    validatorModule: { parse(input: unknown): { default: Validator } },
   ) {
-    this.schema = createProcessCatalog<Validator>(packageRoot, sourceExt, loadModule);
+    this.schema = createProcessCatalog(packageRoot, sourceExt, loadModule, validatorModule);
     this.products = createProductCatalog(packageRoot, this.schema, environment, resolveConfig, loadModule);
 
     this.project = createActiveProject(

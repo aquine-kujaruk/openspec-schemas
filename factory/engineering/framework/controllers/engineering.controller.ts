@@ -1,7 +1,8 @@
+import { validatorModuleResponseSchema } from "../../infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import { resolveConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
-import { PACKAGE_ROOT, SOURCE_EXT, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { PACKAGE_ROOT, SOURCE_EXT, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import type { PlantInstalled, PlantListProducts } from "../../../plant-types.ts";
 import { ListProcessesUseCase } from "../../application/use-cases/list-processes.use-case.ts";
 import { PrepareLineUseCase } from "../../application/use-cases/prepare-line.use-case.ts";
@@ -10,6 +11,8 @@ import { CatalogAdapter } from "../../infrastructure/adapters/catalog.adapter.ts
 import { PlantAdapter } from "../../infrastructure/adapters/plant.adapter.ts";
 import { PlantRepositoryImplementation } from "../../infrastructure/repository-implementations/plant.repository-implementation.ts";
 import { ProcessRepositoryImplementation } from "../../infrastructure/repository-implementations/process.repository-implementation.ts";
+
+const runtime = new ProcessAdapter();
 
 export class EngineeringController extends BaseController {
   static async schemas(request: CliRequest): Promise<ControllerResult> {
@@ -47,7 +50,7 @@ export class EngineeringController extends BaseController {
   }
 
   private static catalog(root: string) {
-    return new CatalogAdapter(PACKAGE_ROOT, root, SOURCE_EXT, runtime.environment, resolveConfig, runtime.loadModule, ProcessAggregate.loadWorkstreams);
+    return new CatalogAdapter(PACKAGE_ROOT, root, SOURCE_EXT, runtime.environment, resolveConfig, runtime.loadModule, ProcessAggregate.loadWorkstreams, validatorModuleResponseSchema());
   }
 
   private static installedSchemas(root: string): string[] | undefined {

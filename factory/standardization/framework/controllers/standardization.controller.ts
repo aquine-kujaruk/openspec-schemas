@@ -2,11 +2,13 @@ import { BaseController, type CliRequest } from "../../../shared/framework/route
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { RaisedResponse } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
-import { DEVELOPING, self } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { DEVELOPING, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { StandardizeWorkOrderUseCase } from "../../application/use-cases/standardize-work-order.use-case.ts";
 import type { ArchiveFinding } from "../../domain/schemas/standardization.schema.ts";
 import { StandardizationRepositoryImplementation } from "../../infrastructure/repository-implementations/standardization.repository-implementation.ts";
 import { StandardizeSaga } from "../sagas/standardize.saga.ts";
+
+const { self } = new ProcessAdapter();
 
 type ReadEvidence = (root: string, name: string) => { verdict: string; digest: string } | undefined;
 type DigestOf = (root: string, name: string) => Promise<string>;

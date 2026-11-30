@@ -11,7 +11,7 @@ import type { ControllerResult } from "../../../shared/framework/router/controll
 import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering, PlantInspection, PlantProject, PlantRecordFeedback } from "../../../plant-types.ts";
 import * as path from "node:path";
 import * as paths from "../../../shared/infrastructure/adapters/process.adapter.ts";
-import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { CHANGES, GATE } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
@@ -40,6 +40,10 @@ import { ProjectDrawingsUseCase } from "../../application/use-cases/project-draw
 import { DrawingProjectionRepositoryImplementation } from "../../infrastructure/repository-implementations/drawing-projection.repository-implementation.ts";
 
 import type { DrawingProjection } from "../../application/repository-interfaces/drawing-projection.repository-interface.ts";
+
+const runtime = new paths.ProcessAdapter();
+
+const fileSystem = new FileSystemAdapter();
 
 const SCOPES = ["--workstream", "--layer", "--module", "--whole"];
 const EVIDENCE = "evidence.md";
@@ -310,7 +314,7 @@ export class InspectionController extends BaseController {
     const workOrderProcess = await schema.loadSchema(order.schema);
     const lineProcess = await schema.loadSchema(product.schema);
     const keyVariable = product.config.review.keyVariable;
-    const key = environment.loadEnv(root, paths.runtime.environment())[keyVariable];
+    const key = environment.loadEnv(root, runtime.environment())[keyVariable];
 
     const plan = parsePlan(order.plan ?? "");
 
@@ -322,7 +326,7 @@ export class InspectionController extends BaseController {
 
     const adapter = new FinalInspectionAdapter(root, {
       line: product.name,
-      auditEnvironment: { ...paths.runtime.environment(), [keyVariable]: key },
+      auditEnvironment: { ...runtime.environment(), [keyVariable]: key },
       findWorkstream: (file) => {
         const relative = product.name && file.startsWith(`${product.root}/`)
           ? file.slice(product.root.length + 1)

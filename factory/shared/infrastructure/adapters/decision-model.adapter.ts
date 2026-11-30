@@ -1,24 +1,17 @@
 import { DecisionModelUnavailable } from "../../domain/exceptions/decision-model.exceptions.ts";
 
-type DecisionQuestion = { name: string; instructions: string; excerpt?: string };
-type DecisionAnswers = Map<string, number>;
-type Question = DecisionQuestion;
-type Answers = DecisionAnswers;
+import {
+  DecisionResponseSchema, PredicateAnswerResponseSchema, type DecisionModelAdapterInterface,
+  type DecisionQuestion, type DecisionAnswersResponse,
+} from "../adapter-interfaces/decision-model.adapter-interface.ts";
 
-export interface DecisionClient {
-  ask(state: string, questions: Question[]): Promise<Answers>;
-}
+type Question = DecisionQuestion;
+type Answers = DecisionAnswersResponse;
 
 export type Inspection = {
   answers: Answers;
   issues: string[];
   unreadable: boolean;
-};
-
-type PredicateAnswer = {
-  type?: unknown;
-  name?: unknown;
-  probability?: unknown;
 };
 
 const REFUSAL = "refusal";
@@ -27,13 +20,14 @@ export const inspect = (
   questions: Question[],
   response: unknown,
 ): Inspection => {
-  const raw = (response as { answers?: unknown })?.answers;
+  const { answers: list } = DecisionResponseSchema.parse(response);
 
-  const list: PredicateAnswer[] = Array.isArray(raw)
-    ? (raw as PredicateAnswer[])
-    : [];
+  const byName = new Map(list.flatMap((item) => {
+    const answer = PredicateAnswerResponseSchema.safeParse(item).data;
 
-  const byName = new Map(list.map((answer) => [answer.name, answer] as const));
+    return answer ? [[answer.name, answer] as const] : [];
+  }));
+
   const answers: Answers = new Map();
   const issues: string[] = [];
 
@@ -42,12 +36,7 @@ export const inspect = (
 
     if (!answer) issues.push(`${question.name}: missing answer`);
     else if (answer.type === REFUSAL) issues.push(`${question.name}: refused`);
-    else if (
-      typeof answer.probability !== "number" ||
-      answer.probability < 0 ||
-      answer.probability > 1
-    )
-      issues.push(`${question.name}: probability not in [0,1]`);
+    else if (answer.probability === undefined) issues.push(`${question.name}: probability not in [0,1]`);
     else answers.set(question.name, answer.probability);
   }
 
@@ -79,7 +68,7 @@ const chunk = <Item>(items: Item[], size: number): Item[][] =>
 
 const sleep = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
-export class DecisionModelAdapter implements DecisionClient {
+export class DecisionModelAdapter implements DecisionModelAdapterInterface {
   requests = 0;
 
   private readonly options: DecisionModelOptions;
@@ -99,7 +88,13 @@ export class DecisionModelAdapter implements DecisionClient {
       });
 
       const response = await this.post(body);
-      const inspected = inspect(group, response);
+      let inspected: Inspection;
+
+      try {
+        inspected = inspect(group, response);
+      } catch (cause) {
+        throw new DecisionModelUnavailable("Invalid decision model response", { cause });
+      }
 
       for (const issue of inspected.issues) this.options.onIssue?.(issue);
       if (inspected.unreadable) this.options.onIssue?.("every answer at ~0.5: the model could not read the state");
@@ -125,7 +120,7 @@ export class DecisionModelAdapter implements DecisionClient {
           signal: AbortSignal.timeout(timeoutMs),
         });
 
-        if (response.ok) return await response.json() as unknown;
+        if (response.ok) return await response.json();
         const detail = (await response.text()).slice(0, 500);
         last = `HTTP ${response.status}: ${detail}`;
         cause = response.status;

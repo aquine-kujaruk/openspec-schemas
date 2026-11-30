@@ -1,7 +1,9 @@
+import { z } from "zod";
 import type { Architecture, Workstream } from "./lint.adapter-interface.ts";
 import type * as StandardCheckContractAdapterModule from "./lint.adapter-interface.ts";
 
-export type Tool = "fallow" | "oxlint" | "archunit";
+export const FindingToolsResponseSchema = z.array(z.enum(["fallow", "oxlint", "archunit"]));
+export type Tool = z.infer<typeof FindingToolsResponseSchema>[number];
 export type Findings = Map<string, Set<Tool>>;
 
 declare const NO_FINDINGS = "(no findings)";

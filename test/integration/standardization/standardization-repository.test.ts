@@ -3,8 +3,10 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { consolidated } from "../../../factory/plant.ts";
 import { QualityCertificateFileAdapter } from "../../../factory/inspection/infrastructure/adapters/quality-certificate-file.adapter.ts";
-import { capture, self } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { block, change, scratchProject, write } from "../../schemas/support/factory-fixtures.ts";
+
+const { capture, self } = new ProcessAdapter();
 
 const roots: string[] = [];
 function project(schema: string) {

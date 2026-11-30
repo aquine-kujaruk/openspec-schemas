@@ -2,8 +2,10 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { runTool } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { schema, schemaYaml } from "../../factory/plant.ts";
+
+const { runTool } = new ProcessAdapter();
 const { loadSchema } = schema;
 const { emitSchema, schemaFiles } = schemaYaml;
 
