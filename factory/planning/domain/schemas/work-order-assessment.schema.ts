@@ -9,6 +9,8 @@ const FindingSchema = z.object({
   message: z.string(),
   block: z.string().optional(),
   tag: z.string().optional(),
+  // Advice is shown with the verdict and never makes a change not ready.
+  advice: z.boolean().optional(),
 });
 
 export type FindingParams = z.infer<typeof FindingSchema>;
@@ -29,6 +31,7 @@ const VerdictSchema = z.object({
   schema: z.string(),
   ready: z.boolean(),
   findings: z.array(FindingSchema),
+  advice: z.array(FindingSchema),
 });
 
 export type VerdictParams = z.infer<typeof VerdictSchema>;

@@ -49,13 +49,13 @@ When the project configures the decision model, validation still asks it whether
 
 - `schemas/spec-plan/validators/standard/plan-validation.feature.test.ts`, regenerated: the outline "a task the decision model holds at `<confidence>`…" reports `0.40` and `unreachable` as `ready` with one advice.
 
-- [ ] app-domain: add the optional `advice` flag to `FindingSchema` and the `advice` list to `VerdictSchema` in `factory/planning/domain/schemas/work-order-assessment.schema.ts`
-- [ ] app-domain: mark every finding of `taskIsOneStep` with `advice: true` in `schemas/spec-plan/validators/standard/validator.ts`
-- [ ] app-domain: in `factory/planning/application/use-cases/assess-work-order.use-case.ts`, put the findings marked `advice` in the verdict's `advice` and count only the others for `ready`
-- [ ] cli-framework: print each advice as `advice: [<rule>] <message>` after the verdict line in `PlanningController.validate` in `factory/planning/framework/controllers/planning.controller.ts`
-- [ ] app-domain: write the step `adviceListed` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts`
-- [ ] app-domain: regenerate `schemas/spec-plan/validators/standard/plan-validation.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the outline with its advice column
-- [ ] app-domain: verify the phase: run `pnpm run test:changed`; it exits 0
+- [x] app-domain: add the optional `advice` flag to `FindingSchema` and the `advice` list to `VerdictSchema` in `factory/planning/domain/schemas/work-order-assessment.schema.ts`
+- [x] app-domain: mark every finding of `taskIsOneStep` with `advice: true` in `schemas/spec-plan/validators/standard/validator.ts`
+- [x] app-domain: in `factory/planning/application/use-cases/assess-work-order.use-case.ts`, put the findings marked `advice` in the verdict's `advice` and count only the others for `ready`
+- [x] cli-framework: print each advice as `advice: [<rule>] <message>` after the verdict line in `PlanningController.validate` in `factory/planning/framework/controllers/planning.controller.ts`
+- [x] app-domain: write the step `adviceListed` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts`
+- [x] app-domain: regenerate `schemas/spec-plan/validators/standard/plan-validation.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the outline with its advice column
+- [x] app-domain: verify the phase: run `pnpm run test:changed`; it exits 0
 
 ### Phase 2: Verify checks only real paths
 
