@@ -13,7 +13,7 @@
     "./sdk": "./factory/sdk.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node_modules/.bin/tsc --noEmit",
     "test": "vitest run",
     "test:changed": "vitest run --changed origin/main",
     "factory:dev": "node factory/main.ts",

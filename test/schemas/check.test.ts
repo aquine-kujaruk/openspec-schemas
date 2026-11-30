@@ -1,8 +1,22 @@
+import { readFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { LintAdapter } from "../../factory/inspection/infrastructure/adapters/lint.adapter.ts";
 import { defaults } from "../../schemas/spec-plan/schema.ts";
 import { wholeProduct } from "../../schemas/shared/cores/clean-core/checks.ts";
+
+describe("repository type check", () => {
+  it("uses the TypeScript installation selected by the workspace", () => {
+    const manifest = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
+    const settings = JSON.parse(readFileSync(new URL("../../.vscode/settings.json", import.meta.url), "utf8"));
+    const compiler = JSON.parse(readFileSync(new URL("../../node_modules/typescript/package.json", import.meta.url), "utf8"));
+
+    expect(manifest.scripts.typecheck).toBe("node_modules/.bin/tsc --noEmit");
+    expect(settings["typescript.tsdk"]).toBe("node_modules/typescript/lib");
+    expect(settings["typescript.enablePromptUseWorkspaceTsdk"]).toBe(true);
+    expect(compiler.version).toBe(manifest.dependencies.typescript);
+  });
+});
 
 describe("whole-product checks", () => {
   it.each([

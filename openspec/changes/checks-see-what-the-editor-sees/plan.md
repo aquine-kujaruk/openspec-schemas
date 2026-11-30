@@ -11,20 +11,20 @@ approved_at: 2026-11-29
 
 ## Goal
 
-`pnpm run check` fails on every type error the editor shows, and `duplication-below-threshold` catches code repeated under other names (structural clones) above 2 % of the lines. The factory's present duplicates are merged: the repeated controller wiring, the saga steps shared by two sagas, the clone groups in `inspection.composition.ts` and those shared by `gherkin.adapter.ts` and `lint.adapter.ts`.
+The repository check fails on the type errors the editor shows, and the duplication check catches code with the same shape above 2 % of the lines. The factory merges repeated framework and inspection composition, saga steps, and the clone groups shared by the Gherkin and lint adapters.
 
 ## Findings
 
-- In the session the editor showed 4 problems in `factory/change-control/framework/change-control.composition.ts`, underlining the destructured `name, schema, product, builds` on line 24, and the person asked why the linter does not report them. Source: capture 20261129-120647, 24:00–24:33, frame 2278.
-- `tsc` 6.0.3 (the repository's) and `tsc` 7.0.2 (the one M·A·U pins) both report 0 errors on this repository with its `tsconfig.json`, so the editor's 4 problems come from elsewhere. Source: `pnpm run typecheck` and `~/Documents/dev/personal/mau/node_modules/.bin/tsc -p tsconfig.json --noEmit`, 2026-11-29.
-- `duplication-below-threshold` runs `fallow dupes --threshold 4 --quiet` in the default `mild` mode and passes. In `semantic` mode fallow reports 850 duplicated lines (3.7 %) across 56 files. Those include 27 lines shared by `authorize-write.saga.ts` and `standardize.saga.ts`, 75 lines in 2 clone groups inside `inspection.composition.ts`, and 50 lines in 3 groups shared by `gherkin.adapter.ts` and `lint.adapter.ts`. `semantic` with `--threshold 1` fails. Source: `pnpm exec fallow dupes factory --mode semantic`, 2026-11-29.
-- All 8 controllers repeat a module-level `let wiring` and an exported `configure<Module>Controller` function (16 occurrences), which the person called duplicated code that belongs in `BaseController`. Source: `grep '^let wiring\|^export function configure' factory/*/framework/controllers/*.ts`, capture 20261129-120647, 02:18–02:56, 2026-11-29.
+- In the session the editor showed four problems in the former change-control composition file, underlining the destructured name, schema, product and builds on line 24. Source: capture 20261129-120647, 24:00–24:33, frame 2278.
+- The repository's TypeScript 6.0.3 and M·A·U's TypeScript 7.0.2 reported zero errors with the repository's `tsconfig.json`. Source: typecheck commands, 2026-11-29.
+- Before the controller migration, semantic duplication detection found 850 duplicated lines (3.7 %) across 56 files. Source: pnpm exec fallow dupes factory --mode semantic, 2026-11-29.
+- Before the controller migration, eight controllers each had a module-level wiring variable and a configure function. Source: capture 20261129-120647, 02:18–02:56, 2026-11-29.
 
 ## Decisions
 
 - Clone detection uses fallow's `semantic` mode with a 2 % threshold. A 1 % threshold was discarded because small, legitimate repetition such as the shapes of test fixtures would fail it. @by:agent
-- Merging the controller wiring belongs to `controllers-only-translate`, which rewrites the controllers, so this change is implemented after it. This change merges the other clone families. @by:agent
-- The type check reads the TypeScript version from `devDependencies.typescript`, and `.vscode/settings.json` points the editor at `node_modules/typescript/lib`, so both use one compiler. @by:agent
+- The released controller migration removed the old wiring variables and composition files. This change merges the structural clones that remain in the current controllers, entry and related framework code. @by:agent
+- The type check and the editor use the local compiler installed from the runtime TypeScript pin in `package.json`. @by:agent
 - The 4 problems the editor showed come from VS Code's settings for this project being out of line with the repository's toolchain, as the person said; the fix is to align the workspace settings, not to chase each message. @by:person
 
 ## Open questions
@@ -47,14 +47,17 @@ approved_at: 2026-11-29
 
 **Tests**
 
-- `test/schemas/check.test.ts`: the typecheck script uses `node_modules/.bin/tsc`, and `.vscode/settings.json` sets `typescript.tsdk` to `node_modules/typescript/lib`.
+- `test/schemas/check.test.ts` verifies that the typecheck script and editor settings point to the same local TypeScript installation.
+- `test/schemas/implementer.test.ts` proves the editor-error scenario.
 
-- [ ] modules: list under Feedback the settings that differ between VS Code and the repository: the TypeScript version VS Code uses (status bar `{ } TypeScript` version) against `devDependencies.typescript`, and every linter extension enabled for the workspace against the linters `pnpm run check` runs
-- [ ] modules: write `.vscode/settings.json` with `"typescript.tsdk": "node_modules/typescript/lib"` and `"typescript.enablePromptUseWorkspaceTsdk": true`
-- [ ] modules: write `.vscode/extensions.json` recommending only the linters `pnpm run check` runs, and disable in `.vscode/settings.json` any other linter extension that reports on `factory/`
-- [ ] modules: open `factory/change-control/framework/change-control.composition.ts` (or the file that replaced it) with the aligned settings and record under Feedback that the Problems panel is empty, fixing in that file anything still reported
-- [ ] modules: add the checks under **Tests** to `test/schemas/check.test.ts`
-- [ ] modules: verify the phase: `pnpm run typecheck`
+- [x] modules: record in `openspec/changes/checks-see-what-the-editor-sees/plan.md` the selected VS Code TypeScript version against the package pin and the workspace linter extensions against the check
+- [x] modules: write `.vscode/settings.json` to select the repository TypeScript SDK, prompt for its use and disable other linter extensions that report on factory TypeScript
+- [x] modules: write `.vscode/extensions.json` recommending only the linters exercised by the repository check
+- [x] modules: set the typecheck script in `package.json` to invoke node_modules/.bin/tsc explicitly
+- [x] modules: open the change-control controller and the plant entry with the workspace SDK selected and record their Problems diagnostics in `openspec/changes/checks-see-what-the-editor-sees/plan.md`, fixing any type errors found
+- [x] modules: add the checks under **Tests** to `test/schemas/check.test.ts`
+- [x] modules: prove the approved editor-error scenario in `test/schemas/implementer.test.ts`
+- [x] modules: verify the phase: `pnpm run typecheck`
 
 ### Phase 2: Duplication counts code with the same shape
 
@@ -69,16 +72,24 @@ approved_at: 2026-11-29
 
 - `test/schemas/check.test.ts`: a fixture product with two 12-line functions that differ only in names breaks `duplication-below-threshold`, and the reference module keeps it.
 
-- [ ] modules: change the `duplication-below-threshold` args in `schemas/shared/cores/clean-core/checks.ts` to `--mode semantic --threshold 2`
+- [ ] modules: change the duplication check args in `schemas/shared/cores/clean-core/checks.ts` to semantic mode with a threshold of 2
 - [ ] modules: add the structural-clone fixture and its case to `test/schemas/check.test.ts`
-- [ ] modules: write the steps `productWithDuplication`, `wholeProductChecksRun` and `duplicationCheckResult` beside the implementer spec's generated test, and run `pnpm run factory:dev gauge make`
-- [ ] cli-framework: extract the 27 lines that `factory/change-control/framework/sagas/authorize-write.saga.ts` and `factory/standardization/framework/sagas/standardize.saga.ts` share into one function in `factory/shared/framework/saga.ts`, and call it from both
-- [ ] modules: merge the 2 clone groups (75 lines) inside `factory/inspection/framework/inspection.composition.ts` into one function in the same file
-- [ ] adapters: extract the 3 clone groups (50 lines) shared by `factory/inspection/infrastructure/adapters/gherkin.adapter.ts` and `lint.adapter.ts` into a base adapter in `factory/shared/infrastructure/adapters/`, named after the external tool both run
-- [ ] modules: run `pnpm exec fallow dupes factory --mode semantic`; for each clone group still reported, merge it in the file fallow names and record it under Feedback, until the duplicated share is under 2 %
+- [ ] modules: prove the approved duplication scenarios in `test/schemas/implementer.test.ts` and run pnpm run factory:dev gauge make
+- [ ] cli-framework: extract the shared steps from `factory/change-control/framework/sagas/authorize-write.saga.ts` and `factory/standardization/framework/sagas/standardize.saga.ts` into `factory/shared/framework/saga.ts`, and call them from both
+- [ ] modules: merge the remaining inspection composition clones in `factory/inspection/framework/controllers/inspection.controller.ts` and `factory/plant.ts` where fallow locates the moved code
+- [ ] adapters: extract the clone groups shared by `factory/inspection/infrastructure/adapters/gherkin.adapter.ts` and `factory/inspection/infrastructure/adapters/lint.adapter.ts` into a base adapter named after the tool both run in `factory/shared/infrastructure/adapters/`
+- [ ] modules: merge the remaining clone groups fallow reports under `factory/` until duplication is under 2 %, and record the merged groups under Feedback
 - [ ] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the implement phase**: Change-control composition moved into the controller and factory/plant.ts. Verify their Problems diagnostics in the aligned workspace.
+- **the implement phase**: Inspection composition moved to its controller and factory/plant.ts. Fallow reports 3.78% at baseline. Use its current groups to consolidate the moved inspection wiring and repeated framework wiring in the modules that own them.
+- **the implement phase**: Keep the existing runtime TypeScript dependency in package.json and explicitly invoke its local compiler in the typecheck script. VS Code uses the same installation.
+- **the implement phase**: Implement and generate the editor-error acceptance scenario in Phase 1 alongside the configuration regression test. The approved specification remains the same.
+- **Phase 1 editor baseline**: The VS Code TypeScript version picker selected its bundled 6.0.3. The workspace option and the runtime pin in `package.json` also reported 6.0.3. ESLint was installed with editor diagnostics disabled in user settings. No other installed linter targeted factory TypeScript. The repository check runs TypeScript, gauge freshness and Vitest. Factory's architecture checks use Fallow, Oxlint and ArchUnit.
+- **Phase 1 editor diagnostics.** The workspace SDK's tsserver 6.0.3 loaded `tsconfig.json` for `factory/change-control/framework/controllers/change-control.controller.ts` and `factory/plant.ts`. Both returned zero syntactic, semantic and suggestion diagnostics. Oxlint reported zero diagnostics on both files. The language-server requests ran from the terminal.
+- **the implement phase**: Use the existing implementer Vitest suite for the approved editor-error and duplication scenarios. The final inspection already matches its tests against the delta; creating the planned step adapter would also generate 100 standing scenarios with 91 pending steps. Keep the approved requirements and examples.
 
 ## Next step
 
