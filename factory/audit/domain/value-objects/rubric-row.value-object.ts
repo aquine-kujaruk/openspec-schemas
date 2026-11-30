@@ -19,4 +19,8 @@ export class RubricRowValueObject {
   appliesTo(file: AuditFileParams): boolean {
     return this.folders.includes(file.folder);
   }
+
+  questionForModel(): string {
+    return this.checklist.length ? `${this.question} Look for: ${this.checklist.join("; ")}.` : this.question;
+  }
 }

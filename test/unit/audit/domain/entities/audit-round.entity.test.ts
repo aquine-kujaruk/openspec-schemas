@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { AuditFunnelService } from "../../../../../factory/audit/domain/services/audit-funnel.service.ts";
+import { AuditRoundEntity } from "../../../../../factory/audit/domain/entities/audit-round.entity.ts";
+import { RubricEntity } from "../../../../../factory/audit/domain/entities/rubric.entity.ts";
 import type { AuditFileParams, AuditQuestionParams, AuditRowParams, AuditSpan } from "../../../../../factory/audit/domain/schemas/audit-material.schema.ts";
 
 const S09: AuditRowParams = {
@@ -9,6 +10,16 @@ const S09: AuditRowParams = {
   folders: ["domain"],
   crossFile: false,
 };
+const RUBRIC = RubricEntity.fromDocuments([{
+  path: "RUBRIC.md",
+  markdown: `### Reviewer rubric
+
+| ID | Rule | Question | Layers |
+| --- | --- | --- | --- |
+| ${S09.id} | ${S09.title} | ${S09.question} | domain |
+`,
+}], [], () => "rubric");
+
 const BATCH = { files: 8, chars: 60_000 };
 
 const CLASS = `import { validateSchema } from "../../../shared/domain/schemas/validate.schema";
@@ -69,18 +80,30 @@ const markerClient = () => fakeClient(
 );
 
 
-describe("audit funnel", () => {
-  const service = new AuditFunnelService();
+const drive = async (
+  files: AuditFileParams[],
+  spanLines: number,
+  batch: typeof BATCH,
+  ask: ReturnType<typeof fakeClient>["ask"],
+) => {
+  const round = AuditRoundEntity.open(RUBRIC, files, {
+    commit: null, threshold: 0.85, spanLines, batch, domainFiles: [],
+  });
+  const outlines = files.map(outline);
+
+  let next = round.nextQuestions();
+  while (next) {
+    round.record(await ask(next.state, next.questions), outlines);
+    next = round.nextQuestions();
+  }
+
+  expect(round.isFinished).toBe(true);
+  return round.findings();
+};
+
+describe("audit round", () => {
   const run = (content: string, spanLines = 4, client = markerClient()) =>
-    service.inspect({
-      ask: client.ask,
-      outline,
-      rows: [S09],
-      files: [file(content)],
-      threshold: 0.85,
-      spanLines,
-      batch: BATCH,
-    });
+    drive([file(content)], spanLines, BATCH, client.ask);
 
   it("narrows a finding in one method to one range", async () => {
     const findings = await run(
@@ -102,8 +125,7 @@ describe("audit funnel", () => {
     const source = CLASS.replace("return base;", "return base; // SMELL");
     const seen: string[] = [];
     const client = markerClient();
-    await service.inspect({
-      ask: async (state, questions) => {
+    await drive([file(source)], 4, BATCH, async (state, questions) => {
         if (questions.some(question => question.name.includes("_s"))) {
           expect(state).toContain("File: " + file(source).path);
           for (const question of questions) {
@@ -112,8 +134,6 @@ describe("audit funnel", () => {
           }
         }
         return client.ask(state, questions);
-      },
-      outline, rows: [S09], files: [file(source)], threshold: 0.85, spanLines: 4, batch: BATCH,
     });
     expect(seen.some(question => question.includes("lines 8-11"))).toBe(true);
   });
@@ -154,15 +174,7 @@ describe("audit funnel", () => {
         "application",
       ),
     ];
-    await service.inspect({
-      ask: client.ask,
-      outline,
-      rows: [S09],
-      files,
-      threshold: 0.85,
-      spanLines: 40,
-      batch: { files: 1, chars: 60_000 },
-    });
+    await drive(files, 40, { files: 1, chars: 60_000 }, client.ask);
     expect(client.calls.map((c) => c.questions.map((q) => q.name))).toEqual([
       ["S09_f0"],
       ["S09_f0"],

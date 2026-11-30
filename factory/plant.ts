@@ -1,7 +1,6 @@
 import { validatorModuleResponseSchema } from "./engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
 import { DEFAULTS as REVIEW_DEFAULTS } from "./shared/domain/schemas/review.schema.ts";
 import { join } from "node:path";
-import { AuditFunnelService } from "./audit/domain/services/audit-funnel.service.ts";
 import { RubricEntity } from "./audit/domain/entities/rubric.entity.ts";
 import { AuditAdapter } from "./audit/infrastructure/adapters/audit.adapter.ts";
 import { DecisionModelAdapter } from "./shared/infrastructure/adapters/decision-model.adapter.ts";
@@ -257,7 +256,7 @@ export function judgements(layer: string, dir: string) {
   return judgementCases({
     layer, dir, model: config.model,
     cases: exampleFile.parseExampleFile(join(dir, layer + ".examples.md")).rubric,
-    questions: new Map(rows.filter((row) => row.verdict === "accepted").map((row) => [row.id, AuditFunnelService.questionOf(row)])),
+    questions: new Map(rows.filter((row) => row.verdict === "accepted").map((row) => [row.id, row.questionForModel()])),
     ask: client && (async (state, question) => {
       const answers = await client.ask(state, [{ name: "violation", instructions: question, excerpt: state }]);
 

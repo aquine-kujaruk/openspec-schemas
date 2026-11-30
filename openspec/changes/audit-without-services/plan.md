@@ -94,12 +94,12 @@ export class AuditRoundEntity {
 - `test/unit/audit/domain/entities/audit-round.entity.test.ts` takes over every case of `audit-funnel.service.test.ts`, driving the round with `nextQuestions` and `record` in place of the `ask` callback, and the old file is deleted.
 - `test/unit/audit/domain/value-objects/audit-scope.value-object.test.ts` (new): `toJudge` returns every file with `full`, only touched files without it, and every file under a new rubric id.
 
-- [ ] app-domain: write `AuditScopeSchema` and `AuditScopeValueObject` in `factory/audit/domain/schemas/audit-scope.schema.ts` and `factory/audit/domain/value-objects/audit-scope.value-object.ts`, moving the domain-file and core-count selection out of `AuditUseCase`
-- [ ] app-domain: write `AuditRoundSchema` (identity `id` first, documented) in `factory/audit/domain/schemas/audit-round.schema.ts`
-- [ ] app-domain: write `AuditRoundEntity` in `factory/audit/domain/entities/audit-round.entity.ts`, moving the batching, question building, candidate narrowing and threshold of `AuditFunnelService.inspect` into `open`, `nextQuestions`, `record` and `findings`
-- [ ] app-domain: delete `factory/audit/domain/services/audit-funnel.service.ts` and the empty `services` folder
-- [ ] app-domain: move `test/unit/audit/domain/services/audit-funnel.service.test.ts` to `test/unit/audit/domain/entities/audit-round.entity.test.ts`, and write `audit-scope.value-object.test.ts`
-- [ ] app-domain: verify the phase: `pnpm run test -- test/unit/audit`
+- [x] app-domain: write `AuditScopeSchema` and `AuditScopeValueObject` in `factory/audit/domain/schemas/audit-scope.schema.ts` and `factory/audit/domain/value-objects/audit-scope.value-object.ts`, moving the domain-file and core-count selection out of `AuditUseCase`
+- [x] app-domain: write `AuditRoundSchema` (identity `id` first, documented) in `factory/audit/domain/schemas/audit-round.schema.ts`
+- [x] app-domain: write `AuditRoundEntity` in `factory/audit/domain/entities/audit-round.entity.ts`, moving the batching, question building, candidate narrowing and threshold of `AuditFunnelService.inspect` into `open`, `nextQuestions`, `record` and `findings`
+- [x] app-domain: delete `factory/audit/domain/services/audit-funnel.service.ts` and the empty `services` folder
+- [x] app-domain: move `test/unit/audit/domain/services/audit-funnel.service.test.ts` to `test/unit/audit/domain/entities/audit-round.entity.test.ts`, and write `audit-scope.value-object.test.ts`
+- [x] app-domain: verify the phase: `pnpm run test -- test/unit/audit`
 
 ### Phase 3: The use case only orchestrates
 

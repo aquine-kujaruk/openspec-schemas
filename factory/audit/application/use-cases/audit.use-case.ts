@@ -1,7 +1,9 @@
 import type { ReviewParams } from "../../../shared/domain/schemas/line-types.schema.ts";
-import { AuditFunnelService } from "../../domain/services/audit-funnel.service.ts";
+import { AuditRoundEntity } from "../../domain/entities/audit-round.entity.ts";
+import type { AuditAnswers, AuditFileParams, AuditSpan } from "../../domain/schemas/audit-material.schema.ts";
 import { AuditLedgerEntity } from "../../domain/entities/audit-ledger.entity.ts";
 import { RubricEntity } from "../../domain/entities/rubric.entity.ts";
+import { AuditScopeValueObject } from "../../domain/value-objects/audit-scope.value-object.ts";
 import type { AuditFindingValueObject } from "../../domain/value-objects/audit-finding.value-object.ts";
 import type { AuditRepositoryInterface } from "../repository-interfaces/audit.repository-interface.ts";
 
@@ -20,7 +22,6 @@ const byRange = (first: AuditFindingValueObject, second: AuditFindingValueObject
 
 export class AuditUseCase {
   private readonly repository: AuditRepositoryInterface;
-  private readonly funnel = new AuditFunnelService();
 
   constructor(repository: AuditRepositoryInterface) {
     this.repository = repository;
@@ -55,49 +56,34 @@ export class AuditUseCase {
       const all = this.repository.listCoreFiles(root, modules, folders);
       const inventoryRow = rubric.inventoryRow();
 
-      const domain = inventoryRow || asked.some(({ id }) => id === "S26") || rubric.appliesOwnershipReview()
-        ? (folders.includes("domain") ? all.filter((file) => file.folder === "domain")
-          : this.repository.listCoreFiles(root, modules, ["domain"]))
-        : [];
+      const domainInventory = AuditScopeValueObject.needsDomainInventory(rubric, folders)
+        ? this.repository.listCoreFiles(root, modules, ["domain"])
+        : undefined;
 
+      const fallbackCoreCount = AuditScopeValueObject.needsCoreCount(all, domainInventory)
+        ? this.repository.listCoreFiles(root, modules, ["domain", "application", "infrastructure", "framework"]).length
+        : 0;
+
+      const scope = new AuditScopeValueObject({
+        files: all, domainInventory, fallbackCoreCount,
+        hashes: new Map(all.map(({ content }) => [content, hashContent(content)])),
+      });
+
+      const domain = scope.domainFiles;
       const inventoryFindings = rubric.missingEntities(domain.map((file) => file.path));
-      const entitySchemas = rubric.entitySchemas(domain);
-
-      const coreCount = all.length || domain.length || this.repository.listCoreFiles(root, modules, ["domain", "application", "infrastructure", "framework"]).length;
+      const coreCount = scope.coreCount;
       const selectedCount = asked.length || !inventoryRow ? all.length : coreCount;
       incomplete.push(...rubric.gapsFor(selectedCount, coreCount));
       if (incomplete.length) return reportIncomplete(inventoryFindings);
 
       const ledger = new AuditLedgerEntity({ root: root || ".", pass: this.repository.readPass(root) });
       const fingerprint = rubric.id;
-      const files = full ? all : ledger.selectTouched(all, fingerprint, hashContent);
+      const files = scope.toJudge(ledger, rubric, full);
 
-      const findings = [...inventoryFindings, ...await this.funnel.inspect({
-        applies: ({ id }, { path }) => id !== "S26" || entitySchemas.has(path),
-        ask: async (state, questions, locations) => {
-          try {
-            const answers = await this.repository.askQuestions(state, questions);
-
-            for (const [index, question] of questions.entries()) {
-              if (!answers.has(question.name))
-                incomplete.push(`the model failed: missing answer for ${question.name} at ${locations[index]}`);
-            }
-
-            return answers;
-          } catch (error) {
-            incomplete.push(`the model failed: ${error instanceof Error ? error.message : String(error)}`);
-
-            throw error;
-          }
-        },
-        outline: (file) => this.repository.outlineSource(file),
-        warningTitle: (row, file) => rubric.warningTitle(row, file, domain),
-        rows: asked,
-        files,
-        threshold: config.threshold,
-        spanLines: config.spanLines,
-        batch: config.batch,
-      })].sort(byRange);
+      const commit = this.repository.findCommit(root);
+      const round = AuditRoundEntity.open(rubric, files, { ...config, domainFiles: domain, commit });
+      const warnings = await this.askRound(round, files, incomplete);
+      const findings = [...inventoryFindings, ...warnings].sort(byRange);
 
       const crossFile = accepted.filter((row) => row.crossFile && row !== inventoryRow).map((row) => row.id);
       const judged = new Set(files.map((file) => file.path));
@@ -107,7 +93,7 @@ export class AuditUseCase {
         `${findings.length} partial warnings; ${judged.size} of ${selected.size} distinct core files submitted`);
 
       this.repository.savePass(root, ledger.recordPass(
-        files, this.repository.findCommit(root), fingerprint, hashContent,
+        files, commit, fingerprint, hashContent,
       ));
 
       return {
@@ -123,5 +109,35 @@ export class AuditUseCase {
 
       return { code: 3, issue: cause instanceof Error ? cause.message : String(cause) };
     }
+  }
+
+  private async askRound(round: AuditRoundEntity, files: AuditFileParams[], incomplete: string[]): Promise<AuditFindingValueObject[]> {
+    let outline: AuditSpan[][] | undefined;
+    let next = round.nextQuestions();
+
+    while (next) {
+      let answers: AuditAnswers;
+
+      try {
+        answers = await this.repository.askQuestions(next.state, next.questions);
+      } catch (error) {
+        incomplete.push(`the model failed: ${error instanceof Error ? error.message : String(error)}`);
+
+        throw error;
+      }
+
+      outline ??= files.map((file) => this.repository.outlineSource(file));
+      const received = round.incompleteReasons.length;
+
+      try {
+        round.record(answers, outline);
+      } finally {
+        incomplete.push(...round.incompleteReasons.slice(received));
+      }
+
+      next = round.nextQuestions();
+    }
+
+    return round.findings();
   }
 }
