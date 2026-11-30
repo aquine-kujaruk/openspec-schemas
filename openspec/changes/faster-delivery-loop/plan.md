@@ -64,7 +64,7 @@ Every merge to main ends with main already installing the release it published, 
 
 - `tools/install-release.test.ts` gains a case where `openspec/schemas` holds folders `gauge make` emitted: the script succeeds and leaves no folder there.
 
-- [x] Make `.github/scripts/install-release.sh` remove every folder (not link) under `openspec/schemas` before `pnpm exec factory equipment inspect --fix`, so the step links the installed schemas and commits.
+- [x] Make `.github/scripts/install-release.sh` remove every schema folder (not link) that `gauge make` emitted before `pnpm exec factory equipment inspect --fix`, so the step links the installed schemas and commits.
 - [x] Add to `tools/install-release.test.ts` the case of the emitted schema folders, asserting the script exits 0 and removes them.
 - [x] Verify the phase: `pnpm exec vitest run tools/install-release.test.ts`
 
@@ -78,6 +78,8 @@ Every merge to main ends with main already installing the release it published, 
 - [x] Verify the phase: `pnpm run test:changed`
 
 ## Feedback
+
+- **the verify phase**: The install-release task named the gitignored folder openspec/schemas in backticks, so verify required it to change on the branch; the task now names only .github/scripts/install-release.sh. No work is undone.
 
 ## Next step
 
