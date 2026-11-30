@@ -38,3 +38,21 @@ A controller file SHALL declare no ports type, no module-level mutable variable 
   | -------------------------- | -------------------------- |
   | controller-declares-ports  | controller-holds-no-wiring |
   | controller-mutable-wiring  | controller-holds-no-wiring |
+
+### Requirement: framework-json-has-schema · framework JSON is validated on load
+
+`@by:person`
+
+Every `<name>.json` file in a module's framework SHALL have a sibling `<name>.schema.ts` whose Zod schema validates the configuration on load.
+
+#### Scenario Outline: `<example>` breaks framework-json-has-schema
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                       | rule                      |
+  | ----------------------------- | ------------------------- |
+  | framework-json-without-schema | framework-json-has-schema |

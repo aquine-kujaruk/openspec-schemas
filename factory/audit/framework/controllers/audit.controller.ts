@@ -1,35 +1,57 @@
-import { BaseController } from "../../../shared/framework/router/index.ts";
-import { AuditUseCase, type AuditInput } from "../../application/use-cases/audit.use-case.ts";
-import type { AuditRepositoryInterface } from "../../application/repository-interfaces/audit.repository-interface.ts";
-import type { Terminal } from "../../../shared/domain/schemas/io.schema.ts";
+import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
+import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
+import type { ReviewParams } from "../../../shared/domain/schemas/review.schema.ts";
+import { DecisionModelAdapter } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
+import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
+import { capture, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { AuditUseCase, type AuditInput, type AuditReport } from "../../application/use-cases/audit.use-case.ts";
+import { AuditAdapter } from "../../infrastructure/adapters/audit.adapter.ts";
+import { AuditRepositoryImplementation } from "../../infrastructure/repository-implementations/audit.repository-implementation.ts";
 
-type AuditResources = {
+type Project = {
   initialize(): Promise<void>;
-  records(): { repository: AuditRepositoryInterface; input: AuditInput };
+  architecture: { review: ReviewParams };
+  config: { modules: string };
+  RUBRICS: string[];
 };
-
-let wiring: {
-  resources: AuditResources;
-  terminal: Terminal;
-};
-
-export function configureAuditController(resources: AuditResources, terminal: Terminal): typeof AuditController {
-
-
-  wiring = { resources, terminal: terminal };
-
-  return AuditController;
-}
 
 export class AuditController extends BaseController {
-  static async review(args: string[] = []): Promise<number> {
-    await wiring.resources.initialize();
-    const { repository, input } = wiring.resources.records();
-    const report = await new AuditUseCase(repository).execute({ ...input, full: args.includes("--full") });
+  static async review(request: CliRequest): Promise<ControllerResult<AuditReport>> {
+    await this.initialize();
 
-    if ("lines" in report) for (const line of report.lines) wiring.terminal.write(line);
-    else wiring.terminal.warn(report.issue);
+    const warnings: string[] = [];
+    const { repository, input } = this.records(request.workingDirectory, warnings);
+    const report = await new AuditUseCase(repository).execute({ ...input, full: request.args.includes("--full") });
 
-    return report.code;
+    if (!("lines" in report)) return { data: report, warnings, failure: { kind: report.code === 2 ? "invalid" : "broken", message: report.issue } };
+
+    return report.code === 0
+      ? { data: report, lines: report.lines, warnings }
+      : { data: report, lines: report.lines, warnings, failure: { kind: "broken", message: "" } };
+  }
+
+  private static initialize(): Promise<void> {
+    return this.plant<Project>("project").initialize();
+  }
+
+  private static records(root: string, warnings: string[]): { repository: AuditRepositoryImplementation; input: AuditInput } {
+    const project = this.plant<Project>("project");
+    const config = project.architecture.review;
+    const key = new EnvironmentAdapter().loadEnv(root, runtime.environment())[config.keyVariable];
+    const client = new DecisionModelAdapter({ key: key ?? "", model: config.model, onIssue: (issue) => warnings.push(`model: ${issue}`) });
+
+    const source = new AuditAdapter(
+      (state, questions) => client.ask(state, questions),
+      (root) => {
+        const result = capture("git", ["rev-parse", "HEAD"], { cwd: root });
+
+        return result.status === 0 ? result.stdout.trim() : null;
+      },
+    );
+
+    return {
+      repository: new AuditRepositoryImplementation(source),
+      input: { root, modules: project.config.modules, rubrics: project.RUBRICS, config, key },
+    };
   }
 }

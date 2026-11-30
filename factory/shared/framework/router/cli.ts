@@ -1,4 +1,37 @@
-import type { Commands, CliHost } from "../../infrastructure/adapter-interfaces/terminal.adapter-interface.ts";
+import type { Command as ExtraCommand, CliHost } from "../../infrastructure/adapter-interfaces/terminal.adapter-interface.ts";
+import type { ControllerResult, FailureKind } from "./controller-result.ts";
+import type { CliRequest } from "./index.ts";
+
+type Command = ExtraCommand & {
+  input?: boolean;
+  handle?: (request: CliRequest) => Promise<ControllerResult>;
+};
+
+export type Commands = Record<string, Command>;
+
+const EXIT_CODES: Record<FailureKind, number> = { refused: 2, invalid: 2, broken: 1 };
+
+/** The request a controller receives: what the command line gives, with the piped input parsed when the command reads it. */
+export const requestOf = async (command: string, args: string[], host: CliHost, reads = false): Promise<CliRequest> => {
+  const text = reads ? host.readInput().trim() : "";
+
+  return {
+    command,
+    args,
+    input: text ? (JSON.parse(text) as Record<string, unknown>) : {},
+    workingDirectory: host.workingDirectory(),
+    projectDirectory: host.projectDirectory(),
+  };
+};
+
+/** Turns a controller's result into output and an exit code: the only place a failure kind becomes a number. */
+export const answer = (result: ControllerResult, host: CliHost): number => {
+  for (const line of result.lines ?? []) host.say(line);
+  for (const warning of result.warnings ?? []) host.warn(warning);
+  if (result.failure?.message) host.warn(result.failure.message);
+
+  return result.failure ? EXIT_CODES[result.failure.kind] : 0;
+};
 
 export const runCli = async (
   given: string[],
@@ -6,7 +39,7 @@ export const runCli = async (
   host: CliHost,
 ): Promise<number> => {
   const extra = await host.extraCommands();
-  const commands = { ...own, ...extra };
+  const commands: Commands = { ...own, ...extra };
   const first = given[0];
   const global = first === undefined || first.startsWith("-") || first === "help" || Object.hasOwn(extra, first);
   const command = global || !given[1] ? first : given.slice(0, 2).join(" ");
@@ -89,5 +122,11 @@ export const runCli = async (
     }
   }
 
-  return handler.run(args);
+  if (handler.handle) {
+    const result = await handler.handle(await requestOf(command!, args, host, handler.input));
+
+    return answer(result, host);
+  }
+
+  return handler.run ? handler.run(args) : 2;
 };

@@ -1,3 +1,6 @@
+import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
+import { capture, runtime } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { EquipmentInstallationService } from "../../domain/services/equipment-installation.service.ts";
 import { fileSystem } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { dirname, join, relative } from "node:path";
 import { parse, parseAllDocuments, parseDocument } from "yaml";
@@ -22,7 +25,45 @@ const manifest = (root: string) => EquipmentManifestSchema.parse(JSON.parse(text
 
 const fromYAML = (path: string): unknown => parse(text(path) ?? "") ?? {};
 
+type ProjectProducts = {
+  readProjectConfig(root: string): Promise<{ products?: Record<string, { root: string }> } | undefined>;
+  projectProducts(root: string): Promise<{ name: string; config: { platform: { name: string } } }[]>;
+};
+
 export class EquipmentAdapter implements EquipmentAdapterInterface {
+  static forProject(products: ProjectProducts, readProcedures: EquipmentAuthority["readProcedures"]): EquipmentAdapter {
+    const environment = new EnvironmentAdapter();
+    const installation = new EquipmentInstallationService();
+
+    return new EquipmentAdapter({
+      readProcedures,
+      listProductRoots: async (root) => Object.values((await products.readProjectConfig(root))?.products ?? {}).map((product) => product.root),
+      hasWebProduct: async (root) => (await products.projectProducts(root)).some((product) => product.config.platform.name === "web"),
+      environment: runtime.environment,
+      nodeVersion: runtime.nodeVersion,
+      loadEnv: environment.loadEnv,
+      run: (command, args, cwd) => capture(command, args, { cwd }),
+      withSection: (own, instructions) => installation.withSection(own, instructions),
+      pinnedVersion: (command, manifest, lock) => installation.pinnedVersion(command, manifest, lock),
+      readRules: async (root) => {
+        const named = (await products.projectProducts(root)).map((product) => product.name).filter(Boolean);
+
+        return (named.length ? named : [""]).flatMap((product) => {
+          const result = capture("pnpm", ["exec", "factory", "standard", "compare", "--json", ...(product ? ["--product", product] : [])], { cwd: root });
+          const last = result.stdout.trim().split("\n").at(-1) ?? "";
+
+          try {
+            const records = result.status === 0 ? JSON.parse(last) as unknown : [];
+
+            return Array.isArray(records) ? records.map((record: object) => (product ? { ...record, product } : record)) : [];
+          } catch {
+            return [];
+          }
+        });
+      },
+    });
+  }
+
   private readonly authority: EquipmentAuthority;
 
   constructor(authority: EquipmentAuthority) {

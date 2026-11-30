@@ -18,7 +18,7 @@ export const OxlintReportSchema = z.object({
   diagnostics: z.array(z.object({ message: z.string(), filename: z.string(), help: z.string().nullish() })),
 });
 
-export type QualityCheck = (args: string[], record?: (finding: InspectionFinding) => void) => Promise<number>;
+export type QualityCheck = (args: string[], record?: (finding: InspectionFinding) => void, say?: (line: string) => void) => Promise<number>;
 
 export type InspectionTools = {
   globSync: (typeof import("node:fs"))["globSync"];

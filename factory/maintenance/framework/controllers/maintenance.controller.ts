@@ -1,59 +1,53 @@
-import { BaseController } from "../../../shared/framework/router/index.ts";
+import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import { MaintainEquipmentUseCase } from "../../application/use-cases/maintain-equipment.use-case.ts";
 import { FindSuspectProceduresUseCase } from "../../application/use-cases/find-suspect-procedures.use-case.ts";
 import { EquipmentRepositoryImplementation } from "../../infrastructure/repository-implementations/equipment.repository-implementation.ts";
-import type { EquipmentAdapterInterface } from "../../infrastructure/adapter-interfaces/equipment.adapter-interface.ts";
+import { EquipmentAdapter } from "../../infrastructure/adapters/equipment.adapter.ts";
 import { MaintenanceKind } from "../../domain/schemas/maintenance-item.schema.ts";
-import type { Terminal } from "../../../shared/domain/schemas/io.schema.ts";
-
-export type MaintenancePorts = {
-  equipment: EquipmentAdapterInterface;
-  root: string;
-  missingPackage: string;
-};
-
-let wiring: {
-  ports: MaintenancePorts;
-  terminal: Terminal;
-  maintain: MaintainEquipmentUseCase;
-  suspects: FindSuspectProceduresUseCase;
-};
-
-export function configureMaintenanceController(ports: MaintenancePorts, terminal: Terminal): typeof MaintenanceController {
-  const equipment = new EquipmentRepositoryImplementation(ports.equipment);
-  const suspects = new FindSuspectProceduresUseCase(equipment);
-  const maintainCase = new MaintainEquipmentUseCase(equipment, suspects);
-
-  wiring = { ports, terminal: terminal, maintain: maintainCase, suspects };
-
-  return MaintenanceController;
-}
+import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
+import type { PlantProducts } from "../../../plant-types.ts";
+import { indexStanding } from "../../../shared/domain/schemas/standing-record.schema.ts";
+import { PROCEDURES } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
+import { INSTALLED, SETUP_ASSETS } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 
 export class MaintenanceController extends BaseController {
-  static findSuspectProcedures(root: string): Promise<string[]> {
-    return wiring.suspects.execute(root);
+  static async findSuspectProcedures(request: CliRequest): Promise<ControllerResult<string[]>> {
+    const root = request.workingDirectory;
+    const suspects = new FindSuspectProceduresUseCase(new EquipmentRepositoryImplementation(this.equipment(root)));
+
+    return { data: await suspects.execute(root) };
   }
 
-  static async doctor(args: string[]): Promise<number> {
-    const report = await wiring.maintain.execute(wiring.ports.root, { fix: args.includes("--fix") });
+  static async doctor(request: CliRequest): Promise<ControllerResult> {
+    const root = request.workingDirectory;
+    const maintain = new MaintainEquipmentUseCase(new EquipmentRepositoryImplementation(this.equipment(root)));
+    const data = await maintain.execute(root, { fix: request.args.includes("--fix") });
+    if (!data) return { failure: { kind: "invalid", message: this.missingPackage() } };
 
-    if (!report) {
-      wiring.terminal.warn(wiring.ports.missingPackage);
+    const lacks = data.items.filter(({ kind }) => kind === MaintenanceKind.Missing || kind === MaintenanceKind.Drift);
+    const itemsOf = (kind: string) => data.items.filter((item) => item.kind === kind);
 
-      return 2;
-    }
+    const lines = lacks.map(({ report: state, requirement, agent, detail }) =>
+      `${state}: ${requirement}${agent ? ` for ${agent}` : ""} — ${detail}`,
+    );
 
-    const lacks = report.items.filter(({ kind }) => kind === MaintenanceKind.Missing || kind === MaintenanceKind.Drift);
-    const itemsOf = (kind: string) => report.items.filter((item) => item.kind === kind);
+    if (!lacks.length && !itemsOf(MaintenanceKind.Outdated).length) lines.push("nothing is lacking");
+    for (const { detail } of itemsOf(MaintenanceKind.Note)) lines.push(`note: ${detail}`);
+    for (const { detail } of itemsOf(MaintenanceKind.Suspect)) lines.push(`suspect: ${detail}`);
+    for (const { requirement, detail } of itemsOf(MaintenanceKind.Outdated)) lines.push(`outdated: ${requirement} — ${detail}`);
 
-    for (const { report: state, requirement, agent, detail } of lacks)
-      wiring.terminal.write(`${state}: ${requirement}${agent ? ` for ${agent}` : ""} — ${detail}`);
+    return data.status === 0 ? { data, lines } : { data, lines, failure: { kind: "broken", message: "" } };
+  }
 
-    if (!lacks.length && !itemsOf(MaintenanceKind.Outdated).length) wiring.terminal.write("nothing is lacking");
-    for (const { detail } of itemsOf(MaintenanceKind.Note)) wiring.terminal.write(`note: ${detail}`);
-    for (const { detail } of itemsOf(MaintenanceKind.Suspect)) wiring.terminal.write(`suspect: ${detail}`);
-    for (const { requirement, detail } of itemsOf(MaintenanceKind.Outdated)) wiring.terminal.write(`outdated: ${requirement} — ${detail}`);
+  private static equipment(root: string): EquipmentAdapter {
+    const standardWork = new OpenSpecAdapter(root);
 
-    return report.status;
+    return EquipmentAdapter.forProject(this.plant<PlantProducts>("products"),
+      (project) => indexStanding(standardWork.readDocuments(project, PROCEDURES), "Procedure"));
+  }
+
+  private static missingPackage(): string {
+    return `no installed package found: install one with the agent package manager, so that an agent's skills hold ${SETUP_ASSETS}/${INSTALLED}`;
   }
 }

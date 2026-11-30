@@ -30,17 +30,6 @@ export class TerminalAdapter implements TerminalAdapterInterface {
     process.exit(status);
   }
 
-  async toStandardError<Result>(run: () => Promise<Result>): Promise<Result> {
-    const log = console.log;
-    console.log = console.error;
-
-    try {
-      return await run();
-    } finally {
-      console.log = log;
-    }
-  }
-
   createHost(
     root: string,
     project: string,
@@ -79,8 +68,9 @@ export class TerminalAdapter implements TerminalAdapterInterface {
         ).status,
       say: (text) => this.write(text),
       warn: (text) => this.warn(text),
+      readInput: () => (process.stdin.isTTY ? "" : readFileSync(0, "utf8")),
+      workingDirectory: () => process.cwd(),
+      projectDirectory: () => process.env.CLAUDE_PROJECT_DIR,
     };
   }
 }
-
-export const terminal = new TerminalAdapter();

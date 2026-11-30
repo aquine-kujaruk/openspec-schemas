@@ -120,4 +120,82 @@ describe('Feature: architecture/controllers Specification', () => {
       await steps.brokenAsExpected()
     })
   })
+
+  describe('Rule: controller-returns-a-result · a controller returns data and never speaks the transport', () => {
+    // Line 92
+    test('`controller-writes-terminal` breaks controller-returns-a-result', async () => {
+      const steps = createSteps()
+
+      // Given the example `controller-writes-terminal`
+      await steps.exampleFolder('controller-writes-terminal')
+      // When rule `controller-returns-a-result` is checked
+      await steps.ruleChecked('controller-returns-a-result')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 92
+    test('`controller-returns-exit-code` breaks controller-returns-a-result', async () => {
+      const steps = createSteps()
+
+      // Given the example `controller-returns-exit-code`
+      await steps.exampleFolder('controller-returns-exit-code')
+      // When rule `controller-returns-a-result` is checked
+      await steps.ruleChecked('controller-returns-a-result')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 92
+    test('`controller-reads-environment` breaks controller-returns-a-result', async () => {
+      const steps = createSteps()
+
+      // Given the example `controller-reads-environment`
+      await steps.exampleFolder('controller-reads-environment')
+      // When rule `controller-returns-a-result` is checked
+      await steps.ruleChecked('controller-returns-a-result')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
+  describe('Rule: controller-holds-no-wiring · a controller composes its module directly', () => {
+    // Line 109
+    test('`controller-declares-ports` breaks controller-holds-no-wiring', async () => {
+      const steps = createSteps()
+
+      // Given the example `controller-declares-ports`
+      await steps.exampleFolder('controller-declares-ports')
+      // When rule `controller-holds-no-wiring` is checked
+      await steps.ruleChecked('controller-holds-no-wiring')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 109
+    test('`controller-mutable-wiring` breaks controller-holds-no-wiring', async () => {
+      const steps = createSteps()
+
+      // Given the example `controller-mutable-wiring`
+      await steps.exampleFolder('controller-mutable-wiring')
+      // When rule `controller-holds-no-wiring` is checked
+      await steps.ruleChecked('controller-holds-no-wiring')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
+  describe('Rule: framework-json-has-schema · framework JSON is validated on load', () => {
+    // Line 125
+    test('`framework-json-without-schema` breaks framework-json-has-schema', async () => {
+      const steps = createSteps()
+
+      // Given the example `framework-json-without-schema`
+      await steps.exampleFolder('framework-json-without-schema')
+      // When rule `framework-json-has-schema` is checked
+      await steps.ruleChecked('framework-json-has-schema')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
 })

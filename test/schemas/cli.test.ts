@@ -4,6 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { runCli } from "../../factory/shared/framework/router/cli.ts";
+import type { FailureKind } from "../../factory/shared/framework/router/controller-result.ts";
+import { memoryHost } from "../cli-transport.ts";
 
 const CLI = fileURLToPath(new URL("../../factory/main.ts", import.meta.url));
 
@@ -12,6 +15,59 @@ const factory = (...args: string[]) =>
     cwd: mkdtempSync(join(tmpdir(), "cli-")),
     encoding: "utf8",
   });
+
+describe("the CLI result", () => {
+  const cases: [FailureKind | undefined, number][] = [
+    [undefined, 0],
+    ["refused", 2],
+    ["invalid", 2],
+    ["broken", 1],
+  ];
+
+  it.each(cases)("answers %s with exit code %i", (kind, code) => {
+    const { answer, output, errors } = memoryHost();
+    const failure = kind && { kind, message: "failure detail" };
+
+    expect(answer({ lines: ["result"], warnings: ["warning"], failure })).toBe(code);
+    expect(output).toEqual(["result"]);
+    expect(errors).toEqual(failure ? ["warning", failure.message] : ["warning"]);
+  });
+});
+
+describe("the CLI request", () => {
+  it("reads piped JSON, arguments and the working directory", async () => {
+    const { request } = memoryHost({ readInput: () => '{"cwd":"/hook"}' });
+
+    expect(await request("stage hold", ["--helper"])).toEqual({
+      command: "stage hold",
+      args: ["--helper"],
+      input: { cwd: "/hook" },
+      workingDirectory: "/working",
+      projectDirectory: undefined,
+    });
+  });
+
+  it("uses an empty object when there is no input", async () => {
+    const { request } = memoryHost();
+
+    expect((await request("stage hold", [])).input).toEqual({});
+  });
+
+  it("uses CLAUDE_PROJECT_DIR as the project directory", async () => {
+    const { request } = memoryHost({ projectDirectory: () => "/project" });
+
+    expect((await request("stage hold", [])).projectDirectory).toBe("/project");
+  });
+
+  it("leaves stdin unread when the command does not declare input", async () => {
+    const { host, output } = memoryHost({ readInput: () => { throw new Error("stdin was read"); } });
+
+    expect(await runCli(["process", "list"], {
+      "process list": { usage: "process list", handle: async ({ input }) => ({ lines: [JSON.stringify(input)] }) },
+    }, host)).toBe(0);
+    expect(output).toEqual(["{}"]);
+  });
+});
 
 describe("help never runs a command", () => {
   it.each([["work-order standardize"], ["stage start"], ["work-order inspect"]])(

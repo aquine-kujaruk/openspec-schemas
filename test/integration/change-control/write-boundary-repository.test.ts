@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { projectOf } from "../../../factory/plant.ts";
+import { LayoutSchema, type LayoutParams } from "../../../factory/change-control/framework/layout.schema.ts";
 import { WriteBoundaryAdapter } from "../../../factory/change-control/infrastructure/adapters/write-boundary.adapter.ts";
 import { WriteBoundaryRepositoryImplementation } from "../../../factory/change-control/infrastructure/repository-implementations/write-boundary.repository-implementation.ts";
 import { readyChange, scratchProject, write } from "../../schemas/support/factory-fixtures.ts";
@@ -29,6 +30,13 @@ const PATCH = [
 ].join("\n");
 
 describe("the command as an agent's hook", () => {
+  it("validates the published protected areas before applying them", () => {
+    const path = new URL("../../../factory/change-control/framework/layout.json", import.meta.url);
+    const layout: LayoutParams = LayoutSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+    expect(layout.length).toBeGreaterThan(0);
+    expect(LayoutSchema.safeParse([{ ...layout[0], paths: [] }]).success).toBe(false);
+  });
+
   const project = () => {
     const root = scratchProject("hook-");
     temporaryRoots.push(root);

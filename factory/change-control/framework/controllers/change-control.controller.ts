@@ -1,58 +1,86 @@
-import { BaseController } from "../../../shared/framework/router/index.ts";
+import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
+import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
+import type { FactoryConfig } from "../../../shared/domain/schemas/line-types.schema.ts";
+import type { ProjectConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
 import { AuthorizeWriteUseCase } from "../../application/use-cases/authorize-write.use-case.ts";
-import type { Terminal } from "../../../shared/domain/schemas/io.schema.ts";
-
+import { writeRequestOfHook } from "../../domain/schemas/write-request.schema.ts";
+import type { ReleasedWorkOrderParams, WriteBoundaryParams } from "../../domain/schemas/write-boundary.schema.ts";
 import { WriteBoundaryAdapter } from "../../infrastructure/adapters/write-boundary.adapter.ts";
 import { WriteBoundaryRepositoryImplementation } from "../../infrastructure/repository-implementations/write-boundary.repository-implementation.ts";
-import type { ReleasedWorkOrderParams, WriteBoundaryParams } from "../../domain/schemas/write-boundary.schema.ts";
+import { protectedAreas } from "../layout.schema.ts";
 import { AuthorizeWriteSaga } from "../sagas/authorize-write.saga.ts";
 
-export type ChangeControlPorts = {
-  configuration(root: string): Promise<WriteBoundaryParams>;
-  released(root: string): Promise<ReleasedWorkOrderParams[]>;
-  hookInput(): { cwd?: string } & Record<string, unknown>;
-  filesOf(input: unknown): string[];
-  projectOf(directory: string): string;
-  workingDirectory(): string;
-  projectDirectory(): string | undefined;
+type Products = {
+  projectProducts(root: string): Promise<Array<{ name: string; root: string; config: FactoryConfig }>>;
+  readProjectConfig(root: string): Promise<ProjectConfig | undefined>;
+  productRoots(config: FactoryConfig): string[];
 };
 
-let wiring: {
-  ports: ChangeControlPorts;
-  terminal: Terminal;
-};
-
-export function configureChangeControlController(ports: ChangeControlPorts, terminal: Terminal): typeof ChangeControlController {
-
-
-  wiring = { ports, terminal: terminal };
-
-  return ChangeControlController;
-}
+type Building = (root: string) => Promise<Array<{ name: string; schema: string; product?: string; builds: boolean }>>;
 
 export class ChangeControlController extends BaseController {
-  static async authorizeWrite(args: string[]): Promise<number> {
-    const input = args.length ? {} : wiring.ports.hookInput();
-    const cwd = input.cwd ?? wiring.ports.workingDirectory();
-    const root = wiring.ports.projectOf(wiring.ports.projectDirectory() || cwd);
-    const paths = args.length ? args : wiring.ports.filesOf(input);
+  static async authorizeWrite(request: CliRequest): Promise<ControllerResult<{ refusals: string[] }>> {
+    const cwd = this.workingDirectory(request);
+    const root = this.projectOf(request);
+    const paths = this.filesOf(request);
 
     const saga = new AuthorizeWriteSaga({
       prepare: async () => {
-        const configuration = await wiring.ports.configuration(root);
-        const boundary = new WriteBoundaryRepositoryImplementation(new WriteBoundaryAdapter(root, cwd, configuration));
+        const boundary = new WriteBoundaryRepositoryImplementation(new WriteBoundaryAdapter(root, cwd, await this.configuration(root)));
 
         return new AuthorizeWriteUseCase(boundary).prepare(paths);
       },
-      listReleased: () => wiring.ports.released(root),
+      listReleased: () => this.released(root),
     });
 
-    const result = await saga.execute();
-    const refusals = result.refusals.map(({ reason }) => reason);
+    const refusals = (await saga.execute()).refusals.map(({ reason }) => reason);
 
+    return refusals.length
+      ? { data: { refusals }, warnings: refusals, failure: { kind: "refused", message: "" } }
+      : { data: { refusals } };
+  }
 
-    for (const reason of refusals) wiring.terminal.warn(reason);
+  private static async configuration(root: string): Promise<WriteBoundaryParams> {
+    const products = this.plant<Products>("products");
+    const [registered, config] = await Promise.all([products.projectProducts(root), products.readProjectConfig(root)]);
 
-    return refusals.length ? 2 : 0;
+    const lines = registered.map((line) => ({
+      name: line.name, folder: line.root, roots: products.productRoots(line.config), acceptance: line.config.acceptance,
+    }));
+
+    return {
+      root,
+      lines,
+      protectedAreas: protectedAreas(lines.map(({ acceptance }) => acceptance), config?.protectedAreas),
+      restrictedAreas: config?.restrictedAreas ?? [],
+    };
+  }
+
+  private static async released(root: string): Promise<ReleasedWorkOrderParams[]> {
+    return (await this.plant<Building>("buildingWorkOrders")(root)).map(({ name, schema, product, builds }) => ({
+      name, process: schema, line: product, builds,
+    }));
+  }
+
+  private static hookInput(request: CliRequest): Record<string, unknown> {
+    return request.args.length ? {} : request.input;
+  }
+
+  private static filesOf(request: CliRequest): string[] {
+    return request.args.length ? request.args : writeRequestOfHook(this.hookInput(request));
+  }
+
+  private static projectOf(request: CliRequest): string {
+    return this.projectRoot({ ...request, input: this.hookInput(request), projectDirectory: this.projectDirectory(request) });
+  }
+
+  private static workingDirectory(request: CliRequest): string {
+    const { cwd } = this.hookInput(request);
+
+    return typeof cwd === "string" ? cwd : request.workingDirectory;
+  }
+
+  private static projectDirectory(request: CliRequest): string | undefined {
+    return request.projectDirectory;
   }
 }

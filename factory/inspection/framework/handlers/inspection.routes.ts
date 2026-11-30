@@ -7,7 +7,7 @@ export const sources = {
   check: { command: "line check", usage: "line check [--workstream <id>] [--product <name>]: checks the standards for a line", product: true },
   generate: { command: "gauge make", usage: "gauge make [--check] [--product <name>]: makes acceptance gauges from the drawings", product: true },
   test: { command: "gauge run", usage: "gauge run <acceptance|integration|unit|e2e> [--report <file>] [--product <name>]: runs one kind of gauge", product: true },
-  gate: { command: "stage hold", usage: "stage hold [--helper]: judges whether an operator can finish" },
+  gate: { command: "stage hold", usage: "stage hold [--helper]: judges whether an operator can finish", input: true },
 } satisfies Record<string, CliSource>;
 
 export const routes = (controller: typeof InspectionController) => [
