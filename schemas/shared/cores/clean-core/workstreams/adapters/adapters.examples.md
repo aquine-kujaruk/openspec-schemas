@@ -2,6 +2,41 @@
 
 ## reference
 
+```ts src/module/infrastructure/adapter-interfaces/cache.adapter-interface.ts
+import { z } from "zod";
+
+export const CacheResponseSchema = z.object({ count: z.number() });
+export const CachePatchResponseSchema = CacheResponseSchema.partial();
+
+export type CacheResponse = z.output<typeof CacheResponseSchema>;
+export type CachePatchResponse = z.output<typeof CachePatchResponseSchema>;
+
+export interface CacheAdapterInterface {
+  read(raw: string): CacheResponse;
+  readPatch(raw: string): CachePatchResponse;
+}
+```
+
+```ts src/module/infrastructure/adapters/cache.adapter.ts
+import {
+  CacheResponseSchema,
+  CachePatchResponseSchema,
+  type CacheAdapterInterface,
+} from "../adapter-interfaces/cache.adapter-interface";
+
+const emptyPatch = "{}" as const;
+
+export class CacheAdapter implements CacheAdapterInterface {
+  read(raw: string) {
+    return CacheResponseSchema.parse(JSON.parse(raw));
+  }
+
+  readPatch(raw: string = emptyPatch) {
+    return CachePatchResponseSchema.parse(JSON.parse(raw));
+  }
+}
+```
+
 ```ts src/module/infrastructure/adapter-interfaces/invoice.adapter-interface.ts
 import type { z } from "zod";
 import { InvoiceSchema } from "../../domain/schemas/invoice.schema";
@@ -16,6 +51,10 @@ export interface InvoiceAdapterInterface {
 ```
 
 ```ts src/module/infrastructure/adapter-interfaces/client.adapter-interface.ts
+import { z } from "zod";
+
+export const ClientListResponseSchema = z.array(z.string());
+
 export interface ClientAdapterInterface {
   listClients(segment: string): Promise<string[]>;
 }
@@ -121,7 +160,7 @@ export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
 ```ts src/module/infrastructure/adapters/http-client.adapter.ts
 import { ClientsUnavailableException } from "../../domain/exceptions/invoice.exceptions";
 import { HttpApiAdapter } from "../../../shared/infrastructure/adapters/http-api.adapter";
-import type { ClientAdapterInterface } from "../adapter-interfaces/client.adapter-interface";
+import { ClientListResponseSchema, type ClientAdapterInterface } from "../adapter-interfaces/client.adapter-interface";
 
 export class HttpClientAdapter implements ClientAdapterInterface {
   constructor(private readonly api = new HttpApiAdapter("/api")) {}
@@ -129,7 +168,7 @@ export class HttpClientAdapter implements ClientAdapterInterface {
   listClients(segment: string): Promise<string[]> {
     return this.api.get(
       `/clients/${segment}`,
-      { parse: (raw: unknown) => raw as string[] },
+      ClientListResponseSchema,
       (response) => new ClientsUnavailableException({ cause: response }),
     );
   }
@@ -463,4 +502,68 @@ export function clockAdapter(): number {
 
 ```expect
 - src/module/infrastructure/adapters/clock.adapter.ts (archunit)
+```
+
+## adapter-casts-nothing
+
+### adapter-casts-json
+
+```ts src/module/infrastructure/adapters/cache.adapter.ts
+export class CacheAdapter {
+  read(raw: string) {
+    return JSON.parse(raw) as { count: number };
+  }
+}
+```
+
+```expect
+- src/module/infrastructure/adapters/cache.adapter.ts (archunit)
+```
+
+### adapter-casts-partial
+
+```ts src/module/infrastructure/adapters/cache.adapter.ts
+export class CacheAdapter {
+  readPatch(raw: string) {
+    return JSON.parse(raw) as Partial<{ count: number }>;
+  }
+}
+```
+
+```expect
+- src/module/infrastructure/adapters/cache.adapter.ts (archunit)
+```
+
+## adapter-file-reads-top-down
+
+### function-after-class
+
+```ts src/module/infrastructure/adapters/cache.adapter.ts
+export class CacheAdapter {
+  read() {
+    return empty();
+  }
+}
+function empty() {
+  return {};
+}
+```
+
+```expect
+- src/module/infrastructure/adapters/cache.adapter.ts (archunit)
+```
+
+### constant-after-class
+
+```ts src/module/infrastructure/adapters/cache.adapter.ts
+export class CacheAdapter {
+  read() {
+    return empty;
+  }
+}
+const empty = {};
+```
+
+```expect
+- src/module/infrastructure/adapters/cache.adapter.ts (archunit)
 ```

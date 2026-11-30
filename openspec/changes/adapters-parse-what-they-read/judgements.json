@@ -150,12 +150,6 @@
     "probability": 0.63
   },
   {
-    "block": "task:2.20",
-    "model": "gpt-6-luna",
-    "fingerprint": "0fc36c2ec3c2f0fd7fe2b52a0b83770c5774c363a03dfbf42130df50ceb7bd1d",
-    "probability": 0.8
-  },
-  {
     "block": "task:3.1",
     "model": "gpt-6-luna",
     "fingerprint": "2efc3b0fa9364513601df5466de2120d77e80e1779cec24c2cbdb14671060fd0",
@@ -200,7 +194,67 @@
   {
     "block": "task:2.19",
     "model": "gpt-6-luna",
+    "fingerprint": "0f69fe6d1275fa5b718332a806385cfb39f80e0c30a12abb55caf73925bc95f5",
+    "probability": 0.8
+  },
+  {
+    "block": "task:2.20",
+    "model": "gpt-6-luna",
+    "fingerprint": "fc253c68ab46fba627cab2d1dc0c642358b5372f4de5f0e88761cae24e501854",
+    "probability": 0.55
+  },
+  {
+    "block": "task:2.21",
+    "model": "gpt-6-luna",
+    "fingerprint": "7630582b5a958522958bf3d1d25bf6c1cc06ff7b8a200652c0ece03d8666798d",
+    "probability": 0.77
+  },
+  {
+    "block": "task:2.22",
+    "model": "gpt-6-luna",
+    "fingerprint": "adfe5fb1135767f40ffdd800643965dd24a7542101e2c0fb8fa55f020d95df0f",
+    "probability": 0.72
+  },
+  {
+    "block": "task:2.23",
+    "model": "gpt-6-luna",
+    "fingerprint": "8c35b4c6e7c4ded6b8203f1652d7e4ef582dec95f317f781289e46a885ddb82b",
+    "probability": 0.7
+  },
+  {
+    "block": "task:2.24",
+    "model": "gpt-6-luna",
+    "fingerprint": "4c615f17a8e441da55dd7e2290bf642ab2426bf2287f2726660d06598eb39892",
+    "probability": 0.76
+  },
+  {
+    "block": "task:2.25",
+    "model": "gpt-6-luna",
+    "fingerprint": "716526a013cad6ed2a8e873bddc1b5ee9ad590153a056308209faed8c8ce8b16",
+    "probability": 0.75
+  },
+  {
+    "block": "task:2.26",
+    "model": "gpt-6-luna",
+    "fingerprint": "10bf7ca263e4a3dc93def9d274176bb52f25f62dc438ae341781b74c3c249722",
+    "probability": 0.36
+  },
+  {
+    "block": "task:2.27",
+    "model": "gpt-6-luna",
+    "fingerprint": "ca04f0717a4ec47fc5c8b85ff61d195da0765d3ea43f5867719339f9cf5dfcf1",
+    "probability": 0.34
+  },
+  {
+    "block": "task:2.28",
+    "model": "gpt-6-luna",
     "fingerprint": "b9edc30ddddd10cada0fc30d63462d3d261a436b36e9651e71035257f7192bf0",
     "probability": 0.38
+  },
+  {
+    "block": "task:2.29",
+    "model": "gpt-6-luna",
+    "fingerprint": "0fc36c2ec3c2f0fd7fe2b52a0b83770c5774c363a03dfbf42130df50ceb7bd1d",
+    "probability": 0.8
   }
 ]

@@ -28,8 +28,11 @@ What an adapter reads from outside the code (a file, a process, an API) is parse
 - `adapter-casts-nothing` forbids `as` in adapters except `as const`. Allowing casts to `unknown` was discarded: `JSON.parse` already returns `any`, which the response schema's `parse` takes. @by:agent
 - The shared singletons exported after a class (`fileSystem`, the process constants) become instances built where they are used, or methods of their adapter. Keeping a module-level singleton was discarded, because it is how `plant.adapter.ts` came to destructure one at the top of a file. @by:agent
 - The response schemas take the names `names-say-what-they-are` sets (`…ResponseSchema`), so this change comes after it. @by:agent
+- Phase 1's rule and example tasks share their first passing `pnpm run test:changed`: `stage start` generates all four cases at once, so none passes before both rules and their examples exist. Each task is still ticked in order. @by:agent
+- Phase 2 also parses in the five adapters `adapter-casts-nothing` flags beyond the nine first counted (`architecture-samples`, `gauge-run`, `quality-certificate-file`, `rubric-evidence`, `equipment`): the Goal already says no adapter casts, and the rule would fail the line check otherwise. A cast that narrows an error (`error as NodeJS.ErrnoException`) becomes a type guard. @by:agent
 
 ## Open questions
+
 
 ## Architecture decisions
 
@@ -53,13 +56,13 @@ What an adapter reads from outside the code (a file, a process, an API) is parse
 
 - The generated `adapters` suite runs `adapter-casts-json`, `adapter-casts-partial`, `function-after-class` and `constant-after-class`, and the adapters reference keeps both rules.
 
-- [ ] adapters: write `adapter-casts-nothing` in `adapters.rules.ts`
-- [ ] adapters: write the cases `adapter-casts-json` and `adapter-casts-partial` under `## adapter-casts-nothing` in `adapters.examples.md`, each with the valid twin parsing with a `…ResponseSchema`
-- [ ] adapters: write `adapter-file-reads-top-down` in `adapters.rules.ts`
-- [ ] adapters: write the cases `function-after-class` and `constant-after-class` under `## adapter-file-reads-top-down` in `adapters.examples.md`
-- [ ] adapters: run `pnpm run factory:dev gauge make` and `pnpm run factory:dev expect adapters`, and read the recorded diff
-- [ ] adapters: teach both rules in `schemas/shared/cores/clean-core/workstreams/adapters/SKILL.md`, one sentence each with its slug
-- [ ] adapters: verify the phase: `pnpm run test -- schemas/shared/cores/clean-core/workstreams/adapters`
+- [x] adapters: write `adapter-casts-nothing` in `adapters.rules.ts`
+- [x] adapters: write the cases `adapter-casts-json` and `adapter-casts-partial` under `## adapter-casts-nothing` in `adapters.examples.md`, each with the valid twin parsing with a `…ResponseSchema`
+- [x] adapters: write `adapter-file-reads-top-down` in `adapters.rules.ts`
+- [x] adapters: write the cases `function-after-class` and `constant-after-class` under `## adapter-file-reads-top-down` in `adapters.examples.md`
+- [x] adapters: run `pnpm run factory:dev gauge make` and `pnpm run factory:dev expect adapters`, and read the recorded diff
+- [x] adapters: teach both rules in `schemas/shared/cores/clean-core/workstreams/adapters/SKILL.md`, one sentence each with its slug
+- [x] adapters: verify the phase: `pnpm run test -- schemas/shared/cores/clean-core/workstreams/adapters`
 
 ### Phase 2: The factory's adapters parse
 
@@ -93,6 +96,15 @@ export const PackageManifestResponseSchema: z.ZodObject<{ dependencies: z.ZodOpt
 - [ ] adapters: parse with them in `process.adapter.ts` and remove both casts
 - [ ] infrastructure: declare the response schemas `terminal.adapter.ts` needs in `terminal.adapter-interface.ts`
 - [ ] adapters: parse with them in `terminal.adapter.ts` and remove the four casts
+- [ ] infrastructure: declare the response schemas `architecture-samples.adapter.ts` needs in `architecture-samples.adapter-interface.ts`
+- [ ] adapters: parse with them in `architecture-samples.adapter.ts` and remove its casts
+- [ ] infrastructure: declare the response schemas `gauge-run.adapter.ts` needs in `gauge-run.adapter-interface.ts`
+- [ ] adapters: parse with them in `gauge-run.adapter.ts` and remove its casts
+- [ ] infrastructure: declare the response schemas `quality-certificate-file.adapter.ts` needs in `quality-certificate-file.adapter-interface.ts`
+- [ ] adapters: parse with them in `quality-certificate-file.adapter.ts` and remove its casts
+- [ ] adapters: replace the casts in `rubric-evidence.adapter.ts` with parsing or type guards
+- [ ] infrastructure: declare the response schemas `equipment.adapter.ts` needs in `equipment.adapter-interface.ts`
+- [ ] adapters: parse with them in `equipment.adapter.ts` and remove its casts
 - [ ] infrastructure: add the malformed-content case to each affected repository test under `test/integration/<module>/`
 - [ ] modules: verify the phase: `pnpm run factory:dev line check`
 
@@ -122,6 +134,7 @@ export class PlantAdapter implements PlantAdapterInterface {
 ## Feedback
 
 - **the implement phase**: Validation task-names-target: the Phase 2 malformed-content task named no target; it now names `test/integration/<module>/`.
+- **the implement phase**: All four Phase 1 tests are generated at stage start and need both rules and their examples before the required test:changed check can pass. The adapter lint gate also found five casting adapters beyond the nine assigned cast-removal tasks in Phase 2: architecture-samples, gauge-run, quality-certificate-file, rubric-evidence and equipment.
 
 ## Next step
 

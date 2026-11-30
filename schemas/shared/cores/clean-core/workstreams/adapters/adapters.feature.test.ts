@@ -240,4 +240,56 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
   })
+
+  describe('Rule: adapter-casts-nothing · an adapter parses what it reads instead of asserting its type', () => {
+    // Line 173
+    test('`adapter-casts-json` breaks adapter-casts-nothing', async () => {
+      const steps = createSteps()
+
+      // Given the example `adapter-casts-json`
+      await steps.exampleFolder('adapter-casts-json')
+      // When rule `adapter-casts-nothing` is checked
+      await steps.ruleChecked('adapter-casts-nothing')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 173
+    test('`adapter-casts-partial` breaks adapter-casts-nothing', async () => {
+      const steps = createSteps()
+
+      // Given the example `adapter-casts-partial`
+      await steps.exampleFolder('adapter-casts-partial')
+      // When rule `adapter-casts-nothing` is checked
+      await steps.ruleChecked('adapter-casts-nothing')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
+  describe('Rule: adapter-file-reads-top-down · an adapter file holds its imports, its declarations, then its class', () => {
+    // Line 189
+    test('`function-after-class` breaks adapter-file-reads-top-down', async () => {
+      const steps = createSteps()
+
+      // Given the example `function-after-class`
+      await steps.exampleFolder('function-after-class')
+      // When rule `adapter-file-reads-top-down` is checked
+      await steps.ruleChecked('adapter-file-reads-top-down')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 189
+    test('`constant-after-class` breaks adapter-file-reads-top-down', async () => {
+      const steps = createSteps()
+
+      // Given the example `constant-after-class`
+      await steps.exampleFolder('constant-after-class')
+      // When rule `adapter-file-reads-top-down` is checked
+      await steps.ruleChecked('adapter-file-reads-top-down')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
 })
