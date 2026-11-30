@@ -667,7 +667,8 @@ no
 ### aggregate-of-one
 
 ```ts src/catalog/domain/aggregates/manifest.ts
-class ManifestAggregate { constructor(readonly label: string) {} }
+import { ShelfEntity } from "../entities/shelf.entity";
+class ShelfManagerAggregate { constructor(readonly shelf: ShelfEntity) {} }
 ```
 
 ```expect
@@ -1048,6 +1049,48 @@ export const isInvoice = (value: unknown): value is InvoiceParams => typeof valu
 - src/module/domain/schemas/invoice.schema.ts (archunit)
 ```
 
+## S31 · thing-of-the-work
+
+### artificial-container
+
+```ts src/catalog/domain/aggregates/lookup-manager.aggregate.ts
+export class LookupManagerAggregate {
+  constructor(
+    readonly items: unknown[],
+    readonly cache: Map<string, unknown>,
+    readonly handlers: Array<(key: string) => unknown>,
+  ) {}
+
+  holder(): { items: unknown[]; cache: Map<string, unknown> } {
+    return { items: this.items, cache: this.cache };
+  }
+}
+```
+
+```expect
+yes
+```
+
+### thing-of-the-work
+
+```ts src/catalog/domain/entities/edition.entity.ts
+export class EditionEntity {
+  constructor(readonly isbn: string, readonly title: string, private printings: number) {}
+
+  reprint(): void {
+    this.printings += 1;
+  }
+
+  isOutOfPrint(): boolean {
+    return this.printings === 0;
+  }
+}
+```
+
+```expect
+no
+```
+
 ## S30 · domain-members-read-as-behaviour
 
 ### state-named-as-noun
@@ -1109,6 +1152,64 @@ export class InvoiceEntity {
 
 ```expect
 no
+```
+
+## constructor-takes-only-props
+
+### constructor-takes-a-function
+
+```ts src/module/domain/entities/ledger.entity.ts
+export class LedgerEntity {
+  readonly lines: string[];
+
+  constructor(props: { lines: string[] }, private readonly hash: (content: string) => string) {
+    this.lines = props.lines;
+  }
+}
+```
+
+```expect
+- src/module/domain/entities/ledger.entity.ts (archunit)
+```
+
+### constructor-takes-two-props
+
+```ts src/module/domain/value-objects/money.value-object.ts
+export class MoneyValueObject {
+  constructor(readonly cents: number, readonly currency: string) {}
+}
+```
+
+```expect
+- src/module/domain/value-objects/money.value-object.ts (archunit)
+```
+
+## schema-file-describes-an-object
+
+### id-schema-file
+
+```ts src/module/domain/schemas/invoice-id.schema.ts
+import { z } from "zod";
+
+export const InvoiceIdSchema = z.string().min(1);
+export type InvoiceIdParams = z.infer<typeof InvoiceIdSchema>;
+```
+
+```expect
+- src/module/domain/schemas/invoice-id.schema.ts (archunit)
+```
+
+### name-schema-file
+
+```ts src/module/domain/schemas/customer-name.schema.ts
+import { z } from "zod";
+
+export const CustomerNameSchema = z.string();
+export type CustomerNameParams = z.infer<typeof CustomerNameSchema>;
+```
+
+```expect
+- src/module/domain/schemas/customer-name.schema.ts (archunit)
 ```
 
 ## inferred-type-ends-in-params
@@ -1236,8 +1337,11 @@ no
 ### unowned-process
 
 ```ts src/catalog/domain/services/shelf.service.ts
+import type { ShelfEntity } from "../entities/shelf.entity";
+
+// Only ShelveEditionUseCase calls it.
 export class ShelfService {
-  canShelve(used: number, capacity: number) { return used < capacity; }
+  canShelve(shelf: ShelfEntity) { return shelf.used < shelf.capacity; }
 }
 ```
 
