@@ -71,10 +71,10 @@ static pathsNamedIn(task: string): string[]; // a known extension, or a folder e
 - `test/schemas/implementer/task-proof.ts`: the outline gains the rows `S29/spelled-names` and `domain/schemas`, verified whatever their state.
 - `test/unit/inspection/domain/entities/final-inspection.entity.test.ts` (new): `pathsNamedIn` keeps `src/a.ts` and `factory/floor/`, and drops `S29/spelled-names`, `domain/schemas` and `pnpm run check`.
 
-- [ ] app-domain: make `FinalInspectionEntity.pathsNamedIn` in `factory/inspection/domain/entities/final-inspection.entity.ts` keep a name only when it ends in a known extension or in `/`
-- [ ] app-domain: write `test/unit/inspection/domain/entities/final-inspection.entity.test.ts`, asserting that `pathsNamedIn` keeps the two paths and drops the three names listed under **Tests**
-- [ ] app-domain: add the rows `S29/spelled-names` and `domain/schemas` to the outline in `test/schemas/implementer/task-proof.ts`
-- [ ] modules: verify the phase: run `pnpm run check`; it exits 0
+- [x] app-domain: make `FinalInspectionEntity.pathsNamedIn` in `factory/inspection/domain/entities/final-inspection.entity.ts` keep a name only when it ends in a known extension or in `/`
+- [x] app-domain: write `test/unit/inspection/domain/entities/final-inspection.entity.test.ts`, asserting that `pathsNamedIn` keeps the two paths and drops the three names listed under **Tests**
+- [x] app-domain: add the rows `S29/spelled-names` and `domain/schemas` to the outline in `test/schemas/implementer/task-proof.ts`
+- [x] modules: verify the phase: run `pnpm run check`; it exits 0
 
 ## Feedback
 
