@@ -68,17 +68,17 @@ An entity or aggregate SHALL be a thing a domain expert of the modelled process 
 
 - The generated `domain` suite runs `constructor-takes-a-function`, `constructor-takes-two-props`, `id-schema-file` and `name-schema-file`, and the domain reference keeps both rules.
 
-- [ ] app-domain: write `constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so a constructor of an entity, aggregate or value object that takes anything besides `props` is a finding
-- [ ] app-domain: write the case `constructor-takes-a-function` under `## constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
-- [ ] app-domain: write the case `constructor-takes-two-props` under `## constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
-- [ ] app-domain: write `schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so a `domain/schemas` file whose exported schemas are all `z.string`, `z.number` or `z.boolean` chains is a finding
-- [ ] app-domain: write the case `id-schema-file` under `## schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
-- [ ] app-domain: write the case `name-schema-file` under `## schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
-- [ ] app-domain: regenerate `schemas/shared/cores/clean-core/workstreams/app-domain/domain.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the four new cases
-- [ ] app-domain: refresh `schemas/shared/cores/clean-core/workstreams/app-domain/domain.scores.json` with `pnpm run factory:dev expect domain`
-- [ ] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching `constructor-takes-only-props`
-- [ ] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching `schema-file-describes-an-object`
-- [ ] app-domain: verify the phase: run `pnpm run test -- schemas/shared/cores/clean-core/workstreams/app-domain`; it exits 0
+- [x] app-domain: write `constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so a constructor of an entity, aggregate or value object that takes anything besides `props` is a finding
+- [x] app-domain: write the case `constructor-takes-a-function` under `## constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [x] app-domain: write the case `constructor-takes-two-props` under `## constructor-takes-only-props` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [x] app-domain: write `schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.rules.ts`, so a `domain/schemas` file whose exported schemas are all `z.string`, `z.number` or `z.boolean` chains is a finding
+- [x] app-domain: write the case `id-schema-file` under `## schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [x] app-domain: write the case `name-schema-file` under `## schema-file-describes-an-object` in `schemas/shared/cores/clean-core/workstreams/app-domain/domain.examples.md`, whose `expect` block says the rule flags it
+- [x] app-domain: regenerate `schemas/shared/cores/clean-core/workstreams/app-domain/domain.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the four new cases
+- [x] app-domain: refresh `schemas/shared/cores/clean-core/workstreams/app-domain/domain.scores.json` with `pnpm run factory:dev expect domain`
+- [x] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching `constructor-takes-only-props`
+- [x] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` one sentence teaching `schema-file-describes-an-object`
+- [x] app-domain: verify the phase: run `pnpm run test -- schemas/shared/cores/clean-core/workstreams/app-domain`; it exits 0
 
 ### Phase 2: The factory keeps the deterministic rules
 
@@ -192,6 +192,7 @@ static review(options?: { full?: boolean }): Promise<number>;
 ## Feedback
 
 - **the person**: task-is-one-step and task-names-target refused 29 tasks. As for names-say-what-they-are, Edgar chose splitting: one task per file, object or command, each naming what is true once done. Phase 2 lists every importer of the primitive schema files (day.schema.ts included, which the new rule also flags) from the code; the checklist is sent from AuditFunnelService, which builds the model's instructions. Goal and Decisions are unchanged.
+- Phase 1's closing `pnpm run test -- schemas/shared/cores/clean-core/workstreams/app-domain` runs the whole suite: every app-domain test passes; the three failures are the outlines of `review-full-pass` and `review-gives-checklist` that `gauge make` generated for Phase 3, whose steps Phase 3 writes.
 
 ## Next step
 

@@ -5,6 +5,7 @@ import {
   classesOf,
   codeOnly,
   constructorBody,
+  constructorParams,
   has,
   importsOf,
   not,
@@ -321,6 +322,38 @@ export const domain = (o: Options): Layer => {
               (f) =>
                 has(/\bconst\s+\w+Schema\s*=/)(f) || has(/export\s+const\s+validateSchema\b/)(f),
               "[schema-validates-at-runtime] declare the runtime schema (`const InvoiceSchema = z.object({ … })`, exported when another file uses it) and infer its type from it (`z.infer<typeof InvoiceSchema>`)",
+            )
+            .check(ctx.opts),
+      },
+      {
+        id: "constructor-takes-only-props",
+        title: "the constructor of an entity, aggregate or value object takes one parameter, props",
+        check: () =>
+          ctx
+            .files()
+            .inFolder(`${o.modules}/domain/{entities,aggregates,value-objects}/**`)
+            .should()
+            .adhereTo(
+              (f) => constructorParams(codeOnly(f.content)).every((params) => params.length === 1 && params[0]!.name === "props"),
+              "[constructor-takes-only-props] build a domain object from its props alone (`constructor(props: InvoiceParams)`); pass anything else to the method that computes with it (`ledger.generateHash(hashContent)`)",
+            )
+            .check(ctx.opts),
+      },
+      {
+        id: "schema-file-describes-an-object",
+        title: "a domain/schemas file declares the schema of an object, not only schemas of primitives",
+        check: () =>
+          ctx
+            .files()
+            .inFolder(`${o.modules}/domain/schemas/**`)
+            .should()
+            .adhereTo(
+              (f) => {
+                const schemas = [...codeOnly(f.content).matchAll(/\bexport\s+const\s+\w+Schema\s*=\s*([^;]+)/g)].map(([, value]) => value!.trim());
+
+                return schemas.length === 0 || !schemas.every((value) => /^z\.(?:string|number|boolean)\(/.test(value));
+              },
+              "[schema-file-describes-an-object] write a primitive field in the schema of the object that owns it (`id: z.string().min(1)`) and type the attribute with the primitive (`readonly id!: string`); a file of schemas describes an object",
             )
             .check(ctx.opts),
       },

@@ -233,6 +233,9 @@ export function createSteps() {
       });
       repository.seed({ judge: (question) => question.name.startsWith("S28_") ? 0.99 : 0.01 });
     },
+    rowWithChecklistFlags(): void {
+      throw new Error('PENDING: rowWithChecklistFlags')
+    },
 
     // Action
     async reviewRuns(): Promise<void> {
@@ -259,6 +262,9 @@ export function createSteps() {
       output.length = 0;
 
       await runMain();
+    },
+    fullReviewRuns(): void {
+      throw new Error('PENDING: fullReviewRuns')
     },
 
     // Outcome
@@ -341,6 +347,9 @@ export function createSteps() {
       const warnings = output.filter((line) => line.startsWith("S28 "));
       expect(warnings).toHaveLength(1);
       expect(warnings[0]).toContain("Consider moving this logic to ShelfEntity.");
+    },
+    warningPrintsChecklist(): void {
+      throw new Error('PENDING: warningPrintsChecklist')
     },
   };
 }

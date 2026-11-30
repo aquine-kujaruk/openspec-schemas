@@ -1111,6 +1111,64 @@ export class InvoiceEntity {
 no
 ```
 
+## constructor-takes-only-props
+
+### constructor-takes-a-function
+
+```ts src/module/domain/entities/ledger.entity.ts
+export class LedgerEntity {
+  readonly lines: string[];
+
+  constructor(props: { lines: string[] }, private readonly hash: (content: string) => string) {
+    this.lines = props.lines;
+  }
+}
+```
+
+```expect
+- src/module/domain/entities/ledger.entity.ts (archunit)
+```
+
+### constructor-takes-two-props
+
+```ts src/module/domain/value-objects/money.value-object.ts
+export class MoneyValueObject {
+  constructor(readonly cents: number, readonly currency: string) {}
+}
+```
+
+```expect
+- src/module/domain/value-objects/money.value-object.ts (archunit)
+```
+
+## schema-file-describes-an-object
+
+### id-schema-file
+
+```ts src/module/domain/schemas/invoice-id.schema.ts
+import { z } from "zod";
+
+export const InvoiceIdSchema = z.string().min(1);
+export type InvoiceIdParams = z.infer<typeof InvoiceIdSchema>;
+```
+
+```expect
+- src/module/domain/schemas/invoice-id.schema.ts (archunit)
+```
+
+### name-schema-file
+
+```ts src/module/domain/schemas/customer-name.schema.ts
+import { z } from "zod";
+
+export const CustomerNameSchema = z.string();
+export type CustomerNameParams = z.infer<typeof CustomerNameSchema>;
+```
+
+```expect
+- src/module/domain/schemas/customer-name.schema.ts (archunit)
+```
+
 ## inferred-type-ends-in-params
 
 ### inferred-type-props
