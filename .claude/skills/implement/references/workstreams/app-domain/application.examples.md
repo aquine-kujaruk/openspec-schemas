@@ -482,6 +482,54 @@ class ReadItemUseCase { async execute(id: string) { const props = await this.rep
 no
 ```
 
+## S32 · service-instead-of-object
+
+### service-instead-of-object
+
+```ts src/catalog/application/use-cases/reprint-edition.use-case.ts
+import { EditionPolicyService } from "../../domain/services/edition-policy.service";
+// EditionPolicyService reads only the edition's own fields: printed, sold and printings.
+// ShelveEditionUseCase asks the same service the same two questions before shelving.
+import type { EditionRepositoryInterface } from "../repository-interfaces/edition.repository-interface";
+
+export class ReprintEditionUseCase {
+  constructor(private readonly editions: EditionRepositoryInterface, private readonly policy: EditionPolicyService) {}
+
+  async execute(isbn: string): Promise<void> {
+    const edition = await this.editions.findEdition(isbn);
+    const copiesLeft = this.policy.copiesLeft(edition);
+    const outOfPrint = this.policy.isOutOfPrint(edition);
+
+    if (outOfPrint) return;
+    if (copiesLeft < 10 && this.policy.isSelling(edition)) await this.editions.markForReprint(isbn);
+  }
+}
+```
+
+```expect
+yes
+```
+
+### object-owns-the-rule
+
+```ts src/catalog/application/use-cases/reprint-edition.use-case.ts
+import type { EditionRepositoryInterface } from "../repository-interfaces/edition.repository-interface";
+
+export class ReprintEditionUseCase {
+  constructor(private readonly editions: EditionRepositoryInterface) {}
+
+  async execute(isbn: string): Promise<void> {
+    const edition = await this.editions.findEdition(isbn);
+
+    if (edition.needsReprint()) await this.editions.markForReprint(isbn);
+  }
+}
+```
+
+```expect
+no
+```
+
 ## S25 · policy-branch-in-use-case
 
 ### discount-in-use-case
@@ -497,7 +545,7 @@ yes
 ### reference
 
 ```ts src/catalog/application/use-cases/price.ts
-class PriceItemUseCase { async execute(id: string) { const item = ItemEntity.from(await this.repo.getItem(id)); if (!item.priced) await this.repo.savePrice(id, item.listPrice()); return item.price(); } }
+class PriceItemUseCase { async execute(id: string) { const item = ItemEntity.from(await this.repo.getItem(id)); if (item.needsPricing()) await this.repo.savePrice(id, item.listPrice()); return item.price(); } }
 ```
 
 ```expect
