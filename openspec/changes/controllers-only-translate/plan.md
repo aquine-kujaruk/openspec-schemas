@@ -84,11 +84,11 @@ export type CliRequest = { command: string; args: string[]; input: Record<string
 - [x] cli-framework: write `transport-translates-results` in `schemas/shared/frameworks/backend/handlers.rules.ts`: only `shared/framework/router/<transport>.ts` names a `FailureKind` next to a number or status
 - [x] cli-framework: write the case `handler-maps-exit-code` under `## transport-translates-results` in `schemas/shared/frameworks/backend/handlers.examples.md`, whose `expect` block says the rule flags it
 - [x] cli-framework: make the reference controller in `schemas/shared/frameworks/backend/controllers.examples.md` take a request and return a `ControllerResult`
-- [x] cli-framework: add to `schemas/shared/frameworks/backend/controllers.examples.md` the `ejs` scaffold of `src/shared/framework/router/controller-result.ts`
-- [x] cli-framework: add to `schemas/shared/frameworks/backend/handlers.examples.md` the `ejs` scaffold of `src/shared/framework/router/cli.ts`
+- [x] cli-framework: add to `schemas/shared/frameworks/backend/controllers.examples.md` the `ejs` scaffold whose destination is src/shared/framework/router/controller-result.ts
+- [x] cli-framework: add to `schemas/shared/frameworks/backend/handlers.examples.md` the `ejs` scaffold whose destination is src/shared/framework/router/cli.ts
 - [x] cli-framework: add to `schemas/clean-cli/workstreams/cli-framework/SKILL.md` the pattern in two sentences: a controller takes a request and returns a `ControllerResult`, and one transport file turns it into output and an exit code, as Express turns a controller's answer into HTTP
-- [x] cli-framework: teach the same in `schemas/clean-lambda/workstreams/lambda-framework/SKILL.md`, naming `shared/framework/router/lambda.ts` as its transport file
-- [x] cli-framework: regenerate `schemas/shared/frameworks/backend/controllers.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the new controller cases
+- [x] cli-framework: teach the same in `schemas/clean-lambda/workstreams/lambda-framework/SKILL.md`, naming shared/framework/router/lambda.ts as its transport file
+- [x] cli-framework: regenerate `schemas/clean-cli/workstreams/cli-framework/controllers.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the new controller cases
 - [x] cli-framework: verify the phase: run `pnpm run test -- schemas/shared/frameworks schemas/clean-cli schemas/clean-lambda`; it exits 0
 
 ### Phase 2: The CLI transport file
@@ -295,10 +295,10 @@ export type LayoutParams = z.infer<typeof LayoutSchema>;
 
 - The generated `controllers` suite runs `framework-json-without-schema`.
 
-- [x] cli-framework: write `framework-json-has-schema` in `controllers.rules.ts`: every `.json` under a module's `framework/` has a `<name>.schema.ts` beside it that parses it
+- [x] cli-framework: write `framework-json-has-schema` in `controllers.rules.ts`: every .json under a module's framework folder has a `<name>.schema.ts` beside it that parses it
 - [x] cli-framework: write the case `framework-json-without-schema` in `controllers.examples.md`
-- [x] cli-framework: rename `factory/change-control/framework/layout.ts` to `factory/change-control/framework/layout.schema.ts`, holding `LayoutSchema`
-- [x] cli-framework: parse `layout.json` with `LayoutSchema` in the loader of `factory/change-control/framework/layout.schema.ts`; afterwards `pnpm run typecheck` passes
+- [x] cli-framework: rename factory/change-control/framework/layout.ts to `factory/change-control/framework/layout.schema.ts`, holding `LayoutSchema`
+- [x] cli-framework: parse layout.json with `LayoutSchema` in the loader of `factory/change-control/framework/layout.schema.ts`; afterwards `pnpm run typecheck` passes
 - [x] cli-framework: teach the rule in `schemas/clean-cli/workstreams/cli-framework/SKILL.md`
 - [x] modules: verify the phase: run `pnpm run check`; it exits 0
 
@@ -316,6 +316,7 @@ export type LayoutParams = z.infer<typeof LayoutSchema>;
 
 - **the verify phase**: The first review reported 44 warnings. The source spans of 42 match `origin/main` verbatim, including the equipment adapter blocks at shifted line numbers. They belong to existing domain, application, adapter and saga code outside this migration. The two S24 warnings in `InspectionController` cover the contiguous fields of the verification summary (lines 136–143) and the construction of one final inspection adapter and its snapshot (lines 338–377). Each is one unit of composition or formatting. The deterministic `code-breathes` check passes.
 - **the verify phase**: All 20 scenarios passed and every check passed. Seven task proofs remain disputed. Phase 1 names two destinations rendered from EJS, the transport path mentioned in the Lambda skill, and a shared test path although the generator writes the `controllers.feature.test.ts` suites to the CLI and Lambda workstreams. Phase 4 names the `.json` extension and the generic `framework/` location, the source of the Git-detected layout rename, and the JSON input whose loader changed. The approved task text still needs a proof decision.
+- **the verify phase**: Seven ticked tasks named in backticks what is no file of this repository on the branch: two scaffold destinations, the illustrative lambda transport, the .json extension and the framework folder, the source of the layout rename and the layout.json the loader reads, and a generated suite whose real path is under the cli-framework workstream. Those names are now written without backticks, or with their real path. No phase undone.
 
 ## Next step
 
