@@ -27,6 +27,20 @@ export class InMemoryAuditRepository implements AuditRepositoryInterface {
     delete this.files[path];
   }
 
+  coreLayout() {
+    return {
+      domainFolder: "domain",
+      coreFolders: ["domain", "application", "infrastructure", "framework"],
+      roles: {
+        entity: { folder: "entities", suffix: "entity.ts", classSuffix: "Entity" },
+        aggregate: { folder: "aggregates", suffix: "aggregate.ts", classSuffix: "Aggregate" },
+        "value-object": { folder: "value-objects", suffix: "value-object.ts", classSuffix: "ValueObject" },
+        service: { folder: "services", suffix: "service.ts" },
+        schema: { folder: "schemas", suffix: "schema.ts" },
+      },
+    };
+  }
+
   listRubrics(_root: string, paths: string[]): AuditRubricParams[] {
     return paths.map((path) => {
       const markdown = this.rubrics.get(path);

@@ -1,0 +1,26 @@
+{
+  "schemaCatalogue": "schemas",
+  "schemaTests": "schemas",
+  "dependencies": "node_modules",
+  "configuration": "openspec/config.yaml",
+  "installedSchemas": "openspec/schemas",
+  "specifications": "openspec/specs",
+  "decisions": "openspec/adr",
+  "procedures": "openspec/runbooks",
+  "agents": {
+    "claude": {
+      "skills": ".claude/skills",
+      "instruction": {
+        "rules": ".claude/rules"
+      },
+      "hooks": ".claude/settings.json"
+    },
+    "codex": {
+      "skills": ".agents/skills",
+      "instruction": {
+        "file": "AGENTS.md"
+      },
+      "hooks": ".codex/hooks.json"
+    }
+  }
+}

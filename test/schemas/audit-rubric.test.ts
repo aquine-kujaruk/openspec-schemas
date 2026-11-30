@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { exampleFile } from "../../factory/plant.ts";
 import { expect, it } from "vitest";
 import { loadSchema } from "../../factory/sdk.ts";
-import { AuditRubricService } from "../../factory/audit/domain/services/audit-rubric.service.ts";
+import { RubricEntity } from "../../factory/audit/domain/entities/rubric.entity.ts";
 import { AuditAdapter } from "../../factory/audit/infrastructure/adapters/audit.adapter.ts";
 import { AuditRepositoryImplementation } from "../../factory/audit/infrastructure/repository-implementations/audit.repository-implementation.ts";
 import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
@@ -11,10 +11,11 @@ import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/proce
 it("loads the actual clean-react rubric after the core's rubric", async () => {
     const { rubrics, workstreamDirs } = await loadSchema("clean-react");
     const repository = new AuditRepositoryImplementation(new AuditAdapter(async () => new Map(), () => "abc123"));
-    const read = (paths: string[]) => new AuditRubricService().loadDocuments(
+    const read = (paths: string[]) => RubricEntity.fromDocuments(
       repository.listRubrics(PACKAGE_ROOT, paths),
       repository.listPackageNames(PACKAGE_ROOT),
-    );
+      (content) => repository.hashContent(content),
+    ).rows;
     const rows = read(rubrics);
     const coreRows = read(rubrics.slice(0, 1));
     expect(rows.slice(0, coreRows.length)).toEqual(coreRows);

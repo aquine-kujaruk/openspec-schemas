@@ -1,19 +1,10 @@
 import { z } from "zod";
 
-import type {
-  AuditAnswers,
-  AuditFileParams,
-  AuditPassParams,
-  AuditQuestionParams,
-  AuditRubricParams,
-  AuditSourceParams,
-  AuditSpan,
-} from "../../domain/schemas/audit-material.schema.ts";
+import { AuditPassSchema, CoreLayoutSchema } from "../../domain/schemas/audit-material.schema.ts";
 
-export const AuditPassResponseSchema = z.object({
-  rubric: z.string().optional(),
-  files: z.record(z.string(), z.object({ hash: z.string(), commit: z.string().nullable() })),
-});
+import type { AuditRepositoryInterface } from "../../application/repository-interfaces/audit.repository-interface.ts";
+
+export const AuditPassResponseSchema = AuditPassSchema;
 
 const PackageDependenciesSchema = z.record(z.string(), z.string());
 
@@ -22,14 +13,19 @@ export const PackageManifestResponseSchema = z.object({
   devDependencies: PackageDependenciesSchema.optional(),
 });
 
-export interface AuditAdapterInterface {
-  listRubrics(root: string, paths: string[]): AuditRubricParams[];
-  listPackageNames(root: string): string[];
-  listCoreFiles(root: string, modules: string, folders: string[]): AuditFileParams[];
-  readPass(root: string): AuditPassParams;
-  savePass(root: string, pass: AuditPassParams): void;
-  findCommit(root: string): string | null;
-  hashContent(content: string): string;
-  askQuestions(state: string, questions: AuditQuestionParams[]): Promise<AuditAnswers>;
-  outlineSource(source: AuditSourceParams): AuditSpan[];
+export const CoreLayoutResponseSchema = CoreLayoutSchema;
+export type CoreLayoutResponse = z.infer<typeof CoreLayoutResponseSchema>;
+
+export type AuditCatalogResponse = {
+  modules: string;
+  workstreams: {
+    layers: {
+      roles?: CoreLayoutResponse["roles"];
+      fallow?: { zones: { patterns: string[] }[] };
+    }[];
+  }[];
+};
+
+export interface AuditAdapterInterface extends Omit<AuditRepositoryInterface, "coreLayout"> {
+  coreLayout(root: string): CoreLayoutResponse;
 }

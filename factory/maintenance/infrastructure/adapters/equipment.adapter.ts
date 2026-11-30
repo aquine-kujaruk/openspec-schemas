@@ -1,13 +1,14 @@
 import { RuleComparisonResponseSchema } from "../adapter-interfaces/equipment.adapter-interface.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { EquipmentInstallationService } from "../../domain/services/equipment-installation.service.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { dirname, join, relative } from "node:path";
 import { parse, parseAllDocuments, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 
-import { EquipmentManifestSchema, InstalledRecordSchema, PackageVersionRecordSchema, PLACES, RepairKind,
+import { EquipmentManifestSchema, InstalledRecordSchema, PackageVersionRecordSchema, RepairKind,
   SchemaConfigurationRecordSchema, SECTION, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 const runtime = new ProcessAdapter();
@@ -18,9 +19,10 @@ const { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, sy
 const COMMAND = "factory";
 const SETUP_ASSETS = "setup/assets";
 const INSTALLED = "manifest.json";
-const SCHEMAS = "openspec/schemas";
-const CONFIG = "openspec/config.yaml";
-const ROOTS = ["openspec/specs", "openspec/adr", "openspec/runbooks"];
+const SCHEMAS = HarnessAdapter.paths.installedSchemas;
+const CONFIG = HarnessAdapter.paths.configuration;
+const ROOTS = [HarnessAdapter.paths.specifications, HarnessAdapter.paths.decisions, HarnessAdapter.paths.procedures];
+export const PLACES = HarnessAdapter.paths.agents;
 const GUARDS = [`${COMMAND} write authorize`, `${COMMAND} stage hold`];
 
 const text = (path: string): string | undefined => existsSync(path) ? readFileSync(path, "utf8") : undefined;
@@ -98,7 +100,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
 
   schemaLinkHolds(root: string, schema: string): boolean {
     const link = join(root, SCHEMAS, schema);
-    const inside = join(root, "node_modules", COMMAND, SCHEMAS, schema);
+    const inside = join(root, HarnessAdapter.paths.dependencies, COMMAND, SCHEMAS, schema);
 
     return existsSync(join(link, "schema.yaml")) && existsSync(inside) &&
       realpathSync(link) === realpathSync(inside);
@@ -191,7 +193,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       }
       case RepairKind.Link: {
         const link = inRoot(join(SCHEMAS, repair.schema));
-        const inside = inRoot(join("node_modules", COMMAND, SCHEMAS, repair.schema));
+        const inside = inRoot(join(HarnessAdapter.paths.dependencies, COMMAND, SCHEMAS, repair.schema));
         rmSync(link, { force: true });
         mkdirSync(dirname(link), { recursive: true });
         symlinkSync(relative(dirname(link), inside), link);
@@ -245,7 +247,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     const { name } = equipment.packageManager;
     const lock = VersionLockSchema.safeParse(fromYAML(join(root, `${name}.lock.yaml`))).data;
     const pending = this.authority.run(name, ["approve", "--pending"], root);
-    const tool = text(join(root, "node_modules", equipment.project.typeChecker.name, "package.json"));
+    const tool = text(join(root, HarnessAdapter.paths.dependencies, equipment.project.typeChecker.name, "package.json"));
 
     return {
       missingKeys,
@@ -278,7 +280,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
 
     return {
       scripts: new Set(folders.flatMap((folder) => Object.keys(manifest(folder).scripts ?? {}))),
-      binaries: (name) => folders.some((folder) => existsSync(join(folder, "node_modules", ".bin", name))),
+      binaries: (name) => folders.some((folder) => existsSync(join(folder, HarnessAdapter.paths.dependencies, ".bin", name))),
       file: (path) => folders.some((folder) => existsSync(join(folder, path))),
     };
   }

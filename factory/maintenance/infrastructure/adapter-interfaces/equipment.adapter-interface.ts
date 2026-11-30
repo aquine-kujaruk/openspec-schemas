@@ -39,7 +39,6 @@ export type RuleConformanceRecordResponse = RuleConformanceParams;
 
 import type {
   EquipmentNotesParams,
-  EquipmentPlaceParams,
   EquipmentReadingParams,
   EquipmentRepairParams,
 } from "../../domain/schemas/equipment-reading.schema.ts";
@@ -61,19 +60,6 @@ export type EquipmentAuthority = {
   withSection(own: string | undefined, instructions: string[]): string;
   pinnedVersion(command: string, manifest: { devDependencies?: Record<string, string> }, lock: object): string | undefined;
   readRules(root: string): Promise<unknown[]>;
-};
-
-export const PLACES: Record<string, EquipmentPlaceParams> = {
-  claude: {
-    skills: ".claude/skills",
-    instruction: { rules: ".claude/rules" },
-    hooks: ".claude/settings.json",
-  },
-  codex: {
-    skills: ".agents/skills",
-    instruction: { file: "AGENTS.md" },
-    hooks: ".codex/hooks.json",
-  },
 };
 
 export interface EquipmentAdapterInterface {

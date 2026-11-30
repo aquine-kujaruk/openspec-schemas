@@ -6,9 +6,11 @@ import type {
   AuditRubricParams,
   AuditSourceParams,
   AuditSpan,
+  CoreLayoutParams,
 } from "../../domain/schemas/audit-material.schema.ts";
 
 export interface AuditRepositoryInterface {
+  coreLayout(root: string): CoreLayoutParams;
   listRubrics(root: string, paths: string[]): AuditRubricParams[];
   listPackageNames(root: string): string[];
   listCoreFiles(root: string, modules: string, folders: string[]): AuditFileParams[];

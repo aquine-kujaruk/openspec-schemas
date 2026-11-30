@@ -15,12 +15,16 @@ export class AuditLedgerEntity {
     return hashContent(JSON.stringify({ root: this.root, pass: this.pass }));
   }
 
-  rubricHash(rows: AuditRowParams[], hashContent: (content: string) => string): string {
+  rubricHash(rows: Array<AuditRowParams & { kind?: string }>, hashContent: (content: string) => string): string {
+    return AuditLedgerEntity.rubricHash(rows, hashContent);
+  }
+
+  static rubricHash(rows: Array<AuditRowParams & { kind?: string }>, hashContent: (content: string) => string): string {
     return hashContent(
       JSON.stringify({
         scope: "named-file-and-line-range-with-entity-schema-scope",
         rows: rows
-          .map((row) => [row.id, row.question, row.folders, row.crossFile, row.checklist ?? []])
+          .map((row) => [row.id, row.question, row.folders, row.crossFile, row.checklist ?? [], ...(row.kind ? [row.kind] : [])])
           .sort((first, second) => (first[0] < second[0] ? -1 : 1)),
       }),
     );

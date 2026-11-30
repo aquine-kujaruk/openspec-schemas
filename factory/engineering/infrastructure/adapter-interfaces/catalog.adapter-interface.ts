@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+
 import type {
   Check,
   CoreDefinition,
@@ -32,13 +33,13 @@ export type MisplacedResource = {
 };
 
 
-export { ProcessRecordSchema } from "../../domain/schemas/process.schema.ts";
+export { ProcessRecordSchema as ProcessResponseSchema } from "../../domain/schemas/process.schema.ts";
 import type { ProcessRecordParams } from "../../domain/schemas/process.schema.ts";
 
-export type { ProcessRecordParams };
+export type ProcessResponse = ProcessRecordParams;
 
 export interface CatalogAdapterInterface {
-  listProcesses(active?: string[]): Promise<ProcessRecordParams[]>;
+  listProcesses(active?: string[]): Promise<ProcessResponse[]>;
   schemaFiles(schema: CatalogSchema): Record<string, string>;
   emitSchema(schema: CatalogSchema, directory: string): string[];
 }
@@ -168,3 +169,5 @@ export function validatorModuleResponseSchema<
 >() {
   return z.object({ default: z.object({ ready: callable<Ready>(), judgements: callable<Judgements>().optional() }) });
 }
+
+export const DefaultSchemaResponseSchema = z.object({ schema: z.string().min(1) });

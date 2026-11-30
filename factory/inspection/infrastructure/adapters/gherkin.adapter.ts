@@ -4,6 +4,7 @@ import { NodeToolAdapter, type RunNodeTool } from "../../../shared/infrastructur
 import { randomUUID } from "node:crypto";
 import { AstBuilder, compile, GherkinClassicTokenMatcher, Parser } from "@cucumber/gherkin";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { GaugeRunRecordSchema, type DrawingRecord, type DrawingTools } from "../adapter-interfaces/gherkin.adapter-interface.ts";
 import type { GaugeLayout, GeneratedPorts, GherkinAdapterInterface, Layout } from "../adapter-interfaces/gherkin.adapter-interface.ts";
@@ -81,12 +82,12 @@ const createGenerated = ({
     const adapters = new Map(
       globSync("**/*.feature.steps.ts", {
         cwd: root,
-        exclude: (file) => ["node_modules", "dist", "workstreams"].includes(file),
+        exclude: (file) => [HarnessAdapter.paths.dependencies, "dist", "workstreams"].includes(file),
       }).map((file) => [basename(file, ".feature.steps.ts"), dirname(file)]),
     );
 
     const layers = relative(
-      join(root, "openspec/specs"),
+      join(root, HarnessAdapter.paths.specifications),
       join(root, ARCHITECTURE_SPECS),
     );
 
@@ -163,7 +164,7 @@ const createGenerate = <Loaded>({
     if (DEVELOPING) {
       for (const name of schemaNames()) {
         const schema = await loadSchema(name);
-        const dir = join(PROJECT_ROOT, "openspec/schemas", name);
+        const dir = join(PROJECT_ROOT, HarnessAdapter.paths.installedSchemas, name);
 
         if (existsSync(dir) && lstatSync(dir).isSymbolicLink()) continue;
 
@@ -180,7 +181,7 @@ const createGenerate = <Loaded>({
           failed = true;
 
           console.error(
-            `out of date: openspec/schemas/${name}: run \`pnpm exec factory gauge make\``,
+            `out of date: ${HarnessAdapter.paths.installedSchemas}/${name}: run \`pnpm exec factory gauge make\``,
           );
         }
       }
@@ -202,10 +203,10 @@ const createGenerate = <Loaded>({
       if (DEVELOPING) {
         const layout = await layoutOf(PROJECT_ROOT);
 
-        for (const file of globSync("openspec/specs/**/spec.md", {
+        for (const file of globSync(`${HarnessAdapter.paths.specifications}/**/spec.md`, {
           cwd: from,
         }).sort()) {
-          const spec = relative("openspec/specs", dirname(file));
+          const spec = relative(HarnessAdapter.paths.specifications, dirname(file));
           for (const folder of layout.adapterFolders(spec)) write(join(from, file), folder, basename(spec));
         }
       }
@@ -215,7 +216,7 @@ const createGenerate = <Loaded>({
         const test = productTestOf(dirname(spec), config.acceptance);
         const dir = dirname(test);
         if (!check) mkdirSync(dir, { recursive: true });
-        write(join(from, spec), dir, useCase, relative("openspec/specs", dirname(spec)));
+        write(join(from, spec), dir, useCase, relative(HarnessAdapter.paths.specifications, dirname(spec)));
       }
     } finally {
       merged?.dispose();

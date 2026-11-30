@@ -1,9 +1,9 @@
 import { AuditException } from "../../domain/exceptions/audit.exceptions.ts";
-import { AuditPassResponseSchema, PackageManifestResponseSchema } from "../adapter-interfaces/audit.adapter-interface.ts";
+import { AuditPassResponseSchema, CoreLayoutResponseSchema, PackageManifestResponseSchema, type CoreLayoutResponse } from "../adapter-interfaces/audit.adapter-interface.ts";
 import { createHash } from "node:crypto";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join, relative } from "node:path";
-import type { AuditAdapterInterface } from "../adapter-interfaces/audit.adapter-interface.ts";
+import type { AuditAdapterInterface, AuditCatalogResponse } from "../adapter-interfaces/audit.adapter-interface.ts";
 import { TypeScriptAdapter } from "./typescript.adapter.ts";
 
 const { existsSync, globSync, readFileSync, writeFileSync } = new FileSystemAdapter();
@@ -19,9 +19,40 @@ export class AuditAdapter implements AuditAdapterInterface {
   private readonly ask: AuditAdapterInterface["askQuestions"];
   private readonly head: AuditAdapterInterface["findCommit"];
 
-  constructor(ask: AuditAdapterInterface["askQuestions"], head: AuditAdapterInterface["findCommit"]) {
+  private readonly catalog?: (root: string) => AuditCatalogResponse;
+
+  constructor(
+    ask: AuditAdapterInterface["askQuestions"],
+    head: AuditAdapterInterface["findCommit"],
+    catalog?: (root: string) => AuditCatalogResponse,
+  ) {
     this.ask = ask;
     this.head = head;
+    this.catalog = catalog;
+  }
+
+  coreLayout(root: string): CoreLayoutResponse {
+    const product = this.catalog?.(root);
+    const prefix = `${product?.modules}/`;
+    const coreFolders = new Set<string>();
+    let domainFolder = "";
+    let roles: CoreLayoutResponse["roles"] = {};
+
+    for (const layer of product?.workstreams.flatMap(({ layers }) => layers) ?? []) {
+      const folders = (layer.fallow?.zones ?? []).flatMap(({ patterns }) => patterns
+        .filter((pattern) => pattern.startsWith(prefix))
+        .map((pattern) => pattern.slice(prefix.length).split("/")[0])
+        .filter((folder) => /^[\w.-]+$/.test(folder)));
+
+      for (const folder of folders) coreFolders.add(folder);
+
+      if (layer.roles && folders.length) {
+        domainFolder = folders[0];
+        roles = layer.roles;
+      }
+    }
+
+    return CoreLayoutResponseSchema.parse({ domainFolder, coreFolders: [...coreFolders], roles });
   }
 
   listRubrics(_root: string, paths: string[]) {

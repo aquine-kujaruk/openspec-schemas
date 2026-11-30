@@ -4,6 +4,7 @@ import { join, resolve, sep } from "node:path";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { NodeToolAdapter, type RunNodeTool } from "../../../shared/infrastructure/adapters/node-tool.adapter.ts";
 import { cacheDir as factoryCacheDir, jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { FallowReportSchema, InspectionRecordSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
 
 import type {
@@ -168,7 +169,7 @@ const createRules = ({
           skipLibCheck: true,
         },
         include: [`${root}/**/*.ts`, `${root}/**/*.tsx`],
-        exclude: [`${root}/**/node_modules/**`],
+        exclude: [`${root}/**/${HarnessAdapter.paths.dependencies}/**`],
       }),
     );
 
@@ -469,7 +470,7 @@ const createCheck = ({
         overrides
           .flatMap((options) => options.files ?? [])
           .flatMap((pattern) =>
-            globSync(pattern, { exclude: (fallow) => fallow.includes("node_modules") }),
+            globSync(pattern, { exclude: (fallow) => fallow.includes(HarnessAdapter.paths.dependencies) }),
           ),
       ),
     ].filter((fallow) => /\.tsx?$/.test(fallow) && inModule(fallow));

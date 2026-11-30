@@ -9,8 +9,18 @@ export type { ReviewParams } from "./review.schema.ts";
 export type LintRules = Record<string, unknown>;
 export type OxlintOverride = { files?: string[]; rules?: LintRules };
 
+const CoreRoleSchema = z.enum(["entity", "aggregate", "value-object", "service", "schema"]);
+export type CoreRoleParams = z.infer<typeof CoreRoleSchema>;
+
+export const CoreRolesSchema = z.partialRecord(CoreRoleSchema, z.object({
+  folder: z.string().min(1),
+  suffix: z.string().min(1),
+  classSuffix: z.string().optional(),
+}));
+
 export type Layer = {
   name: string;
+  roles?: z.infer<typeof CoreRolesSchema>;
   fallow?: FallowParams;
   oxlint?: Oxlint;
   archunit?: Archunit;
@@ -20,7 +30,6 @@ const VetoedSchema = z.object({ packages: z.array(z.string()), patterns: z.array
 export type VetoedParams = z.infer<typeof VetoedSchema>;
 
 const ZoneSchema = z.object({ name: z.string(), patterns: z.array(z.string()) });
-type Zone = z.infer<typeof ZoneSchema>;
 
 const BoundarySchema = z.object({
   id: z.string().optional(),
@@ -28,15 +37,11 @@ const BoundarySchema = z.object({
   allow: z.union([z.array(z.string()), z.literal("*")]),
 });
 
-type Boundary = z.infer<typeof BoundarySchema>;
-
 const ForbiddenCallsSchema = z.object({
   id: z.string(),
   from: z.string(),
   what: z.enum(["all", "persistence"]),
 });
-
-type ForbiddenCalls = z.infer<typeof ForbiddenCallsSchema>;
 
 const FallowSchema = z.object({
   zones: z.array(ZoneSchema),

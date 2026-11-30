@@ -1,6 +1,15 @@
 import { z } from "zod";
+import { CoreRolesSchema } from "../../../shared/domain/schemas/line-types.schema.ts";
 
-const AuditRowSchema = z.object({
+export const CoreLayoutSchema = z.object({
+  domainFolder: z.string(),
+  coreFolders: z.array(z.string()),
+  roles: CoreRolesSchema,
+});
+
+export type CoreLayoutParams = z.infer<typeof CoreLayoutSchema>;
+
+export const AuditRowSchema = z.object({
   id: z.string(),
   title: z.string(),
   question: z.string(),
@@ -11,20 +20,13 @@ const AuditRowSchema = z.object({
 
 export type AuditRowParams = z.infer<typeof AuditRowSchema>;
 
-const LoadedAuditRowSchema = AuditRowSchema.extend({
-  verdict: z.enum(["accepted", "rejected"]),
-  reason: z.string().optional(),
-});
-
-export type LoadedAuditRowParams = z.infer<typeof LoadedAuditRowSchema>;
-
 const AuditSourceSchema = z.object({ path: z.string(), content: z.string() });
 export type AuditSourceParams = z.infer<typeof AuditSourceSchema>;
-const AuditFileSchema = AuditSourceSchema.extend({ folder: z.string() });
+export const AuditFileSchema = AuditSourceSchema.extend({ folder: z.string() });
 export type AuditFileParams = z.infer<typeof AuditFileSchema>;
 export type AuditSpan = { firstLine: number; lastLine: number; label: string; parts: AuditSpan[] };
 
-const AuditQuestionSchema = z.object({
+export const AuditQuestionSchema = z.object({
   name: z.string(),
   instructions: z.string(),
   excerpt: z.string(),
@@ -34,7 +36,7 @@ export type AuditQuestionParams = z.infer<typeof AuditQuestionSchema>;
 
 export type AuditAnswers = Map<string, number>;
 
-const AuditRubricSchema = z.object({ path: z.string(), markdown: z.string() });
+const AuditRubricSchema = AuditSourceSchema.pick({ path: true }).extend({ markdown: z.string() });
 export type AuditRubricParams = z.infer<typeof AuditRubricSchema>;
 
 export const AuditPassSchema = z.object({

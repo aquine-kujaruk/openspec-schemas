@@ -1,12 +1,12 @@
+import type { Workstream } from "./shared/domain/schemas/line-types.schema.ts";
 import { validatorModuleResponseSchema } from "./engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
 import { DEFAULTS as REVIEW_DEFAULTS } from "./shared/domain/schemas/review.schema.ts";
 import { join } from "node:path";
-import { AuditFunnelService } from "./audit/domain/services/audit-funnel.service.ts";
-import { AuditRubricService } from "./audit/domain/services/audit-rubric.service.ts";
+import { RubricEntity } from "./audit/domain/entities/rubric.entity.ts";
 import { AuditAdapter } from "./audit/infrastructure/adapters/audit.adapter.ts";
 import { DecisionModelAdapter } from "./shared/infrastructure/adapters/decision-model.adapter.ts";
 import type { Validator } from "factory/sdk";
-import { ProcessAggregate } from "./engineering/domain/aggregates/process.aggregate.ts";
+import { ProcessEntity } from "./engineering/domain/entities/process.entity.ts";
 import type { Product } from "./engineering/infrastructure/adapter-interfaces/plant.adapter-interface.ts";
 import type { CatalogSchema } from "./engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
 import { CatalogAdapter } from "./engineering/infrastructure/adapters/catalog.adapter.ts";
@@ -33,8 +33,7 @@ import * as paths from "./shared/infrastructure/adapters/process.adapter.ts";
 import { MaintainEquipmentUseCase } from "./maintenance/application/use-cases/maintain-equipment.use-case.ts";
 import { EquipmentInstallationService, SECTION } from "./maintenance/domain/services/equipment-installation.service.ts";
 import { SuspectProcedureService } from "./maintenance/domain/services/suspect-procedure.service.ts";
-import { PLACES } from "./maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts";
-import { EquipmentAdapter } from "./maintenance/infrastructure/adapters/equipment.adapter.ts";
+import { EquipmentAdapter, PLACES } from "./maintenance/infrastructure/adapters/equipment.adapter.ts";
 import { EquipmentRepositoryImplementation } from "./maintenance/infrastructure/repository-implementations/equipment.repository-implementation.ts";
 import { AssessWorkOrderUseCase } from "./planning/application/use-cases/assess-work-order.use-case.ts";
 import { RecordFeedbackUseCase } from "./planning/application/use-cases/record-feedback.use-case.ts";
@@ -57,12 +56,13 @@ export { projectOf } from "./shared/framework/hook-input.ts";
 export type Schema = CatalogSchema<Validator>;
 
 export const graph = {
-  loadWorkstreams: ProcessAggregate.loadWorkstreams,
-  upstream: ProcessAggregate.upstream,
-  runOrder: ProcessAggregate.runOrder,
-  mayRunTogether: ProcessAggregate.mayRunTogether,
-  ownerOf: ProcessAggregate.ownerOf,
-  withUpstream: ProcessAggregate.withUpstream,
+  loadWorkstreams: ProcessEntity.loadWorkstreams,
+  upstream: (workstreams: Workstream[], id: string) => ProcessEntity.ofWorkstreams(workstreams).upstreamOf(id),
+  runOrder: (workstreams: Workstream[]) => ProcessEntity.ofWorkstreams(workstreams).runOrder(),
+  mayRunTogether: (workstreams: Workstream[], left: string, right: string) =>
+    ProcessEntity.ofWorkstreams(workstreams).mayRunTogether(left, right),
+  ownerOf: (workstreams: Workstream[], layer: string) => ProcessEntity.ofWorkstreams(workstreams).ownerOf(layer),
+  withUpstream: (workstreams: Workstream[], id: string) => ProcessEntity.ofWorkstreams(workstreams).withUpstream(id),
 };
 
 const catalog = new CatalogAdapter<Validator>(
@@ -249,14 +249,15 @@ export function judgements(layer: string, dir: string) {
   const client = key ? new DecisionModelAdapter({ key, model: config.model }) : undefined;
   const adapter = new AuditAdapter(async () => new Map(), () => null);
 
-  const rows = new AuditRubricService().loadDocuments(
+  const rows = RubricEntity.fromDocuments(
     adapter.listRubrics(PROJECT_ROOT, project.RUBRICS), adapter.listPackageNames(PROJECT_ROOT),
-  );
+    (content) => adapter.hashContent(content),
+  ).rows;
 
   return judgementCases({
     layer, dir, model: config.model,
     cases: exampleFile.parseExampleFile(join(dir, layer + ".examples.md")).rubric,
-    questions: new Map(rows.filter((row) => row.verdict === "accepted").map((row) => [row.id, AuditFunnelService.questionOf(row)])),
+    questions: new Map(rows.filter((row) => row.verdict === "accepted").map((row) => [row.id, row.questionForModel()])),
     ask: client && (async (state, question) => {
       const answers = await client.ask(state, [{ name: "violation", instructions: question, excerpt: state }]);
 

@@ -1,0 +1,6 @@
+{
+  "phase": "Phase 3: The use case only orchestrates",
+  "failures": 0,
+  "waitingFor": "the agent",
+  "findings": []
+}

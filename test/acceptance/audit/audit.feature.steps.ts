@@ -1,16 +1,17 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
 import { expect } from "vitest";
-import { AuditUseCase, type AuditReport } from "../../../factory/audit/application/use-cases/audit.use-case.ts";
-import type { LoadedAuditRowParams } from "../../../factory/audit/domain/schemas/audit-material.schema.ts";
+import { AuditUseCase, type AuditResultParams } from "../../../factory/audit/application/use-cases/audit.use-case.ts";
+import { AuditException } from "../../../factory/audit/domain/exceptions/audit.exceptions.ts";
+import type { RubricRowValueObject } from "../../../factory/audit/domain/value-objects/rubric-row.value-object.ts";
 import { DEFAULTS } from "../../../factory/shared/domain/schemas/review.schema.ts";
 import { AuditLedgerEntity } from "../../../factory/audit/domain/entities/audit-ledger.entity.ts";
-import { AuditRubricService } from "../../../factory/audit/domain/services/audit-rubric.service.ts";
+import { RubricEntity } from "../../../factory/audit/domain/entities/rubric.entity.ts";
 import { InMemoryAuditRepository } from "./repositories/in-memory-audit.repository.ts";
 
 const WARNING = /^S\d{2} p=\d\.\d{2} \S+:\d+-\d+ — /;
 
-type RubricRow = { id: string; rule: string; question: string; layers: string; hides?: string };
+type RubricRow = { id: string; rule: string; question: string; layers: string; hides?: string; kind?: string };
 const rubricMarkdown = (rows: RubricRow[]): string =>
   [
     "# Fixture",
@@ -19,9 +20,9 @@ const rubricMarkdown = (rows: RubricRow[]): string =>
     "",
     "Product vocabulary (start of a word): `payment`, `cart`.",
     "",
-    "| ID | Rule | Question | Layers | Where it hides |",
-    "| --- | --- | --- | --- | --- |",
-    ...rows.map((r) => `| ${r.id} | ${r.rule} | ${r.question} | ${r.layers} | ${r.hides ?? ""} |`),
+    "| ID | Rule | Question | Layers | Where it hides | Kind |",
+    "| --- | --- | --- | --- | --- | --- |",
+    ...rows.map((r) => `| ${r.id} | ${r.rule} | ${r.question} | ${r.layers} | ${r.hides ?? ""} | ${r.kind ?? ""} |`),
     "",
   ].join("\n");
 
@@ -61,19 +62,21 @@ const entity = (i: number) =>
 
 export function createSteps() {
   const repository = new InMemoryAuditRepository();
-  const rubric = new AuditRubricService();
   const records = new AuditLedgerEntity({ root: "/plant", pass: { files: {} } });
   const hashContent = (content: string) => repository.hashContent(content);
   const audit = new AuditUseCase(repository);
   const files: Record<string, string> = {};
   let credential: string | undefined = "sk-test";
-  let rows: LoadedAuditRowParams[] = [];
+  let rows: RubricRowValueObject[] = [];
   let modulePattern = "src/*";
   let fixtureRows = [S09];
   let config = { ...DEFAULTS };
-  let report: AuditReport | undefined;
+  let report: AuditResultParams | undefined;
   let callsAtPass = 0;
+  let rowId: string;
   const auditedContext = "src/catalog";
+  const bookSchema = `${auditedContext}/domain/schemas/book.schema.ts`;
+  const plainSchema = `${auditedContext}/domain/schemas/plain.schema.ts`;
   const lastEntity = `${auditedContext}/domain/entities/catalog.entity.ts`;
   const output: string[] = [];
   const file = entity(0);
@@ -83,10 +86,16 @@ export function createSteps() {
     repository.seed({ files: sourceFiles, rubric: { path: "RUBRIC.md", markdown: rubricMarkdown(activeRows) } });
   };
 
-  const runMain = async () => {
-    report = await audit.execute({ root: "", modules: modulePattern, key: credential, config, rubrics });
-    if ("lines" in report) output.push(...report.lines);
-    else output.push(report.issue);
+  const runMain = async (full = false) => {
+    report = await audit.execute({ root: "", modules: modulePattern, key: credential, config, rubrics, full });
+    if ("issue" in report) {
+      output.push(report.issue);
+
+      return;
+    }
+
+    output.push(...report.findings.map((finding) => finding.format()));
+    if (report.code === 4) output.push(...report.incomplete.map((reason) => `incomplete: ${reason}`));
   };
 
   const writeRubric = (path: string, ids: string) => {
@@ -126,12 +135,7 @@ export function createSteps() {
         const fingerprint =
           previous === "recorded under another rubric"
             ? "0000000000000000"
-            : records.rubricHash(
-                rubric.loadRubric(rubricMarkdown([S09, S11]), []).filter(
-                  (r) => !r.crossFile,
-                ),
-                hashContent,
-              );
+            : RubricEntity.fromDocuments([{ path: "RUBRIC.md", markdown: rubricMarkdown([S09, S11]) }], [], hashContent).id;
         repository.seed({ pass: records.recordPass(judged, "abc123", fingerprint, hashContent) });
       }
     },
@@ -166,10 +170,11 @@ export function createSteps() {
       repository.seed({ judge: (question) => question.name.startsWith(`${row}_`) ? Number(probability) : 0 });
     },
     async rowWorded(row: string, wording: string): Promise<void> {
-      rows = rubric.loadRubric(
-        rubricMarkdown([{ ...S09, id: row, question: `${wording}?` }]),
+      rows = RubricEntity.fromDocuments(
+        [{ path: "RUBRIC.md", markdown: rubricMarkdown([{ ...S09, id: row, question: `${wording}?` }]) }],
         [],
-      );
+        hashContent,
+      ).rows;
     },
     async coreRubricRows(coreRows: string): Promise<void> {
       files[entity(0)] = CLASS;
@@ -205,11 +210,12 @@ export function createSteps() {
       seed(fixtureRows, files);
     },
     decisionModelState(model: string): void {
-      if (model === "fails") repository.seed({ judge: () => { throw new Error("offline"); } });
+      if (model === "fails") repository.seed({ judge: () => { throw new AuditException("offline"); } });
     },
     async contextHasAuditedEntity(): Promise<void> {
       seed([S09, {
         id: "S27",
+        kind: "inventory",
         rule: "A bounded context with a domain has no entity",
         question: "Does the module inventory contain domain files and no entity file?",
         layers: "across files",
@@ -228,6 +234,7 @@ export function createSteps() {
     async serviceReferencesOwner(): Promise<void> {
       seed([{
         id: "S28",
+        kind: "ownership",
         rule: "A domain service outside shared calls for a review of ownership",
         question: "Does this path declare a domain service outside shared?",
         layers: "domain/services",
@@ -242,6 +249,29 @@ export function createSteps() {
       seed([{ ...S09, hides: CHECKLIST }], files);
       // The model flags the file only when the question it receives carries the checklist.
       repository.seed({ judge: (question) => question.instructions.includes(`Look for: ${CHECKLIST}.`) ? 0.99 : 0.01 });
+    },
+    rubricRowOfKind(id: string, kind: string): void {
+      rowId = id;
+      const layers = {
+        inventory: "across files",
+        "entity-schema": "domain/schemas",
+        ownership: "domain/services",
+        none: "domain/schemas",
+      };
+      const scope = Object.entries(layers).find(([name]) => name === kind)?.[1];
+      expect(scope).toBeDefined();
+
+      seed([{
+        id, kind: kind === "none" ? undefined : kind, layers: scope!,
+        rule: "A model rule holds", question: "Does this file break the model rule?",
+      }], {
+        [bookSchema]: "export const BookSchema = {};",
+        [plainSchema]: "export const PlainSchema = {};",
+        [`${auditedContext}/domain/entities/book.entity.ts`]: "export class BookEntity {}",
+        [`${auditedContext}/domain/services/book.service.ts`]: "export class BookService {}",
+        "src/shelves/domain/value-objects/shelf.value-object.ts": "export class ShelfValueObject {}",
+      });
+      repository.seed({ judge: () => 0.99 });
     },
 
     // Action
@@ -271,9 +301,7 @@ export function createSteps() {
       await runMain();
     },
     async fullReviewRuns(): Promise<void> {
-      report = await audit.execute({ root: "", modules: modulePattern, key: credential, config, rubrics, full: true });
-      if ("lines" in report) output.push(...report.lines);
-      else output.push(report.issue);
+      await runMain(true);
     },
 
     // Outcome
@@ -361,6 +389,29 @@ export function createSteps() {
       const warning = output.findIndex((line) => WARNING.test(line));
       expect(warning, output.join("\n")).toBeGreaterThanOrEqual(0);
       expect(output[warning]).toContain(`\n  Look for: ${CHECKLIST.replace("; ", "; ")}`);
+    },
+    rowTreatedAs(treatment: string): void {
+      expect(report?.code, output.join("\n")).toBe(0);
+      const findings = report && "findings" in report ? report.findings : [];
+      expect(findings.length).toBeGreaterThan(0);
+      expect(findings.every((finding) => finding.row === rowId)).toBe(true);
+
+      switch (treatment) {
+        case "an inventory of contexts without an entity":
+          expect(findings).toMatchObject([{ file: "src/shelves" }]);
+          expect(repository.calls).toHaveLength(0);
+          break;
+        case "a question asked only of entity schemas":
+          expect(new Set(findings.map((finding) => finding.file))).toEqual(new Set([bookSchema]));
+          break;
+        case "a warning that proposes an owning domain object":
+          expect(findings.every((finding) => finding.title.includes("Consider moving this logic to BookEntity."))).toBe(true);
+          break;
+        default:
+          expect(treatment).toBe("a plain per-file question");
+          expect(new Set(findings.map((finding) => finding.file))).toEqual(new Set([bookSchema, plainSchema]));
+          break;
+      }
     },
   };
 }
