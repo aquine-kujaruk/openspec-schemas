@@ -124,7 +124,7 @@ decisionSpike(path: string, spike: string): Promise<void>;
 - `plan-validation.feature.test.ts` gains the five rows of "A decision's spike is a file the change holds".
 - `test/schemas/flow/plan-instruction.ts` checks that the plan instruction and the plan skill say a decision may be a spike in any of the four media, shown where the person decides, with `@spike:spikes/<file>` on the decision, and never written after it.
 
-- [x] app-domain: widen `isSpike` in `schemas/spec-plan/validators/standard/validator.ts` to any file under `spikes/`, with screens still requiring `.html`
+- [x] app-domain: widen `isSpike` in `schemas/spec-plan/validators/standard/validator.ts` to any file under the spikes folder, with screens still requiring an HTML file
 - [x] app-domain: write `decisionSpikeHeld` in `schemas/spec-plan/validators/standard/validator.ts` and add it to `RULES` after `screenApproved`
 - [x] app-domain: write the step `decisionSpike` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
 - [x] app-domain: in the plan instruction of `schemas/spec-plan/schema.ts`, add the paragraph on spikes as decisions: any schema, the four media, made while the question is open, shown where the person decides, notes as answers, `@spike:spikes/<file>` on the Decisions line
@@ -138,6 +138,7 @@ decisionSpike(path: string, spike: string): Promise<void>;
 ## Feedback
 
 - **the implement phase**: controller-method-per-use-case requires one public controller method per use case: buildingWorkOrders, archiveOrder and findSuspectProcedures stay, as the controller methods of use cases still in use. Phase 1 now removes only releasedWorkOrders, ListReleasedWorkOrdersUseCase, isReleased and the two exports of tools/release.ts.
+- **the verify phase**: The isSpike task named the spikes folder and the .html extension in backticks, which the task proof reads as paths; they are now plain words.
 
 ## Next step
 
