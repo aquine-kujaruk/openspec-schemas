@@ -116,11 +116,13 @@ readLayout(): Promise<LayoutResponse>;        // from the installed package's la
 - [ ] app-domain: replace the folder literals in `AuditUseCase`/`AuditScopeValueObject` and the `/domain/` and `entities/…\.entity\.ts` patterns in `RubricEntity.missingEntities` with the values of `coreLayout`
 - [ ] adapters: in `catalog.adapter.ts`, replace the `"clean-cli"` default with the project's default schema read from `openspec/config.yaml`
 - [ ] modules: move `factory/change-control/framework/layout.json` to `schemas/shared/layout.json`, and make `tools/build.ts` copy it into the package's command
-- [ ] adapters: read the layout from the installed package in change control's plant adapter, and delete `factory/change-control/framework/layout.ts` (or the `layout.schema.ts` that `controllers-only-translate` leaves), keeping its schema in the adapter interface
-- [ ] infrastructure: add the two integration cases under **Tests**
+- [ ] adapters: read the layout from the installed package in change control's plant adapter, and delete `factory/change-control/framework/layout.schema.ts`, keeping its schema in the adapter interface
+- [ ] infrastructure: add the two integration cases to `test/integration/audit/audit-repository.test.ts` and `test/integration/change-control/plant-repository.test.ts`
 - [ ] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the implement phase**: Validation task-names-target: the Phase 3 task adding the two integration cases named no target; it now names both test files. The layout task names layout.schema.ts, which controllers-only-translate left.
 
 ## Next step
 
