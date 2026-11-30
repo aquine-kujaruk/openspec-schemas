@@ -30,6 +30,8 @@ What an adapter reads from outside the code (a file, a process, an API) is parse
 - The response schemas take the names `names-say-what-they-are` sets (`…ResponseSchema`), so this change comes after it. @by:agent
 - Phase 1's rule and example tasks share their first passing `pnpm run test:changed`: `stage start` generates all four cases at once, so none passes before both rules and their examples exist. Each task is still ticked in order. @by:agent
 - Phase 2 also parses in the five adapters `adapter-casts-nothing` flags beyond the nine first counted (`architecture-samples`, `gauge-run`, `quality-certificate-file`, `rubric-evidence`, `equipment`): the Goal already says no adapter casts, and the rule would fail the line check otherwise. A cast that narrows an error (`error as NodeJS.ErrnoException`) becomes a type guard. @by:agent
+- The former Phase 3 (files read top-down) joins Phase 2: the line check that closes Phase 2 already runs `adapter-file-reads-top-down`, so neither half can pass alone. `architecture-samples.adapter.ts`, also flagged, gains its own task. @by:agent
+- `AuditPassResponseSchema` types each file as `{ hash, commit }`, the record audit passes store; the earlier seam's plain string did not match it. @by:agent
 
 ## Open questions
 
@@ -64,14 +66,18 @@ What an adapter reads from outside the code (a file, a process, an API) is parse
 - [x] adapters: teach both rules in `schemas/shared/cores/clean-core/workstreams/adapters/SKILL.md`, one sentence each with its slug
 - [x] adapters: verify the phase: `pnpm run test -- schemas/shared/cores/clean-core/workstreams/adapters`
 
-### Phase 2: The factory's adapters parse
+### Phase 2: The factory's adapters parse and read top-down
 
 **Seams**
 
 ```ts
 // e.g. factory/audit/infrastructure/adapter-interfaces/audit.adapter-interface.ts
-export const AuditPassResponseSchema: z.ZodObject<{ rubric: z.ZodOptional<z.ZodString>; files: z.ZodRecord<z.ZodString, z.ZodString> }>;
+export const AuditPassResponseSchema: z.ZodObject<{ rubric: z.ZodOptional<z.ZodString>; files: z.ZodRecord<z.ZodString, z.ZodObject<{ hash: z.ZodString; commit: z.ZodNullable<z.ZodString> }>> }>;
 export const PackageManifestResponseSchema: z.ZodObject<{ dependencies: z.ZodOptional<…>; devDependencies: z.ZodOptional<…> }>;
+// factory/engineering/infrastructure/adapters/plant.adapter.ts
+export class PlantAdapter implements PlantAdapterInterface {
+  prepareRoots(root: string, roots: RootsResponse): Promise<string[]>; // the former free function, now a method
+}
 ```
 
 **Tests**
@@ -106,35 +112,21 @@ export const PackageManifestResponseSchema: z.ZodObject<{ dependencies: z.ZodOpt
 - [ ] infrastructure: declare the response schemas `equipment.adapter.ts` needs in `equipment.adapter-interface.ts`
 - [ ] adapters: parse with them in `equipment.adapter.ts` and remove its casts
 - [ ] infrastructure: add the malformed-content case to each affected repository test under `test/integration/<module>/`
-- [ ] modules: verify the phase: `pnpm run factory:dev line check`
-
-### Phase 3: The factory's adapter files read top-down
-
-**Seams**
-
-```ts
-// factory/engineering/infrastructure/adapters/plant.adapter.ts
-export class PlantAdapter implements PlantAdapterInterface {
-  prepareRoots(root: string, roots: RootsResponse): Promise<string[]>; // the former free function, now a method
-}
-```
-
-**Tests**
-
-- No new suite: `adapter-file-reads-top-down` keeps on every module.
-
 - [ ] adapters: in `plant.adapter.ts`, move `DEFAULT_BASE` and `Roots` above the class, make `prepareRoots` a method with `o` renamed `roots`, use `fileSystem` without the top-level destructuring, and update the callers of the free `prepareRoots`
 - [ ] adapters: in `rubric-evidence.adapter.ts`, move the 10 declarations after the class above it or into private methods
+- [ ] adapters: in `architecture-samples.adapter.ts`, move the declarations after the class above it or into private methods
 - [ ] adapters: in `environment.adapter.ts`, replace the declaration after the class
 - [ ] adapters: in `file-system.adapter.ts`, replace the exported `fileSystem` singleton after the class with instances built by its users
 - [ ] adapters: in `process.adapter.ts`, replace the two declarations after the class, moving `PACKAGE_ROOT`, `PROJECT_ROOT` and `SOURCE_EXT` above it
 - [ ] adapters: in `terminal.adapter.ts`, replace the declaration after the class
-- [ ] modules: verify the phase: `pnpm run check`
+- [ ] modules: verify the phase: `pnpm run factory:dev line check` and `pnpm run check`
+
 
 ## Feedback
 
 - **the implement phase**: Validation task-names-target: the Phase 2 malformed-content task named no target; it now names `test/integration/<module>/`.
 - **the implement phase**: All four Phase 1 tests are generated at stage start and need both rules and their examples before the required test:changed check can pass. The adapter lint gate also found five casting adapters beyond the nine assigned cast-removal tasks in Phase 2: architecture-samples, gauge-run, quality-certificate-file, rubric-evidence and equipment.
+- **the implement phase**: Phase 2's line check runs adapter-file-reads-top-down, which only Phase 3's tasks satisfy, and the signed AuditPassResponseSchema typed files as strings while audit passes store { hash, commit }. Phases 2 and 3 merge into one phase; the seam now matches the stored record; architecture-samples.adapter.ts gains its top-down task.
 
 ## Next step
 

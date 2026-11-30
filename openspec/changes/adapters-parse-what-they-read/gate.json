@@ -1,5 +1,5 @@
 {
-  "phase": "Phase 1: The rules",
+  "phase": "Phase 2: The factory's adapters parse and read top-down",
   "failures": 0,
   "waitingFor": "the agent",
   "findings": []
