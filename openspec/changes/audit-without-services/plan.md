@@ -62,14 +62,14 @@ export class RubricEntity {
 - `test/unit/audit/domain/entities/rubric.entity.test.ts` takes over every case of `audit-rubric.service.test.ts`, and the old file is deleted.
 - `test/unit/audit/domain/value-objects/rubric-row.value-object.test.ts` (new): `appliesTo` holds for a file in one of the row's folders and not otherwise.
 
-- [ ] app-domain: write `RubricRowSchema` and `RubricRowParams` in `factory/audit/domain/schemas/rubric-row.schema.ts`
-- [ ] app-domain: write `RubricRowValueObject` with `appliesTo` in `factory/audit/domain/value-objects/rubric-row.value-object.ts`
-- [ ] app-domain: write `RubricSchema` (identity `id` first, documented) in `factory/audit/domain/schemas/rubric.schema.ts`
-- [ ] app-domain: write `RubricEntity` in `factory/audit/domain/entities/rubric.entity.ts`, moving `parseRubric`, `checkGeneric`, `loadRubric` and `loadDocuments` into `fromDocuments` and its private methods
-- [ ] app-domain: move `precondition`, `gaps`, `inventoryRow`, `appliesOwnershipReview`, `warningTitle`, `missingEntities` and `entitySchemas` from `AuditRubricService` into `RubricEntity`
-- [ ] app-domain: delete `factory/audit/domain/services/audit-rubric.service.ts`
-- [ ] app-domain: move `test/unit/audit/domain/services/audit-rubric.service.test.ts` to `test/unit/audit/domain/entities/rubric.entity.test.ts`, and write `rubric-row.value-object.test.ts`
-- [ ] app-domain: verify the phase: `pnpm run test -- test/unit/audit`
+- [x] app-domain: write `RubricRowSchema` and `RubricRowParams` in `factory/audit/domain/schemas/rubric-row.schema.ts`
+- [x] app-domain: write `RubricRowValueObject` with `appliesTo` in `factory/audit/domain/value-objects/rubric-row.value-object.ts`
+- [x] app-domain: write `RubricSchema` (identity `id` first, documented) in `factory/audit/domain/schemas/rubric.schema.ts`
+- [x] app-domain: write `RubricEntity` in `factory/audit/domain/entities/rubric.entity.ts`, moving `parseRubric`, `checkGeneric`, `loadRubric` and `loadDocuments` into `fromDocuments` and its private methods
+- [x] app-domain: move `precondition`, `gaps`, `inventoryRow`, `appliesOwnershipReview`, `warningTitle`, `missingEntities` and `entitySchemas` from `AuditRubricService` into `RubricEntity`
+- [x] app-domain: delete `factory/audit/domain/services/audit-rubric.service.ts`
+- [x] app-domain: move `test/unit/audit/domain/services/audit-rubric.service.test.ts` to `test/unit/audit/domain/entities/rubric.entity.test.ts`, and write `rubric-row.value-object.test.ts`
+- [x] app-domain: verify the phase: `pnpm run test -- test/unit/audit`
 
 ### Phase 2: The scope and the rounds replace the funnel
 
@@ -94,12 +94,12 @@ export class AuditRoundEntity {
 - `test/unit/audit/domain/entities/audit-round.entity.test.ts` takes over every case of `audit-funnel.service.test.ts`, driving the round with `nextQuestions` and `record` in place of the `ask` callback, and the old file is deleted.
 - `test/unit/audit/domain/value-objects/audit-scope.value-object.test.ts` (new): `toJudge` returns every file with `full`, only touched files without it, and every file under a new rubric id.
 
-- [ ] app-domain: write `AuditScopeSchema` and `AuditScopeValueObject` in `factory/audit/domain/schemas/audit-scope.schema.ts` and `factory/audit/domain/value-objects/audit-scope.value-object.ts`, moving the domain-file and core-count selection out of `AuditUseCase`
-- [ ] app-domain: write `AuditRoundSchema` (identity `id` first, documented) in `factory/audit/domain/schemas/audit-round.schema.ts`
-- [ ] app-domain: write `AuditRoundEntity` in `factory/audit/domain/entities/audit-round.entity.ts`, moving the batching, question building, candidate narrowing and threshold of `AuditFunnelService.inspect` into `open`, `nextQuestions`, `record` and `findings`
-- [ ] app-domain: delete `factory/audit/domain/services/audit-funnel.service.ts` and the empty `services` folder
-- [ ] app-domain: move `test/unit/audit/domain/services/audit-funnel.service.test.ts` to `test/unit/audit/domain/entities/audit-round.entity.test.ts`, and write `audit-scope.value-object.test.ts`
-- [ ] app-domain: verify the phase: `pnpm run test -- test/unit/audit`
+- [x] app-domain: write `AuditScopeSchema` and `AuditScopeValueObject` in `factory/audit/domain/schemas/audit-scope.schema.ts` and `factory/audit/domain/value-objects/audit-scope.value-object.ts`, moving the domain-file and core-count selection out of `AuditUseCase`
+- [x] app-domain: write `AuditRoundSchema` (identity `id` first, documented) in `factory/audit/domain/schemas/audit-round.schema.ts`
+- [x] app-domain: write `AuditRoundEntity` in `factory/audit/domain/entities/audit-round.entity.ts`, moving the batching, question building, candidate narrowing and threshold of `AuditFunnelService.inspect` into `open`, `nextQuestions`, `record` and `findings`
+- [x] app-domain: delete `factory/audit/domain/services/audit-funnel.service.ts` and the empty `services` folder
+- [x] app-domain: move `test/unit/audit/domain/services/audit-funnel.service.test.ts` to `test/unit/audit/domain/entities/audit-round.entity.test.ts`, and write `audit-scope.value-object.test.ts`
+- [x] app-domain: verify the phase: `pnpm run test -- test/unit/audit`
 
 ### Phase 3: The use case only orchestrates
 
@@ -118,13 +118,15 @@ export class AuditUseCase {
 - `test/acceptance/audit/audit.feature.test.ts` passes unchanged.
 - `test/integration/audit/audit-repository.test.ts` passes unchanged.
 
-- [ ] app-domain: rewrite `AuditUseCase.execute`: check `RubricEntity.precondition`, read the rubrics, packages and files, hydrate `RubricEntity`, `AuditScopeValueObject` and `AuditLedgerEntity`, loop `AuditRoundEntity.nextQuestions` → `repository.askQuestions` → `record` until `isFinished`, save the pass, and return `AuditResultParams`
-- [ ] app-domain: remove the `funnel` and `rubric` fields and the `byRange` helper from `AuditUseCase`, moving the ordering of findings to `AuditRoundEntity.findings`
-- [ ] cli-framework: build the report lines in `AuditController` from `AuditResultParams` (each finding's `format()`, the ledger's `generateSummary`, the incomplete reasons), returning them as `ControllerResult.lines`
-- [ ] app-domain: run `pnpm run factory:dev line audit --full` with the key set and confirm S12, S25, S28, S31 and S32 raise no warning on `factory/audit`, recording any under Feedback
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: rewrite `AuditUseCase.execute`: check `RubricEntity.precondition`, read the rubrics, packages and files, hydrate `RubricEntity`, `AuditScopeValueObject` and `AuditLedgerEntity`, loop `AuditRoundEntity.nextQuestions` → `repository.askQuestions` → `record` until `isFinished`, save the pass, and return `AuditResultParams`
+- [x] app-domain: remove the `funnel` and `rubric` fields and the `byRange` helper from `AuditUseCase`, moving the ordering of findings to `AuditRoundEntity.findings`
+- [x] cli-framework: build the report lines in `AuditController` from `AuditResultParams` (each finding's `format()`, the ledger's `generateSummary`, the incomplete reasons), returning them as `ControllerResult.lines`
+- [x] app-domain: run `pnpm run factory:dev line audit --full` with the key set and confirm S12, S25, S28, S31 and S32 raise no warning on `factory/audit`, recording any under Feedback
+- [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- The live full audit judged 269 core files. S12, S25, S28, S31 and S32 raised no warning on `factory/audit`. S10 flagged `factory/audit/infrastructure/repository-implementations/audit.repository-implementation.ts` at lines 25–27 and 41–47.
 
 ## Next step
 

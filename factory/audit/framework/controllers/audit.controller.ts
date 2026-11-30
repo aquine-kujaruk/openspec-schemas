@@ -4,7 +4,7 @@ import type { ReviewParams } from "../../../shared/domain/schemas/review.schema.
 import { DecisionModelAdapter } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
-import { AuditUseCase, type AuditInput, type AuditReport } from "../../application/use-cases/audit.use-case.ts";
+import { AuditUseCase, type AuditInputParams, type AuditResultParams } from "../../application/use-cases/audit.use-case.ts";
 import { AuditAdapter } from "../../infrastructure/adapters/audit.adapter.ts";
 import { AuditRepositoryImplementation } from "../../infrastructure/repository-implementations/audit.repository-implementation.ts";
 
@@ -19,25 +19,40 @@ type Project = {
 };
 
 export class AuditController extends BaseController {
-  static async review(request: CliRequest): Promise<ControllerResult<AuditReport>> {
+  static async review(request: CliRequest): Promise<ControllerResult<AuditResultParams>> {
     await this.initialize();
 
     const warnings: string[] = [];
     const { repository, input } = this.records(request.workingDirectory, warnings);
     const report = await new AuditUseCase(repository).execute({ ...input, full: request.args.includes("--full") });
 
-    if (!("lines" in report)) return { data: report, warnings, failure: { kind: report.code === 2 ? "invalid" : "broken", message: report.issue } };
+    if ("issue" in report) {
+      return { data: report, warnings, failure: { kind: report.code === 2 ? "invalid" : "broken", message: report.issue } };
+    }
 
-    return report.code === 0
-      ? { data: report, lines: report.lines, warnings }
-      : { data: report, lines: report.lines, warnings, failure: { kind: "broken", message: "" } };
+    const lines = report.findings.map((finding) => finding.format());
+
+    if (report.code === 0) {
+      const { counts, ledger, rubric, skippedRows, full } = report;
+      lines.push(...ledger.generateSummary(report.findings.length, counts.judged, counts.selected, rubric, skippedRows, full));
+
+      return { data: report, lines, warnings };
+    }
+
+    if (report.counts) {
+      lines.push(`${report.findings.length} partial warnings; ${report.counts.judged} of ${report.counts.selected} distinct core files submitted`);
+    }
+
+    lines.push(...report.incomplete.map((reason) => `incomplete: ${reason}`));
+
+    return { data: report, lines, warnings, failure: { kind: "broken", message: "" } };
   }
 
   private static initialize(): Promise<void> {
     return this.plant<Project>("project").initialize();
   }
 
-  private static records(root: string, warnings: string[]): { repository: AuditRepositoryImplementation; input: AuditInput } {
+  private static records(root: string, warnings: string[]): { repository: AuditRepositoryImplementation; input: AuditInputParams } {
     const project = this.plant<Project>("project");
     const config = project.architecture.review;
     const key = new EnvironmentAdapter().loadEnv(root, runtime.environment())[config.keyVariable];
