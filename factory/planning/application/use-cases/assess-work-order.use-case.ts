@@ -34,7 +34,7 @@ export class AssessWorkOrderUseCase {
     const findings = change.plan === undefined ? missing : await this.judgeAndValidate(root, change, change.plan, process);
 
     findings.push(
-      ...this.policy.productFindings(change, process.products),
+      ...this.policy.productFindings(change, process.products, process.workstreams.length > 0),
       ...this.policy.linkFindings(change, (name) => this.records.findWorkOrder(root, name) ?? this.records.findArchivedWorkOrder(root, name)),
     );
 

@@ -13,7 +13,9 @@ export type Overrides = Omit<DeepPartial<FactoryConfig>, "platform"> & {
   platform?: string | PlatformParams;
 };
 
-export type ProductEntry = Overrides & { root: string; schema: string };
+export type LegacyProductEntry = { root: string; legacy: true };
+export type ProductEntry = (Overrides & { root: string; schema: string; legacy?: false }) | LegacyProductEntry;
+export const isLegacy = (entry: ProductEntry): entry is LegacyProductEntry => entry.legacy === true;
 
 export type ProtectedAreaAddition = { name: string; paths: string[]; guidance: string };
 export type RestrictedAreaAddition = { name: string; paths: string[]; guidance: string };

@@ -11,6 +11,7 @@ import { AuthorizeWriteSaga } from "../sagas/authorize-write.saga.ts";
 
 type Products = {
   projectProducts(root: string): Promise<Array<{ name: string; root: string; config: FactoryConfig }>>;
+  legacyProducts(root: string): Promise<Array<{ name: string; root: string }>>;
   readProjectConfig(root: string): Promise<ProjectConfig | undefined>;
   productRoots(config: FactoryConfig): string[];
 };
@@ -41,7 +42,10 @@ export class ChangeControlController extends BaseController {
 
   private static async configuration(root: string) {
     const products = this.plant<Products>("products");
-    const [registered, config] = await Promise.all([products.projectProducts(root), products.readProjectConfig(root)]);
+
+    const [registered, legacy, config] = await Promise.all([
+      products.projectProducts(root), products.legacyProducts(root), products.readProjectConfig(root),
+    ]);
 
     const lines = registered.map((line) => ({
       name: line.name, folder: line.root, roots: products.productRoots(line.config), acceptance: line.config.acceptance,
@@ -49,7 +53,10 @@ export class ChangeControlController extends BaseController {
 
     return {
       root,
-      lines,
+      lines: [
+        ...lines,
+        ...legacy.map(({ name, root }) => ({ name, folder: root, roots: [root], acceptance: "", legacy: true })),
+      ],
       additions: config?.protectedAreas,
       restrictedAreas: config?.restrictedAreas ?? [],
     };

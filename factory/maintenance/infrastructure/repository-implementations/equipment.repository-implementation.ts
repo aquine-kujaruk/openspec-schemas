@@ -26,8 +26,12 @@ export class EquipmentRepositoryImplementation implements EquipmentRepositoryInt
     this.read(() => this.resources.repairEquipment(root, equipment, repair));
   }
 
-  readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]) {
-    return this.read(() => this.resources.readNotes(root, equipment, env));
+  async readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]) {
+    try {
+      return await this.resources.readNotes(root, equipment, env);
+    } catch (cause) {
+      throw new MaintenanceException(cause instanceof Error ? cause.message : String(cause), { cause });
+    }
   }
 
   listProcedures(root: string) {

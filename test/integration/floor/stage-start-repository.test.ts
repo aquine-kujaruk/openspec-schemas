@@ -97,4 +97,23 @@ describe("stage start repository", () => {
     expect(prepared.status, prepared.output).toBe(0);
     expect(existsSync(join(root, "src/shared/domain"))).toBe(true);
   }, 120_000);
+
+  it("lets a no-code work order fix a legacy product and reach verification", () => {
+    const root = project();
+    const name = "fix-legacy";
+    const legacy = "api-legacy";
+    const legacyPath = `apps/${legacy}/src/main.ts`;
+    write(root, "factory.config.ts", `export default { products: { "${legacy}": { root: "apps/${legacy}", legacy: true } } };\n`);
+    change(root, name, { schema: "spec-plan", product: legacy, deltas: {} });
+
+    const started = run(root, "stage", "start", name);
+    expect(started.status, started.output).toBe(0);
+    expect(run(root, "write", "authorize", legacyPath)).toEqual({ status: 0, output: "" });
+    expect(run(root, "stage", "hold").output).toContain("continue Phase 1");
+
+    change(root, name, { schema: "spec-plan", product: legacy, deltas: {}, parts: { phases: [true] } });
+    const verified = run(root, "work-order", "inspect", name);
+    expect(verified.status, verified.output).toBe(0);
+    expect(run(root, "stage", "hold")).toEqual({ status: 0, output: "" });
+  }, 120_000);
 });

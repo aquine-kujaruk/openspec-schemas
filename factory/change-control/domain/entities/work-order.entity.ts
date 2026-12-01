@@ -13,6 +13,6 @@ export class WorkOrderEntity {
   }
 
   admits(line?: LineEntity): boolean {
-    return line ? this.line === line.name : this.builds;
+    return line ? this.line === line.name && !(line.legacy && this.builds) : this.builds;
   }
 }

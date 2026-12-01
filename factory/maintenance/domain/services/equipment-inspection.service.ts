@@ -109,6 +109,9 @@ export class EquipmentInspectionService {
       `the key ${name} that the procedure ${slug} (${file}) needs is in neither the environment nor .env: only the person can add it`,
     );
 
+    for (const product of reading.legacyProducts)
+      found.push(`the product ${product} is legacy: no check runs over it; delete it from factory.config.ts and its folder when its migration ends, or keep it on purpose while it serves production`);
+
     const { name, version } = equipment.packageManager;
 
     if (reading.packageManagerVersion && reading.packageManagerVersion !== version)

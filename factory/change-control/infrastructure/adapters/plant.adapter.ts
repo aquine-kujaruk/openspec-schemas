@@ -57,7 +57,7 @@ export class PlantAdapter implements PlantAdapterInterface {
 
   async readConfiguration(): Promise<PlantResponse> {
     const { additions, ...configuration } = this.configuration;
-    const protectedAreas = configuration.protectedAreas ?? await this.protections(configuration.lines.map(({ acceptance }) => acceptance), additions);
+    const protectedAreas = configuration.protectedAreas ?? await this.protections(configuration.lines.flatMap(({ acceptance }) => acceptance ? [acceptance] : []), additions);
 
     return PlantResponseSchema.parse({ ...configuration, protectedAreas });
   }

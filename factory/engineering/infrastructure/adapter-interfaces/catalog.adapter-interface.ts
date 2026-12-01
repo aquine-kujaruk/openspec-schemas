@@ -10,6 +10,7 @@ import type {
 } from "../../../shared/domain/schemas/line-types.schema.ts";
 
 import type { ProjectConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
+export { isLegacy, type LegacyProductEntry } from "../../../shared/domain/schemas/configuration.schema.ts";
 export type { CoreDefinition, ProjectConfig, SchemaDefinition, TopologyParams, WorkstreamDeclaration };
 
 export type CatalogResourceKind = "core" | "workstream" | "validator" | "question policy" | "template";
@@ -161,7 +162,10 @@ const guidance = z.object({ name: z.string(), paths: StringsResponseSchema, guid
 export const ProjectConfigModuleResponseSchema = z.object({
   default: OverridesResponseSchema.extend({
     schema: z.string().optional(),
-    products: z.record(z.string(), OverridesResponseSchema.extend({ root: z.string(), schema: z.string() })).optional(),
+    products: z.record(z.string(), z.discriminatedUnion("legacy", [
+      z.object({ root: z.string().min(1), legacy: z.literal(true) }),
+      OverridesResponseSchema.extend({ root: z.string().min(1), schema: z.string().min(1), legacy: z.literal(false).optional() }),
+    ])).optional(),
     implement: z.object({ runner: z.union([z.literal("session"), z.object({ command: z.string() })]).optional() }).optional(),
     protectedAreas: z.array(guidance).optional(),
     restrictedAreas: z.array(guidance).optional(),

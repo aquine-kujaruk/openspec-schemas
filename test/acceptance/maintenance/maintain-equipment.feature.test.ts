@@ -756,4 +756,34 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
   })
+
+  describe('Rule: Setup notes each legacy product while it stands', () => {
+    // Line 263
+    test('setup with the products `api at apps/api, api-legacy at apps/api-legacy marked legacy` notes `the product api-legacy is legacy`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, api-legacy at apps/api-legacy marked legacy`
+      await steps.projectDeclaresProducts('api at apps/api, api-legacy at apps/api-legacy marked legacy')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it notes `the product api-legacy is legacy`
+      await steps.setupNotes('the product api-legacy is legacy')
+      // And it exits with status `0`
+      await steps.setupExitStatus('0')
+    })
+
+    // Line 263
+    test('setup with the products `api at apps/api, worker at apps/worker` notes `nothing about a legacy product`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, worker at apps/worker`
+      await steps.projectDeclaresProducts('api at apps/api, worker at apps/worker')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it notes `nothing about a legacy product`
+      await steps.setupNotes('nothing about a legacy product')
+      // And it exits with status `0`
+      await steps.setupExitStatus('0')
+    })
+  })
 })

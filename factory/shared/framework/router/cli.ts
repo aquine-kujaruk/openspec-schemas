@@ -95,13 +95,18 @@ export const runCli = async (
     return 2;
   }
 
-  if (
-    handler.product &&
-    !host.selectedProduct()
-  ) {
-    const products = await host.products();
+  if (handler.product) {
+    const selected = host.selectedProduct();
+    const legacy = (await host.legacyProducts()).filter(({ name }) => !selected || name === selected);
 
-    if (products.length > 1) {
+    for (const { name } of legacy)
+      host.say(`■ product ${name}: legacy, unchecked (delete it when its migration ends, or keep it on purpose)`);
+
+    if (selected && legacy.length) return 0;
+
+    const products = selected ? [] : await host.products();
+
+    if (!selected && (products.length > 1 || legacy.length)) {
       let status = 0;
       const failing: string[] = [];
 

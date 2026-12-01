@@ -49,6 +49,7 @@ const EquipmentReadingSchema = z.object({
 export type EquipmentReadingParams = z.infer<typeof EquipmentReadingSchema>;
 
 const EquipmentNotesSchema = z.object({
+  legacyProducts: z.array(z.string()),
   missingKeys: z.array(z.object({ name: z.string(), slug: z.string(), file: z.string() })),
   packageManagerVersion: z.string().optional(),
   pendingApprovals: z.boolean(),

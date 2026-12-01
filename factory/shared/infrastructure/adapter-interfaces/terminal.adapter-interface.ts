@@ -14,6 +14,7 @@ export type CliHost = {
   selectedProduct: () => string | undefined;
   selectProduct: (name: string) => void;
   products: () => Promise<Array<{ name: string }>>;
+  legacyProducts: () => Promise<Array<{ name: string }>>;
   runForProduct: (name: string, command: string, args: string[]) => number;
   say: (line: string) => void;
   warn: (line: string) => void;

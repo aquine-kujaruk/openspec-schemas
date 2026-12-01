@@ -196,6 +196,7 @@ export function createSteps() {
       noBehaviour = marked === "set";
     },
     async projectDeclaresProducts(products: string): Promise<void> {
+      // The declarations may include a product marked legacy without a schema.
       declareProducts(root, products);
     },
     async changeNamesProduct(schema: string, named: string): Promise<void> {

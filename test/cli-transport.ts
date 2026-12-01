@@ -11,6 +11,7 @@ export function memoryHost(overrides: Partial<CliHost> = {}) {
     selectedProduct: () => undefined,
     selectProduct: () => {},
     products: async () => [],
+    legacyProducts: async () => [],
     runForProduct: () => 0,
     say: (line) => output.push(line),
     warn: (line) => errors.push(line),
