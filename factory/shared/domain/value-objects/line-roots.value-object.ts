@@ -3,6 +3,7 @@ import { LineRootsSchema, type LineRootsParams } from "../schemas/line-roots.sch
 
 export class LineRootsValueObject {
   readonly modules!: string;
+  readonly modulePackages!: boolean;
   readonly productSpecs!: string;
   readonly entry!: string[];
   readonly acceptance!: string;

@@ -35,6 +35,7 @@ export function createSteps() {
   let own: number | undefined;
   let priorRepairRuns = 0;
   let productPlatform: string | undefined;
+  let modulePackages = false;
   let projectPackages: Record<string, string> = {};
   let outcome: MaintenanceReportAggregate | null = null;
   let instructionAgent = "codex";
@@ -54,6 +55,7 @@ export function createSteps() {
       project: {
         testRunner: "vitest",
         typeChecker: { name: "typescript", version: "7.0.2" },
+        workspace: { packages: { "vite-plus": "1.8.0" }, node: "^22.18.0 || ^24.11.0 || >=26.0.0" },
         ...(productPlatform ? { e2e: { packages: E2E, node: "22.22.3" } } : {}),
       },
     });
@@ -78,6 +80,7 @@ export function createSteps() {
         ...projectPackages,
       },
       web: productPlatform === "web",
+      modulePackages,
       node: "22.22.3",
       agents: targets.map((name) => ({
         name,
@@ -190,6 +193,9 @@ export function createSteps() {
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
+    },
+    productModulePackagesSetting(packages: string) {
+      modulePackages = packages === "on";
     },
 
     // Action

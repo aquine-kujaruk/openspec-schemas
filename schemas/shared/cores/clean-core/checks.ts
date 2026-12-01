@@ -1,4 +1,5 @@
 import { posix } from "node:path";
+import { moduleRoots } from "factory/sdk";
 import type { Check } from "factory/sdk";
 
 const OFF = [
@@ -26,11 +27,19 @@ const OFF = [
  * own check and the completion gate do not.
  */
 /** What the product reaches from: its entries, every test and the configuration. */
-const reached = (o: Parameters<Check["config"]>[0]): string[] => [
+type CheckOptions = Parameters<Check["config"]>[0];
+
+const testFiles = (options: CheckOptions, kind: "acceptance" | "integration" | "unit", pattern = "**/*.test.ts") =>
+  options[kind].includes("{module}")
+    ? moduleRoots.of(options).testPattern(kind, pattern)
+    : options[kind] + "/" + pattern;
+
+const reached = (o: CheckOptions): string[] => [
   ...o.entry,
-  `${o.acceptance}/**/*.test.ts`,
-  `${o.unit}/**/*.test.ts`,
-  `${o.integration}/**/*.test.ts`,
+  `${o.modules}/vite.config.ts`,
+  testFiles(o, "acceptance"),
+  testFiles(o, "unit"),
+  testFiles(o, "integration"),
   // The end-to-end tests of a web product and the configuration they run with.
   `${o.e2e}/**/*.e2e.ts`,
   "e2e.config.ts",
@@ -58,6 +67,6 @@ export const wholeProduct: Check[] = [
     {
       id: "duplication-below-threshold",
       args: ["dupes", "--mode", "semantic", "--threshold", "2", "--quiet"],
-      config: (o) => ({ ignorePatterns: [`${o.acceptance}/**/*.feature.test.ts`] }),
+      config: (o) => ({ ignorePatterns: [testFiles(o, "acceptance", "**/*.feature.test.ts")] }),
     },
 ];

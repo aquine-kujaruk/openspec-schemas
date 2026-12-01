@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const LineRootsSchema = z.object({
   modules: z.string(),
+  modulePackages: z.boolean().default(false),
   productSpecs: z.string(),
   entry: z.array(z.string()),
   acceptance: z.string(),
@@ -13,4 +14,4 @@ export const LineRootsSchema = z.object({
   allowUnmatched: z.array(z.string()).optional(),
 });
 
-export type LineRootsParams = z.infer<typeof LineRootsSchema>;
+export type LineRootsParams = z.input<typeof LineRootsSchema>;

@@ -1,3 +1,4 @@
+import { ModuleRootsValueObject } from "../../../shared/domain/value-objects/module-roots.value-object.ts";
 import { DefaultSchemaResponseSchema, ConfigResponseSchema, CoreModuleResponseSchema, DefinitionModuleResponseSchema, ProjectConfigModuleResponseSchema, WorkstreamModuleResponseSchema } from "../adapter-interfaces/catalog.adapter-interface.ts";
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -511,7 +512,7 @@ function createProductCatalog(
   ): FactoryConfig => {
     const { products: _products, schema: _schema, ...shared } = top ?? {};
     const { root, schema: _own, legacy: _legacy, ...own } = entry;
-    const merged = resolveConfig(resolveConfig(defaults, shared), own);
+    const merged = resolveConfig(defaults, shared, own);
 
     const productSpecs =
       own.productSpecs ??
@@ -676,12 +677,16 @@ function createProductCatalog(
   ): Promise<Product> =>
     named ? productNamed(project, named) : currentProduct(project);
 
-  const productRoots = (config: FactoryConfig): string[] => [
-    config.modules.replace(/\/\*$/, ""),
-    config.acceptance,
-    config.integration,
-    config.unit,
-  ];
+  const productRoots = (config: FactoryConfig): string[] => {
+    const roots = ModuleRootsValueObject.of(config);
+
+    return [
+      config.modules.replace(/\/\*$/, ""),
+      roots.testPattern("acceptance"),
+      roots.testPattern("integration"),
+      roots.testPattern("unit"),
+    ];
+  };
 
   return {
     PRODUCT_VARIABLE,

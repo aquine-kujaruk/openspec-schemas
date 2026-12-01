@@ -66,3 +66,5 @@ export const {
 
 export { rubricWarnings } from "./inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
 export { PlantAdapter } from "./engineering/infrastructure/adapters/plant.adapter.ts";
+
+export { ModuleRootsValueObject as moduleRoots } from "./shared/domain/value-objects/module-roots.value-object.ts";

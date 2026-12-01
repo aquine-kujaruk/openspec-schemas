@@ -1,3 +1,5 @@
 schema: clean-cli
 created: 2026-12-01
-x-linked: [modules-are-bounded-contexts, legacy-products, clean-backend-transports]
+x-linked: [ modules-are-bounded-contexts, legacy-products, clean-backend-transports ]
+x-stage: "Phase 5: Setup asks for Vite Plus, and the docs teach the workspace"
+x-verified: 6ed615792310f5e03360335f68ba6c6d82605b22fa36db0df4f53bf4f40b5166

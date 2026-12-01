@@ -31,17 +31,15 @@ export class QualityCertificateFileAdapter implements QualityCertificateFileAdap
   async digestOf(name: string): Promise<string> {
     const { root, orders } = this;
 
-    const files = [
+    const files = [...new Set([
       join(orders, name, "plan.md"),
       ...globSync("specs/**/*.md", { cwd: join(root, orders, name) }).map((file) => join(orders, name, file)),
       ...(await this.productRoots(name)).flatMap((dir) =>
-        existsSync(join(root, dir))
-          ? globSync("**/*", { cwd: join(root, dir), withFileTypes: true })
-              .filter((file) => file.isFile())
-              .map((file) => join(file.parentPath, file.name).slice(root.length + 1))
-          : [],
+        globSync(existsSync(join(root, dir)) ? dir + "/**/*" : dir, { cwd: root, withFileTypes: true })
+          .filter((file) => file.isFile())
+          .map((file) => join(file.parentPath, file.name).slice(root.length + 1)),
       ),
-    ].sort();
+    ])].sort();
 
     const digest = createHash("sha256");
 

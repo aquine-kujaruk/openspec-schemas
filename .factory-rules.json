@@ -54,7 +54,7 @@
     "no-import-cycles": "162a488c97f6ac95",
     "no-magic-closed-set-strings": "4ad6ca10a2ae5802",
     "no-raw-error-in-core": "dad3fcf6bffcbbfc",
-    "no-tests-in-src": "f6b6a3c70cbf058c",
+    "no-tests-in-src": "81e78eb8b93fe9e1",
     "no-unused-exports": "7fd5b6f86efd7de5",
     "no-unused-files": "44087f5ab901199b",
     "only-adapters-touch-environment": "fd907753ee75dea6",

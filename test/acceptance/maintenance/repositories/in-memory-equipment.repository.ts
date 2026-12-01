@@ -14,6 +14,7 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     missingRoots: [],
     declared: {},
     web: false,
+    modulePackages: false,
     node: "22.22.3",
     agents: [],
   };

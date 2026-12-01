@@ -22,6 +22,8 @@ export default {
 };
 ```
 
+Set `modulePackages` in `factory.config.ts` to control generated workspace packages and module-local test roots. It defaults to true for `clean-backend` and `clean-react`.
+
 ## Install
 
 You need git, curl, Node 22.18 or later (22.22.3 for `frontend` and `fullstack`) and pnpm. In the root of your project (with a `package.json`; `pnpm init` makes one):

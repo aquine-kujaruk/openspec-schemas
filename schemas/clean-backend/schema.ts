@@ -27,6 +27,7 @@ export default {
   exampleSettings: { transports: [...TRANSPORTS] },
   defaults: {
     ...defaults,
+    modulePackages: true,
     frameworks: { core: delivery, infrastructure: delivery },
     workstreams: {
       "backend-framework": { dependsOn: [] },

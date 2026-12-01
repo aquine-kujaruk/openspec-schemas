@@ -1,3 +1,4 @@
+import { matchesGlob } from "node:path";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { ProtectedAreaSchema, type ProtectedAreaParams } from "../schemas/protected-area.schema.ts";
 
@@ -19,7 +20,7 @@ export class ProtectedAreaValueObject {
     return this.patterns.some((pattern) =>
       this.regularExpression
         ? new RegExp(pattern).test(path)
-        : path === pattern || path.startsWith(`${pattern}/`),
+        : path === pattern || path.startsWith(`${pattern}/`) || matchesGlob(path, pattern),
     );
   }
 }

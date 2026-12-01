@@ -1,3 +1,4 @@
+import { defaults } from "../../../schemas/spec-plan/schema.ts";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -106,7 +107,7 @@ function layerFixture() {
   const messages: string[] = [];
   const gauges = new GherkinAdapter({
     async layoutOf() {
-      return { repository: true, acceptance: "test/acceptance", adapterFolders: () => [output] };
+      return { repository: true, options: defaults, adapterFolders: () => [output] };
     },
     productTestOf: () => "",
     mergedSpecs: async () => undefined,
@@ -118,7 +119,7 @@ function layerFixture() {
       messages.push(result.stdout, result.stderr);
       return result;
     },
-    config: { productSpecs: "openspec/specs/product/*/*/spec.md", acceptance: "test/acceptance" },
+    config: { ...defaults, productSpecs: "openspec/specs/product/*/*/spec.md", acceptance: "test/acceptance" },
     loadSchema: async () => undefined,
     schemaNames: () => [],
     emitSchema: () => undefined,

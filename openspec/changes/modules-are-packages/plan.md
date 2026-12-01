@@ -34,6 +34,11 @@ In a product whose modules are packages, each bounded context is a package of on
 - This repository's tests run from one `vitest.config.ts` with one project per holder, and its product keeps tests in `test/<kind>/<module>/`. Source: `vitest.config.ts`, `factory.config.ts`, 2026-12-01.
 - The package needs Node `>=22.18` and this machine runs Node 22.23.2, inside the range Vite Plus supports. Source: `package.json` `engines`, `node --version`, 2026-12-01.
 
+- Vite Plus 1.8.0 ran the generated checks against the Factory source in an external two-module workspace. Billing replayed and only orders executed after editing the orders schema.
+  - Cold run. `vp run: 0/2 cache hit (0%), 2/2 successful.`
+  - Unchanged workspace. `vp run: 2/2 cache hit (100%), 2/2 successful, 9.12s saved.`
+  - Edited only the orders schema. `vp run: 1/2 cache hit (50%), 2/2 successful, 4.59s saved.`
+
 ## Decisions
 
 - Every bounded context of a backend or a web product is a package; a folder-only module was discarded because a change to one module would rerun every module's tests and builds. @by:person
@@ -54,7 +59,7 @@ In a product whose modules are packages, each bounded context is a package of on
 - The scope of a module package is the product's name, or the project's root package name when it declares no products. @by:agent
 - The package manifests pin `vite-plus` 1.8.0 under `project.workspace`, and setup reports it without installing it, as it does with the end-to-end tools. @by:agent
 - `factory module check` runs fallow and oxlint over the module and `shared` only and Vitest over the module's tests, so its cache entry does not depend on the other modules' files. @by:agent
-- The tasks name the workstreams of `clean-cli`, the schema this change is open with. When `clean-backend-transports` archives first, the feedback skill moves this change to `clean-backend` and its `cli-framework` tasks to `backend-framework`. @by:agent
+- The tasks name the workstreams of `clean-cli`, the schema this repository's product runs on until the delivery after the release that carries `clean-backend` (decision of `clean-backend-transports`, approved by the person), so the change is built and verified under `clean-cli`. @by:agent
 
 ## Open questions
 
@@ -131,37 +136,37 @@ export { ModuleRootsValueObject as moduleRoots } from "./shared/domain/value-obj
 
 These first steps go in series:
 
-- [ ] app-domain: add `modulePackages: boolean` to `Options` in `factory/shared/domain/schemas/line-types.schema.ts`; every product's resolved configuration carries it
-- [ ] app-domain: write `ModuleRootsValueObject` in `factory/shared/domain/value-objects/module-roots.value-object.ts` with the four members above
-- [ ] app-domain: write `test/unit/shared/domain/value-objects/module-roots.value-object.test.ts`, one case per member, with a root that has `{module}` and one that has not
-- [ ] app-domain: make `resolveConfig` in `factory/shared/domain/schemas/configuration.schema.ts` return `ModuleRootsValueObject.localize` of the merged configuration, so a product with module packages gets module-local test roots
-- [ ] modules: export `moduleRoots` from `factory/sdk.ts`, so the rules under `schemas/` reach the value object
-- [ ] set `modulePackages: false` in `defaults` of `schemas/spec-plan/schema.ts`
-- [ ] set `modulePackages: true` in the defaults of `schemas/clean-backend/schema.ts` and of `schemas/clean-react/schema.ts`
-- [ ] set `modulePackages: false` in `factory.config.ts`, so this repository keeps its tests where they are
+- [x] app-domain: add `modulePackages: boolean` to `Options` in `factory/shared/domain/schemas/line-types.schema.ts`; every product's resolved configuration carries it
+- [x] app-domain: write `ModuleRootsValueObject` in `factory/shared/domain/value-objects/module-roots.value-object.ts` with the four members above
+- [x] app-domain: write `test/unit/shared/domain/value-objects/module-roots.value-object.test.ts`, one case per member, with a root that has `{module}` and one that has not
+- [x] app-domain: make `resolveConfig` in `factory/shared/domain/schemas/configuration.schema.ts` return `ModuleRootsValueObject.localize` of the merged configuration, so a product with module packages gets module-local test roots
+- [x] modules: export `moduleRoots` from `factory/sdk.ts`, so the rules under `schemas/` reach the value object
+- [x] set `modulePackages: false` in `defaults` of `schemas/spec-plan/schema.ts`
+- [x] set `modulePackages: true` in the defaults of `schemas/clean-backend/schema.ts` and of `schemas/clean-react/schema.ts`
+- [x] set `modulePackages: false` in `factory.config.ts`, so this repository keeps its tests where they are
 
 Each adapter that joins a test root with a module switches to the value object. These five steps are independent and may go in parallel:
 
-- [ ] adapters: make `productTestOf` in `factory/inspection/infrastructure/adapters/gherkin.adapter.ts` write a generated acceptance test at `testRoot("acceptance", module)/<use-case>.feature.test.ts`
-- [ ] adapters: make `KINDS` in `factory/inspection/infrastructure/adapters/gauge-run.adapter.ts` include `testPattern(kind, "**/*.test.ts")`
-- [ ] adapters: make the module roots of `--module` in `factory/inspection/infrastructure/adapters/lint.adapter.ts` use `testRoot(kind, module)` for the three kinds
-- [ ] adapters: make the product roots at `factory/engineering/infrastructure/adapters/catalog.adapter.ts:650-657` list `testPattern(kind)` for the three kinds
-- [ ] adapters: make the `{acceptance}` paths of `factory/change-control/infrastructure/adapters/plant.adapter.ts` expand to `testPattern("acceptance")`, so the write guard still recognises generated tests
+- [x] adapters: make `productTestOf` in `factory/inspection/infrastructure/adapters/gherkin.adapter.ts` write a generated acceptance test at `testRoot("acceptance", module)/<use-case>.feature.test.ts`
+- [x] adapters: make `KINDS` in `factory/inspection/infrastructure/adapters/gauge-run.adapter.ts` include `testPattern(kind, "**/*.test.ts")`
+- [x] adapters: make the module roots of `--module` in `factory/inspection/infrastructure/adapters/lint.adapter.ts` use `testRoot(kind, module)` for the three kinds
+- [x] adapters: make the product roots at `factory/engineering/infrastructure/adapters/catalog.adapter.ts:650-657` list `testPattern(kind)` for the three kinds
+- [x] adapters: make the `{acceptance}` paths of `factory/change-control/infrastructure/adapters/plant.adapter.ts` expand to `testPattern("acceptance")`, so the write guard still recognises generated tests
 
 The rules under `schemas/` build their zones and paths with the value object instead of `${o.acceptance}` and its siblings. They are outside product code and may go in parallel:
 
-- [ ] rewrite the zones, oxlint files and the path expression of `schemas/shared/cores/clean-core/workstreams/app-domain/acceptance.rules.ts` with `moduleRoots.of(o).testPattern` and `testPath`, including `repositories/**`
-- [ ] rewrite the zones, oxlint files and `unit-test-targets-core-file` of `schemas/shared/cores/clean-core/workstreams/app-domain/unit.rules.ts` the same way
-- [ ] rewrite the zones, oxlint files and `integration-test-targets-repository-implementation` of `schemas/shared/cores/clean-core/workstreams/infrastructure/integration.rules.ts` the same way
-- [ ] make `no-tests-in-src` in `schemas/shared/cores/clean-core/workstreams/modules/modules.rules.ts` skip `testPattern(kind)` for the three kinds, and `no-harness-escapes` cover them, so a test inside its module's `test/<kind>/` passes and any other test under the modules root breaks it
-- [ ] make `reached` in `schemas/shared/cores/clean-core/checks.ts` list `testPattern(kind, "**/*.test.ts")` for the three kinds and `<modules folder>/*/vite.config.ts`
-- [ ] add `<modules folder>/*/package.json` and `<modules folder>/*/vite.config.ts` to `allowUnmatched` in `defaults` of `schemas/spec-plan/schema.ts`, so `every-file-in-a-zone` accepts the generated files
-- [ ] update the title of `no-tests-in-src` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, keeping the case `test-inside-src`
+- [x] rewrite the zones, oxlint files and the path expression of `schemas/shared/cores/clean-core/workstreams/app-domain/acceptance.rules.ts` with `moduleRoots.of(o).testPattern` and `testPath`, including `repositories/**`
+- [x] rewrite the zones, oxlint files and `unit-test-targets-core-file` of `schemas/shared/cores/clean-core/workstreams/app-domain/unit.rules.ts` the same way
+- [x] rewrite the zones, oxlint files and `integration-test-targets-repository-implementation` of `schemas/shared/cores/clean-core/workstreams/infrastructure/integration.rules.ts` the same way
+- [x] make `no-tests-in-src` in `schemas/shared/cores/clean-core/workstreams/modules/modules.rules.ts` skip `testPattern(kind)` for the three kinds, and `no-harness-escapes` cover them, so a test inside its module's `test/<kind>/` passes and any other test under the modules root breaks it
+- [x] make `reached` in `schemas/shared/cores/clean-core/checks.ts` list `testPattern(kind, "**/*.test.ts")` for the three kinds and `<modules folder>/*/vite.config.ts`
+- [x] add `<modules folder>/*/package.json` and `<modules folder>/*/vite.config.ts` to `allowUnmatched` in `defaults` of `schemas/spec-plan/schema.ts`, so `every-file-in-a-zone` accepts the generated files
+- [x] update the title of `no-tests-in-src` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, keeping the case `test-inside-src`
 
 The regenerated rule tests and the whole suite close the phase:
 
-- [ ] run `pnpm run factory:dev gauge make` and confirm `test-inside-src` still breaks `no-tests-in-src`
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] run `pnpm run factory:dev gauge make` and confirm `test-inside-src` still breaks `no-tests-in-src`
+- [x] modules: verify the phase: `pnpm run check`
 
 ### Phase 2: Preparing a line writes each module's package
 
@@ -185,27 +190,27 @@ staleModulePackages(plant: PlantEntity, line: LineEntity): Promise<string[]>;  /
 
 The text both files carry is decided in the value object and tested before anything writes it:
 
-- [ ] app-domain: write `ModulePackageValueObject` in `factory/engineering/domain/value-objects/module-package.value-object.ts`
-- [ ] app-domain: write `test/unit/engineering/domain/value-objects/module-package.value-object.test.ts`: the manifest of `billing` importing `shared` in product `api`, and the `vite.config.ts` command with and without a product
-- [ ] app-domain: add `prepareModulePackages` and `staleModulePackages` to `factory/engineering/application/repository-interfaces/plant.repository-interface.ts`
-- [ ] app-domain: make `PrepareLineUseCase` in `factory/engineering/application/use-cases/prepare-line.use-case.ts` also prepare the module packages, and take a `check` flag that returns the stale files instead of writing
+- [x] app-domain: write `ModulePackageValueObject` in `factory/engineering/domain/value-objects/module-package.value-object.ts`
+- [x] app-domain: write `test/unit/engineering/domain/value-objects/module-package.value-object.test.ts`: the manifest of `billing` importing `shared` in product `api`, and the generated vite.config.ts command with and without a product
+- [x] app-domain: add `prepareModulePackages` and `staleModulePackages` to `factory/engineering/application/repository-interfaces/plant.repository-interface.ts`
+- [x] app-domain: make `PrepareLineUseCase` in `factory/engineering/application/use-cases/prepare-line.use-case.ts` also prepare the module packages, and take a `check` flag that returns the stale files instead of writing
 
 The adapter reads the modules, their imports and the spec folders, writes the two files and the workspace entry. These steps go in series:
 
-- [ ] adapters: list a product's modules (folders under the modules root, plus the module folders of `productSpecs` and of `deltaSpecGlob` for open changes) in `factory/engineering/infrastructure/adapters/plant.adapter.ts`
-- [ ] adapters: read each module's relative imports that resolve into another module of the same product in `factory/engineering/infrastructure/adapters/plant.adapter.ts`
-- [ ] adapters: write each module's `package.json` and `vite.config.ts`, and add `<root>/<modules folder>/*` to the root `pnpm-workspace.yaml` (creating it with `packages:` when absent, keeping its other keys) in `factory/engineering/infrastructure/adapters/plant.adapter.ts`
-- [ ] adapters: compare the files on disk with the computed ones for `staleModulePackages` in `factory/engineering/infrastructure/adapters/plant.adapter.ts`
-- [ ] infrastructure: implement both methods in `factory/engineering/infrastructure/repository-implementations/plant.repository-implementation.ts`
-- [ ] cli-framework: accept `--check` in `EngineeringController.prepare` of `factory/engineering/framework/controllers/engineering.controller.ts`, printing `stale <file>` per file and failing as `broken`, and update the usage of `line prepare` in `factory/engineering/framework/handlers/engineering.routes.ts`
-- [ ] adapters: in the whole-product branch of `check` in `factory/inspection/infrastructure/adapters/lint.adapter.ts`, run `line prepare --check` after the generated-tests freshness and record `module-packages-are-fresh` when it fails
+- [x] adapters: list a product's modules (folders under the modules root, plus the module folders of `productSpecs` and of `deltaSpecGlob` for open changes) in `factory/engineering/infrastructure/adapters/plant.adapter.ts`
+- [x] adapters: read each module's relative imports that resolve into another module of the same product in `factory/engineering/infrastructure/adapters/plant.adapter.ts`
+- [x] adapters: write each module's package.json and vite.config.ts, and add `<root>/<modules folder>/*` to the root pnpm-workspace.yaml (creating it with `packages:` when absent, keeping its other keys) in `factory/engineering/infrastructure/adapters/plant.adapter.ts`
+- [x] adapters: compare the files on disk with the computed ones for `staleModulePackages` in `factory/engineering/infrastructure/adapters/plant.adapter.ts`
+- [x] infrastructure: implement both methods in `factory/engineering/infrastructure/repository-implementations/plant.repository-implementation.ts`
+- [x] cli-framework: accept `--check` in `EngineeringController.prepare` of `factory/engineering/framework/controllers/engineering.controller.ts`, printing `stale <file>` per file and failing as `broken`, and update the usage of `line prepare` in `factory/engineering/framework/handlers/engineering.routes.ts`
+- [x] adapters: in the whole-product branch of `check` in `factory/inspection/infrastructure/adapters/lint.adapter.ts`, run `line prepare --check` after the generated-tests freshness and record `module-packages-are-fresh` when it fails
 
 The acceptance tests of `prepare-line` are generated from the delta spec; their steps build throwaway projects with `factory.config.ts`, a product `api` at `apps/api` and the module folders each row names:
 
-- [ ] app-domain: run `pnpm run factory:dev gauge make` to generate `test/acceptance/engineering/prepare-line.feature.test.ts`
-- [ ] app-domain: write the steps of `test/acceptance/engineering/prepare-line.feature.steps.ts`, one method per step name the spec uses
-- [ ] modules: run `pnpm run factory:dev line check` and fix what it reports
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: run `pnpm run factory:dev gauge make` to generate `test/acceptance/engineering/prepare-line.feature.test.ts`
+- [x] app-domain: write the steps of `test/acceptance/engineering/prepare-line.feature.steps.ts`, one method per step name the spec uses
+- [x] modules: run `pnpm run factory:dev line check` and fix what it reports
+- [x] modules: verify the phase: `pnpm run check`
 
 ### Phase 3: A module is checked as its own package
 
@@ -224,22 +229,22 @@ export class CheckModuleUseCase {
 
 The use case comes first; the controller and the adapters follow and may go in parallel with each other:
 
-- [ ] app-domain: write `CheckModuleUseCase` in `factory/inspection/application/use-cases/check-module.use-case.ts`
-- [ ] adapters: when `--module` is given, compose the fallow config of `check` in `factory/inspection/infrastructure/adapters/lint.adapter.ts` with the other modules' folders and test roots ignored, instead of filtering findings afterwards
-- [ ] adapters: accept `--module <module>` in `test` of `factory/inspection/infrastructure/adapters/gauge-run.adapter.ts`, including only `testRoot(kind, module)/**/*.test.ts`
-- [ ] cli-framework: add `InspectionController.checkModule` in `factory/inspection/framework/controllers/inspection.controller.ts`, refusing an unknown module as `invalid` with the list of modules
-- [ ] cli-framework: add the route `module check` with usage `module check <module> [--product <name>]: checks one module's rules and tests` in `factory/inspection/framework/handlers/inspection.routes.ts`
+- [x] app-domain: write `CheckModuleUseCase` in `factory/inspection/application/use-cases/check-module.use-case.ts`
+- [x] adapters: when `--module` is given, compose the fallow config of `check` in `factory/inspection/infrastructure/adapters/lint.adapter.ts` with the other modules' folders and test roots ignored, instead of filtering findings afterwards
+- [x] adapters: accept `--module <module>` in `test` of `factory/inspection/infrastructure/adapters/gauge-run.adapter.ts`, including only `testRoot(kind, module)/**/*.test.ts`
+- [x] cli-framework: add `InspectionController.checkModule` in `factory/inspection/framework/controllers/inspection.controller.ts`, refusing an unknown module as `invalid` with the list of modules
+- [x] cli-framework: add the route `module check` with usage `module check <module> [--product <name>]: checks one module's rules and tests` in `factory/inspection/framework/handlers/inspection.routes.ts`
 
 Its acceptance steps build a product `api` with module packages and the modules `billing`, `orders` and `shared`, breaking a rule or a unit test where each row says:
 
-- [ ] app-domain: run `pnpm run factory:dev gauge make` to generate `test/acceptance/inspection/check-module.feature.test.ts`
-- [ ] app-domain: write the steps of `test/acceptance/inspection/check-module.feature.steps.ts`
+- [x] app-domain: run `pnpm run factory:dev gauge make` to generate `test/acceptance/inspection/check-module.feature.test.ts`
+- [x] app-domain: write the steps of `test/acceptance/inspection/check-module.feature.steps.ts`
 
 Then the probe that could not run while planning, because `module check` did not exist: in a throwaway project outside the repository with two modules, `vite-plus` 1.8.0 and this working tree's `factory`, run `vp run -r check` twice and confirm the second run is all from cache, change one file of `orders` and confirm only `orders` reruns. Write the three summary lines in the phase's verification note.
 
-- [ ] run the cache probe above and record its `vp run` summary lines under Findings of this plan
-- [ ] modules: run `pnpm run factory:dev line check` and fix what it reports
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] run the cache probe above and record its `vp run` summary lines under Findings of this plan
+- [x] modules: run `pnpm run factory:dev line check` and fix what it reports
+- [x] modules: verify the phase: `pnpm run check`
 
 ### Phase 4: Starting a stage names the module packages to check
 
@@ -255,21 +260,21 @@ modulesTouched(modulesFolder: string): string[]; // sorted, unique
 
 These steps go in series:
 
-- [ ] app-domain: add `proves` to `StageSchema` in `factory/floor/domain/schemas/stage.schema.ts` and read it where the plan's stages are built in `factory/floor/domain/entities/plan.entity.ts`
-- [ ] app-domain: add `modulesTouched` to `StageEntity` in `factory/floor/domain/entities/stage.entity.ts`
-- [ ] app-domain: write `test/unit/floor/domain/entities/stage.entity.test.ts` cases for a module named by `proves`, by a task path, and by both
-- [ ] app-domain: return the touched modules from `StartStageUseCase` in `factory/floor/application/use-cases/start-stage.use-case.ts` when the product has module packages
-- [ ] cli-framework: print `check after each task: pnpm exec vp run --filter "...@<scope>/<module>" check` per module in `FloorController.implement` of `factory/floor/framework/controllers/floor.controller.ts`
+- [x] app-domain: add `proves` to `StageSchema` in `factory/floor/domain/schemas/stage.schema.ts` and read it where the plan's stages are built in `factory/floor/domain/aggregates/work-order.aggregate.ts`
+- [x] app-domain: add `modulesTouched` to `StageEntity` in `factory/floor/domain/entities/stage.entity.ts`
+- [x] app-domain: write `test/unit/floor/domain/entities/stage.entity.test.ts` cases for a module named by `proves`, by a task path, and by both
+- [x] app-domain: return the touched modules from `StartStageUseCase` in `factory/floor/application/use-cases/start-stage.use-case.ts` when the product has module packages
+- [x] cli-framework: print `check after each task: pnpm exec vp run --filter "...@<scope>/<module>" check` per module in `FloorController.implement` of `factory/floor/framework/controllers/floor.controller.ts`
 
 The implement skill tells the implementer to run those commands, and the flow guide says it too; these two may go in parallel:
 
-- [ ] rewrite step 7 of `schemas/shared/phases/implement/SKILL.md`: after each task, in a product with module packages, run the module checks `stage start` printed; otherwise the workstream's check as before; the phase's last task still runs the full check
-- [ ] describe module checks after each task in `docs/flow.md`
+- [x] rewrite step 7 of `schemas/shared/phases/implement/SKILL.md`: after each task, in a product with module packages, run the module checks `stage start` printed; otherwise the workstream's check as before; the phase's last task still runs the full check
+- [x] describe module checks after each task in `docs/flow.md`
 
-- [ ] app-domain: run `pnpm run factory:dev gauge make` to generate `test/acceptance/floor/start-stage.feature.test.ts`
-- [ ] app-domain: write the steps of `test/acceptance/floor/start-stage.feature.steps.ts`
-- [ ] modules: run `pnpm run factory:dev line check` and fix what it reports
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: run `pnpm run factory:dev gauge make` to generate `test/acceptance/floor/start-stage.feature.test.ts`
+- [x] app-domain: write the steps of `test/acceptance/floor/start-stage.feature.steps.ts`
+- [x] modules: run `pnpm run factory:dev line check` and fix what it reports
+- [x] modules: verify the phase: `pnpm run check`
 
 ### Phase 5: Setup asks for Vite Plus, and the docs teach the workspace
 
@@ -284,26 +289,31 @@ workspace?: { packages: Record<string, string>; node: string }; // { "vite-plus"
 
 The manifest type and the three manifests may go in parallel; the reading and the service follow in series:
 
-- [ ] app-domain: add `workspace` to `PackageManifest.project` in `factory/shared/domain/schemas/line-types.schema.ts`
-- [ ] pin `workspace: { packages: { "vite-plus": "1.8.0" }, node: "^22.18.0 || ^24.11.0 || >=26.0.0" }` in `packages/backend.ts`
-- [ ] pin the same `workspace` in `packages/frontend.ts`
-- [ ] pin the same `workspace` in `packages/fullstack.ts`
-- [ ] app-domain: add `modulePackages: boolean` to `factory/maintenance/domain/schemas/equipment-reading.schema.ts`
-- [ ] adapters: read whether any product resolves `modulePackages` on in `factory/maintenance/infrastructure/adapters/equipment.adapter.ts`
-- [ ] app-domain: report `the workspace tool` in `factory/maintenance/domain/services/equipment-inspection.service.ts`, as it reports `the end-to-end tool`
+- [x] app-domain: add `workspace` to `PackageManifest.project` in `factory/shared/domain/schemas/line-types.schema.ts`
+- [x] pin `workspace: { packages: { "vite-plus": "1.8.0" }, node: "^22.18.0 || ^24.11.0 || >=26.0.0" }` in `packages/backend.ts`
+- [x] pin the same `workspace` in `packages/frontend.ts`
+- [x] pin the same `workspace` in `packages/fullstack.ts`
+- [x] app-domain: add `modulePackages: boolean` to `factory/maintenance/domain/schemas/equipment-reading.schema.ts`
+- [x] adapters: read whether any product resolves `modulePackages` on in `factory/maintenance/infrastructure/adapters/equipment.adapter.ts`
+- [x] app-domain: report `the workspace tool` in `factory/maintenance/domain/services/equipment-inspection.service.ts`, as it reports `the end-to-end tool`
 
 The docs carry what the package does not write: the workspace layout, the root shortcuts with `pnpm --filter`, Vite Plus in CI, and how a project with folder modules opts out. They may go in parallel:
 
-- [ ] add a "Modules as packages" section to `docs/products.md`: the tree `apps/<app>/src/<module>/{package.json,vite.config.ts,test/}`, the generated files, `vp run -r check`, root shortcuts such as `"api:billing": "pnpm --filter @api/billing"`, and `actions/cache` of `node_modules/.vite/task-cache` in CI
-- [ ] add to `docs/upgrading.md` that `clean-backend` and `clean-react` turn `modulePackages` on, and that a project with folder modules sets `modulePackages: false` or migrates
-- [ ] add `modulePackages` to the configuration keys in `README.md`
+- [x] add a "Modules as packages" section to `docs/products.md`: the tree `apps/<app>/src/<module>/{package.json,vite.config.ts,test/}`, the generated files, `vp run -r check`, root shortcuts such as `"api:billing": "pnpm --filter @api/billing"`, and `actions/cache` of `node_modules/.vite/task-cache` in CI
+- [x] add to `docs/upgrading.md` that `clean-backend` and `clean-react` turn `modulePackages` on, and that a project with folder modules sets `modulePackages: false` or migrates
+- [x] add `modulePackages` to the configuration keys in `README.md`
 
-- [ ] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/maintenance/maintain-equipment.feature.test.ts`
-- [ ] app-domain: write the step `productModulePackagesSetting` in `test/acceptance/maintenance/maintain-equipment.feature.steps.ts`
-- [ ] modules: run `pnpm run factory:dev line check` and fix what it reports
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/maintenance/maintain-equipment.feature.test.ts`
+- [x] app-domain: write the step `productModulePackagesSetting` in `test/acceptance/maintenance/maintain-equipment.feature.steps.ts`
+- [x] modules: run `pnpm run factory:dev line check` and fix what it reports
+- [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the implement phase**: The archived clean-backend-transports change moved the plan to clean-backend and renamed its CLI workstream to backend-framework. Update the plan schema and task labels; keep this repository on clean-cli until the later delivery, as the archived change directs.
+- **the implement phase**: Verification under the repository's product: this change stays on clean-cli and names cli-framework, because the person approved that this repository moves to clean-backend only in the delivery after the release that carries it; no verifier compatibility change. The earlier move of this plan to clean-backend is undone; path corrections stay.
+- **the implement phase**: Phase 3's moduleChecked step has conflicting placeholder names and arities. Bind checked in all three outlines, keeping the existing cases and results. Phase 4's plan-to-stage mapping lives in WorkOrderAggregate.from in work-order.aggregate.ts. Correct that task path.
+- **the implement phase**: Phase 2 names consumer-generated files in backticks. Task proof treats those as repository edit targets. Keep the generated filenames in prose and reserve backticks for the actual source or test edit paths.
 
 ## Next step
 

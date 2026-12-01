@@ -4,5 +4,7 @@ import type { PlantRecordParams } from "../../../shared/domain/schemas/plant.sch
 
 export interface PlantRepositoryInterface {
   getPlant(): Promise<PlantRecordParams>;
+  prepareModulePackages(plant: PlantEntity, line: LineEntity): Promise<string[]>;
+  staleModulePackages(plant: PlantEntity, line: LineEntity): Promise<string[]>;
   prepareRoots(plant: PlantEntity, line: LineEntity): Promise<string[]>;
 }

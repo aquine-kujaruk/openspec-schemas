@@ -178,4 +178,13 @@ export class ProcessAdapter implements ProcessAdapterInterface {
   readonly capture = capture;
   readonly runTool = runPackageTool;
   readonly self = runFactory;
+
+  packageScope(project: string): string {
+    const manifest: unknown = JSON.parse(readFileSync(join(project, "package.json"), "utf8"));
+
+    if (!isProcessManifestResponse(manifest) || !manifest.name)
+      throw new PlantException("The root package needs a name for module packages", { cause: manifest });
+
+    return manifest.name.replace(/^@[^/]+\//, "");
+  }
 }

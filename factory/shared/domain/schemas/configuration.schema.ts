@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PlantException } from "../exceptions/plant.exceptions.ts";
+import { ModuleRootsValueObject } from "../value-objects/module-roots.value-object.ts";
 import { PLATFORMS } from "./platform.schema.ts";
 import type { FactoryConfig, PlatformParams } from "./line-types.schema.ts";
 
@@ -52,6 +53,7 @@ const merge = (base: unknown, over: unknown): unknown => {
 export const resolveConfig = (
   defaults: FactoryConfig,
   project?: ProjectConfig,
+  product?: ProjectConfig,
 ): FactoryConfig => {
   const {
     schema: _schema,
@@ -62,7 +64,7 @@ export const resolveConfig = (
     restrictedAreas: _restrictedAreas,
     platform,
     ...over
-  } = project ?? {};
+  } = (product ? merge(project, product) as ProjectConfig : project) ?? {};
 
   if (over.review) {
     const previous: typeof over.review & { modules?: unknown } = over.review;
@@ -70,11 +72,22 @@ export const resolveConfig = (
     over.review = review;
   }
 
-  const resolved = merge(defaults, project ? over : undefined) as FactoryConfig;
+  const resolved = merge(defaults, over) as FactoryConfig;
 
-  return platform === undefined
-    ? resolved
-    : { ...resolved, platform: platformNamed(platform) };
+  const localized = ModuleRootsValueObject.localize(
+    platform === undefined ? resolved : { ...resolved, platform: platformNamed(platform) },
+  );
+
+  if (!localized.modulePackages) return localized;
+
+  return {
+    ...localized,
+    allowUnmatched: [...new Set([
+      ...localized.allowUnmatched,
+      localized.modules + "/package.json",
+      localized.modules + "/vite.config.ts",
+    ])],
+  };
 };
 
 const platformNamed = (platform: string | PlatformParams): PlatformParams => {

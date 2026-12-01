@@ -40,8 +40,9 @@ export class WorkOrderAggregate {
       process,
       line,
       plan: new PlanEntity({
-        stages: document.phases.map(({ title, tasks }) => new StageEntity({
+        stages: document.phases.map(({ title, proves, tasks }) => new StageEntity({
           title,
+          proves,
           operations: tasks.map(({ text, done, workstream }) => new OperationValueObject({ text, done, workCenter: workstream })),
         })),
         decisions: document.changeDecisions.flatMap(({ text, tags }) => {

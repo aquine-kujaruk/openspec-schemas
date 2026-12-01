@@ -1,5 +1,6 @@
 import { parsePlan, tagOf } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
+import { CheckModuleUseCase } from "../../application/use-cases/check-module.use-case.ts";
 import { HoldStageUseCase, type StageInspection } from "../../application/use-cases/hold-stage.use-case.ts";
 import { type InspectionOptions, type InspectionOutcome, InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
 import { MakeGaugesUseCase } from "../../application/use-cases/make-gauges.use-case.ts";
@@ -83,6 +84,29 @@ export class InspectionController extends BaseController {
     if (data.passed() && !request.args.some((arg) => SCOPES.includes(arg))) this.recordRules(root, this.installedLedger());
 
     return data.passed() ? { data } : { data, failure: { kind: data.exitStatus === 2 ? "invalid" : "broken", message: "" } };
+  }
+
+  static async checkModule(request: CliRequest): Promise<ControllerResult> {
+    await this.initialize();
+
+    const { args, workingDirectory: root } = request;
+    const [requested, ...scope] = args;
+    const project = this.plant<PlantProject>("project");
+
+    const modules = fileSystem.globSync(project.config.modules, { cwd: root, withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+
+    const checkModule = new CheckModuleUseCase(
+      new InspectionRepositoryImplementation(this.lint(root)),
+      new GaugeRunRepositoryImplementation(this.gauges()),
+    );
+
+    const data = await checkModule.execute(requested ?? "", modules, scope);
+    if (data.exitStatus === 2) return { data, failure: { kind: "invalid", message: "Unknown module: " + (requested ?? "(none)") + ". Modules: " + data.modules.join(", ") } };
+
+    return data.exitStatus === 0 ? { data } : { data, failure: { kind: "broken", message: "" } };
   }
 
   static async rules(request: CliRequest): Promise<ControllerResult> {

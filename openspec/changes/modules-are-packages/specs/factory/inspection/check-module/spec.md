@@ -36,14 +36,15 @@ In a product with module packages, a test SHALL live under its module's `test/<k
 
 - **GIVEN** a product with module packages whose modules are billing and orders <!-- productWithTwoModules -->
 - **AND** a passing unit test at `<path>` <!-- unitTestAt -->
-- **WHEN** the module `billing` is checked <!-- moduleChecked -->
+- **WHEN** the module `<checked>` is checked <!-- moduleChecked -->
 - **THEN** the module check `<outcome>` <!-- moduleCheckOutcome -->
 
 ##### Examples:
 
-  | path                                                                   | outcome                         |
-  | apps/api/src/billing/test/unit/domain/entities/invoice.entity.test.ts  | passes                          |
-  | apps/api/src/billing/domain/entities/invoice.entity.test.ts            | fails naming no-tests-in-src    |
+  | checked | path                                                                   | outcome                         |
+  | ------- | ---------------------------------------------------------------------- | ------------------------------- |
+  | billing | apps/api/src/billing/test/unit/domain/entities/invoice.entity.test.ts  | passes                          |
+  | billing | apps/api/src/billing/domain/entities/invoice.entity.test.ts            | fails naming no-tests-in-src    |
 
 ### Requirement: An unknown module is refused
 
@@ -51,13 +52,14 @@ In a product with module packages, a test SHALL live under its module's `test/<k
 
 `factory module check` SHALL exit with status 2 and list the product's modules when it names no module or a module the product does not have.
 
-#### Scenario Outline: checking the missing module `<module>` exits `<status>` listing `<modules>`
+#### Scenario Outline: checking the missing module `<checked>` exits `<status>` listing `<modules>`
 
 - **GIVEN** a product with module packages whose modules are billing and orders <!-- productWithTwoModules -->
-- **WHEN** the module `<module>` is checked <!-- moduleChecked -->
+- **WHEN** the module `<checked>` is checked <!-- moduleChecked -->
 - **THEN** it exits with status `<status>` listing `<modules>` <!-- exitsListingModules -->
 
 ##### Examples:
 
-  | module | status | modules                 |
+  | checked | status | modules                 |
+  | ------- | ------ | ----------------------- |
   | ledger | 2      | billing, orders, shared |

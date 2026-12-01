@@ -1,3 +1,4 @@
+import { ModuleRootsValueObject } from "../../../shared/domain/value-objects/module-roots.value-object.ts";
 import { basename, dirname, join, relative } from "node:path";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { NodeToolAdapter, type RunNodeTool } from "../../../shared/infrastructure/adapters/node-tool.adapter.ts";
@@ -7,7 +8,7 @@ import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { GaugeRunRecordSchema, type DrawingRecord, type DrawingTools } from "../adapter-interfaces/gherkin.adapter-interface.ts";
-import type { GaugeLayout, GeneratedPorts, GherkinAdapterInterface, Layout } from "../adapter-interfaces/gherkin.adapter-interface.ts";
+import type { GaugeLayout, GeneratedPorts, GherkinAdapterInterface, Layout, Options } from "../adapter-interfaces/gherkin.adapter-interface.ts";
 
 const { runTool } = new ProcessAdapter();
 
@@ -42,11 +43,11 @@ const createGenerated = ({
   holderNames,
   loadHolder,
 }: GeneratedPorts): GaugeLayout => {
-  const productTestOf = (spec: string, acceptance: string): string =>
-    join(acceptance, basename(dirname(spec)), `${basename(spec)}.feature.test.ts`);
+  const productTestOf = (spec: string, options: Options): string =>
+    join(ModuleRootsValueObject.of(options).testRoot("acceptance", basename(dirname(spec))), `${basename(spec)}.feature.test.ts`);
 
   const testOf = (spec: string, layout: Layout): string | undefined => {
-    if (!layout.repository) return productTestOf(spec, layout.acceptance);
+    if (!layout.repository) return productTestOf(spec, layout.options);
     const [folder] = layout.adapterFolders(spec);
 
     return folder === undefined
@@ -56,12 +57,11 @@ const createGenerated = ({
 
   const layoutOf = async (root: string, named?: string): Promise<Layout> => {
     const { config, name } = await productOf(root, named);
-    const { acceptance } = config;
 
     if (root !== FACTORY_REPOSITORY)
       return {
         repository: false,
-        acceptance,
+        options: config,
         product: name || undefined,
         adapterFolders: () => [],
       };
@@ -93,7 +93,7 @@ const createGenerated = ({
 
     return {
       repository: true,
-      acceptance,
+      options: config,
       adapterFolders: (spec) => {
         const name = basename(spec);
         const folders = dirname(spec) === layers ? owners.get(name) : undefined;
@@ -213,7 +213,7 @@ const createGenerate = <Loaded>({
 
       for (const spec of globSync(productSpecs, { cwd: from }).sort()) {
         const useCase = basename(dirname(spec));
-        const test = productTestOf(dirname(spec), config.acceptance);
+        const test = productTestOf(dirname(spec), config);
         const dir = dirname(test);
         if (!check) mkdirSync(dir, { recursive: true });
         write(join(from, spec), dir, useCase, relative(HarnessAdapter.paths.specifications, dirname(spec)));

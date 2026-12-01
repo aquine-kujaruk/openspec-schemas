@@ -1,3 +1,4 @@
+import { ModuleRootsValueObject } from "../../../shared/domain/value-objects/module-roots.value-object.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { basename, join } from "node:path";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
@@ -17,10 +18,12 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
   const { readFileSync, rmSync, writeFileSync, existsSync } = fileSystem;
   const { spawnSync, environment, nodeExecutable } = runtime;
 
+  const roots = () => ModuleRootsValueObject.of(tools.config);
+
   const KINDS = {
-    acceptance: () => tools.config.acceptance,
-    integration: () => tools.config.integration,
-    unit: () => tools.config.unit,
+    acceptance: () => roots().testPattern("acceptance", "**/*.test.ts"),
+    integration: () => roots().testPattern("integration", "**/*.test.ts"),
+    unit: () => roots().testPattern("unit", "**/*.test.ts"),
   };
 
   const E2E_TOOLS = {
@@ -167,15 +170,25 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
       return 2;
     }
 
-    const root = KINDS[gauge.data]();
-    const path = join(cacheDir(PROJECT_ROOT), `vitest.${kind}.config.mjs`);
+    const option = args.indexOf("--module");
+    const module = option === -1 ? undefined : args[option + 1];
+
+    if (option !== -1 && !module) {
+      console.error("Name a module after --module.");
+
+      return 2;
+    }
+
+    const root = module ? roots().testRoot(gauge.data, module) + "/**/*.test.ts" : KINDS[gauge.data]();
+    const key = module ? encodeURIComponent(roots().testRoot(gauge.data, module)) + "." : "";
+    const path = join(cacheDir(PROJECT_ROOT), `vitest.${key}${kind}.config.mjs`);
 
     writeFileSync(
       path,
       `export default ${JSON.stringify({
         root: PROJECT_ROOT,
         test: {
-          include: [`${root}/**/*.test.ts`],
+          include: [root],
           environment: "node",
           passWithNoTests: true,
         },

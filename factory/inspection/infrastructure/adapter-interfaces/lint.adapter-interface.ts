@@ -31,8 +31,8 @@ export type InspectionTools = {
   runTool?: RunInspectionTool;
   architecture: Architecture;
   config: FactoryConfig;
-  product: { elsewhere: string[] };
-  archunitRules(architecture: Architecture): { rules: Rule[] }[];
+  product: { root?: string; elsewhere: string[] };
+  archunitRules(architecture: Architecture, tsconfig?: string, modules?: string[]): { rules: Rule[] }[];
 };
 
 export type RunInspectionTool = (
@@ -46,6 +46,7 @@ export type { Architecture, Check, FactoryConfig, Layer, LintRules, OxlintOverri
 export declare const archunitRules: (
   architecture: Architecture,
   tsconfig?: string,
+  modules?: string[],
 ) => Array<{
   layer: string;
   rules: Rule[];

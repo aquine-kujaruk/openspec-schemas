@@ -1,3 +1,4 @@
+import { matchesGlob } from "node:path";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { LineSchema, type LineParams } from "../schemas/line.schema.ts";
 
@@ -17,7 +18,7 @@ export class LineEntity {
   }
 
   makes(path: string): boolean {
-    return this.roots.some((root) => this.within(path, root));
+    return this.roots.some((root) => this.within(path, root) || matchesGlob(path, root));
   }
 
   private within(path: string, folder: string): boolean {

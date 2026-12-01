@@ -74,6 +74,7 @@ function repository(overrides: Partial<EquipmentAuthority> = {}) {
     listProductRoots: async () => [],
     hasWebProduct: async () => false,
     environment: () => ({}),
+    hasModulePackages: async () => false,
     nodeVersion: "22.22.3",
     loadEnv: (_root, env) => env,
     run: (command, args, cwd) =>
@@ -117,6 +118,7 @@ it.each([
     listProductRoots: async () => [],
     hasWebProduct: async () => false,
     environment: () => ({}),
+    hasModulePackages: async () => false,
     nodeVersion: "22.22.3",
     loadEnv: (_root, env) => env,
     run: () => ({ status: 0, stdout: "", stderr: "" }),

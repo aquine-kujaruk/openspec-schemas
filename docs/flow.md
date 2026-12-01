@@ -67,4 +67,6 @@ Every artifact the agent then shows you (a plan, a spec, a decision, a runbook, 
 
 The clean core has four kinds of test: acceptance (`test/acceptance/<module>/`), integration (`test/integration/<module>/`), unit (`test/unit/<module>/`) and end-to-end (`test/e2e/`). Run one with `factory gauge run <acceptance|integration|unit|e2e>`. A unit test mirrors the domain or application file it proves, imports only the core and its test runner, and belongs to app-domain.
 
+For a product with module packages, `factory stage start` prints the Vite Plus checks for the modules touched by the phase and their dependents. Run them after each task. Run the phase’s full check before starting the next phase.
+
 A command runner starts in the approved checkout. When it launches another session, bind that session to the printed absolute path. In T3, compare the receiving thread’s workspace or worktree with `Approved checkout`. Changing the shell directory leaves the thread binding as it was. For a session runner, use `factory work-order dispatch <change> --session-root <path>` to check the receiving workspace.

@@ -31,3 +31,22 @@ export default {
   },
 };
 ```
+
+## Modules as packages
+
+`clean-backend` and `clean-react` place each bounded context in a package inside the project’s single pnpm workspace.
+
+```text
+pnpm-workspace.yaml
+apps/api/src/billing/
+  package.json
+  vite.config.ts
+  test/
+    acceptance/
+    integration/
+    unit/
+```
+
+Run `pnpm exec factory line prepare --product api` to generate the module manifests and Vite Plus configs and add the workspace entry. Declare `vite-plus@1.8.0` at the root, run `pnpm install` there, and use `pnpm exec vp run -r check` to check the modules. The root `package.json` can define shortcuts such as `"api:billing": "pnpm --filter @api/billing"`.
+
+In CI, run the same recursive check. Use `actions/cache` to retain `node_modules/.vite/task-cache` between runs.

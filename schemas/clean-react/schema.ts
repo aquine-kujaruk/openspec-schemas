@@ -35,6 +35,7 @@ export default {
   spike: { workstream: "react-framework" },
   defaults: {
     ...defaults,
+    modulePackages: true,
     platform: web,
     entry: ["src/*.tsx", "src/*.ts"],
     frameworks: { core, infrastructure },

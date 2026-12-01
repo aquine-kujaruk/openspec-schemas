@@ -64,6 +64,7 @@ const TopologyResponseSchema = z.record(z.string(), WorkstreamTopologyResponseSc
 
 const ConfigDefaultsResponseSchema = z.object({
   modules: z.string(),
+  modulePackages: z.boolean().default(false),
   acceptance: z.string(),
   productSpecs: z.string(),
   integration: z.string(),

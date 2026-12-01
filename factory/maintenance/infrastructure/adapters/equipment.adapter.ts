@@ -34,7 +34,7 @@ const fromYAML = (path: string): unknown => parse(text(path) ?? "") ?? {};
 type ProjectProducts = {
   legacyProducts(root: string): Promise<Array<{ name: string }>>;
   readProjectConfig(root: string): Promise<{ products?: Record<string, { root: string }> } | undefined>;
-  projectProducts(root: string): Promise<{ name: string; config: { platform: { name: string } } }[]>;
+  projectProducts(root: string): Promise<{ name: string; config: { platform: { name: string }; modulePackages: boolean } }[]>;
 };
 
 export class EquipmentAdapter implements EquipmentAdapterInterface {
@@ -47,6 +47,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       listLegacyProducts: async (root) => (await products.legacyProducts(root)).map(({ name }) => name),
       listProductRoots: async (root) => Object.values((await products.readProjectConfig(root))?.products ?? {}).map((product) => product.root),
       hasWebProduct: async (root) => (await products.projectProducts(root)).some((product) => product.config.platform.name === "web"),
+      hasModulePackages: async (root) => (await products.projectProducts(root)).some((product) => product.config.modulePackages),
       environment: runtime.environment,
       nodeVersion: runtime.nodeVersion,
       loadEnv: environment.loadEnv,
@@ -139,6 +140,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       missingRoots: ROOTS.filter((path) => !existsSync(inRoot(path))),
       declared: { ...own.dependencies, ...own.devDependencies },
       web: equipment.project.e2e ? await this.authority.hasWebProduct(root) : false,
+      modulePackages: equipment.project.workspace ? await this.authority.hasModulePackages(root) : false,
       node,
       agents: equipment.agents.map((name) => {
         const place = PLACES[name];

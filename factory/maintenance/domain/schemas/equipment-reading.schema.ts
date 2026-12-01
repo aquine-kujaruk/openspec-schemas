@@ -42,6 +42,7 @@ const EquipmentReadingSchema = z.object({
   missingRoots: z.array(z.string()),
   declared: z.record(z.string(), z.string()),
   web: z.boolean(),
+  modulePackages: z.boolean(),
   node: z.string(),
   agents: z.array(AgentReadingSchema),
 });

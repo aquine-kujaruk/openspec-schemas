@@ -3,7 +3,7 @@ import { WorkOrderAggregate } from "../../domain/aggregates/work-order.aggregate
 import type { WorkOrderRepositoryInterface } from "../repository-interfaces/work-order.repository-interface.ts";
 import type { StagePreparation, StageStartRepositoryInterface } from "../repository-interfaces/stage-start.repository-interface.ts";
 
-type Started = { state: "started"; phase: string; tasks: string[] }
+type Started = { state: "started"; phase: string; tasks: string[]; moduleChecks?: { scope: string; modules: string[] } }
   | { state: "not ready" | "cannot start"; findings: string[] }
   | { state: "cannot validate"; message: string }
   | { state: "nothing to build" };
@@ -36,6 +36,16 @@ export class StartStageUseCase {
     const prepared = await this.setup.prepareStage(name, stage.title, preparation);
     if (!prepared.success) return { state: "cannot start", findings: [prepared.output] };
 
-    return { state: "started", phase: stage.title, tasks: stage.operations.filter(({done}) => !done).map(({text}) => text) };
+    const modulePackages = preparation.modulePackages;
+
+    return {
+      state: "started",
+      phase: stage.title,
+      tasks: stage.operations.filter(({ done }) => !done).map(({ text }) => text),
+      ...(modulePackages ? { moduleChecks: {
+        scope: modulePackages.scope,
+        modules: stage.modulesTouched(modulePackages.modulesFolder),
+      } } : {}),
+    };
   }
 }

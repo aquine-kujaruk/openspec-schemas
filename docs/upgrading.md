@@ -10,6 +10,10 @@ In active plans, rename `cli-framework` and `lambda-framework` to `backend-frame
 
 For a larger migration, follow the Strangler Fig procedure introduced by the legacy-products change so you can move one context at a time.
 
+## Module packages
+
+`clean-backend` and `clean-react` enable `modulePackages` by default. Existing products with folder modules can set `modulePackages: false` in `factory.config.ts`. To migrate, move the unit, integration and acceptance tests into each module’s `test/<kind>/` folder, run `factory line prepare`, then run `pnpm install` at the workspace root.
+
 ## CLI and framework names
 
 When upgrading to a release with `clean-lambda`, change `clean-backend` to `clean-cli` in `factory.config.ts`, `openspec/config.yaml` and the metadata of any active work order using that schema. In active plans and workstream configurations, rename `controllers` to `cli-framework` and `react` to `react-framework` where they name workstreams. Update scripts and hooks to use the noun-verb commands listed by `pnpm exec factory help`.

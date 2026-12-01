@@ -104,6 +104,8 @@ export const format = (s: string) => s;
 
 ## no-tests-in-src
 
+Tests live in the configured roots by module and kind.
+
 ### test-inside-src
 
 ```ts src/module/application/use-cases/list-invoices.use-case.test.ts

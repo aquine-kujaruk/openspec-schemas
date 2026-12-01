@@ -103,6 +103,7 @@ const nothing: VetoedParams = { packages: [], patterns: [] };
 export const defaults: FactoryConfig = {
   platform: node,
   modules: "src/*",
+  modulePackages: false,
   acceptance: "test/acceptance",
   productSpecs: "openspec/specs/*/*/spec.md",
   integration: "test/integration",
@@ -114,7 +115,7 @@ export const defaults: FactoryConfig = {
   settings: {},
   review,
   ignore: [],
-  allowUnmatched: ["*.config.*", "test/e2e/**", "test/*.ts", "test/**/*.md", "openspec/**"],
+  allowUnmatched: ["src/*/package.json", "src/*/vite.config.ts", "*.config.*", "test/e2e/**", "test/*.ts", "test/**/*.md", "openspec/**"],
   workstreams: {},
 };
 

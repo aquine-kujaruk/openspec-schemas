@@ -41,7 +41,11 @@ import type { PlantRecordParams } from "../../../shared/domain/schemas/plant.sch
 export type { PlantRecordParams };
 export type RootsResponse = Omit<LineRootsParams, "productSpecs" | "entry" | "e2e" | "ignore" | "allowUnmatched">;
 
+export type PackageRootsResponse = { modulePackages?: boolean; modules: string; productSpecs: string };
+
 export interface PlantAdapterInterface {
+  prepareModulePackages(root: string, product: string, roots: PackageRootsResponse): Promise<string[]>;
+  staleModulePackages(root: string, product: string, roots: PackageRootsResponse): Promise<string[]>;
   readPlant(): Promise<PlantRecordParams>;
   prepareRoots(root: string, roots: RootsResponse): Promise<string[]>;
 }

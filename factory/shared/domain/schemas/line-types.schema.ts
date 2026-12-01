@@ -56,6 +56,7 @@ export type Oxlint = (platform: PlatformParams) => OxlintOverride[];
 export type RuleContext = {
   files: () => FileConditionBuilder;
   opts: { allowEmptyTests: true };
+  modules?: string[];
 };
 
 export type Rule = {
@@ -89,6 +90,7 @@ export type Workstream = {
 
 export type Options = {
   modules: string;
+  modulePackages: boolean;
   acceptance: string;
   productSpecs: string;
   integration: string;
@@ -202,6 +204,7 @@ export type PackageManifest = {
     testRunner: string;
     typeChecker: { name: string; version: string };
     e2e?: { packages: Record<string, string>; node: string };
+    workspace?: { packages: Record<string, string>; node: string };
   };
 };
 
