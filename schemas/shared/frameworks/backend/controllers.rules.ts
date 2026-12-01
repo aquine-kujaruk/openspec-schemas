@@ -1,5 +1,5 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { basename, join } from "node:path";
 import { classesOf, pascal, type Layer, type Options } from "factory/sdk";
 import ts from "typescript";
 
@@ -189,10 +189,11 @@ export const controllers = (o: Options): Layer => {
       forbiddenCalls: [],
     },
     archunit: (ctx) => {
+      const modules = () => globSync(o.modules, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && entry.name !== "shared")
+        .map((entry) => entry.name);
       const foreignImports = (folder: string) => {
-        const names = globSync(o.modules, { withFileTypes: true })
-          .filter((entry) => entry.isDirectory() && entry.name !== "shared")
-          .map((entry) => entry.name);
+        const names = modules();
 
         return names.flatMap((source) => names.filter((target) => target !== source).map((target) =>
           ctx.files().inFolder(`${root}/${source}/framework/${folder}/**`)
@@ -262,6 +263,24 @@ export const controllers = (o: Options): Layer => {
             return calls.length >= useCases.length && calls.every((targets) => targets.length === 1) &&
               new Set(calls.flat()).size === calls.length;
           }, "[controller-method-per-use-case] each use case has one public method and each method executes one use case or saga").check(ctx.opts),
+        },
+        {
+          id: "module-has-a-controller",
+          title: "a module with use cases holds a controller under framework/controllers",
+          check: async () => modules().flatMap((name) => {
+            const module = `${root}/${name}`;
+            const hasController = globSync(`${module}/framework/controllers/*.controller.ts`, { withFileTypes: true })
+              .some((entry) => entry.isFile());
+
+            if (hasController) return [];
+
+            return globSync(`${module}/application/use-cases/**/*.use-case.ts`, { withFileTypes: true })
+              .filter((entry) => entry.isFile())
+              .map((entry) => ({
+                fileInfo: { path: join(entry.parentPath, entry.name) },
+                message: "[module-has-a-controller] expose this module's use cases through a controller in framework/controllers; a module with no controller escapes every controller rule",
+              }));
+          }),
         },
         {
           id: "saga-orchestrates-use-cases",

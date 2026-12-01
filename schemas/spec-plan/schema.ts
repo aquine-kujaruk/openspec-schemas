@@ -47,6 +47,8 @@ A decision better seen or heard than read (a screen, a layout, a diagram, a soun
 
 When the schema has a spike workstream, each screen the change adds or changes is a block under Screens: \`### Screen: <slug> · <title>\`, tagged \`@approved\` (the date it was approved, or \`declined\` when the person chose not to see it), \`@page\` (the page the implementation will build) and \`@spike\` (its spike, a throwaway HTML file under the change's \`spikes/\` folder), followed by the journeys through it, one numbered list of plain-language steps each. A screen is a visual decision: the agent approves one a convention or a standing screen settles, and says so under Decisions; the person approves the others, as open questions, with the spike open. Validation reports the change not ready while a screen lacks \`@approved\` or names no spike the change holds, or while the plan has tasks of the spike workstream and lists no screen.
 
+When a change creates a product's modules, adds a module or renames one, run a light domain discovery with the person before naming any module in the plan. Ask one question at a time, in this order. What are the events of the process the product serves? What commands cause them? What concepts change together? What bounded contexts do they group into? Record each module under Decisions as one of the contexts agreed with the person, tagged \`@by:person\`. Never name a module after a layer (\`framework\`, \`domain\`, \`application\`, \`infrastructure\`). A change that only works inside standing modules runs no discovery.
+
 ${phases}
 
 After each phase heading, use \`**Proves** <module>/<use-case>\` to name the delta specs the phase makes pass. List each delta spec exactly once when the plan has phases.

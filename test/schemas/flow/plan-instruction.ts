@@ -61,3 +61,39 @@ describe("Rule: A decision better seen than read is decided on its spike", () =>
     expect(skill).toContain("A decision better seen or heard than read");
   });
 });
+
+describe("Rule: A change that creates or renames modules discovers the domain with the person first", () => {
+  const skill = readFileSync("schemas/shared/phases/plan/SKILL.md", "utf8");
+
+  async function teachesDiscovery(trigger: string): Promise<void> {
+    for (const name of SCHEMAS) {
+      const instruction = await planInstructionOf(name);
+      const discovery = instruction.split("\n").find((paragraph) => paragraph.startsWith("When a change creates a product's modules"));
+
+      expect(discovery, name).toContain(trigger);
+      expect(discovery, name).toContain("before naming any module in the plan");
+      expect(discovery, name).toMatch(/events of the process.*commands cause them.*concepts change together.*bounded contexts do they group into/);
+      expect(discovery, name).toContain("under Decisions as one of the contexts agreed with the person, tagged `@by:person`");
+      expect(discovery, name).toContain("Never name a module after a layer (`framework`, `domain`, `application`, `infrastructure`)");
+    }
+
+    expect(skill).toMatch(/^9\. .*light domain discovery.*events, the commands, the concepts and the bounded contexts.*before writing the artifacts.*Decisions tagged `@by:person`/m);
+  }
+
+  it("a change that `starts a product with no module yet` runs `the events, the commands, the concepts and the contexts` and records its modules `each one tagged @by:person`", async () => {
+    await teachesDiscovery("creates a product's modules");
+  });
+
+  it("a change that `splits the module framework into its contexts` runs `the events, the commands, the concepts and the contexts` and records its modules `each one tagged @by:person`", async () => {
+    await teachesDiscovery("adds a module or renames one");
+  });
+
+  it("a change that `adds a use case to the standing module desk` runs `nothing` and records its modules `not at all`", async () => {
+    for (const name of SCHEMAS) {
+      const instruction = await planInstructionOf(name);
+      expect(instruction, name).toContain("A change that only works inside standing modules runs no discovery.");
+    }
+
+    expect(skill).toContain("A change inside standing modules runs no discovery.");
+  });
+});

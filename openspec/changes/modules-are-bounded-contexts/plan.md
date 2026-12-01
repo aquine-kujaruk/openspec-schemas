@@ -75,22 +75,22 @@ const LAYER_NAMES = ["framework", "domain", "application", "infrastructure"];
 
 Write the rule first, since its examples and generated tests build against its id:
 
-- [ ] add the rule `module-name-is-not-a-layer` and the constant `LAYER_NAMES` to `modules` in `schemas/shared/cores/clean-core/workstreams/modules/modules.rules.ts`; it flags every file under `<modules root>/<layer name>/**`
+- [x] add the rule `module-name-is-not-a-layer` and the constant `LAYER_NAMES` to `modules` in `schemas/shared/cores/clean-core/workstreams/modules/modules.rules.ts`; it flags every file under `<modules root>/<layer name>/**`
 
 Then its two cases, one per way the spec breaks it, in a new `## module-name-is-not-a-layer` section after `## modules-are-isolated`. Each case is a module that is otherwise correct, so only this rule fires; the two tasks may go in parallel:
 
-- [ ] add the case `module-named-framework` to `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`: `src/framework/domain/entities/invoice.entity.ts` holding `export class InvoiceEntity {}`, expected broken in that file (archunit)
-- [ ] add the case `module-named-domain` to the same file: `src/domain/application/use-cases/list-invoices.use-case.ts` holding a `ListInvoicesUseCase` with `execute()`, expected broken in that file (archunit)
+- [x] add the case `module-named-framework` to `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`: *src/framework/domain/entities/invoice.entity.ts* holding `export class InvoiceEntity {}`, expected broken in that file (archunit)
+- [x] add the case `module-named-domain` to `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`: *src/domain/application/use-cases/list-invoices.use-case.ts* holding a `ListInvoicesUseCase` with `execute()`, expected broken in that file (archunit)
 
 Run `factory expect` on the section so each `expect` block records what the tools report, then regenerate the tests from the delta spec. These two go in series:
 
-- [ ] record the expectations of both cases with `pnpm run factory:dev expect` on `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, and confirm each names only its own file
-- [ ] regenerate `schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts` with `pnpm run factory:dev gauge make` and confirm it holds the two `breaks module-name-is-not-a-layer` tests
+- [x] record the expectations of both cases with `pnpm run factory:dev expect` on `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`, and confirm each names only its own file
+- [x] regenerate `schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts` with `pnpm run factory:dev gauge make` and confirm it holds the two `breaks module-name-is-not-a-layer` tests
 
 The skills say how to name a module; add the reason the rule gives, so an agent reads it before the check fails:
 
-- [ ] add to the bounded-context sentence of `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` that a module is never named after a layer (`module-name-is-not-a-layer`)
-- [ ] verify the phase: `pnpm exec vitest run schemas/shared/cores/clean-core/workstreams/modules`
+- [x] add to the bounded-context sentence of `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` that a module is never named after a layer (`module-name-is-not-a-layer`)
+- [x] verify the phase: `pnpm exec vitest run schemas/shared/cores/clean-core/workstreams/modules`
 
 ### Phase 2: A module with use cases and no controller fails the check
 
@@ -107,24 +107,24 @@ The rule joins the shared backend `controllers` rules, which `cli-framework` and
 
 Write the rule first:
 
-- [ ] add the rule `module-has-a-controller` to `controllers` in `schemas/shared/frameworks/backend/controllers.rules.ts`, reading the modules with `globSync(o.modules)` when it is checked, like `foreignImports`
+- [x] add the rule `module-has-a-controller` to `controllers` in `schemas/shared/frameworks/backend/controllers.rules.ts`, reading the modules with `globSync(o.modules)` when it is checked, like `foreignImports`
 
 Then its two cases, in a new `## module-has-a-controller` section after `## controller-method-per-use-case`; they may go in parallel:
 
-- [ ] add the case `use-cases-without-framework` to `schemas/shared/frameworks/backend/controllers.examples.md`: `src/module/application/use-cases/list-invoices.use-case.ts` and no `framework` folder, expected broken in the use-case file (archunit)
-- [ ] add the case `framework-without-controller` to the same file: the same use case plus `src/module/framework/sagas/close-month.saga.ts` exporting `CloseMonthSaga`, and no controller, expected broken in the use-case file (archunit)
+- [x] add the case `use-cases-without-framework` to `schemas/shared/frameworks/backend/controllers.examples.md`: *src/module/application/use-cases/list-invoices.use-case.ts* and no `framework` folder, expected broken in the use-case file (archunit)
+- [x] add the case `framework-without-controller` to `schemas/shared/frameworks/backend/controllers.examples.md`: the same use case plus *src/module/framework/sagas/close-month.saga.ts* exporting `CloseMonthSaga`, and no controller, expected broken in the use-case file (archunit)
 
 The rule now judges every example that holds a use case. The reference sections of `cli-framework`, `lambda-framework` and of the core workstreams they depend on must still form a module that breaks no rule; check them, and add a controller to any reference module that has use cases and none. Then record and regenerate, in series:
 
-- [ ] make the `## reference` of `schemas/shared/frameworks/backend/handlers.examples.md` break no `module-has-a-controller`: if it holds a use case and no controller, add the controller it calls
-- [ ] make the `## reference` of `schemas/clean-lambda/workstreams/lambda-framework/lambda.examples.md` break no `module-has-a-controller` the same way
-- [ ] record the expectations of both cases with `pnpm run factory:dev expect` on `schemas/shared/frameworks/backend/controllers.examples.md`, and confirm each names only its use-case file
-- [ ] regenerate `schemas/clean-cli/workstreams/cli-framework/controllers.feature.test.ts` and `schemas/clean-lambda/workstreams/lambda-framework/controllers.feature.test.ts` with `pnpm run factory:dev gauge make` and confirm each holds the two `breaks module-has-a-controller` tests
+- [x] make the `## reference` of `schemas/shared/frameworks/backend/handlers.examples.md` break no `module-has-a-controller`: if it holds a use case and no controller, add the controller it calls
+- [x] make the `## reference` of `schemas/clean-lambda/workstreams/lambda-framework/lambda.examples.md` break no `module-has-a-controller` the same way
+- [x] record the expectations of both cases with `pnpm run factory:dev expect` on `schemas/shared/frameworks/backend/controllers.examples.md`, and confirm each names only its use-case file
+- [x] regenerate `schemas/clean-cli/workstreams/cli-framework/controllers.feature.test.ts` and `schemas/clean-lambda/workstreams/lambda-framework/controllers.feature.test.ts` with `pnpm run factory:dev gauge make` and confirm each holds the two `breaks module-has-a-controller` tests
 
 This repository's own product is checked by the same rule; every module with use cases already has its controller, so the line check stays green:
 
-- [ ] run `pnpm run factory:dev line check --workstream cli-framework` and confirm no `module-has-a-controller` finding in `factory/`
-- [ ] verify the phase: `pnpm exec vitest run schemas/clean-cli/workstreams/cli-framework schemas/clean-lambda/workstreams/lambda-framework`
+- [x] run `pnpm run factory:dev line check --workstream cli-framework` and confirm no `module-has-a-controller` finding in *factory/*
+- [x] verify the phase: `pnpm exec vitest run schemas/clean-cli/workstreams/cli-framework schemas/clean-lambda/workstreams/lambda-framework`
 
 ### Phase 3: A plan that shapes modules discovers the domain with the person first
 
@@ -132,23 +132,26 @@ This repository's own product is checked by the same rule; every module with use
 
 Every schema builds its plan instruction from `planInstruction` in `schemas/spec-plan/schema.ts`, so one paragraph reaches all four. It goes right after the paragraph on spikes and before the phases, and says: when a change creates a product's modules, adds a module or renames one, first run a light domain discovery with the person, asked as questions in this order: the events of the process the product serves, the commands that cause them, the concepts that change together, and the bounded contexts they group into; each module the plan names is one of those contexts, recorded under Decisions tagged `@by:person`; never name a module after a layer (`framework`, `domain`, `application`, `infrastructure`) and never carry a module you chose alone; a change that only works inside standing modules runs no discovery.
 
-- [ ] add the domain discovery paragraph to `planInstruction` in `schemas/spec-plan/schema.ts`
+- [x] add the domain discovery paragraph to `planInstruction` in `schemas/spec-plan/schema.ts`
 
 The plan skill is what the agent follows step by step; give the discovery its own step before the artifacts are written (between steps 8 and 9), pointing at the instruction's paragraph. The modules skill's step 3 says to treat each module as a bounded context; make it say the contexts come from that discovery. These two edits are independent and may go in parallel:
 
-- [ ] add the discovery step to `schemas/shared/phases/plan/SKILL.md`, renumbering the steps after it and the references to them in the same file
-- [ ] add to step 3 of `schemas/shared/cores/clean-core/workstreams/modules/SKILL.md` that the modules are the contexts the plan discovered with the person
+- [x] add the discovery step to `schemas/shared/phases/plan/SKILL.md`, renumbering the steps after it and the references to them in the same file
+- [x] add to step 3 of `schemas/shared/cores/clean-core/workstreams/modules/SKILL.md` that the modules are the contexts the plan discovered with the person
 
 The flow spec's scenarios are proved by hand-written tests, the same way as the spike rule: each reads the instruction of every schema and the plan skill. Write one `describe` with the three scenario titles of `flow/plan` exactly as the delta spec words them:
 
-- [ ] add `describe("Rule: A change that creates or renames modules discovers the domain with the person first")` to `test/schemas/flow/plan-instruction.ts`, its three tests checking that each schema's instruction names the four steps in order, the `@by:person` record, the four layer names and the "runs no discovery" sentence, and that the plan skill holds the step
+- [x] add `describe("Rule: A change that creates or renames modules discovers the domain with the person first")` to `test/schemas/flow/plan-instruction.ts`, its three tests checking that each schema's instruction names the four steps in order, the `@by:person` record, the four layer names and the "runs no discovery" sentence, and that the plan skill holds the step
 
 Close with the documentation of the flow and the whole suite, in series:
 
-- [ ] describe the discovery step in the planning section of `docs/flow.md`
-- [ ] verify the phase: `pnpm run check`
+- [x] describe the discovery step in the planning section of `docs/flow.md`
+- [x] verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the verify phase**: The pinned verifier did not find the architecture gauges in the TypeScript worktree. The repository-source verifier matched all scenarios to passing tests and passed every check. No phase needs reopening.
+- **the verify phase**: An existing OpenSpec repository integration test exceeded its five-second timeout during certificate refresh. Retry verification with one Vitest worker to reduce contention.
 
 ## Next step
 

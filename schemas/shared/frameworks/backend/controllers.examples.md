@@ -269,6 +269,40 @@ export class InvoiceController {
 - src/module/framework/controllers/invoice.controller.ts (archunit)
 ```
 
+## module-has-a-controller
+
+### use-cases-without-framework
+
+```ts src/module/application/use-cases/list-invoices.use-case.ts
+export class ListInvoicesUseCase {
+  execute(): string[] {
+    return [];
+  }
+}
+```
+
+```expect
+- src/module/application/use-cases/list-invoices.use-case.ts (archunit)
+```
+
+### framework-without-controller
+
+```ts src/module/application/use-cases/list-invoices.use-case.ts
+export class ListInvoicesUseCase {
+  execute(): string[] {
+    return [];
+  }
+}
+```
+
+```ts src/module/framework/sagas/close-month.saga.ts
+export class CloseMonthSaga {}
+```
+
+```expect
+- src/module/application/use-cases/list-invoices.use-case.ts (archunit)
+```
+
 ## saga-orchestrates-use-cases
 
 ### saga-imports-adapter

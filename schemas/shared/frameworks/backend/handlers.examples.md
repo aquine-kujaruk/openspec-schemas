@@ -2,6 +2,8 @@
 
 ## reference
 
+The orders module exposes its list-orders use case through `OrdersController` in `framework/controllers`. The handler routes requests to that controller.
+
 ```ts src/shared/framework/router/index.ts
 export abstract class BaseController {}
 

@@ -7,6 +7,8 @@ import { codeOnly, glued, not } from "factory/sdk";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
 
+const LAYER_NAMES = ["framework", "domain", "application", "infrastructure"];
+
 /** Where the core declares no `any`: adapters and the entry are the boundary and keep their freedom. */
 const NO_ANY_FOLDERS = [
   "domain",
@@ -74,6 +76,18 @@ export const modules = (o: Options): Layer => ({
                 .map((to) => noImport(from, to)),
             ),
           ),
+      },
+      {
+        id: "module-name-is-not-a-layer",
+        title: "a module is never named after a layer",
+        check: async () => present()
+          .filter((name) => LAYER_NAMES.includes(name))
+          .flatMap((name) => globSync(`${root}/${name}/**/*`, { withFileTypes: true })
+            .filter((entry) => entry.isFile())
+            .map((entry) => ({
+              fileInfo: { path: join(entry.parentPath, entry.name) },
+              message: "[module-name-is-not-a-layer] name the module for its bounded context; framework, domain, application and infrastructure are the layers every module holds",
+            }))),
       },
       {
         id: "shared-imports-no-module",

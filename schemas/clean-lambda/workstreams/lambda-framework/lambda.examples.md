@@ -1,5 +1,9 @@
 # lambda
 
+## reference
+
+Use the orders module in the shared backend handlers reference with Lambda. Its named handler sends the request through the router to `OrdersController`, which exposes the module's list-orders use case from `framework/controllers`.
+
 ## lambda-handler-exports-handler
 
 ### handler-default-export
