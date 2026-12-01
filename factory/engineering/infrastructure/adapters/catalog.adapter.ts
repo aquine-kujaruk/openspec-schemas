@@ -25,7 +25,7 @@ const loadProjectConfig = async (path: string, loadModule: (specifier: string) =
 
   const issue = parsed.error.issues[0];
   const [exportName, products, name, field] = issue?.path ?? [];
-  const entryRefused = field === "root" || field === "schema" || (field === undefined && issue?.code === "invalid_union");
+  const entryRefused = field === "root" || field === "schema" || field === undefined;
 
   const message = exportName === "default" && products === "products" && name !== undefined && entryRefused
     ? `the product ${String(name)} in factory.config.ts needs both a root and a schema, or a root and legacy: true`

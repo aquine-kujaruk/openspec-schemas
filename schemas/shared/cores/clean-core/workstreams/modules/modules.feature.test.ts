@@ -359,8 +359,34 @@ describe('Feature: Keep the modules apart', () => {
     })
   })
 
+  describe('Rule: module-name-is-not-a-layer · a module is never named after a layer', () => {
+    // Line 205
+    test('`module-named-framework` breaks module-name-is-not-a-layer', async () => {
+      const steps = createSteps()
+
+      // Given the example `module-named-framework`
+      await steps.exampleFolder('module-named-framework')
+      // When rule `module-name-is-not-a-layer` is checked
+      await steps.ruleChecked('module-name-is-not-a-layer')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 205
+    test('`module-named-domain` breaks module-name-is-not-a-layer', async () => {
+      const steps = createSteps()
+
+      // Given the example `module-named-domain`
+      await steps.exampleFolder('module-named-domain')
+      // When rule `module-name-is-not-a-layer` is checked
+      await steps.ruleChecked('module-name-is-not-a-layer')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 201
+    // Line 217
     test('rubric S08 / cross-module-import is yes', async () => {
       const steps = createSteps()
 
@@ -372,7 +398,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 201
+    // Line 217
     test('rubric S08 / reference is no', async () => {
       const steps = createSteps()
 
@@ -384,7 +410,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 201
+    // Line 217
     test('rubric S29 / abbreviated-names is yes', async () => {
       const steps = createSteps()
 
@@ -396,7 +422,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 201
+    // Line 217
     test('rubric S29 / spelled-names is no', async () => {
       const steps = createSteps()
 

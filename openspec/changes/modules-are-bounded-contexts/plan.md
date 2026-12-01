@@ -119,7 +119,7 @@ The rule now judges every example that holds a use case. The reference sections 
 - [x] make the `## reference` of `schemas/shared/frameworks/backend/handlers.examples.md` break no `module-has-a-controller`: if it holds a use case and no controller, add the controller it calls
 - [x] make the `## reference` of `schemas/clean-lambda/workstreams/lambda-framework/lambda.examples.md` break no `module-has-a-controller` the same way
 - [x] record the expectations of both cases with `pnpm run factory:dev expect` on `schemas/shared/frameworks/backend/controllers.examples.md`, and confirm each names only its use-case file
-- [x] regenerate `schemas/clean-cli/workstreams/cli-framework/controllers.feature.test.ts` and `schemas/clean-lambda/workstreams/lambda-framework/controllers.feature.test.ts` with `pnpm run factory:dev gauge make` and confirm each holds the two `breaks module-has-a-controller` tests
+- [x] regenerate `schemas/clean-cli/workstreams/cli-framework/controllers.feature.test.ts` and `schemas/clean-backend/workstreams/backend-framework/controllers.feature.test.ts` with `pnpm run factory:dev gauge make` and confirm each holds the two `breaks module-has-a-controller` tests
 
 This repository's own product is checked by the same rule; every module with use cases already has its controller, so the line check stays green:
 
@@ -152,6 +152,7 @@ Close with the documentation of the flow and the whole suite, in series:
 
 - **the verify phase**: The pinned verifier did not find the architecture gauges in the TypeScript worktree. The repository-source verifier matched all scenarios to passing tests and passed every check. No phase needs reopening.
 - **the verify phase**: An existing OpenSpec repository integration test exceeded its five-second timeout during certificate refresh. Retry verification with one Vitest worker to reduce contention.
+- **the verify phase**: After integrating clean-backend-transports, clean-lambda left the repository and backend-framework now owns the controllers tests: the regenerate task names schemas/clean-cli/workstreams/cli-framework/controllers.feature.test.ts and schemas/clean-backend/workstreams/backend-framework/controllers.feature.test.ts. The app-domain finding was an integration edit in catalog.adapter.ts comparing an issue code with a literal; it now checks the issue path only.
 
 ## Next step
 
