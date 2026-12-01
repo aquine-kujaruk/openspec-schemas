@@ -264,6 +264,8 @@ The generated test of a case SHALL compare the files the rule reports now with t
 
 ### Requirement: The examples of a layer are verified with the defaults of whoever holds its workstream
 
+`@by:agent`
+
 In the repository, the tests of a layer's examples SHALL run with the defaults of the schema whose folder holds the layer's workstream, and with the defaults of the core when a core holds it. One run of the repository's check SHALL verify every schema and every core, however many schemas build product code.
 
 #### Scenario Outline: the examples of `<layer>` are verified with the defaults of `<holder>`
@@ -277,8 +279,8 @@ In the repository, the tests of a layer's examples SHALL run with the defaults o
 
   | schemas                    | core       | layer  | holder                 |
   | -------------------------- | ---------- | ------ | ---------------------- |
-  | clean-cli, clean-react | clean-core | domain | the core clean-core    |
-  | clean-cli, clean-react | clean-core | ui     | the schema clean-react |
+  | clean-backend, clean-react | clean-core | domain | the core clean-core    |
+  | clean-backend, clean-react | clean-core | ui     | the schema clean-react |
 
 ### Requirement: A rubric row is verified by counterexample and by reference
 

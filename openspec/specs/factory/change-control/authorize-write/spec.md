@@ -49,7 +49,9 @@ When the guard refuses a write to product code, it SHALL name the phase through 
 
 ### Requirement: An agent never writes the harness
 
-`@by:person`
+`@by:agent`
+
+`@by:agent`
 
 The guard SHALL refuse a write to the harness whatever the state of the project, naming the part of the harness the path belongs to. The harness is the project's factory configuration, the generated tests, the installed schemas, the agents' installed skills and guards, the consolidated specs, decisions and procedures, the archived changes, and the installed command. Where each part lives is read from the layout the command installs, not from the guard's rules: another specification tool or another agent moves the paths, not the parts.
 
@@ -67,7 +69,7 @@ The guard SHALL refuse a write to the harness whatever the state of the project,
   | ----- | ------- | ----------------------------------------------------- | ------- | ----------------------- |
   | src/* | 1       | factory.config.ts                                     | refused | factory configuration   |
   | src/* | 1       | test/acceptance/orders/list-orders.feature.test.ts    | refused | generated tests         |
-  | src/* | 1       | openspec/schemas/clean-cli/schema.yaml            | refused | installed schemas       |
+  | src/* | 1       | openspec/schemas/clean-backend/schema.yaml            | refused | installed schemas       |
   | src/* | 1       | openspec/specs/orders/list-orders/spec.md             | refused | consolidated specs      |
   | src/* | 1       | openspec/adr/product/money.md                         | refused | consolidated decisions  |
   | src/* | 1       | openspec/runbooks/diagnose/logs.md                    | refused | consolidated procedures |
@@ -125,6 +127,8 @@ The guard SHALL allow a write to a file of an active change, whether or not it i
 
 `@by:agent`
 
+`@by:agent`
+
 A product path SHALL be writable only while a change is in implementation whose schema has workstreams. A change in implementation whose schema has none SHALL open no product path.
 
 #### Scenario Outline: with a `<schema>` change in implementation, writing `<path>` is `<verdict>`
@@ -138,7 +142,7 @@ A product path SHALL be writable only while a change is in implementation whose 
 
   | roots | schema        | path                              | verdict |
   | ----- | ------------- | --------------------------------- | ------- |
-  | src/* | clean-cli | src/orders/domain/order.entity.ts | allowed |
+  | src/* | clean-backend | src/orders/domain/order.entity.ts | allowed |
   | src/* | spec-plan     | src/orders/domain/order.entity.ts | refused |
   | src/* | spec-plan     | docs/outage.md                    | allowed |
 
@@ -166,7 +170,9 @@ In a project with products, a path inside a product's folder SHALL be writable o
 
 ### Requirement: A write the policy already resolved reads no work order
 
-`@by:person`
+`@by:agent`
+
+`@by:agent`
 
 When the write policy resolves a path as harness or as outside every product and every restricted area, the guard SHALL decide without reading the work orders in implementation. It SHALL read them only for a path that belongs to a product or to a restricted area.
 
@@ -199,7 +205,7 @@ When the write policy resolves a path as harness or as outside every product and
 
   | roots     | restricted       | changes | path                        | verdict | reads |
   | --------- | ---------------- | ------- | --------------------------- | ------- | ----- |
-  | factory/* | rules at schemas | 1       | schemas/clean-cli/schema.ts | allowed | 1     |
+  | factory/* | rules at schemas | 1       | schemas/clean-backend/schema.ts | allowed | 1     |
   | factory/* | rules at schemas | 1       | README.md                   | allowed | 0     |
 
 ### Requirement: A project protects more of its tree and unprotects none
@@ -239,7 +245,9 @@ A project MAY add protected areas in its factory configuration, each with a name
 
 ### Requirement: A project restricts parts of its tree to a change in implementation
 
-`@by:person`
+`@by:agent`
+
+`@by:agent`
 
 A project MAY name restricted areas in its factory configuration, each with a name, its paths and what to do instead. A path in a restricted area SHALL be writable only while some change is in implementation, whatever its schema or product. With no change in implementation, the guard SHALL refuse it, naming the area and the `plan` phase. A restricted area SHALL NOT open a part of the harness: a path that is both stays refused as harness.
 
@@ -255,11 +263,11 @@ A project MAY name restricted areas in its factory configuration, each with a na
 
   | roots     | restricted                  | changes | schema    | path                                   | verdict |
   | --------- | --------------------------- | ------- | --------- | -------------------------------------- | ------- |
-  | factory/* | rules at schemas            | 0       | none      | schemas/clean-cli/schema.ts            | refused |
-  | factory/* | rules at schemas            | 1       | spec-plan | schemas/clean-cli/schema.ts            | allowed |
-  | factory/* | rules at schemas            | 1       | clean-cli | schemas/clean-cli/schema.ts            | allowed |
+  | factory/* | rules at schemas            | 0       | none      | schemas/clean-backend/schema.ts            | refused |
+  | factory/* | rules at schemas            | 1       | spec-plan | schemas/clean-backend/schema.ts            | allowed |
+  | factory/* | rules at schemas            | 1       | clean-backend | schemas/clean-backend/schema.ts            | allowed |
   | factory/* | rules at schemas            | 0       | none      | README.md                              | allowed |
-  | factory/* | skills at .claude/skills    | 1       | clean-cli | .claude/skills/plan/SKILL.md           | refused |
+  | factory/* | skills at .claude/skills    | 1       | clean-backend | .claude/skills/plan/SKILL.md           | refused |
 
 #### Scenario Outline: a refused write to the restricted `<path>` names `<area>` and the `<phase>` phase
 
@@ -274,7 +282,7 @@ A project MAY name restricted areas in its factory configuration, each with a na
 
   | roots     | restricted       | changes | path                        | area  | phase |
   | --------- | ---------------- | ------- | --------------------------- | ----- | ----- |
-  | factory/* | rules at schemas | 0       | schemas/clean-cli/schema.ts | rules | plan  |
+  | factory/* | rules at schemas | 0       | schemas/clean-backend/schema.ts | rules | plan  |
 
 ### Requirement: A legacy product's folder opens only to a change that names it and builds no product code
 
