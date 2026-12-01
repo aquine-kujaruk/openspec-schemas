@@ -18,6 +18,8 @@ A web change is seen before it is built. When a change of `clean-react` touches 
 
 Any other decision better seen or heard than read is decided the same way, in any schema: the plan phase writes its spike under `spikes/` while the question is open, an HTML page by default or an image, audio or video when a page cannot show it, shows it to the person where they decide and takes their notes as the answer. The decision's line names it with `@spike:spikes/<file>`, and validation refuses a decision whose spike the change does not hold. A spike with text is read through a reading copy; an image, audio or video is shown as it is.
 
+A plan's tasks are the route the planner leaves the implementer, which may be a smaller model: many and fine, of every kind the change needs (code, tests, a workflow, a linter rule, a setting, a refactor, a deletion), each inside its phase's text after the paragraph that gives its reason. The text says in plain words which tasks go in series and which in parallel. A task names a workstream only when it writes product code in it.
+
 Two guards hold the flow: a write guard lets product code through only for a started change whose schema builds product code and never lets an agent write the harness, and a completion gate holds a turn that would leave a started change failing the checks of its own schema.
 
 ## Who decided what

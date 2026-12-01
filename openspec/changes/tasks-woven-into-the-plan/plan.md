@@ -96,13 +96,13 @@ The instruction's checks in `test/schemas/flow/plan-instruction.ts` still look f
 
 The implement skill's steps 4 and 7 assume every task names a workstream. Step 4 changes to: read the phase's text, not only the printed tasks; a task with no workstream is done where its backticked target is and checked by the phase's command. Step 7 changes to: before each task, read the paragraph it sits in; follow the order the text gives, in parallel only where it says so.
 
-- [ ] app-domain: rewrite steps 4 and 7 of `schemas/shared/phases/implement/SKILL.md`
+- [x] app-domain: rewrite steps 4 and 7 of `schemas/shared/phases/implement/SKILL.md`
 
 The `stage start` output prints only the tasks; make it also print the plan's path and the phase's heading, so the implementer opens the text the tasks live in:
 
-- [ ] cli-framework: print the plan path and the phase heading before the tasks in `factory/floor/framework/controllers/floor.controller.ts`
-- [ ] app-domain: describe woven tasks in `docs/flow.md`
-- [ ] modules: verify the phase: `pnpm run factory:dev line check` and `pnpm run check`
+- [x] cli-framework: print the plan path and the phase heading before the tasks in `factory/floor/framework/controllers/floor.controller.ts`
+- [x] app-domain: describe woven tasks in `docs/flow.md`
+- [x] modules: verify the phase: `pnpm run factory:dev line check` and `pnpm run check`
 
 ## Feedback
 

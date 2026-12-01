@@ -1,3 +1,4 @@
+import { CHANGES } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { RunnerParams } from "../../../shared/domain/schemas/configuration.schema.ts";
@@ -79,7 +80,7 @@ export class FloorController extends BaseController {
 
       return {
         data,
-        lines: [`in implementation: ${name}${line ? ` (product ${line})` : ""} — ${data.phase}`, ...data.tasks.map((task) => `- [ ] ${task}`)],
+        lines: [`in implementation: ${name}${line ? ` (product ${line})` : ""} — ${data.phase}`, `read the phase in ${CHANGES}/${name}/plan.md under "### ${data.phase}": each task sits after the text that says why`, ...data.tasks.map((task) => `- [ ] ${task}`)],
       };
     }
 
