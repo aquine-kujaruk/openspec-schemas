@@ -1,10 +1,14 @@
 # lambda
 
+## reference
+
+Use the orders module in the shared backend handlers reference with Lambda. Its named handler sends the request through the router to `OrdersController`, which exposes the module's list-orders use case from `framework/controllers`.
+
 ## lambda-handler-exports-handler
 
 ### handler-default-export
 
-```ts src/orders/framework/handlers/orders.handler.ts
+```ts src/orders/framework/handlers/orders.lambda.handler.ts
 import { OrdersController } from "../controllers/orders.controller";
 import { routes } from "./orders.routes";
 import { Router } from "../../../shared/framework/router";
@@ -17,7 +21,7 @@ export default function handler(event: { path: string }): Promise<unknown> {
 ```
 
 ```expect
-- src/orders/framework/handlers/orders.handler.ts (archunit)
+- src/orders/framework/handlers/orders.lambda.handler.ts (archunit)
 ```
 
 ## lambda-routes-know-their-source
@@ -28,8 +32,8 @@ export default function handler(event: { path: string }): Promise<unknown> {
 import { OrdersController } from "../controllers/orders.controller";
 import type { Route } from "../../../shared/framework/router";
 
-type Source = { path: string };
-export const routes = [{ source: { path: "/orders" }, controller: OrdersController, method: OrdersController.listOrders.name }] satisfies Route<Source>[];
+type Source = { kind: "api-gateway"; path: string };
+export const routes = [{ source: { kind: "api-gateway", path: "/orders" }, controller: OrdersController, method: OrdersController.listOrders.name }] satisfies Route<Source>[];
 ```
 
 ```expect
@@ -38,13 +42,11 @@ export const routes = [{ source: { path: "/orders" }, controller: OrdersControll
 
 ## scaffolds
 
-```ejs src/shared/framework/router/lambda-routing.ts
-type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
-type EventClass = { readonly name: string; readonly eventType?: string };
+```ejs src/shared/framework/router/lambda.ts
+import type { ControllerResult, FailureKind } from "./controller-result.ts";
+import type { LambdaSource } from "./sources.ts";
 
-export type LambdaSource =
-  | { kind: "api-gateway"; path: string; httpMethod: HttpMethod }
-  | { kind: "domain-event"; event: EventClass; eventSource?: string };
+export type { LambdaSource } from "./sources.ts";
 
 export type LambdaRequest =
   | { routeKey?: string; rawPath: string; requestContext: { http: { method: string } } }
@@ -67,5 +69,16 @@ export function matchesLambda(source: LambdaSource, request: LambdaRequest): boo
   const route = request.routeKey === "$default" ? undefined : request.routeKey;
 
   return route === undefined ? request.rawPath === source.path : route === `${source.httpMethod} ${source.path}`;
+}
+
+const STATUSES: Record<FailureKind, number> = { refused: 403, invalid: 400, broken: 500 };
+
+export function answer(result: ControllerResult): { statusCode: number; body: string } {
+  const failure = result.failure;
+
+  return {
+    statusCode: failure ? STATUSES[failure.kind] : 200,
+    body: JSON.stringify(failure ? { error: failure.message } : result.data ?? null),
+  };
 }
 ```
