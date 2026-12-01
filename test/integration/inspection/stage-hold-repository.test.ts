@@ -8,9 +8,10 @@ import { describe, expect, it } from "vitest";
 import { FactoryStateAdapter } from "../../../factory/shared/infrastructure/adapters/factory-state.adapter.ts";
 import { StageHoldAdapter } from "../../../factory/inspection/infrastructure/adapters/stage-hold.adapter.ts";
 import { StageHoldRepositoryImplementation } from "../../../factory/inspection/infrastructure/repository-implementations/stage-hold.repository-implementation.ts";
+import { scratchProject } from "../../schemas/support/factory-fixtures.ts";
 
 const CLI = fileURLToPath(new URL("../../../factory/main.ts", import.meta.url));
-const SCHEMA = "openspec/schemas/clean-cli";
+const SCHEMA = "openspec/schemas/clean-backend";
 const ORDERS = "openspec/changes";
 const ORDER = "add-orders";
 const GAUGE = "test/acceptance/orders/list-orders.feature.test.ts";
@@ -33,11 +34,11 @@ describe("the stage hold repository", () => {
         expect(result.status, result.stdout + result.stderr).toBe(0);
       };
       const config = join(root, "factory.config.ts");
-      writeFileSync(config, 'export default { schema: "clean-cli" };\n');
+      writeFileSync(config, 'export default { schema: "clean-backend", transports: ["cli"] };\n');
       const spec = join(root, "openspec/specs/orders/list-orders");
       mkdirSync(spec, { recursive: true });
       writeFileSync(join(spec, "spec.md"), SPEC + "\n");
-      const installed = "node_modules/factory/openspec/schemas/clean-cli";
+      const installed = "node_modules/factory/openspec/schemas/clean-backend";
       mkdirSync(join(root, installed), { recursive: true });
       mkdirSync(join(root, "openspec/schemas"), { recursive: true });
       symlinkSync(join("../..", installed), join(root, SCHEMA));
@@ -48,7 +49,7 @@ describe("the stage hold repository", () => {
       run("git", "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-qm", "base");
 
       const adapter = new StageHoldAdapter(root, {
-        installed: () => ({ schemas: ["clean-cli"], guards: [], agents: [] }),
+        installed: () => ({ schemas: ["clean-backend"], guards: [], agents: [] }),
         linked: () => lstatSync(join(root, SCHEMA)).isSymbolicLink(),
         hooks: () => [],
         places: {},
@@ -84,7 +85,7 @@ describe("the stage hold repository", () => {
 });
 
 it("surfaces a malformed APM lock as a quality exception", async () => {
-  const root = mkdtempSync(join(tmpdir(), "malformed-lock-"));
+  const root = scratchProject("malformed-lock-");
 
   try {
     writeFileSync(join(root, "apm.lock.yaml"), "dependencies: unavailable\n");

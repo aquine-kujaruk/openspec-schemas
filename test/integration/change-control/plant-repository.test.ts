@@ -103,7 +103,7 @@ describe("the command as an agent's hook", () => {
 
   it("adds project protections alongside the protections installed with the command", () => {
     const root = project();
-    write(root, "factory.config.ts", `export default { schema: "clean-cli", protectedAreas: [
+    write(root, "factory.config.ts", `export default { schema: "clean-backend", transports: ["cli"], protectedAreas: [
       { name: "Terraform", paths: ["infra/terraform"], guidance: "the maintainer edits it" },
       { name: "consolidated procedures", paths: [], guidance: "remove this protection" },
     ] };\n`);

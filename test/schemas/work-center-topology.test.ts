@@ -19,7 +19,7 @@ const DECLARATIONS = {
   infrastructure: declare("infrastructure"),
   adapters: declare("adapters"),
   modules: declare("modules"),
-  "cli-framework": declare("controllers", "handlers"),
+  "backend-framework": declare("controllers", "handlers"),
 };
 const folders = (
   d: Record<string, WorkstreamDeclaration> = DECLARATIONS,
@@ -37,7 +37,7 @@ const SEQUENCE: TopologyParams = {
   infrastructure: { dependsOn: ["app-domain"] },
   adapters: { dependsOn: ["infrastructure"] },
   modules: { dependsOn: ["adapters"] },
-  "cli-framework": { dependsOn: [] },
+  "backend-framework": { dependsOn: [] },
 };
 
 describe("the implementer declares its workstreams and their dependencies", () => {
@@ -135,8 +135,8 @@ describe("every layer belongs to exactly one workstream", () => {
     ["infrastructure", "infrastructure"],
     ["adapters", "adapters"],
     ["modules", "modules"],
-    ["controllers", "cli-framework"],
-    ["handlers", "cli-framework"],
+    ["controllers", "backend-framework"],
+    ["handlers", "backend-framework"],
   ])("layer %s belongs to %s", (name, workstream) => {
     expect(ownerOf(load(DEFAULTS.workstreams), name)?.id).toBe(workstream);
   });

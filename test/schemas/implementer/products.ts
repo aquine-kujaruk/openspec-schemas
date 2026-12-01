@@ -5,9 +5,9 @@ import { describe, expect, it } from "vitest";
 import {
   ONE_SCHEMA,
   write,
-} from "./support/factory-fixtures.ts";
-import { graph, listProducts, products, schema } from "../../factory/plant.ts";
-import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
+} from "../support/factory-fixtures.ts";
+import { graph, listProducts, products, schema } from "../../../factory/plant.ts";
+import { PACKAGE_ROOT } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
 const { currentProduct, PRODUCT_VARIABLE, productHolding, projectProducts, legacyProducts } = products;
 
 /** Spec: `implementer`, "A project declares its products by folder" and "Each product's specs and acceptance tests live under that product". */
@@ -29,7 +29,7 @@ const MONOREPO = {
   },
 };
 
-describe("a project declares its products by folder", () => {
+describe("Rule: A project declares its products by folder", () => {
   it.each([
     ["api", "modules", "apps/api/src/*"],
     ["worker", "modules", "apps/worker/lib/*"],
@@ -37,7 +37,7 @@ describe("a project declares its products by folder", () => {
     ["api", "unit", "apps/api/test/unit"],
     ["api", "productSpecs", "openspec/specs/api/*/*/spec.md"],
     ["worker", "productSpecs", "openspec/specs/worker/*/*/spec.md"],
-  ])("the product %s resolves %s to %s", async (name, setting, resolved) => {
+  ])("the product `%s` resolves `%s` to `%s`", async (name, setting, resolved) => {
     const products = await projectProducts(project(MONOREPO));
     const product = products.find((p) => p.name === name)!;
     expect((product.config as Record<string, unknown>)[setting]).toBe(resolved);
@@ -118,8 +118,13 @@ describe("a project declares its products by folder", () => {
     ).rejects.toThrow(/product api .* root and a schema, or a root and legacy: true/);
   });
 
+  it("without products the project has the one product `.`", async () => {
+    const products = await projectProducts(project());
+    expect(products).toHaveLength(1);
+    expect(products[0]).toMatchObject({ name: "", root: ".", config: { modules: "src/*" } });
+  });
+
   it.each([
-    ["modules", "src/*"],
     ["acceptance", "test/acceptance"],
     ["unit", "test/unit"],
     ["productSpecs", "openspec/specs/*/*/spec.md"],

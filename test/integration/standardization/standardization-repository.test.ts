@@ -31,7 +31,7 @@ afterEach(() => {
 
 describe("standardization repository", () => {
   it("archives a work order and preserves the access procedure's probe and credential names", async () => {
-    const root = project("clean-cli");
+    const root = project("clean-backend");
     const name = "add-invoices";
     change(root, name, {
       parts: {
@@ -78,7 +78,7 @@ describe("standardization repository", () => {
     const root = project("spec-plan");
     const name = "record-outage";
     change(root, name, { schema: "spec-plan", deltas: {}, parts: { phases: [true] } });
-    write(root, "factory.config.ts", 'export default { schema: "clean-cli", review: { keyVariable: "FACTORY_TEST_UNUSED_AUDIT_KEY" } };\n');
+    write(root, "factory.config.ts", 'export default { schema: "clean-backend", transports: ["cli"], review: { keyVariable: "FACTORY_TEST_UNUSED_AUDIT_KEY" } };\n');
     const verified = self(root, ["work-order", "inspect", name]);
     expect(verified.status, verified.output).toBe(0);
     expect(verified.output).toContain("verified: record-outage");

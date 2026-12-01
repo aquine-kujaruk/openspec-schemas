@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 import { AuthorizeWriteSaga } from "../../../factory/change-control/framework/sagas/authorize-write.saga.ts";
 import { AuthorizationValueObject } from "../../../factory/change-control/domain/value-objects/authorization.value-object.ts";
 
-const orders = [{ name: "add-orders", process: "clean-cli", builds: true }];
+const orders = [{ name: "add-orders", process: "clean-backend", builds: true }];
 const allowed = new AuthorizationValueObject({ refusals: [] });
 
 it.each([true, false])("consults released work orders when the paths require it (%s)", async (requiresOrders) => {

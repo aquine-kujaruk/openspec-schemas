@@ -16,7 +16,7 @@ export function createSteps() {
   const configuredRoots = ["src", "test/acceptance", "test/integration", "test/unit"];
   let building = 0;
   let releasedOrderReads = 0;
-  let made = "clean-cli";
+  let made = "clean-backend";
   let active: string | undefined;
   let line: string | undefined;
   let declared: Array<LineParams & { process: string }> = [];
@@ -74,7 +74,7 @@ export function createSteps() {
       declared = products.split(", ").map((product) => {
         const declaration = /^(\S+) at (\S+)(?:(?: with the schema (\S+))| (marked legacy))?$/.exec(product);
         expect(declaration, product).not.toBeNull();
-        const [, name, folder, process = "clean-cli", marked] = declaration!;
+        const [, name, folder, process = "clean-backend", marked] = declaration!;
         if (marked) return { name: name!, folder: folder!, roots: [folder!], acceptance: "", legacy: true, process: "spec-plan" };
 
         return {

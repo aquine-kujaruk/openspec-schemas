@@ -59,8 +59,9 @@ This repository installs release 2.0.0 as any project does, and its own product 
   - `flow/plan-validation`, which also names `cli-framework` among the workstreams.
   - `factory/change-control/authorize-write`.
   - `implementer`.
-  - `flow/plan`.
   - `architecture/linting`.
+
+  `flow/plan` also names `clean-cli` in its examples, but they describe how the planning agent picks schemas and no generated test takes those rows.
 
   Other specs name `clean-cli` only as a schema that their own fixture defines, or in a row that passes without the folder:
   - `factory/maintenance/maintain-equipment`.
@@ -72,6 +73,8 @@ This repository installs release 2.0.0 as any project does, and its own product 
 - `CONTRIBUTING.md` still tells contributors to use `clean-cli` for changes to `factory/`. `docs/upgrading.md` names `clean-cli` only in its upgrade notes, which stay true as history. Source: those files, 2026-12-01.
 
 ## Decisions
+
+- The `flow/plan` examples keep `clean-cli` as an illustrative schema name: they describe the planning agent's choice, no generated test reads them, and a delta on them gives verify nothing to match. @by:agent
 
 - This repository runs on `clean-backend` with `transports: ["cli"]`, and `schemas/clean-cli/` is deleted. This is the delivery the approved plan of `clean-backend-transports` deferred until the release that carries `clean-backend` was installed here. @by:person
 - The pull request merges directly once `pnpm run check` passes, with no review by the person. @by:person
@@ -98,74 +101,76 @@ This repository installs release 2.0.0 as any project does, and its own product 
 
 The release workflow could not install 2.0.0 here because `factory.config.ts` still named `clean-cli`. Steps 1 to 8 are already in the working tree, done by hand while planning. Confirm each one against what it says, in this order, because each one reads what the previous one left:
 
-- [ ] set `aquine-kujaruk/openspec-schemas/backend#packages-v2.0.0` in `apm.yml`
-- [ ] run `apm install --force`, so `.claude`, `.agents` and `.codex` hold the 2.0.0 skills, the `backend-framework` workstream reference and the guards
-- [ ] set `devDependencies.factory` to `file:.claude/skills/setup/assets/factory-2.0.0.tgz` in `package.json`
-- [ ] run `pnpm install`; `pnpm exec factory --version` then prints `2.0.0`
-- [ ] set `schema: "clean-backend"` and `transports: ["cli"]` in `factory.config.ts`, and say in its comment that the factory is made with the `clean-backend` process through its `cli` transport
-- [ ] remove the folder `openspec/schemas/clean-backend`, which a fresh checkout emits as a folder instead of a link
-- [ ] remove the stale links `openspec/schemas/clean-cli` and `openspec/schemas/clean-lambda`, which point at schemas 2.0.0 no longer ships
-- [ ] run `pnpm exec factory equipment inspect --fix`, so `openspec/schemas/clean-backend` links to the schema of the installed command
-- [ ] confirm that `pnpm exec factory equipment inspect` prints `nothing is lacking`
+- [x] set `aquine-kujaruk/openspec-schemas/backend#packages-v2.0.0` in `apm.yml`
+- [x] run `apm install --force`, so `.claude`, `.agents` and `.codex` hold the 2.0.0 skills, the `backend-framework` workstream reference and the guards
+- [x] set `devDependencies.factory` to `file:.claude/skills/setup/assets/factory-2.0.0.tgz` in `package.json`
+- [x] run `pnpm install`; `pnpm exec factory --version` then prints `2.0.0`
+- [x] set `schema: "clean-backend"` and `transports: ["cli"]` in `factory.config.ts`, and say in its comment that the factory is made with the `clean-backend` process through its `cli` transport
+- [x] remove the folder `openspec/schemas/clean-backend`, which a fresh checkout emits as a folder instead of a link
+- [x] remove the stale links `openspec/schemas/clean-cli` and `openspec/schemas/clean-lambda`, which point at schemas 2.0.0 no longer ships
+- [x] run `pnpm exec factory equipment inspect --fix`, so `openspec/schemas/clean-backend` links to the schema of the installed command
+- [x] confirm that `pnpm exec factory equipment inspect` prints `nothing is lacking`
 
 The product itself needs no edit: every handler is `factory/<module>/framework/handlers/<module>.handler.ts`, the shorthand that `backend-framework` accepts when a product has one transport. Close the phase on the product check:
 
-- [ ] verify the phase: `pnpm run factory:dev line check` exits 0
+- [x] verify the phase: `pnpm run factory:dev line check` exits 0
 
 ### Phase 2: Every test that builds a project builds it with clean-backend
 
-**Proves** flow/plan-validation, factory/change-control/authorize-write, implementer, flow/plan, architecture/linting
+**Proves** flow/plan-validation, factory/change-control/authorize-write, implementer, architecture/linting
 
 The tests that build a project do it through a few fixtures. Each fixture now names `clean-backend` and gives `transports: ["cli"]` wherever it writes a configuration, because `clean-backend` refuses a configuration that lists no transports. Start with the shared fixtures, since most failing files reach them. Each of these tasks is independent and may go in parallel:
 
-- [ ] make `ONE_SCHEMA` in `test/schemas/support/factory-fixtures.ts` export `{ schema: "clean-backend", transports: ["cli"] }`
-- [ ] make the `schema = "clean-cli"` defaults of `test/schemas/support/factory-fixtures.ts` default to `"clean-backend"`, and its `bare` test compare against `"clean-backend"`; where it writes a configuration with that schema, add `transports: ["cli"]`
-- [ ] make `activeProduct` in `test/schemas/implementer/products-check.ts` return `{ root, schema: "clean-backend", transports: ["cli"] }`
-- [ ] make the configuration that `test/schemas/implementer/line.ts` writes say `schema: "clean-backend", transports: ["cli"]`, and its expected workstreams end in `backend-framework`
-- [ ] make the configuration in `schemas/shared/cores/clean-core/workstreams/modules/modules.feature.steps.ts` say `schema: "clean-backend", transports: ["cli"]`
-- [ ] make `made` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts` default to `"clean-backend"`, and add `transports: ["cli"]` to each product it declares with `clean-backend`
-- [ ] make `test/schemas/work-center-topology.test.ts` name `backend-framework` where it names `cli-framework`
-- [ ] make `test/schemas/schema-yaml.test.ts` load `clean-backend` and expect `backend-framework` in the list of workstreams a task may name
-- [ ] make `test/schemas/flow/plan.test.ts` name `clean-backend` where it names this package's schema
-- [ ] make `test/schemas/factory-knows-no-schema.test.ts` name `clean-backend` where it names this package's schema
-- [ ] make `test/schemas/sagas/validate.test.ts` name `clean-backend` where it names this package's schema
-- [ ] make `test/schemas/sagas/authorize-write.test.ts` name `clean-backend` where it names this package's schema
+- [x] make `ONE_SCHEMA` in `test/schemas/support/factory-fixtures.ts` export `{ schema: "clean-backend", transports: ["cli"] }`
+- [x] make the `schema = "clean-cli"` defaults of `test/schemas/support/factory-fixtures.ts` default to `"clean-backend"`, and its `bare` test compare against `"clean-backend"`; where it writes a configuration with that schema, add `transports: ["cli"]`
+- [x] make `activeProduct` in `test/schemas/implementer/products-check.ts` return `{ root, schema: "clean-backend", transports: ["cli"] }`
+- [x] make the configuration that `test/schemas/implementer/line.ts` writes say `schema: "clean-backend", transports: ["cli"]`, and its expected workstreams end in `backend-framework`
+- [x] make the configuration in `schemas/shared/cores/clean-core/workstreams/modules/modules.feature.steps.ts` say `schema: "clean-backend", transports: ["cli"]`
+- [x] make `made` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts` default to `"clean-backend"`, and add `transports: ["cli"]` to each product it declares with `clean-backend`
+- [x] make `test/schemas/work-center-topology.test.ts` name `backend-framework` where it names `cli-framework`
+- [x] make `test/schemas/schema-yaml.test.ts` load `clean-backend` and expect `backend-framework` in the list of workstreams a task may name
+- [x] make `test/schemas/flow/plan.test.ts` name `clean-backend` where it names this package's schema
+- [x] make `test/schemas/factory-knows-no-schema.test.ts` name `clean-backend` where it names this package's schema
+- [x] make `test/schemas/sagas/validate.test.ts` name `clean-backend` where it names this package's schema
+- [x] make `test/schemas/sagas/authorize-write.test.ts` name `clean-backend` where it names this package's schema
 
 The product's own tests come next. They change only where they load the schema; where they keep `clean-cli` as a plain string and pass, leave them. These may also go in parallel:
 
-- [ ] app-domain: make the configuration in `test/module-packages.ts` say `schema: "clean-backend", transports: ["cli"]`
-- [ ] app-domain: make `made` and the default `process` in `test/acceptance/change-control/authorize-write.feature.steps.ts` `"clean-backend"`, so every project and product it declares, written with `transports: ["cli"]`, loads a schema the package ships
-- [ ] app-domain: make `test/acceptance/inspection/hold-stage.feature.steps.ts` build its project with `clean-backend`
-- [ ] app-domain: make `test/acceptance/floor/start-stage.feature.steps.ts` build its project with `clean-backend`
-- [ ] app-domain: make `test/acceptance/engineering/prepare-line.feature.steps.ts` build its project with `clean-backend`
-- [ ] infrastructure: make `test/integration/inspection/stage-hold-repository.test.ts` build its projects with `clean-backend`
-- [ ] infrastructure: make `test/integration/floor/work-order-repository.test.ts` build its projects with `clean-backend`
-- [ ] infrastructure: make `test/integration/standardization/standardization-repository.test.ts` build its projects with `clean-backend`
-- [ ] infrastructure: make `test/integration/change-control/plant-repository.test.ts` build its projects with `clean-backend`
-- [ ] infrastructure: make `test/integration/inspection/final-inspection-repository.test.ts` build its projects with `clean-backend`
+- [x] app-domain: make the configuration in `test/module-packages.ts` say `schema: "clean-backend", transports: ["cli"]`
+- [x] app-domain: make `made` and the default `process` in `test/acceptance/change-control/authorize-write.feature.steps.ts` `"clean-backend"`, so every project and product it declares, written with `transports: ["cli"]`, loads a schema the package ships
+- [x] app-domain: make `test/acceptance/inspection/hold-stage.feature.steps.ts` build its project with `clean-backend`
+- [x] app-domain: make `test/acceptance/floor/start-stage.feature.steps.ts` build its project with `clean-backend`
+- [x] app-domain: make `test/acceptance/engineering/prepare-line.feature.steps.ts` build its project with `clean-backend`
+- [x] infrastructure: make `test/integration/inspection/stage-hold-repository.test.ts` build its projects with `clean-backend`
+- [x] infrastructure: make `test/integration/floor/work-order-repository.test.ts` build its projects with `clean-backend`
+- [x] infrastructure: make `test/integration/standardization/standardization-repository.test.ts` build its projects with `clean-backend`
+- [x] infrastructure: make `test/integration/change-control/plant-repository.test.ts` build its projects with `clean-backend`
+- [x] infrastructure: make `test/integration/inspection/final-inspection-repository.test.ts` build its projects with `clean-backend`
 
 The delta specs rename the example rows that name `clean-cli` or `cli-framework` as this package's own. Regenerate the tests they produce; never edit a generated test:
 
-- [ ] run `pnpm run factory:dev gauge make` and confirm that `plan-validation.feature.test.ts` and `authorize-write.feature.test.ts` no longer name `clean-cli`
+- [x] run `pnpm run factory:dev gauge make` and confirm that `plan-validation.feature.test.ts` and `authorize-write.feature.test.ts` no longer name `clean-cli`
 
 Only now is the schema itself removed. Deleting it earlier would break every fixture above at once:
 
-- [ ] delete `schemas/clean-cli/` with `git rm -r schemas/clean-cli`
-- [ ] run `pnpm run factory:dev gauge make` again, so that no generated test and no `openspec/schemas` emission still expects `clean-cli`
-- [ ] verify the phase: `pnpm run check` passes with the 21 files of the failing inventory green
+- [x] delete `schemas/clean-cli/` with `git rm -r schemas/clean-cli`
+- [x] run `pnpm run factory:dev gauge make` again, so that no generated test and no `openspec/schemas` emission still expects `clean-cli`
+- [x] verify the phase: `pnpm run check` passes with the 21 files of the failing inventory green
 
 ### Phase 3: The contributor guide names the schema this repository runs on
 
 `CONTRIBUTING.md` tells contributors which schema to use for `factory/`:
 
-- [ ] change "Use `clean-cli` for changes to `factory/`" to "Use `clean-backend` for changes to `factory/`" in `CONTRIBUTING.md`
+- [x] update the contributor guidance in `CONTRIBUTING.md` to name clean-backend for changes to the factory product
 
 The product's record of passing rules now lists the `backend-framework` rules. Refresh it, then close the change on the whole check:
 
-- [ ] run `pnpm run factory:dev line check` so `.factory-rules.json` records the rules of `clean-backend`
-- [ ] verify the phase: `pnpm run check`
+- [x] run `pnpm run factory:dev line check` so `.factory-rules.json` records the rules of `clean-backend`
+- [x] verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the implement phase**: The flow/plan scenarios describe how the planning agent picks schemas from an intention; no generated test takes their rows, so renaming them gives verify nothing to match. The flow/plan delta leaves the change; that spec keeps clean-cli as an illustrative schema name in its examples.
 
 ## Next step
 

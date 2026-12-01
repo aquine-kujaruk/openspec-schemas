@@ -27,7 +27,7 @@ export function createSteps() {
       if (source === "a consolidated spec") {
         project.write("openspec/specs/" + spec, "# List items\n");
       } else {
-        project.write("openspec/changes/new-items/.openspec.yaml", "schema: clean-cli\nx-product: api\n");
+        project.write("openspec/changes/new-items/.openspec.yaml", "schema: clean-backend\nx-product: api\n");
         project.write("openspec/changes/new-items/specs/" + spec, "# List items\n");
       }
     },

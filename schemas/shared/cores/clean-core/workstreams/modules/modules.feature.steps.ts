@@ -45,8 +45,9 @@ export function createSteps() {
       fixture = mkdtempSync(join(tmpdir(), "module-scope-"));
       write("package.json", '{"name":"module-scope","type":"module"}');
       write("tsconfig.json", '{"compilerOptions":{"module":"nodenext"},"include":["factory"]}');
-      write("factory.config.ts", 'export default { schema: "clean-cli", modules: "factory/*", entry: ["factory/main.ts"] };');
-      write("factory/main.ts", 'import { isReady } from "./production/domain/schemas/work-order.schema.ts"; console.log(isReady({ status: "ready" }));');
+      write("factory.config.ts", 'export default { schema: "clean-backend", transports: ["cli"], modulePackages: false, modules: "factory/*", entry: ["factory/main.ts"] };');
+      write("factory/shared/framework/router/cli.ts", "export {};\n");
+      write("factory/main.ts", 'import "./shared/framework/router/cli.ts";\nimport { isReady } from "./production/domain/schemas/work-order.schema.ts"; console.log(isReady({ status: "ready" }));');
       write("factory/shared/domain/schemas/status.schema.ts", 'export type Status = { status: string };\nexport const StatusSchema = { keys: ["status"] };');
       write("factory/production/domain/schemas/work-order.schema.ts", `
 import type { Status } from "../../../shared/domain/schemas/status.schema.ts";

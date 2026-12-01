@@ -10,7 +10,7 @@ import { write } from "../support/factory-fixtures.ts";
 /** Spec: `implementer`, "Checks run over each product alone" and "Each product's specs and acceptance tests live under that product". */
 const CLI = fileURLToPath(new URL("../../../factory/main.ts", import.meta.url));
 
-const activeProduct = (name: string) => ({ root: `apps/${name}`, schema: "clean-cli" });
+const activeProduct = (name: string) => ({ root: `apps/${name}`, schema: "clean-backend", transports: ["cli"] });
 
 const monorepo = (entries: object = { api: activeProduct("api"), worker: activeProduct("worker") }) => {
   const root = mkdtempSync(join(tmpdir(), "products-check-"));

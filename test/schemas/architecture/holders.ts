@@ -2,10 +2,10 @@ import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
-import { web } from "../../factory/shared/domain/schemas/platform.schema.ts";
-import config from "../../vitest.config.ts";
-import { schema as repositoryschema } from "../../factory/plant.ts";
+import { PACKAGE_ROOT } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { web } from "../../../factory/shared/domain/schemas/platform.schema.ts";
+import config from "../../../vitest.config.ts";
+import { schema as repositoryschema } from "../../../factory/plant.ts";
 const { holderNames, loadHolder, projectSchemaName } = repositoryschema;
 
 /**
@@ -54,7 +54,7 @@ const repository = (): string => {
   return root;
 };
 
-describe("the examples of a layer are verified with the defaults of whoever holds its workstream", () => {
+describe("Rule: The examples of a layer are verified with the defaults of whoever holds its workstream", () => {
   it("the holders are the core both schemas name and each schema with a workstream of its own", async () => {
     expect(await holderNames(repository())).toEqual([
       "clean-core",
@@ -66,14 +66,15 @@ describe("the examples of a layer are verified with the defaults of whoever hold
   it.each([
     [
       "domain",
+      "the core clean-core",
       "clean-core",
       "schemas/shared/cores/clean-core/workstreams/app-domain",
       "node",
     ],
-    ["ui", "clean-react", "schemas/clean-react/workstreams/react-ui", "web"],
+    ["ui", "the schema clean-react", "clean-react", "schemas/clean-react/workstreams/react-ui", "web"],
   ])(
-    "the examples of %s are verified with the defaults of %s",
-    async (layer, holder, folder, platform) => {
+    "the examples of `%s` are verified with the defaults of `%s`",
+    async (layer, _label, holder, folder, platform) => {
       const root = repository();
       const own = await loadHolder(holder, root);
       expect(own.definition.defaults.platform.name).toBe(platform);

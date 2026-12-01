@@ -13,7 +13,7 @@ export function createSteps() {
     },
     phaseProvesWithTask(proves: string, path: string) {
       const change = "openspec/changes/check-order/";
-      project.write(change + ".openspec.yaml", "schema: clean-cli\ncreated: 2026-12-01\nx-product: api\n");
+      project.write(change + ".openspec.yaml", "schema: clean-backend\ncreated: 2026-12-01\nx-product: api\n");
       project.write(change + "plan.md", [
         "---\nname: check-order\napproved_at: 2026-12-01\n---",
         "# Check order", "## Goal\n\nPay an invoice.", "## Decisions", "## Open questions",

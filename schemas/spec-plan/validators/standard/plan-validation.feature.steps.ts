@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -60,7 +60,7 @@ export function createSteps() {
   const decisions: string[] = [];
   const procedures: string[] = [];
   const screens: Array<{ name: string; tags: string[] }> = [];
-  let made = "clean-cli";
+  let made = "clean-backend";
   const verify = "verify the phase: `pnpm run test`";
   const useCase = "write `ListOrdersUseCase`";
   let phaseTasks = [`app-domain: ${useCase}`, `modules: ${verify}`];
@@ -126,6 +126,7 @@ export function createSteps() {
       `${product ? `x-product: ${product}\n` : ""}${links.length ? `x-linked: [${links.join(", ")}]\n` : ""}`;
     files[`${change}/plan.md`] = plan();
     for (const path of specs()) files[`${change}/specs/${path}`] = extraSpecs[path] ?? "## ADDED Requirements\n";
+    if (!files["factory.config.ts"]) files["factory.config.ts"] = 'export default { schema: "clean-backend", transports: ["cli"] };\n';
     for (const [path, text] of Object.entries(files)) {
       mkdirSync(dirname(join(root, path)), { recursive: true });
       writeFileSync(join(root, path), text);
@@ -198,6 +199,8 @@ export function createSteps() {
     async projectDeclaresProducts(products: string): Promise<void> {
       // The declarations may include a product marked legacy without a schema.
       declareProducts(root, products);
+      const config = readFileSync(join(root, "factory.config.ts"), "utf8");
+      files["factory.config.ts"] = config.replace("export default {", 'export default { transports: ["cli"], ');
     },
     async changeNamesProduct(schema: string, named: string): Promise<void> {
       made = schema;

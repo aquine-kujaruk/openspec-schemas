@@ -52,7 +52,7 @@ describe("Rule: A workstream can be checked alone", () => {
   it("the unknown workstream `nothing`", () => {
     const result = check(scratch(), "--workstream", "nothing");
     expect(result.status, result.output).toBe(2);
-    expect(result.output).toContain("Workstreams: app-domain, infrastructure, adapters, modules, cli-framework");
+    expect(result.output).toContain("Workstreams: app-domain, infrastructure, adapters, modules, backend-framework");
   });
 });
 
@@ -81,7 +81,8 @@ describe("Rule: Whole-product checks belong to no workstream", () => {
   const output = new Map<string, string>();
   beforeAll(() => {
     const root = scratch();
-    write(root, "src/main.ts", "export const main = () => 42;\n");
+    write(root, "src/shared/framework/router/cli.ts", "export {};\n");
+    write(root, "src/main.ts", 'import "./shared/framework/router/cli.ts";\nexport const main = () => 42;\n');
     for (const { command, args } of commands) {
       const result = check(root, ...args);
       expect(result.status, result.output).toBe(0);
@@ -103,7 +104,7 @@ describe("Rule: Whole-product checks see the same product the zones see", () => 
   beforeAll(() => {
     for (const ignore of [true, false]) {
       const root = scratch();
-      write(root, "factory.config.ts", `export default { schema: "clean-cli", ignore: ${JSON.stringify(ignore ? ["tools/**"] : [])} };\n`);
+      write(root, "factory.config.ts", `export default { schema: "clean-backend", transports: ["cli"], ignore: ${JSON.stringify(ignore ? ["tools/**"] : [])} };\n`);
       write(root, "src/main.ts", "export const main = () => 42;\n");
       write(root, tools, "export const build = () => 'build';\n");
       write(root, unit, "export const orderId = 'order-1';\n");
