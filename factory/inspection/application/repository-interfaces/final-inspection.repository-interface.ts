@@ -14,5 +14,6 @@ export interface FinalInspectionRepositoryInterface {
   runAudit(): Promise<string[]>;
   readDigest(name: string): Promise<string>;
   changedPaths(): Promise<string[] | undefined>;
+  knownPaths(): Promise<string[] | undefined>;
   saveCertificate(certificate: QualityCertificateAggregate): Promise<void>;
 }

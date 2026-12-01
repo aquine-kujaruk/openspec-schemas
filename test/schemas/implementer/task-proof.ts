@@ -18,6 +18,7 @@ describe("Rule: Verify checks every path a ticked task names", () => {
       },
       gauges: [], checkFailures: new Map(), wholeOutput: "", workstreamOwners: new Map(), endToEnd: [], warnings: [],
       changed: state === "changed" ? [path, "src/orders/index.ts"] : ["src/orders/index.ts"],
+      known: state === "unchanged" ? [path, "src/orders/index.ts"] : ["src/orders/index.ts"],
     });
 
     const { certificate, feedback } = await new InspectWorkOrderUseCase(records).execute(CHANGE);
@@ -31,6 +32,8 @@ describe("Rule: Verify checks every path a ticked task names", () => {
     ["`src/orders/domain/value-objects/money.value-object.ts`", "absent", "not verified"],
     ["`S29/spelled-names`", "absent", "verified"],
     ["`domain/schemas`", "absent", "verified"],
+    ["`spikes/`", "absent", "verified"],
+    ["`.html`", "absent", "verified"],
   ])("a ticked task naming `%s` that is `%s` on the branch makes the change `%s`", async (named, state, verdict) => {
     const { certificate, feedback, path } = await verify(named, state);
 

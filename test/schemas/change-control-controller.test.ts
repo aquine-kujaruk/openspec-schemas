@@ -10,6 +10,7 @@ const plant = {
     protectedAreas: [],
     restrictedAreas: [],
   }),
+  changeDeclaration: () => undefined,
   projectPath: (file: string) => file,
 };
 

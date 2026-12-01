@@ -2,7 +2,7 @@
 
 ### Procedure: cambio-secuencial · Open, integrate and close one repository change
 
-@origin:2026-11-29-archive-delivers-and-reinstalls @env:local,prod @by:agent
+@origin:2026-12-01-artifacts-are-declared @env:local,prod @by:person
 
 **When** Starting a change or resuming an interrupted integration.
 
@@ -15,10 +15,10 @@
 3. Confirm `apm.yml` pins the highest `packages-v<version>` on origin and `pnpm exec factory --version` prints that version. When it does not, because the workflow's install step failed, point `apm.yml` at the highest, run `apm install`, set `devDependencies.factory` to the new tarball, run `pnpm install` and `pnpm exec factory equipment inspect --fix`, and deliver `chore(deps): install factory <version>` on its own branch first.
 4. Create a change branch from the clean checkout. Plan the change; while planning, ask the person whether they want to review its pull request, and record the answer. Obtain approval, then validate and commit the plan and its artifacts. Start implementation from a clean tree.
 5. Implement, verify and archive. Review the consolidated artifacts and update any pending decision the change enforces. Commit the result separately from the approved plan.
-6. Push the branch, open its PR against main and wait for the `check` workflow. Merge it with the commits intact without asking, unless the plan records that the person reviews it. In that case, leave it open and tell them.
+6. Run `pnpm run check` on the final tree. Push the branch and open its PR against main with the `create-pull-request` skill, putting the evidence verify printed under 📸 Evidence and ✅ How I verified it. Merge it with the commits intact without asking and without waiting for the `check` workflow, unless the plan records that the person reviews it. In that case, leave it open and tell them.
 7. Go back to step 2, so the next session starts on the release this delivery published.
 
-**Verification** The PR has a passing `check` run and is merged (or left open for the person, as the plan records). The approved plan and the implementation are in history, the OpenSpec change is archived, local main matches origin/main, and `pnpm exec factory --version` prints the highest published release.
+**Verification** `pnpm run check` passed on the final tree, the PR carries verify's evidence and is merged (or left open for the person, as the plan records). The approved plan and the implementation are in history, the OpenSpec change is archived, local main matches origin/main, and `pnpm exec factory --version` prints the highest published release.
 
 ### Procedure: bucle-corto · Check each task against the tests it reaches
 

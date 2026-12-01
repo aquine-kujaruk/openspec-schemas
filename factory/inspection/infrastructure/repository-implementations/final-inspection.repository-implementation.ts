@@ -72,6 +72,10 @@ export class FinalInspectionRepositoryImplementation implements FinalInspectionR
     return this.records.changedPaths();
   }
 
+  async knownPaths() {
+    return this.records.knownPaths();
+  }
+
   saveCertificate(certificate: QualityCertificateAggregate) {
     const { change, verdict, digest, scenarios, failing, review, procedures, e2e, tasks } = certificate;
 

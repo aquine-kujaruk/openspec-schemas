@@ -10,6 +10,7 @@ const ChangeSchema = z.object({
   plan: z.string().optional(),
   deltaSpecs: z.array(z.string()),
   product: z.string().optional(),
+  stage: z.string().optional(),
   linked: z.array(z.string()),
 });
 

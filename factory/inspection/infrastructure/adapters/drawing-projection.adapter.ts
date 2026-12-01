@@ -16,7 +16,7 @@ export class DrawingProjectionAdapter implements DrawingProjectionAdapterInterfa
     this.openSpec = openSpec;
   }
 
-  mergeDrawings(root: string, changes: string[]) {
+  mergeDrawings(root: string, changes: { name: string; withheld: string[] }[]) {
     const copy = mkdtempSync(join(tmpdir(), `${COMMAND}-merged-`));
     const dispose = () => rmSync(copy, { recursive: true, force: true });
 
@@ -33,10 +33,12 @@ export class DrawingProjectionAdapter implements DrawingProjectionAdapterInterfa
           join(copy, HarnessAdapter.paths.installedSchemas),
         );
 
-      for (const name of changes) {
+      for (const { name, withheld } of changes) {
         cpSync(join(root, CHANGES, name), join(copy, CHANGES, name), {
           recursive: true,
         });
+
+        for (const spec of withheld) rmSync(join(copy, CHANGES, name, spec), { force: true });
 
         const merged = this.openSpec.run(copy, ["archive", name, "-y"]);
 
@@ -47,7 +49,7 @@ export class DrawingProjectionAdapter implements DrawingProjectionAdapterInterfa
           );
       }
 
-      return { root: copy, changes, dispose };
+      return { root: copy, changes: changes.map(({ name }) => name), dispose };
     } catch (error) {
       dispose();
 

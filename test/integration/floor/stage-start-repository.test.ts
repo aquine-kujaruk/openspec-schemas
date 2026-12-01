@@ -11,7 +11,7 @@ const productPath = "src/orders/domain/entities/order.entity.ts";
 const run = (root: string, ...args: string[]) =>
   self(root, args, { ...process.env, OPENAI_API_KEY: "", CLAUDE_PROJECT_DIR: root });
 const isStarted = (root: string, name: string) =>
-  existsSync(join(root, "openspec/changes", name, "gate.json"));
+  /^x-stage: /m.test(readFileSync(join(root, "openspec/changes", name, ".openspec.yaml"), "utf8"));
 
 function project() {
   const root = scratchProject("stage-start-repository-");
@@ -38,6 +38,7 @@ describe("stage start repository", () => {
     expect(existsSync(join(root, "src/shared/domain"))).toBe(true);
     expect(readFileSync(join(root, "test/acceptance/orders/get-order.feature.test.ts"), "utf8")).toContain("looking for");
     expect(isStarted(root, name)).toBe(true);
+    expect(existsSync(join(root, "openspec/changes", name, "gate.json"))).toBe(false);
     expect(run(root, "write", "authorize", productPath)).toEqual({ status: 0, output: "" });
 
     change(root, name, { parts: { phases: [true, true] } });
@@ -75,6 +76,7 @@ describe("stage start repository", () => {
 
     expect(run(root, "stage", "hold", "--helper")).toEqual({ status: 0, output: "" });
     expect(isStarted(root, name)).toBe(true);
+    expect(existsSync(join(root, "openspec/changes", name, "gate.json"))).toBe(false);
     expect(run(root, "stage", "hold")).toEqual({
       status: 2,
       output: "record-outage: continue Phase 1: Step 1 works — build `step1.ts`",

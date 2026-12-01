@@ -1,13 +1,14 @@
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
-import { QualityCertificateResponseSchema } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
+import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
+import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { createHash } from "node:crypto";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
-import { join } from "node:path";
-import { parse, stringify } from "yaml";
+import { dirname, join } from "node:path";
+import { stringify } from "yaml";
 import { InspectionAuditState, type InspectionCertificateRecordResponse } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 import type { QualityCertificateFileAdapterInterface } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
 
-const { existsSync, globSync, readFileSync, writeFileSync } = new FileSystemAdapter();
+const { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } = new FileSystemAdapter();
 
 const table = (head: string[], rows: string[][]): string =>
   rows.length
@@ -17,11 +18,13 @@ const table = (head: string[], rows: string[][]): string =>
 export class QualityCertificateFileAdapter implements QualityCertificateFileAdapterInterface {
   private readonly root: string;
   private readonly orders: string;
+  private readonly changes: OpenSpecAdapter;
   private readonly productRoots: (name: string) => Promise<string[]>;
 
   constructor(root: string, orders: string, productRoots: (name: string) => Promise<string[]>) {
     this.root = root;
     this.orders = orders;
+    this.changes = new OpenSpecAdapter(root);
     this.productRoots = productRoots;
   }
 
@@ -50,25 +53,23 @@ export class QualityCertificateFileAdapter implements QualityCertificateFileAdap
     return digest.digest("hex");
   }
 
-  private path(name: string): string {
-    return join(this.root, this.orders, name, "evidence.md");
+  evidencePath(name: string): string {
+    const hold = new FactoryStateAdapter().fileOf(this.root, name, "hold.json");
+
+    return join(dirname(hold), "evidence.md");
   }
 
   readEvidence(name: string): Pick<InspectionCertificateRecordResponse, "verdict" | "digest"> | undefined {
-    const path = this.path(name);
-    if (!existsSync(path)) return undefined;
-    const metadata = /^---\n([\s\S]*?)\n---/.exec(readFileSync(path, "utf8"))?.[1];
-
-    if (!metadata) return undefined;
-
     try {
-      return QualityCertificateResponseSchema.parse(parse(metadata));
+      const digest = this.changes.readVerification(this.root, name);
+
+      return digest ? { verdict: "verified", digest } : undefined;
     } catch (cause) {
-      throw new QualityException(`Invalid quality certificate in ${path}`, { cause });
+      throw new QualityException(`Invalid quality certificate for ${name}`, { cause });
     }
   }
 
-  writeEvidence(record: InspectionCertificateRecordResponse): void {
+  writeEvidence(record: InspectionCertificateRecordResponse): string {
     const { change, verdict, digest, scenarios, failing, review, procedures, e2e = [], tasks = [] } = record;
 
     const body = [
@@ -108,6 +109,11 @@ export class QualityCertificateFileAdapter implements QualityCertificateFileAdap
       )}`,
     ].join("\n\n");
 
-    writeFileSync(this.path(change), `---\n${stringify({ change, verdict, digest })}---\n\n${body}\n`);
+    const path = this.evidencePath(change);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `---\n${stringify({ change, verdict, digest })}---\n\n${body}\n`);
+    this.changes.writeVerification(this.root, change, verdict === "verified" ? digest : undefined);
+
+    return path;
   }
 }

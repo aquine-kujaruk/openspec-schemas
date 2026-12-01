@@ -36,7 +36,7 @@ export class InspectWorkOrderUseCase {
       review: await this.audit(inspection),
       procedures: inspection.procedureEvidence(options.procedures),
       e2e,
-      tasks: inspection.taskProofs(await this.records.changedPaths()),
+      tasks: inspection.taskProofs(await this.records.changedPaths(), await this.records.knownPaths()),
     });
 
     await this.records.saveCertificate(certificate);

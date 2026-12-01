@@ -35,5 +35,6 @@ export const AdditionalAreaSchema = z.strictObject({
 export interface PlantAdapterInterface {
   readLayout(): Promise<LayoutResponse>;
   readConfiguration(): Promise<PlantResponse>;
+  changeDeclaration(name: string): { artifacts: string[]; records: string[] } | undefined;
   projectPath(file: string): string | null;
 }

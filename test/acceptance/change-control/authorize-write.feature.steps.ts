@@ -1,5 +1,6 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
+import { loadSchema } from "factory/sdk";
 import { expect } from "vitest";
 import { PlantAdapter } from "../../../factory/change-control/infrastructure/adapters/plant.adapter.ts";
 import { AuthorizeWriteUseCase } from "../../../factory/change-control/application/use-cases/authorize-write.use-case.ts";
@@ -28,7 +29,15 @@ export function createSteps() {
     const lines = declared.length ? declared : [{ name: "", folder: ".", roots: implicitRoots, acceptance: "test/acceptance" }];
     const root = "/plant";
     const layout = new PlantAdapter(root, root, { root, lines, additions, restrictedAreas });
-    plant.seed(await layout.readConfiguration());
+    const definition = active ? (await loadSchema(made)).definition : undefined;
+    const changes = active && definition ? {
+      [active]: {
+        artifacts: definition.artifacts.map(({ generates }) => generates),
+        records: definition.records.map(({ generates }) => generates),
+      },
+    } : {};
+
+    plant.seed(await layout.readConfiguration(), changes);
     const orders = Array.from({ length: building }, (_, i) => ({
       name: i === 0 && active ? active : `change-${i + 1}`,
       process: made,

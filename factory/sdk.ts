@@ -3,6 +3,7 @@ import { ArchitectureStandardsService } from "./inspection/domain/services/archi
 export type { ArtifactDefinition } from "./shared/domain/schemas/line-types.schema.ts";
 export type { BlockParams } from "./shared/domain/schemas/plan-document.schema.ts";
 export type { Candidate } from "./planning/domain/schemas/work-order-assessment.schema.ts";
+export { ChangeContentsValueObject } from "./shared/domain/value-objects/change-contents.value-object.ts";
 export type { Check } from "./shared/domain/schemas/line-types.schema.ts";
 export type { ClassDeclParams } from "./inspection/domain/schemas/source-shape.schema.ts";
 export type { CoreDefinition } from "./shared/domain/schemas/line-types.schema.ts";
@@ -13,6 +14,7 @@ export type { Findings } from "./inspection/infrastructure/adapter-interfaces/ar
 export type { Layer } from "./shared/domain/schemas/line-types.schema.ts";
 export type { Options } from "./shared/domain/schemas/line-types.schema.ts";
 export type { PackageManifest } from "./shared/domain/schemas/line-types.schema.ts";
+export type { RecordDefinition } from "./shared/domain/schemas/line-types.schema.ts";
 export type { SchemaDefinition } from "./shared/domain/schemas/line-types.schema.ts";
 export type { SchemaVariant } from "./shared/domain/schemas/line-types.schema.ts";
 export type { StandingParams } from "./shared/domain/schemas/standing-record.schema.ts";

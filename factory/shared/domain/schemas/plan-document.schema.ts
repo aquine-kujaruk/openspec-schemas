@@ -16,10 +16,11 @@ export type TagParams = z.infer<typeof TagSchema>;
 const BlockSchema = z.object({ slug: z.string(), title: z.string(), tags: z.array(TagSchema), body: z.string() });
 export type BlockParams = z.infer<typeof BlockSchema>;
 
-const TaskSchema = z.object({ text: z.string(), done: z.boolean(), workstream: z.string().optional() });
+// context: the prose of its phase written just before the task, where the planner left its reason.
+const TaskSchema = z.object({ text: z.string(), done: z.boolean(), workstream: z.string().optional(), context: z.string().default("") });
 type Task = z.infer<typeof TaskSchema>;
 
-const PhaseSchema = z.object({ title: z.string(), tasks: z.array(TaskSchema) });
+const PhaseSchema = z.object({ title: z.string(), proves: z.array(z.string()), tasks: z.array(TaskSchema) });
 type Phase = z.infer<typeof PhaseSchema>;
 
 const ChangeDecisionSchema = z.object({ text: z.string(), tags: z.array(TagSchema) });
@@ -53,10 +54,11 @@ export const operationsOf = (block: BlockParams): TagParams[] =>
 export const tagOf = (block: BlockParams, name: string): TagParams | undefined =>
   block.tags.find((tag) => tag.name === name);
 
-const task = (match: RegExpExecArray): Task => ({
+const task = (match: RegExpExecArray, context = ""): Task => ({
   text: match[2]!,
   done: match[1] !== " ",
   workstream: WORKSTREAM.exec(match[2]!)?.[1],
+  context,
 });
 
 export const parsePlan = (text: string): PlanParams => {
@@ -81,6 +83,8 @@ export const parsePlan = (text: string): PlanParams => {
   let phase: Phase | undefined;
   let tagging = false;
   let fence: string | undefined;
+  let prose: string[] = [];
+  let afterTask = false;
 
   for (const line of text.replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
     const opening = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
@@ -105,12 +109,14 @@ export const parsePlan = (text: string): PlanParams => {
 
       block = undefined;
       phase = undefined;
+      prose = [];
       continue;
     }
 
     if (line.startsWith("### ")) {
       block = undefined;
       phase = undefined;
+      prose = [];
       const durable = BLOCK.exec(line);
 
       const kind =
@@ -139,15 +145,26 @@ export const parsePlan = (text: string): PlanParams => {
 
         tagging = true;
       } else if (section === "phases" && /^### Phase\b/.test(line)) {
-        phase = { title: line.slice(4).trim(), tasks: [] };
+        phase = { title: line.slice(4).trim(), proves: [], tasks: [] };
         plan.phases.push(phase);
       }
 
       continue;
     }
 
+    const proves = /^\*\*Proves\*\*\s+(.*)$/.exec(line);
+
+    if (phase && proves) phase.proves.push(...proves[1]!.split(/[\s,]+/).filter(Boolean));
+
     const checkbox = TASK.exec(line);
-    if (checkbox) (phase ? phase.tasks : plan.strayTasks).push(task(checkbox));
+    if (checkbox) (phase ? phase.tasks : plan.strayTasks).push(task(checkbox, prose.join(" ").trim()));
+
+    if (checkbox) afterTask = true;
+    else if (phase && line.trim() && !proves) {
+      if (afterTask) prose = [];
+      afterTask = false;
+      prose.push(line.trim());
+    }
 
     if (block) {
       if (tagging && line.trim().startsWith("@"))

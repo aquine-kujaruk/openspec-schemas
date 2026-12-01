@@ -76,7 +76,7 @@ describe("the command as an agent's hook", () => {
       cwd: root,
       tool_input: { command: PATCH },
     });
-    expect(refused.status).toBe(2);
+    expect(refused.status, refused.stderr).toBe(2);
     expect(refused.stderr).toContain("factory configuration");
     const allowed = hook("write authorize", root, {
       cwd: root,

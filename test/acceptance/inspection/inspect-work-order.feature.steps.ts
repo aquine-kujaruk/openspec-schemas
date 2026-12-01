@@ -276,6 +276,12 @@ export function createSteps() {
       expect(certificate.scenarios).toMatchObject([{ scenario: "A matching fingerprint replays", result: proof }]);
       expect(certificate.scenarios[0]?.vouchedBy).toBeUndefined();
     },
+    metadataRecords(metadata: string): void {
+      expect(records.verification.get(CHANGE)).toBe(metadata === "the digest of the code" ? certificate.digest : undefined);
+    },
+    filesWrittenIntoChange(files: string): void {
+      expect([...records.evidenceFiles.keys()].filter((file) => file.startsWith("openspec/changes/"))).toHaveLength(Number(files));
+    },
   };
 
 }

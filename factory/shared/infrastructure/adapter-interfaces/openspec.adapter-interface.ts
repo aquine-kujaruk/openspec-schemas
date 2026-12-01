@@ -41,15 +41,28 @@ export type FeedbackAdapterInterface = Pick<OpenSpecAdapterInterface, "readPlan"
 export type WorkOrderAdapterInterface = Pick<OpenSpecAdapterInterface, "readOrder" | "listOrders" | "listStarted" | "writeRelease" | "archive">;
 
 export const CHANGES = "openspec/changes";
-export const GATE = "gate.json";
+export const STAGE_KEY = "x-stage";
+export const VERIFIED_KEY = "x-verified";
 export const DECISIONS = harnessPaths.decisions;
 export const PROCEDURES = harnessPaths.procedures;
+
+const DeclaredPathResponseSchema = z.object({ generates: z.string() });
+
+export const ChangeDeclarationsResponseSchema = z.object({
+  default: z.object({
+    extends: z.string().optional(),
+    artifacts: z.array(DeclaredPathResponseSchema).optional(),
+    records: z.array(DeclaredPathResponseSchema).optional(),
+  }),
+});
 
 export const ChangeMetadataResponseSchema = z.object({
   schema: z.string().optional(),
   skip_specs: z.boolean().optional(),
   created: z.union([z.string(), z.date()]).optional(),
   "x-product": z.string().optional(),
+  [VERIFIED_KEY]: z.string().min(1).optional(),
+  [STAGE_KEY]: z.string().min(1).optional(),
   "x-linked": z.array(z.string()).optional(),
 });
 

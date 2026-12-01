@@ -48,7 +48,7 @@ describe("Rule: The command's own tests are generated from its specs as changes 
       .filter((l) => /^\s*test\(/.test(l)).length;
   };
 
-  const counts = { standing: 0, notReady: 0, readyNotStarted: 0, inImplementation: 0 };
+  const counts = { standing: 0, notReady: 0, readyNotStarted: 0, inImplementation: 0, provedLater: 0 };
 
   beforeAll(() => {
     const cwd = copy();
@@ -66,14 +66,28 @@ describe("Rule: The command's own tests are generated from its specs as changes 
     });
     counts.readyNotStarted = scenarios(cwd);
     writeFileSync(
-      join(cwd, "openspec/changes/probe/gate.json"),
-      JSON.stringify({ phase: "Phase 1: Step 1 works", failures: 0, waitingFor: "the agent", findings: [] }),
+      join(cwd, "openspec/changes/probe/.openspec.yaml"),
+      "schema: spec-plan\ncreated: 2026-11-13\nx-stage: 'Phase 1: Step 1 works'\n",
     );
     counts.inImplementation = scenarios(cwd);
-  }, 600_000); // Runs the repository generator four times.
+    change(cwd, "probe", {
+      schema: "spec-plan",
+      deltas: { "architecture/modules": delta() },
+      parts: { phases: [false, false], proves: ["architecture/modules"] },
+    });
+    writeFileSync(
+      join(cwd, "openspec/changes/probe/.openspec.yaml"),
+      "schema: spec-plan\ncreated: 2026-11-13\nx-stage: 'Phase 1: Step 1 works'\n",
+    );
+    counts.provedLater = scenarios(cwd);
+  }, 600_000); // Runs the repository generator five times.
 
   it("a `in implementation` change adding `1` scenario(s) to `flow/verify` leaves `3` generated for it", () => {
     expect(counts.inImplementation).toBe(counts.standing + 1);
+  });
+
+  it("a `in implementation, its delta proved by a later phase` change adding `1` scenario(s) to `flow/verify` leaves `2` generated for it", () => {
+    expect(counts.provedLater).toBe(counts.standing);
   });
 
   it("a `ready, not started` change adding `1` scenario(s) to `flow/verify` leaves `2` generated for it", () => {

@@ -901,7 +901,14 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
       this.products.readProjectConfig(root),
     ]);
 
-    return { validator, workstreams: definition.workstreams, spike: definition.spike?.workstream, products: config?.products ?? {} };
+    return {
+      validator,
+      artifacts: definition.artifacts.map(({ generates }) => generates),
+      records: definition.records.map(({ generates }) => generates),
+      workstreams: definition.workstreams,
+      spike: definition.spike?.workstream,
+      products: config?.products ?? {},
+    };
   };
 
   constructor(

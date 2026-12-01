@@ -1,6 +1,6 @@
 import { WorkOrderException } from "../../../factory/floor/domain/exceptions/work-order.exceptions.ts";
 import { describe, expect, it } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WorkOrderAdapterInterface } from "../../../factory/shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
@@ -16,6 +16,11 @@ describe("work order repository", () => {
     const plan = { root, path: "openspec/changes/ship/plan.md" };
 
     try {
+      adapter.writeArtifact({ root, path: "openspec/changes/ship/.openspec.yaml" }, "schema: clean-cli\n");
+      const undeclared = { root, path: "openspec/changes/ship/notes.md" };
+
+      expect(() => adapter.writeArtifact(undeclared, "notes")).toThrow(/Ask the person/);
+      expect(adapter.readArtifact(undeclared)).toBeUndefined();
       expect(adapter.readArtifact(plan)).toBeUndefined();
       adapter.writeArtifact(plan, "# Ship\n");
       adapter.updateArtifact(plan, (text) => `${text}\nReady.\n`);
@@ -65,7 +70,8 @@ it("surfaces malformed OpenSpec metadata as a work order exception", async () =>
   const adapter = new OpenSpecAdapter(root);
 
   try {
-    adapter.writeArtifact({ root, path: "openspec/changes/ship/.openspec.yaml" }, "schema: [clean-cli]\n");
+    mkdirSync(join(root, "openspec/changes/ship"), { recursive: true });
+    writeFileSync(join(root, "openspec/changes/ship/.openspec.yaml"), "schema: [clean-cli]\n");
     const orders = new WorkOrderRepositoryImplementation(adapter);
     await expect(orders.findWorkOrder("ship")).rejects.toBeInstanceOf(WorkOrderException);
   } finally {

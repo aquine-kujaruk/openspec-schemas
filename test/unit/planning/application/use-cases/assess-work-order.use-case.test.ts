@@ -23,6 +23,8 @@ const setup = (judge: Judge | null, requests: JudgementRequestParams[]) => {
     recordJudgement: (_root, _name, model, r, p) => void recorded.set(key(model, r), p),
   };
   const process: WorkOrderProcess = {
+    artifacts: ["plan.md"],
+    records: [".openspec.yaml"],
     products: {},
     workstreams: [],
     validator: {

@@ -1,6 +1,7 @@
 import { isAbsolute, join, relative, resolve, win32 } from "node:path";
 
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { PACKAGE_ROOT } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { ChangeControlException } from "../../domain/exceptions/change-control.exceptions.ts";
 
@@ -69,6 +70,13 @@ export class PlantAdapter implements PlantAdapterInterface {
       })),
       ...(Array.isArray(additions) ? additions.flatMap(addedArea) : []),
     ];
+  }
+
+  changeDeclaration(name: string): { artifacts: string[]; records: string[] } | undefined {
+    const { root } = this.location;
+    const orders = new OpenSpecAdapter(root);
+
+    return orders.activeChanges(root).includes(name) ? orders.declaredFiles(root, name) : undefined;
   }
 
   projectPath(file: string): string | null {

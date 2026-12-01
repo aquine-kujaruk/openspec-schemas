@@ -1,30 +1,34 @@
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
-import { join } from "node:path";
+import { dirname } from "node:path";
+import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
+import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import type { StagePreparation } from "../../application/repository-interfaces/stage-start.repository-interface.ts";
 import type { StageStartAdapterInterface } from "../adapter-interfaces/stage-start.adapter-interface.ts";
 
-const { existsSync, readFileSync, rmSync, writeFileSync } = new FileSystemAdapter();
+const { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } = new FileSystemAdapter();
 
 export class StageStartAdapter implements StageStartAdapterInterface {
-  private readonly directory: string;
-  private readonly gate: string;
+  private readonly root: string;
+  private readonly orders: OpenSpecAdapter;
   private readonly run: (args: string[]) => { status: number; output: string };
 
   constructor(
-    directory: string,
-    gate: string,
+    root: string,
     run: (args: string[]) => { status: number; output: string },
   ) {
-    this.directory = directory;
-    this.gate = gate;
+    this.root = root;
+    this.orders = new OpenSpecAdapter(root);
     this.run = run;
   }
 
   async prepareStage(name: string, phase: string, { code, line }: StagePreparation): Promise<{ success: boolean; output: string }> {
-    const gate = join(this.directory, name, this.gate);
-    const before = existsSync(gate) ? readFileSync(gate, "utf8") : undefined;
+    const hold = new FactoryStateAdapter().fileOf(this.root, name, "hold.json");
+    const before = existsSync(hold) ? readFileSync(hold, "utf8") : undefined;
+    const previousPhase = this.orders.readStage(this.root, name);
 
-    writeFileSync(gate, `${JSON.stringify({ phase, failures: 0, waitingFor: "the agent", findings: [] }, null, 2)}\n`);
+    this.orders.writeStage(this.root, name, phase);
+    mkdirSync(dirname(hold), { recursive: true });
+    writeFileSync(hold, `${JSON.stringify({ phase, failures: 0, waitingFor: "the agent", findings: [] }, null, 2)}\n`);
 
     const prep = line ? ["line", "prepare", "--product", line] : ["line", "prepare"];
 
@@ -32,7 +36,8 @@ export class StageStartAdapter implements StageStartAdapterInterface {
       const { status, output } = this.run(step);
 
       if (status !== 0) {
-        this.restoreGate(gate, before);
+        this.restoreHold(hold, before);
+        this.orders.writeStage(this.root, name, previousPhase);
 
         return { success: false, output };
       }
@@ -41,13 +46,13 @@ export class StageStartAdapter implements StageStartAdapterInterface {
     return { success: true, output: "" };
   }
 
-  private restoreGate(gate: string, before: string | undefined): void {
+  private restoreHold(hold: string, before: string | undefined): void {
     if (before === undefined) {
-      rmSync(gate);
+      rmSync(hold);
 
       return;
     }
 
-    writeFileSync(gate, before);
+    writeFileSync(hold, before);
   }
 }

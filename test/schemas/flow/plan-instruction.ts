@@ -15,9 +15,13 @@ describe("Rule: A plan lists one task per step a verifier checks", () => {
       const instruction = await planInstructionOf(name);
 
       // it says to write one task per file, object or command, naming it in backticks
-      expect(instruction, name).toContain("Write one task per file, object or command the phase changes.");
-      expect(instruction, name).toContain("Each task names in backticks the one thing it changes and says what is true once it is done");
-      expect(instruction, name).toContain("the last task of a phase names in backticks the command that verifies it");
+      expect(instruction, name).toContain("Write one task per file, object, setting or command.");
+      // the phase reads as one piece, with each task where its step belongs, for a possibly smaller implementer
+      expect(instruction, name).toContain("it reads as one piece");
+      expect(instruction, name).toContain("which may be a smaller model than you");
+      expect(instruction, name).toContain("Say in plain words which tasks go in series and which may go in parallel.");
+      expect(instruction, name).toContain("Each task names in backticks the one thing it changes and says what is true once it is done.");
+      expect(instruction, name).toContain("The last task of a phase names in backticks the command that verifies it.");
 
       // it shows a broad task split into checkable tasks
       expect(instruction, name).toContain("Model Plant, Line and WorkOrder\" is too broad");

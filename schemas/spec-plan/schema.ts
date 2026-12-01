@@ -3,12 +3,13 @@ import { node } from "factory/sdk";
 import type {
   ArtifactDefinition,
   FactoryConfig,
+  RecordDefinition,
   SchemaDefinition,
   VetoedParams,
 } from "factory/sdk";
 
 /** What a plan says about its phases when its tasks name no workstream. */
-const PHASES = `A phase is a part of the change worth having on its own. It declares its tests and its tasks. Only tasks are checkboxes. Write one task per file, object or command the phase changes. Each task names in backticks the one thing it changes and says what is true once it is done, and the last task of a phase names in backticks the command that verifies it. A task that would change several objects is split into one task per object: "Model Plant, Line and WorkOrder" is too broad, and becomes "write \`PlantEntity\` in \`…/plant.entity.ts\`", "write \`LineEntity\` in \`…/line.entity.ts\`" and "write \`WorkOrderEntity\` in \`…/work-order.entity.ts\`". A change that builds nothing has no phase.`;
+const PHASES = `A phase is a part of the change worth having on its own, and it reads as one piece: the context and the decisions behind that part in prose, with each task inserted where its step belongs, never gathered in a list at the end. The tasks are the route you leave the implementer, which may be a smaller model than you: write every step it would otherwise have to work out, of every kind the change needs (code, a test, a workflow, a linter rule, a setting, a refactor, a deletion), whether or not a test covers it. Only tasks are checkboxes. Write one task per file, object, setting or command. Each task names in backticks the one thing it changes and says what is true once it is done. Say in plain words which tasks go in series and which may go in parallel. The last task of a phase names in backticks the command that verifies it. A task that would change several objects is split into one task per object: "Model Plant, Line and WorkOrder" is too broad, and becomes "write \`PlantEntity\` in \`…/plant.entity.ts\`", "write \`LineEntity\` in \`…/line.entity.ts\`" and "write \`WorkOrderEntity\` in \`…/work-order.entity.ts\`". A change that builds nothing has no phase.`;
 
 /** The instruction of the plan, around the paragraph on phases a schema writes for itself. */
 export const planInstruction = (phases = PHASES): string => `
@@ -48,6 +49,8 @@ When the schema has a spike workstream, each screen the change adds or changes i
 
 ${phases}
 
+After each phase heading, use \`**Proves** <module>/<use-case>\` to name the delta specs the phase makes pass. List each delta spec exactly once when the plan has phases.
+
 A change that changes no behaviour a user notices has no delta spec and says so with \`skip_specs: true\` in its \`.openspec.yaml\`.
 
 The plan is done when \`pnpm exec factory work-order validate <change>\` reports the change ready.
@@ -86,6 +89,12 @@ export const artifacts = (instruction: string, planDescription: string): Artifac
   },
 ];
 
+export const records: RecordDefinition[] = [
+  { id: "metadata", generates: ".openspec.yaml", writtenBy: "plan", description: "Change metadata" },
+  { id: "spikes", generates: "spikes/**", writtenBy: "plan", description: "Prototypes for decisions" },
+  { id: "feedback", generates: "feedback.json", writtenBy: "feedback", description: "Raised feedback" },
+];
+
 const nothing: VetoedParams = { packages: [], patterns: [] };
 
 /** Where a project keeps its code, tests and specs when it says nothing else. No workstream waits for another. */
@@ -115,6 +124,7 @@ export default {
   name: "spec-plan",
   description:
     "A plan and delta specs with no architecture. Use it for a change no other schema of the project covers: a procedure, a decision, tooling, documents",
+  records,
   artifacts: artifacts(
     planInstruction(),
     "Goal, decisions, tagged architecture decisions and procedures, and phases with tests and tasks",

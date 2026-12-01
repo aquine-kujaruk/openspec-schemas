@@ -27,6 +27,7 @@ export interface FinalInspectionAdapterInterface {
   audit(): Promise<string[]>;
   digest(name: string): Promise<string>;
   changedPaths(): string[] | undefined;
+  knownPaths(): string[] | undefined;
   save(record: InspectionCertificateRecordResponse): Promise<void>;
 }
 

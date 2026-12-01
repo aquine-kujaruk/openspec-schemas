@@ -76,6 +76,7 @@ const definition = (name: string, overrides: Record<string, unknown> = {}) => ({
       requires: [],
     },
   ],
+  records: [{ id: "metadata", generates: ".openspec.yaml", writtenBy: "plan", description: "Change metadata" }],
   apply: { requires: ["plan"], tracks: "plan.md", instruction: "Build it." },
   workstreams: [],
   validator: "standard",
