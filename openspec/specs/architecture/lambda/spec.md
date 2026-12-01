@@ -9,7 +9,7 @@ Route API Gateway requests and domain events through AWS Lambda handlers into th
 
 `@by:person`
 
-Every `framework/handlers/<module>.handler.ts` of a `clean-lambda` product SHALL export `handler(event)`, the function AWS Lambda invokes, which builds the shared router with the module's controllers and returns what the routed method returns.
+Every Lambda handler of a `clean-backend` product whose transports include `lambda` (`framework/handlers/<module>[.<function>].lambda.handler.ts`, or `framework/handlers/<module>.handler.ts` as a shorthand when `lambda` is the product's only transport) SHALL export `handler(event)`, the function AWS Lambda invokes, which builds the shared router with the module's controllers and returns what the routed method returns. A module MAY have one Lambda handler per function it deploys.
 
 #### Scenario Outline: `<example>` breaks lambda-handler-exports-handler
 
@@ -27,7 +27,7 @@ Every `framework/handlers/<module>.handler.ts` of a `clean-lambda` product SHALL
 
 `@by:person`
 
-Every route of a `clean-lambda` product SHALL declare its source: an API Gateway route with its path and HTTP method, or a domain event route with the event class it serves.
+Every Lambda route of a `clean-backend` product SHALL declare its source with the kind `api-gateway`, its path and HTTP method, or the kind `domain-event` and the event class it serves.
 
 #### Scenario Outline: `<example>` breaks lambda-routes-know-their-source
 

@@ -1,0 +1,9 @@
+[
+  {
+    "source": "the verify phase",
+    "names": "maintain-architecture-rules",
+    "findings": [
+      "the procedure maintain-architecture-rules was not executed in local"
+    ]
+  }
+]

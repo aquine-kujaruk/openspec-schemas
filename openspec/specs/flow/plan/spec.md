@@ -106,7 +106,9 @@ While planning, the plan phase SHALL read the consolidated decisions and procedu
 
 ### Requirement: The schema's question policy decides what reaches the person
 
-The plan phase SHALL list a decision as an open question when the schema's question policy reserves it for the person, and SHALL decide it alone otherwise, recording the alternative it discarded. Under the policy `ask-on-commitment`, the person is asked about behaviour the consolidated specs do not settle, about every decision that binds future changes, and about replacing or removing a standing decision.
+`@by:person`
+
+The plan phase SHALL list a decision as an open question when the schema's question policy reserves it for the person, and SHALL decide it alone otherwise, recording the alternative it discarded. Under the policy `ask-on-commitment`, the person is asked about behaviour the consolidated specs do not settle, about every decision that binds future changes, and about replacing or removing a standing decision. When a change moves a product to a schema, or to a schema version, that breaks much of its code, the person is also asked how to migrate it, adapting it in place or rebuilding it beside a legacy product, and, when it ends, whether the legacy product is deleted or kept.
 
 #### Scenario Outline: under `<policy>` a `<decisionClass>` decision is listed as `<listedAs>`
 
@@ -117,13 +119,15 @@ The plan phase SHALL list a decision as an open question when the schema's quest
 
 ##### Examples:
 
-  | policy            | decisionClass                              | listedAs      |
-  | ----------------- | ------------------------------------------ | ------------- |
-  | ask-on-commitment | change-local                               | decided       |
-  | ask-on-commitment | behaviour the consolidated specs settle    | decided       |
-  | ask-on-commitment | behaviour the consolidated specs leave open | open question |
-  | ask-on-commitment | binds future changes                       | open question |
-  | ask-on-commitment | replaces a standing decision               | open question |
+  | policy            | decisionClass                                          | listedAs      |
+  | ----------------- | ------------------------------------------------------ | ------------- |
+  | ask-on-commitment | change-local                                           | decided       |
+  | ask-on-commitment | behaviour the consolidated specs settle                | decided       |
+  | ask-on-commitment | behaviour the consolidated specs leave open            | open question |
+  | ask-on-commitment | binds future changes                                   | open question |
+  | ask-on-commitment | replaces a standing decision                           | open question |
+  | ask-on-commitment | migrates a product a new schema breaks much of         | open question |
+  | ask-on-commitment | deletes or keeps a legacy product                      | open question |
 
 ### Requirement: A change always has a plan and has specs only when behaviour changes
 

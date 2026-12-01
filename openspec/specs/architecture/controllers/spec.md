@@ -30,7 +30,7 @@ Every file under a module's `framework` folder SHALL sit in `framework/controlle
 
 `@by:person`
 
-Every command in a CLI framework's route table SHALL be a resource followed by a verb (`work-order validate`, `write authorize`), the order the Command Line Interface Guidelines recommend for subcommands; a flat verb (`validate`) SHALL NOT be a command.
+Every route whose source is a CLI command, in a `clean-backend` product whose transports include `cli`, SHALL name a resource followed by a verb (`work-order validate`, `write authorize`), the order the Command Line Interface Guidelines recommend for subcommands; a flat verb (`validate`) SHALL NOT be a command. A route of any other transport (an HTTP path, an MCP tool, a Lambda source) SHALL NOT be judged by this rule.
 
 #### Scenario Outline: `<example>` breaks cli-commands-are-noun-verb
 
