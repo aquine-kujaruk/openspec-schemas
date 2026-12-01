@@ -10,7 +10,7 @@ export type WorkOrderProcess = {
   validator: Validator;
   workstreams: string[];
   spike?: string;
-  products: Record<string, { schema: string }>;
+  products: Record<string, { schema?: string; legacy?: boolean }>;
 };
 
 export interface WorkOrderAssessmentRepositoryInterface {

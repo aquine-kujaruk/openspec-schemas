@@ -14,7 +14,7 @@ export interface EquipmentRepositoryInterface {
   findEquipment(root: string): EquipmentRecordParams | null;
   inspectEquipment(root: string, equipment: EquipmentEntity, node?: string): Promise<EquipmentReadingParams>;
   repairEquipment(root: string, equipment: EquipmentEntity, repair: EquipmentRepairParams): void;
-  readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]): EquipmentNotesParams;
+  readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]): Promise<EquipmentNotesParams>;
   listProcedures(root: string): Map<string, EquipmentProcedureParams>;
   readHoldings(root: string): Promise<EquipmentHoldings>;
   inferRuleConformance(root: string): Promise<RuleConformanceParams[]>;

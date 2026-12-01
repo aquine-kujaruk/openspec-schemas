@@ -5,7 +5,7 @@ import { parse, stringify } from "yaml";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
-import { ProcessResponseSchema, type CatalogAdapterInterface, type ProcessResponse } from "../adapter-interfaces/catalog.adapter-interface.ts";
+import { isLegacy, ProcessResponseSchema, type CatalogAdapterInterface, type LegacyProductEntry, type ProcessResponse } from "../adapter-interfaces/catalog.adapter-interface.ts";
 
 import type {
   ActiveProjectDefinitions, Architecture, BuildWorkstreams, FactoryConfig, Product,
@@ -26,7 +26,7 @@ const loadProjectConfig = async (path: string, loadModule: (specifier: string) =
   const [exportName, products, name, field] = parsed.error.issues[0]?.path ?? [];
 
   const message = exportName === "default" && products === "products" && (field === "root" || field === "schema")
-    ? `the product ${String(name)} in factory.config.ts needs both a root and a schema`
+    ? `the product ${String(name)} in factory.config.ts needs both a root and a schema, or a root and legacy: true`
     : `Invalid project configuration in ${path}`;
 
   throw new EngineeringException(message, { cause: parsed.error });
@@ -504,11 +504,11 @@ function createProductCatalog(
     defaults: FactoryConfig,
     top: ProjectConfig | undefined,
     name: string,
-    entry: ProductEntry,
+    entry: Exclude<ProductEntry, LegacyProductEntry>,
     others: string[] = [],
   ): FactoryConfig => {
     const { products: _products, schema: _schema, ...shared } = top ?? {};
-    const { root, schema: _own, ...own } = entry;
+    const { root, schema: _own, legacy: _legacy, ...own } = entry;
     const merged = resolveConfig(resolveConfig(defaults, shared), own);
 
     const productSpecs =
@@ -561,11 +561,7 @@ function createProductCatalog(
     const products: Product[] = [];
 
     for (const [name, entry] of declared) {
-      if (!entry?.root || !entry.schema)
-        throw new EngineeringException(
-          `the product ${name} in factory.config.ts needs both a root and a schema`,
-          { cause: { project } },
-        );
+      if (isLegacy(entry)) continue;
 
       const { defaults } = await loadDefinition(entry.schema, root);
 
@@ -584,6 +580,11 @@ function createProductCatalog(
 
     return products;
   };
+
+  const legacyProducts = async (project: string): Promise<Array<{ name: string; root: string }>> =>
+    Object.entries((await readProjectConfig(project))?.products ?? {})
+      .filter(([, entry]) => isLegacy(entry))
+      .map(([name, entry]) => ({ name, root: entry.root }));
 
   const declaresProducts = async (project: string): Promise<boolean> =>
     Object.keys((await readProjectConfig(project))?.products ?? {}).length > 0;
@@ -662,6 +663,7 @@ function createProductCatalog(
     readProjectConfig,
     resolveProduct,
     projectProducts,
+    legacyProducts,
     declaresProducts,
     productNamed,
     currentProduct,
@@ -832,19 +834,18 @@ const emitSchema = (schema: CatalogSchema, dir: string): string[] => {
 const productsOf = (
   text: string,
   defaultSchema: () => string,
-): Record<string, { root: string; schema: string }> =>
+): Record<string, ProductEntry> =>
   Object.fromEntries(
     text.split(",").map((item) => {
-      const match = /^(\S+)(?: at (\S+))?(?: with (?:the schema )?(\S+))?$/.exec(
+      const match = /^(\S+)(?: at (\S+))?(?:(?: with (?:the schema )?(\S+))| (marked legacy))?$/.exec(
         item.trim(),
       );
 
       if (!match) throw new EngineeringException(`not a product: ${item}`, { cause: `not a product: ${item}` });
 
-      return [
-        match[1]!,
-        { root: match[2] ?? `apps/${match[1]}`, schema: match[3] ?? defaultSchema() },
-      ];
+      const root = match[2] ?? `apps/${match[1]}`;
+
+      return [match[1]!, match[4] ? { root, legacy: true } : { root, schema: match[3] ?? defaultSchema() }];
     }),
   );
 

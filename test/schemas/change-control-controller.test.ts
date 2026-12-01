@@ -17,6 +17,7 @@ const plant = {
 BaseController.register({
   products: {
     projectProducts: async () => [{ name: "", root: ".", config: { acceptance: "test/acceptance" } }],
+    legacyProducts: async (root: string) => root === "/migration" ? [{ name: "api-legacy", root: "apps/api-legacy" }] : [],
     readProjectConfig: async () => undefined,
     productRoots: () => ["src"],
   },
@@ -36,4 +37,11 @@ describe("the change-control controller", () => {
     expect(result.failure?.kind).toBe(failure);
     expect(result.warnings ?? []).toEqual(direct.refusals.map(({ reason }) => reason));
   });
+});
+
+it("adds legacy folders to the write guard", async () => {
+  const result = await ChangeControlController.authorizeWrite({ ...request("apps/api-legacy/config.json"), workingDirectory: "/migration" });
+
+  expect(result.failure?.kind).toBe("refused");
+  expect(result.warnings?.[0]).toContain("api-legacy is legacy");
 });

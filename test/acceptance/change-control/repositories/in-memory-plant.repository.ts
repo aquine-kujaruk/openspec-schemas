@@ -7,7 +7,10 @@ export class InMemoryPlantRepository implements PlantRepositoryInterface {
 
   seed(plant: PlantResponse, changes: typeof this.changes = {}): void {
     this.changes = changes;
-    this.plant = plant;
+    this.plant = {
+      ...plant,
+      lines: plant.lines.map((line) => ({ ...line, legacy: line.legacy ?? false })),
+    };
   }
 
   async readPlant(): Promise<PlantResponse> {

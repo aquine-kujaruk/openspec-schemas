@@ -7,7 +7,7 @@ import {
   write,
 } from "./support/factory-fixtures.ts";
 import { listProducts, products } from "../../factory/plant.ts";
-const { currentProduct, PRODUCT_VARIABLE, productHolding, projectProducts } = products;
+const { currentProduct, PRODUCT_VARIABLE, productHolding, projectProducts, legacyProducts } = products;
 
 /** Spec: `implementer`, "A project declares its products by folder" and "Each product's specs and acceptance tests live under that product". */
 const project = (config?: object) => {
@@ -90,12 +90,31 @@ describe("a project declares its products by folder", () => {
     expect(api!.config.allowUnmatched).toContain("openspec/**");
   });
 
+  it("a legacy entry needs only its root", async () => {
+    const root = project({
+      products: {
+        api: MONOREPO.products.api,
+        "api-legacy": { root: "apps/api-legacy", legacy: true },
+        "worker-legacy": { root: "apps/worker-legacy", legacy: true, schema: "retired" },
+      },
+    });
+
+    const lines = await projectProducts(root);
+    expect(lines.map(({ name }) => name)).toEqual(["api"]);
+    expect(lines[0]!.elsewhere).toEqual(["apps/api-legacy/**", "apps/worker-legacy/**"]);
+    expect(lines[0]!.config.allowUnmatched).toEqual(expect.arrayContaining(lines[0]!.elsewhere));
+    expect(await legacyProducts(root)).toEqual([
+      { name: "api-legacy", root: "apps/api-legacy" },
+      { name: "worker-legacy", root: "apps/worker-legacy" },
+    ]);
+  });
+
   it("a product without a root or a schema is refused by name", async () => {
     await expect(
       projectProducts(
         project({ products: { api: { schema: "clean-cli" } } }),
       ),
-    ).rejects.toThrow(/product api .* root and a schema/);
+    ).rejects.toThrow(/product api .* root and a schema, or a root and legacy: true/);
   });
 
   it.each([

@@ -7,6 +7,7 @@ Ask, as an item under Open questions, when the decision is:
 - **Behaviour the consolidated specs leave open.** What a user will notice and no spec under `openspec/specs` settles.
 - **An architecture decision that forks on intent.** One of its options changes what the product can do or for whom: where the person's data lives, whether it works locally or online, on which devices or for how many people, which outside services it needs, what it costs. Storing a product's data is the usual case: files on one machine close the door to reaching it from a phone. If you are unsure whether it forks, it does.
 - **Reviewer repair outside an approval.** Ask when a reproduced reviewer defect has an ambiguous standing rule or falls outside the approved repair’s reviewer, rule or scope. Follow the feedback skill for a bounded repair.
+- **A migration that breaks much of a product.** Adapt it in place or rebuild it beside a legacy product (see `docs/upgrading.md`). When the migration ends, delete the legacy product or keep it because it serves production.
 - **The end of a standing decision.** Every `@replaces` and every `@removes` on an architecture decision.
 
 Decide alone, in the artifact its scope picks, naming the alternative you discarded, when the decision is:

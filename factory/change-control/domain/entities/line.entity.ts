@@ -6,6 +6,7 @@ export class LineEntity {
   readonly name!: string;
   readonly roots!: string[];
   readonly acceptance!: string;
+  readonly legacy!: boolean;
 
   constructor(props: LineParams) {
     validateSchema(this, LineSchema, props);

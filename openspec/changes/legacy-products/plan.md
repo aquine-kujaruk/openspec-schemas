@@ -89,19 +89,19 @@ export const isLegacy = (entry: ProductEntry): entry is LegacyProductEntry => en
 legacyProducts(project: string): Promise<Array<{ name: string; root: string }>>;
 ```
 
-- [ ] app-domain: add `LegacyProductEntry`, the union `ProductEntry` and `isLegacy` to `factory/shared/domain/schemas/configuration.schema.ts`, so a legacy entry type-checks without a schema
+- [x] app-domain: add `LegacyProductEntry`, the union `ProductEntry` and `isLegacy` to `factory/shared/domain/schemas/configuration.schema.ts`, so a legacy entry type-checks without a schema
 
 The catalog reads the declared entries once. A legacy entry is left out of the products it returns, but its root still joins `others`, so no product's zones reach into it. The refusal "needs both a root and a schema" stays for an entry that is neither legacy nor schematised, and it now names `legacy: true` as the third way. These two tasks go in series, the first before the second:
 
-- [ ] adapters: make `projectProducts` in `factory/engineering/infrastructure/adapters/catalog.adapter.ts` skip legacy entries, keep their roots in `others`, and name `legacy: true` in the refusal of an entry with no schema
-- [ ] adapters: add `legacyProducts` to `createProductCatalog` in `factory/engineering/infrastructure/adapters/catalog.adapter.ts`, returning each legacy entry's name and root, and export it with the catalog
+- [x] adapters: make `projectProducts` in `factory/engineering/infrastructure/adapters/catalog.adapter.ts` skip legacy entries, keep their roots in `others`, and name `legacy: true` in the refusal of an entry with no schema
+- [x] adapters: add `legacyProducts` to `createProductCatalog` in `factory/engineering/infrastructure/adapters/catalog.adapter.ts`, returning each legacy entry's name and root, and export it with the catalog
 
 The CLI router decides which products a check runs over. It gains the legacy list from its host and says, before the loop, `■ product <name>: legacy, unchecked (delete it when its migration ends, or keep it on purpose)` for each one; the loop and its `failing products` line stay over the checked products only. The host interface and its adapter change first, then the router; the two host tasks may go in parallel:
 
-- [ ] adapters: add `legacyProducts: () => Promise<Array<{ name: string }>>` to `CliHost` in `factory/shared/infrastructure/adapter-interfaces/terminal.adapter-interface.ts`
-- [ ] adapters: make `createHost` in `factory/shared/infrastructure/adapters/terminal.adapter.ts` take a reader of legacy products and expose it as `legacyProducts`
-- [ ] modules: pass `(await loadPlant()).products.legacyProducts(PROJECT_ROOT)` to `createHost` in `factory/main.ts`
-- [ ] cli-framework: make `runCli` in `factory/shared/framework/router/cli.ts` print each legacy product as unchecked before running a product command, and leave the loop over the checked products unchanged
+- [x] adapters: add `legacyProducts: () => Promise<Array<{ name: string }>>` to `CliHost` in `factory/shared/infrastructure/adapter-interfaces/terminal.adapter-interface.ts`
+- [x] adapters: make `createHost` in `factory/shared/infrastructure/adapters/terminal.adapter.ts` take a reader of legacy products and expose it as `legacyProducts`
+- [x] modules: pass `(await loadPlant()).products.legacyProducts(PROJECT_ROOT)` to `createHost` in `factory/main.ts`
+- [x] cli-framework: make `runCli` in `factory/shared/framework/router/cli.ts` print each legacy product as unchecked before running a product command, and leave the loop over the checked products unchanged
 
 Validation judges a change that names a legacy product: it is ready only when its schema builds no product code, which `assess-work-order` already knows from the schema's workstreams. The service takes that fact as a parameter, the use case passes it:
 
@@ -110,21 +110,21 @@ Validation judges a change that names a legacy product: it is ready only when it
 productFindings(change: ChangeParams, products: Record<string, { schema?: string; legacy?: boolean }>, builds: boolean): FindingParams[];
 ```
 
-- [ ] app-domain: make `productFindings` in `factory/planning/domain/services/work-order-assessment.service.ts` report `names-a-product` when the named product is legacy and `builds` is true, saying "the product <name> is legacy: change it with a schema that builds no product code"
-- [ ] app-domain: widen `products` in `WorkOrderProcess` of `factory/planning/application/repository-interfaces/work-order-assessment.repository-interface.ts` to `Record<string, { schema?: string; legacy?: boolean }>`
-- [ ] app-domain: pass `process.workstreams.length > 0` as `builds` from `assess-work-order.use-case.ts` in `factory/planning/application/use-cases/`
-- [ ] app-domain: add rows for a legacy product to the unit tests of `productFindings` in `test/unit/planning/`, one ready with a schema with no workstreams and one not ready with workstreams
+- [x] app-domain: make `productFindings` in `factory/planning/domain/services/work-order-assessment.service.ts` report `names-a-product` when the named product is legacy and `builds` is true, saying "the product <name> is legacy: change it with a schema that builds no product code"
+- [x] app-domain: widen `products` in `WorkOrderProcess` of `factory/planning/application/repository-interfaces/work-order-assessment.repository-interface.ts` to `Record<string, { schema?: string; legacy?: boolean }>`
+- [x] app-domain: pass `process.workstreams.length > 0` as `builds` from `assess-work-order.use-case.ts` in `factory/planning/application/use-cases/`
+- [x] app-domain: add rows for a legacy product to the unit tests of `productFindings` in `test/unit/planning/`, one ready with a schema with no workstreams and one not ready with workstreams
 
 The delta spec `flow/plan-validation` adds two rows whose products read `api-legacy marked legacy`; its step adapter learns that form. Regenerate after editing the steps:
 
-- [ ] make `projectDeclaresProducts` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts` read `<name> marked legacy` as a legacy entry
-- [ ] run `pnpm run factory:dev gauge make` and confirm the two legacy rows in `schemas/spec-plan/validators/standard/plan-validation.feature.test.ts`
+- [x] make `projectDeclaresProducts` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts` read `<name> marked legacy` as a legacy entry
+- [x] run `pnpm run factory:dev gauge make` and confirm the two legacy rows in `schemas/spec-plan/validators/standard/plan-validation.feature.test.ts`
 
 The `implementer` delta adds the requirement "A legacy product is declared by its folder alone and no check runs over it". Its proof is a repository suite that names it, beside the existing products suites. It builds a monorepo with `api` and `api-legacy` (a broken file inside `api-legacy`), runs `factory line check`, and checks the exit status, the `legacy, unchecked` line and the `failing products` line; and it resolves the two declarations of the second outline. These two tasks may go in parallel:
 
-- [ ] add `describe("Rule: A legacy product is declared by its folder alone and no check runs over it")` with both outlines' rows to `test/schemas/implementer/products-check.ts`
-- [ ] add a case "a legacy entry needs only its root" to `test/schemas/products.test.ts`, and update "a product without a root or a schema is refused by name" to expect `legacy: true` in the message
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] add `describe("Rule: A legacy product is declared by its folder alone and no check runs over it")` with both outlines' rows to `test/schemas/implementer/products-check.ts`
+- [x] add a case "a legacy entry needs only its root" to `test/schemas/products.test.ts`, and update "a product without a root or a schema is refused by name" to expect `legacy: true` in the message
+- [x] modules: verify the phase: `pnpm run check`
 
 ### Phase 2: The write guard keeps a legacy product frozen
 
@@ -139,24 +139,24 @@ export const LineSchema = z.object({ folder: z.string().min(1), name: z.string()
 
 Write the schema first, then the entity and the aggregate in series:
 
-- [ ] app-domain: add `legacy` to `LineSchema` in `factory/change-control/domain/schemas/line.schema.ts`
-- [ ] app-domain: add `readonly legacy` to `LineEntity` in `factory/change-control/domain/entities/line.entity.ts`
-- [ ] app-domain: make `admits` in `factory/change-control/domain/entities/work-order.entity.ts` refuse a legacy line to an order that builds product code
-- [ ] app-domain: make `refusalFor` in `factory/change-control/domain/aggregates/plant.aggregate.ts` say "<path> belongs to <name>, which is legacy: only a change that names it and builds no product code opens it; its migration ends by deleting it" for a legacy line
-- [ ] app-domain: add the legacy rows to `test/unit/change-control/domain/aggregates/plant.aggregate.test.ts`
+- [x] app-domain: add `legacy` to `LineSchema` in `factory/change-control/domain/schemas/line.schema.ts`
+- [x] app-domain: add `readonly legacy` to `LineEntity` in `factory/change-control/domain/entities/line.entity.ts`
+- [x] app-domain: make `admits` in `factory/change-control/domain/entities/work-order.entity.ts` refuse a legacy line to an order that builds product code
+- [x] app-domain: make `refusalFor` in `factory/change-control/domain/aggregates/plant.aggregate.ts` say "<path> belongs to <name>, which is legacy: only a change that names it and builds no product code opens it; its migration ends by deleting it" for a legacy line
+- [x] app-domain: add the legacy rows to `test/unit/change-control/domain/aggregates/plant.aggregate.test.ts`
 
 The controller reads the legacy products beside the others and turns each into a line `{ name, folder: root, roots: [root], acceptance: "", legacy: true }`:
 
-- [ ] cli-framework: make `configuration` in `factory/change-control/framework/controllers/change-control.controller.ts` add one legacy line per `legacyProducts(root)` entry
+- [x] cli-framework: make `configuration` in `factory/change-control/framework/controllers/change-control.controller.ts` add one legacy line per `legacyProducts(root)` entry
 
 The delta spec's step `projectDeclaresProducts` learns `<name> at <folder> marked legacy`, and a new step `refusalNames` checks the refusal's words. Then regenerate:
 
-- [ ] app-domain: make `projectDeclaresProducts` in `test/acceptance/change-control/authorize-write.feature.steps.ts` read `<name> at <folder> marked legacy` as a legacy line
-- [ ] app-domain: add the step `refusalNames` to `test/acceptance/change-control/authorize-write.feature.steps.ts`, checking the refusal holds the given words
-- [ ] app-domain: update the in-memory plant in `test/acceptance/change-control/repositories/in-memory-plant.repository.ts` to carry legacy lines
-- [ ] run `pnpm run factory:dev gauge make` and confirm the new outlines in `test/acceptance/change-control/authorize-write.feature.test.ts`
-- [ ] modules: run `pnpm run factory:dev line check` and fix what it reports in the files this phase changed
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: make `projectDeclaresProducts` in `test/acceptance/change-control/authorize-write.feature.steps.ts` read `<name> at <folder> marked legacy` as a legacy line
+- [x] app-domain: add the step `refusalNames` to `test/acceptance/change-control/authorize-write.feature.steps.ts`, checking the refusal holds the given words
+- [x] app-domain: update the in-memory plant in `test/acceptance/change-control/repositories/in-memory-plant.repository.ts` to carry legacy lines
+- [x] run `pnpm run factory:dev gauge make` and confirm the new outlines in `test/acceptance/change-control/authorize-write.feature.test.ts`
+- [x] modules: run `pnpm run factory:dev line check` and fix what it reports in the files this phase changed
+- [x] modules: verify the phase: `pnpm run check`
 
 ### Phase 3: Setup notes a legacy product, the docs teach the migration and the planner asks it
 
@@ -164,27 +164,29 @@ The delta spec's step `projectDeclaresProducts` learns `<name> at <folder> marke
 
 Setup's reading gains the legacy products; the inspection service turns each into a note. The adapter reads them through the products catalog it already holds. The schema first, then the service and the adapter, which may go in parallel:
 
-- [ ] app-domain: add `legacyProducts: z.array(z.string())` to `EquipmentNotesSchema` in `factory/maintenance/domain/schemas/equipment-reading.schema.ts`
-- [ ] app-domain: make `notes` in `factory/maintenance/domain/services/equipment-inspection.service.ts` push "the product <name> is legacy: no check runs over it; delete it from factory.config.ts and its folder when its migration ends, or keep it on purpose while it serves production" per legacy product
-- [ ] adapters: make the notes reading in `factory/maintenance/infrastructure/adapters/equipment.adapter.ts` set `legacyProducts` to the names of the `legacy: true` entries of `readProjectConfig(root).products`
-- [ ] app-domain: add the step `setupNotes` to `test/acceptance/maintenance/maintain-equipment.feature.steps.ts`, checking the report's notes hold the given words, or none about a legacy product
-- [ ] app-domain: add the step `projectDeclaresProducts` to `test/acceptance/maintenance/maintain-equipment.feature.steps.ts`, writing a `factory.config.ts` whose `marked legacy` products carry `legacy: true`
-- [ ] run `pnpm run factory:dev gauge make` and confirm the new outline in `test/acceptance/maintenance/maintain-equipment.feature.test.ts`
+- [x] app-domain: add `legacyProducts: z.array(z.string())` to `EquipmentNotesSchema` in `factory/maintenance/domain/schemas/equipment-reading.schema.ts`
+- [x] app-domain: make `notes` in `factory/maintenance/domain/services/equipment-inspection.service.ts` push "the product <name> is legacy: no check runs over it; delete it from factory.config.ts and its folder when its migration ends, or keep it on purpose while it serves production" per legacy product
+- [x] adapters: make the notes reading in `factory/maintenance/infrastructure/adapters/equipment.adapter.ts` set `legacyProducts` to the names of the `legacy: true` entries of `readProjectConfig(root).products`
+- [x] app-domain: add the step `setupNotes` to `test/acceptance/maintenance/maintain-equipment.feature.steps.ts`, checking the report's notes hold the given words, or none about a legacy product
+- [x] app-domain: add the step `projectDeclaresProducts` to `test/acceptance/maintenance/maintain-equipment.feature.steps.ts`, writing a temporary project configuration whose `marked legacy` products carry `legacy: true`
+- [x] run `pnpm run factory:dev gauge make` and confirm the new outline in `test/acceptance/maintenance/maintain-equipment.feature.test.ts`
 
 The planner learns the two questions in the question policy. Add one bullet under "Ask, as an item under Open questions, when the decision is:": **A migration that breaks much of a product.** Adapt it in place, or rebuild it beside a legacy product (`docs/upgrading.md`); and when it ends, delete the legacy product or keep it because it serves production. The plan skill's step 1 already offers `adapt-to-rules-<version>`; it now says that when the outdated lines break much of a product, that plan asks the migration question. These two may go in parallel:
 
-- [ ] add the bullet "A migration that breaks much of a product" to `schemas/spec-plan/questions/ask-on-commitment.md`
-- [ ] make step 1 of `schemas/shared/phases/plan/SKILL.md` say that an `adapt-to-rules-<version>` plan breaking much of a product asks the person how to migrate it
-- [ ] add `describe("Rule: The schema's question policy decides what reaches the person")` to `test/schemas/flow/plan.test.ts`, checking the policy text holds the migration bullet and its two questions
+- [x] add the bullet "A migration that breaks much of a product" to `schemas/spec-plan/questions/ask-on-commitment.md`
+- [x] make step 1 of `schemas/shared/phases/plan/SKILL.md` say that an `adapt-to-rules-<version>` plan breaking much of a product asks the person how to migrate it
+- [x] add `describe("Rule: The schema's question policy decides what reaches the person")` to `test/schemas/flow/plan.test.ts`, checking the policy text holds the migration bullet and its two questions
 
 The procedure for the projects that install the package, in `docs/upgrading.md` under a new heading "Migrating an app the Strangler Fig way": 1) rename the app's folder to `<app>-legacy` and, in `factory.config.ts` (the person's file), set its entry to `{ root: "apps/<app>-legacy", legacy: true }`; 2) declare the new app at `apps/<app>` with the new schema; 3) plan changes of the new app context by context, copying tests and code from the legacy app and adapting them; 4) validate the new app runs and passes `factory line check`; 5) delete the legacy folder and its entry, or keep it on purpose while it serves production. A fix to the legacy app is a change that names it, made with a schema that builds no product code. `docs/products.md` mentions `legacy: true` beside the product fields. These two may go in parallel:
 
-- [ ] write the section "Migrating an app the Strangler Fig way" in `docs/upgrading.md`
-- [ ] describe `legacy: true` in `docs/products.md`
-- [ ] modules: run `pnpm run factory:dev line check` and fix what it reports in the files this phase changed
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] write the section "Migrating an app the Strangler Fig way" in `docs/upgrading.md`
+- [x] describe `legacy: true` in `docs/products.md`
+- [x] modules: run `pnpm run factory:dev line check` and fix what it reports in the files this phase changed
+- [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the verify phase**: The task writes a temporary project configuration from the acceptance step. Clarify that fixture in the task so only the step adapter is listed as an implementation target.
 
 ## Next step
 

@@ -1,5 +1,10 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
+import { declareProducts } from "factory/sdk";
+import { products as catalog } from "../../../factory/plant.ts";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect } from "vitest";
 import { MaintainEquipmentUseCase } from "../../../factory/maintenance/application/use-cases/maintain-equipment.use-case.ts";
 import { EquipmentEntity } from "../../../factory/maintenance/domain/entities/equipment.entity.ts";
@@ -173,6 +178,19 @@ export function createSteps() {
       repository.ruleConformance = repository.ruleConformance.map((conformance) =>
         conformance.rule === rule && conformance.change !== RuleChange.Removed ? { ...conformance, files } : conformance);
     },
+    async projectDeclaresProducts(products: string): Promise<void> {
+      const root = mkdtempSync(join(tmpdir(), "legacy-equipment-"));
+
+      try {
+        const declarations = products.split(", ").map((product) =>
+          product.endsWith(" marked legacy") ? product : `${product} with clean-cli`,
+        ).join(", ");
+        declareProducts(root, declarations);
+        repository.legacyProducts = (await catalog.legacyProducts(root)).map(({ name }) => name);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
 
     // Action
     async runSetupWithRepair(): Promise<void> {
@@ -225,6 +243,11 @@ export function createSteps() {
     reportsPieceMissingForAgent(piece: string, agent: string): void {
       const found = outcome!.items.filter((item) => item.requirement === piece && item.agent === agent);
       expect(found.map((item) => item.kind)).toEqual([MaintenanceKind.Missing]);
+    },
+    setupNotes(note: string): void {
+      const notes = outcome!.items.filter(({ kind }) => kind === MaintenanceKind.Note).map(({ detail }) => detail);
+      if (note === "nothing about a legacy product") expect(notes.join("\n")).not.toContain("is legacy");
+      else expect(notes.join("\n")).toContain(note);
     },
   };
 }

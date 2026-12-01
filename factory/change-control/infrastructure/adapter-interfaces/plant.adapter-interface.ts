@@ -5,7 +5,7 @@ import { RestrictedAreaSchema } from "../../domain/schemas/restricted-area.schem
 
 export const PlantResponseSchema = z.object({
   root: z.string().min(1),
-  lines: z.array(LineSchema).min(1),
+  lines: z.array(LineSchema.extend({ legacy: z.boolean().optional() })).min(1),
   protectedAreas: z.array(ProtectedAreaSchema),
   restrictedAreas: z.array(RestrictedAreaSchema).default([]),
 });

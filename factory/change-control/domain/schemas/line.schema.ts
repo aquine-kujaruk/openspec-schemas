@@ -6,6 +6,7 @@ export const LineSchema = z.object({
   name: z.string(),
   roots: z.array(z.string()),
   acceptance: z.string(),
+  legacy: z.boolean().default(false),
 });
 
 export type LineParams = z.input<typeof LineSchema>;
