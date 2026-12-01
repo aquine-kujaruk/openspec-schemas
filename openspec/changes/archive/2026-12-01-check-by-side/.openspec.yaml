@@ -2,3 +2,4 @@ schema: spec-plan
 created: 2026-12-01
 skip_specs: true
 x-stage: "Phase 1: Each side has its check"
+x-verified: 5a381c82d9ffa26853cc156c1170fad2c765220b4d4c923bd01ebd6c85e86b7a
