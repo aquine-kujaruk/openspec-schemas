@@ -73,24 +73,24 @@ A task with no workstream is verified by its phase's command, so the rule that a
 
 Each of the four schemas carries its own `PHASES` text, so the same rewrite lands four times; the four tasks are independent and may go in parallel. The new text says: a phase reads as one piece, its context and decisions in prose with each task inserted where its step belongs; tasks are the route for an implementer that may be smaller, so write every step it would otherwise work out, of every kind (code, tests, a workflow, a linter rule, a setting, a refactor, a deletion); a task names a workstream only when it writes product code in it; say in plain words what goes in series and what in parallel; the last task names the verifying command. The broad-task example stays.
 
-- [ ] app-domain: rewrite `PHASES` in `schemas/spec-plan/schema.ts`
-- [ ] app-domain: rewrite `PHASES` in `schemas/clean-cli/schema.ts`
-- [ ] app-domain: rewrite `PHASES` in `schemas/clean-lambda/schema.ts`
-- [ ] app-domain: rewrite `PHASES` in `schemas/clean-react/schema.ts`, keeping its spike and stub-controller sentences
+- [x] app-domain: rewrite `PHASES` in `schemas/spec-plan/schema.ts`
+- [x] app-domain: rewrite `PHASES` in `schemas/clean-cli/schema.ts`
+- [x] app-domain: rewrite `PHASES` in `schemas/clean-lambda/schema.ts`
+- [x] app-domain: rewrite `PHASES` in `schemas/clean-react/schema.ts`, keeping its spike and stub-controller sentences
 
 The template shows the shape the instruction describes, so its `## Phases` example becomes a short paragraph with a task inside it, a second paragraph, and the verifying task, in place of the Seams, Tests and task blocks:
 
-- [ ] app-domain: rewrite the `## Phases` example of `schemas/spec-plan/templates/plan.md`
+- [x] app-domain: rewrite the `## Phases` example of `schemas/spec-plan/templates/plan.md`
 
 The decision model that judges whether a task is one step reads only the phase title and the task; give it the paragraph the task sits in as well, so it judges the step in its context:
 
-- [ ] app-domain: make `taskJudgements` in `schemas/spec-plan/validators/standard/validator.ts` send the task's paragraph with it, which needs `parsePlan` to keep it
-- [ ] app-domain: keep each task's paragraph as `context` in `parsePlan` of `factory/shared/domain/schemas/plan-document.schema.ts`
+- [x] app-domain: make `taskJudgements` in `schemas/spec-plan/validators/standard/validator.ts` send the task's paragraph with it, which needs `parsePlan` to keep it
+- [x] app-domain: keep each task's paragraph as `context` in `parsePlan` of `factory/shared/domain/schemas/plan-document.schema.ts`
 
 The instruction's checks in `test/schemas/flow/plan-instruction.ts` still look for the old sentences; update them to the new text after the four rewrites:
 
-- [ ] app-domain: update the checks of "A plan lists one task per step a verifier checks" in `test/schemas/flow/plan-instruction.ts`
-- [ ] app-domain: verify the phase: `pnpm run check`
+- [x] app-domain: update the checks of "A plan lists one task per step a verifier checks" in `test/schemas/flow/plan-instruction.ts`
+- [x] app-domain: verify the phase: `pnpm run check`
 
 ### Phase 3: The implementer follows the route
 

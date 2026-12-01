@@ -390,7 +390,7 @@ const ONE_STEP =
 const taskJudgements = (c: Omit<Candidate, "judged">): JudgementRequestParams[] =>
   c.plan.phases.flatMap((phase, p) => phase.tasks.map((task, t) => ({
     block: `task:${p + 1}.${t + 1}`,
-    state: `${phase.title}\n\n${task.text}`,
+    state: task.context ? `${phase.title}\n\n${task.context}\n\n${task.text}` : `${phase.title}\n\n${task.text}`,
     instructions: ONE_STEP,
   })));
 

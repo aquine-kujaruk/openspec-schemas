@@ -83,17 +83,19 @@ Only in a schema with a spike workstream (a web frontend): one block per screen 
 
 **Proves** <module>/<use-case>
 
-**Seams**
+<The context of this part and the decisions behind it, in prose. Where workstreams build against each other, their public signatures as code.>
 
 ```ts
-// the public signatures the workstreams of this phase build against
+// the seams this part's tasks build against
 ```
 
-**Tests**
+<Why the first step comes first, then the step itself:>
 
-<!-- The suites this phase adds or changes, and what each covers. -->
+- [ ] <workstream, only when it writes product code>: <one step, naming in backticks the file, object, setting or command it changes>
 
-- [ ] <workstream>: <one step, naming in backticks the file, object or command it changes>
+<The next part of the story: what follows, which steps go in series and which may go in parallel.>
+
+- [ ] <one step outside product code names no workstream>
 - [ ] <workstream>: verify the phase: `<command>`
 
 ## Feedback
