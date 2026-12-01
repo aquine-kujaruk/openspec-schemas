@@ -55,6 +55,8 @@ describe("the backend package", () => {
       targets: ["claude", "codex"],
       dependencies: {
         apm: [
+          "CodelyTV/agent-harness/.agents/skills/create-pull-request#4ed0d10b27cbb89bb2d39188f3d7f6771ced653c",
+          "CodelyTV/agent-harness/.agents/skills/git-commit#4ed0d10b27cbb89bb2d39188f3d7f6771ced653c",
           `aquine-kujaruk/feat2test/skills/gherkin-craft#v${record.tools.feat2test}`,
           `aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin#v${record.tools["opsx-gherkin"]}`,
         ],

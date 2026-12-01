@@ -39,10 +39,22 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       // Then the change `add-orders` is `still active`
       await steps.changePlace('add-orders', 'still active')
     })
+
+    // Line 11
+    test('`add-orders` with evidence `verified before the code changed` is `still active`', async () => {
+      const steps = createSteps()
+
+      // Given an active change `add-orders` whose evidence is `verified before the code changed`
+      await steps.activeChangeEvidence('add-orders', 'verified before the code changed')
+      // When the change `add-orders` is archived on `2026-11-20`
+      await steps.archiveChange('add-orders', '2026-11-20')
+      // Then the change `add-orders` is `still active`
+      await steps.changePlace('add-orders', 'still active')
+    })
   })
 
   describe('Rule: The plan\'s tags are applied to the consolidated decisions', () => {
-    // Line 28
+    // Line 29
     test('`@adds` on `money-in-cents` turns the decisions `none` into `money-in-cents`', async () => {
       const steps = createSteps()
 
@@ -58,7 +70,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.questionsAsked('0')
     })
 
-    // Line 28
+    // Line 29
     test('`@modifies:money-in-cents` on `money-in-cents` turns the decisions `money-in-cents` into `money-in-cents`', async () => {
       const steps = createSteps()
 
@@ -74,7 +86,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.questionsAsked('0')
     })
 
-    // Line 28
+    // Line 29
     test('`@replaces:money-in-cents` on `money-as-decimal` turns the decisions `money-in-cents` into `money-as-decimal`', async () => {
       const steps = createSteps()
 
@@ -90,7 +102,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.questionsAsked('0')
     })
 
-    // Line 28
+    // Line 29
     test('`@renames:money-in-cents` on `integer-money` turns the decisions `money-in-cents` into `integer-money`', async () => {
       const steps = createSteps()
 
@@ -106,7 +118,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.questionsAsked('0')
     })
 
-    // Line 28
+    // Line 29
     test('`@removes:no-router` on `no-router` turns the decisions `money-in-cents, no-router` into `money-in-cents`', async () => {
       const steps = createSteps()
 
@@ -124,7 +136,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Every consolidated block names the change that last wrote it', () => {
-    // Line 49
+    // Line 50
     test('`money-in-cents` written by `add-orders` on `2026-11-20` has the origin `2026-11-20-add-orders`', async () => {
       const steps = createSteps()
 
@@ -138,7 +150,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.consolidatedDecisionOrigin('money-in-cents', '2026-11-20-add-orders')
     })
 
-    // Line 49
+    // Line 50
     test('`money-in-cents` written by `tune-money` on `2026-12-01` has the origin `2026-12-01-tune-money`', async () => {
       const steps = createSteps()
 
@@ -154,7 +166,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Consolidation keeps the decision and leaves the narrative in the change', () => {
-    // Line 66
+    // Line 67
     test('a block listing `2` alternative(s) consolidates with `0`', async () => {
       const steps = createSteps()
 
@@ -174,7 +186,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: A tag that no longer holds stops the archive and raises feedback', () => {
-    // Line 84
+    // Line 85
     test('`@replaces:money-in-cents` on `money-as-decimal` against `none` leaves `use-decimals` `still active`', async () => {
       const steps = createSteps()
 
@@ -192,7 +204,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.feedbackNamesBlock('money-as-decimal')
     })
 
-    // Line 84
+    // Line 85
     test('`@adds` on `money-in-cents` against `money-in-cents` leaves `add-orders` `still active`', async () => {
       const steps = createSteps()
 
@@ -212,7 +224,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: A block another change rewrote since the plan saw it stops the archive', () => {
-    // Line 103
+    // Line 104
     test('`money-in-cents` seen as `2026-11-20-add-orders` and now `2026-11-20-add-orders` leaves `tune-money` `archived`', async () => {
       const steps = createSteps()
 
@@ -226,7 +238,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.changePlace('tune-money', 'archived')
     })
 
-    // Line 103
+    // Line 104
     test('`money-in-cents` seen as `2026-11-20-add-orders` and now `2026-11-25-add-prices` leaves `tune-money` `still active`', async () => {
       const steps = createSteps()
 
@@ -242,7 +254,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Decisions consolidate by area and topic', () => {
-    // Line 120
+    // Line 121
     test('`money-in-cents` of area `product` and topic `money` is consolidated in `openspec/adr/product/money.md`', async () => {
       const steps = createSteps()
 
@@ -254,7 +266,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.decisionConsolidatedIn('money-in-cents', 'openspec/adr/product/money.md')
     })
 
-    // Line 120
+    // Line 121
     test('`ci-runs-checks` of area `production` and topic `delivery` is consolidated in `openspec/adr/production/delivery.md`', async () => {
       const steps = createSteps()
 
@@ -268,7 +280,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Procedures consolidate by purpose and topic', () => {
-    // Line 136
+    // Line 137
     test('`prod-logs` of purpose `diagnose` and topic `logs` is consolidated in `openspec/runbooks/diagnose/logs.md`', async () => {
       const steps = createSteps()
 
@@ -282,7 +294,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.consolidatedProcedureEnvs('prod-logs', 'prod')
     })
 
-    // Line 136
+    // Line 137
     test('`local-setup` of purpose `setup` and topic `local` is consolidated in `openspec/runbooks/setup/local.md`', async () => {
       const steps = createSteps()
 
@@ -298,7 +310,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Spec deltas are merged and the generated tests follow them', () => {
-    // Line 153
+    // Line 154
     test('`add-orders` with `2` delta spec(s) leaves `2` merged and `0` stale test(s)', async () => {
       const steps = createSteps()
 
@@ -312,7 +324,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.staleGeneratedTests('0')
     })
 
-    // Line 153
+    // Line 154
     test('`diagnose-checkout` with `0` delta spec(s) leaves `0` merged and `0` stale test(s)', async () => {
       const steps = createSteps()
 
@@ -328,7 +340,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Archiving with no change named archives every verified change, oldest first', () => {
-    // Line 170
+    // Line 171
     test('archiving everything archives `add-orders, tune-money` and leaves `add-refunds`', async () => {
       const steps = createSteps()
 
@@ -344,7 +356,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.changesStillActive('add-refunds')
     })
 
-    // Line 170
+    // Line 171
     test('archiving everything archives `none` and leaves `add-refunds`', async () => {
       const steps = createSteps()
 
@@ -362,7 +374,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: With products, decisions consolidate under their product', () => {
-    // Line 188
+    // Line 189
     test('`money-in-cents` of the product `api` is consolidated in `openspec/adr/api/product/money.md`', async () => {
       const steps = createSteps()
 
@@ -378,7 +390,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: A consolidated decision keeps who took it', () => {
-    // Line 204
+    // Line 205
     test('a `decision` tagged `@by:person` consolidates tagged `@by:person`', async () => {
       const steps = createSteps()
 
@@ -390,7 +402,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.consolidatedKindTagged('decision', 'money-in-cents', '@by:person')
     })
 
-    // Line 204
+    // Line 205
     test('a `procedure` tagged `@by:agent` consolidates tagged `@by:agent`', async () => {
       const steps = createSteps()
 
@@ -402,7 +414,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.consolidatedKindTagged('procedure', 'prod-logs', '@by:agent')
     })
 
-    // Line 204
+    // Line 205
     test('a `requirement` tagged `@by:person` consolidates tagged `@by:person`', async () => {
       const steps = createSteps()
 

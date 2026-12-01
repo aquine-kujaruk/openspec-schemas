@@ -2,14 +2,16 @@ import { QualityException } from "../../domain/exceptions/quality.exceptions.ts"
 import { ApmLockResponseSchema } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 import { createHash } from "node:crypto";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
-import { join } from "node:path";
+import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
+import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
+import { dirname, join } from "node:path";
 import { parse } from "yaml";
 import { capture, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { GateRecordResponseSchema, type BuildingRecord, type GateRecordResponse, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
 const { self } = new ProcessAdapter();
 
-const { existsSync, readFileSync, rmSync, writeFileSync } = new FileSystemAdapter();
+const { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } = new FileSystemAdapter();
 
 export type StageHoldResources = {
   hasCurrentVerification?(name: string): Promise<boolean>;
@@ -21,14 +23,13 @@ export type StageHoldResources = {
 
 export class StageHoldAdapter implements StageHoldAdapterInterface {
   private readonly root: string;
-  private readonly orders: string;
-  private readonly gateFile: string;
+  private readonly orders: OpenSpecAdapter;
+  private readonly state = new FactoryStateAdapter();
   private readonly resources: StageHoldResources;
 
-  constructor(root: string, orders: string, gateFile: string, resources: StageHoldResources) {
+  constructor(root: string, resources: StageHoldResources) {
     this.root = root;
-    this.orders = orders;
-    this.gateFile = gateFile;
+    this.orders = new OpenSpecAdapter(root);
     this.resources = resources;
   }
 
@@ -106,20 +107,26 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
   }
 
   private path(name: string): string {
-    return join(this.root, this.orders, name, this.gateFile);
+    return this.state.fileOf(this.root, name, "hold.json");
   }
 
   async readRecord(name: string): Promise<GateRecordResponse | undefined> {
     const path = this.path(name);
 
-    return existsSync(path) ? GateRecordResponseSchema.parse(JSON.parse(readFileSync(path, "utf8"))) : undefined;
+    if (existsSync(path)) return GateRecordResponseSchema.parse(JSON.parse(readFileSync(path, "utf8")));
+    const phase = this.orders.readStage(this.root, name);
+
+    return phase ? { phase, failures: 0, waitingFor: "the agent", findings: [] } : undefined;
   }
 
   async writeRecord(name: string, record: GateRecordResponse): Promise<void> {
-    writeFileSync(this.path(name), `${JSON.stringify(record, null, 2)}\n`);
+    const path = this.path(name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify(record, null, 2)}\n`);
   }
 
   async removeRecord(name: string): Promise<void> {
+    this.orders.writeStage(this.root, name, undefined);
     rmSync(this.path(name), { force: true });
   }
 

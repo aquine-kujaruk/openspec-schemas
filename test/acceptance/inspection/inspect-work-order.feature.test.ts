@@ -714,4 +714,46 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
   })
+
+  describe('Rule: Verify leaves its evidence outside the change', () => {
+    // Line 239
+    test('verifying a change `verified` records `the digest of the code` and writes `0` file(s) into the change', async () => {
+      const steps = createSteps()
+
+      // Given a built change with `3` scenario(s)
+      await steps.builtChangeWithScenarios('3')
+      // And `3` of them pass their acceptance test
+      await steps.scenariosPassing('3')
+      // And every check of its workstreams passes
+      await steps.everyCheckPasses()
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And its metadata records `the digest of the code`
+      await steps.metadataRecords('the digest of the code')
+      // And verify wrote `0` file(s) into the change's folder
+      await steps.filesWrittenIntoChange('0')
+    })
+
+    // Line 239
+    test('verifying a change `not verified` records `no verification` and writes `0` file(s) into the change', async () => {
+      const steps = createSteps()
+
+      // Given a built change with `3` scenario(s)
+      await steps.builtChangeWithScenarios('3')
+      // And `2` of them pass their acceptance test
+      await steps.scenariosPassing('2')
+      // And every check of its workstreams passes
+      await steps.everyCheckPasses()
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And its metadata records `no verification`
+      await steps.metadataRecords('no verification')
+      // And verify wrote `0` file(s) into the change's folder
+      await steps.filesWrittenIntoChange('0')
+    })
+  })
 })

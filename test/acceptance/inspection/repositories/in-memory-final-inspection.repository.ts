@@ -76,8 +76,15 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
     return `digest of ${name}`;
   }
 
+  readonly verification = new Map<string, string>();
+  readonly evidenceFiles = new Map<string, QualityCertificateAggregate>();
+
   async saveCertificate(certificate: QualityCertificateAggregate): Promise<void> {
     this.certificates.set(certificate.workOrder, certificate);
+    this.evidenceFiles.set(`temporary/${certificate.workOrder}/evidence.md`, certificate);
+
+    if (certificate.verdict === "verified") this.verification.set(certificate.workOrder, certificate.digest);
+    else this.verification.delete(certificate.workOrder);
   }
 
   async raiseFeedback(_name: string, finding: FindingParams): Promise<void> {

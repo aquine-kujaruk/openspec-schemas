@@ -5,6 +5,8 @@ import type { ConsolidatedParams } from "../../../shared/domain/schemas/standing
 export type Judge = { model: string; ask(request: JudgementRequestParams): Promise<number> };
 
 export type WorkOrderProcess = {
+  artifacts: string[];
+  records: string[];
   validator: Validator;
   workstreams: string[];
   spike?: string;

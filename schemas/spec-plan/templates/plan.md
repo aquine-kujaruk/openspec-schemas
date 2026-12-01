@@ -81,6 +81,8 @@ Only in a schema with a spike workstream (a web frontend): one block per screen 
 
 ### Phase 1: <what this phase leaves working>
 
+**Proves** <module>/<use-case>
+
 **Seams**
 
 ```ts

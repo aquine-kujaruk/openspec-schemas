@@ -10,7 +10,7 @@ import {
 
 const ORIGIN = "2026-11-01-add-money";
 const DECISION_TAGS = ["@applies:domain", "@enforced:review"];
-type Verdict = "verified" | "not verified" | "absent";
+type Verdict = "verified" | "not verified" | "absent" | "verified before the code changed";
 type Decision = { slug: string; tags: string[] };
 type Planned = {
   verdict: Verdict;
@@ -116,7 +116,8 @@ export function createSteps() {
       name,
       created: order.created,
       product: order.product,
-      verdict: order.verdict === "absent" ? undefined : order.verdict,
+      verdict: order.verdict === "verified" || order.verdict === "verified before the code changed" ? "verified" : undefined,
+      verifiedDigest: order.verdict === "verified before the code changed" ? "previous code" : undefined,
       findings: standingFindings(order.decisions),
       plan: [
         `---\nname: ${name}\napproved_at: 2026-11-10\n---`,
@@ -164,7 +165,7 @@ export function createSteps() {
   return {
     // Context
     activeChangeEvidence(change: string, verdict: string): void {
-      expect(["verified", "not verified", "absent"]).toContain(verdict);
+      expect(["verified", "not verified", "absent", "verified before the code changed"]).toContain(verdict);
       planned(change, verdict as Verdict);
     },
     consolidatedDecisionsBefore(before: string): void {

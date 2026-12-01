@@ -19,7 +19,7 @@ export type BlockParams = z.infer<typeof BlockSchema>;
 const TaskSchema = z.object({ text: z.string(), done: z.boolean(), workstream: z.string().optional() });
 type Task = z.infer<typeof TaskSchema>;
 
-const PhaseSchema = z.object({ title: z.string(), tasks: z.array(TaskSchema) });
+const PhaseSchema = z.object({ title: z.string(), proves: z.array(z.string()), tasks: z.array(TaskSchema) });
 type Phase = z.infer<typeof PhaseSchema>;
 
 const ChangeDecisionSchema = z.object({ text: z.string(), tags: z.array(TagSchema) });
@@ -139,12 +139,16 @@ export const parsePlan = (text: string): PlanParams => {
 
         tagging = true;
       } else if (section === "phases" && /^### Phase\b/.test(line)) {
-        phase = { title: line.slice(4).trim(), tasks: [] };
+        phase = { title: line.slice(4).trim(), proves: [], tasks: [] };
         plan.phases.push(phase);
       }
 
       continue;
     }
+
+    const proves = /^\*\*Proves\*\*\s+(.*)$/.exec(line);
+
+    if (phase && proves) phase.proves.push(...proves[1]!.split(/[\s,]+/).filter(Boolean));
 
     const checkbox = TASK.exec(line);
     if (checkbox) (phase ? phase.tasks : plan.strayTasks).push(task(checkbox));

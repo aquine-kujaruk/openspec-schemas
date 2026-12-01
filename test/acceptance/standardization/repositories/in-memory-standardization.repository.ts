@@ -6,6 +6,7 @@ type Standing = Awaited<ReturnType<StandardizationRepositoryInterface["listStand
 export type ClosingOrderFixture = Order & {
   plan: string;
   verdict?: string;
+  verifiedDigest?: string;
   findings: Finding[];
   drawings: Record<string, string>;
 };
@@ -33,8 +34,10 @@ export class InMemoryStandardizationRepository implements StandardizationReposit
   }
 
   async findCertificate(name: string): Promise<Certificate | null> {
-    const verdict = this.orders.get(name)?.verdict;
-    return verdict === undefined ? null : { verdict, digest: await this.currentDigest(name) };
+    const order = this.orders.get(name);
+    if (!order?.verdict) return null;
+
+    return { verdict: order.verdict, digest: order.verifiedDigest ?? await this.currentDigest(name) };
   }
 
   async currentDigest(name: string): Promise<string> {

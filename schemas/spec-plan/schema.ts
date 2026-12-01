@@ -3,6 +3,7 @@ import { node } from "factory/sdk";
 import type {
   ArtifactDefinition,
   FactoryConfig,
+  RecordDefinition,
   SchemaDefinition,
   VetoedParams,
 } from "factory/sdk";
@@ -48,6 +49,8 @@ When the schema has a spike workstream, each screen the change adds or changes i
 
 ${phases}
 
+After each phase heading, use \`**Proves** <module>/<use-case>\` to name the delta specs the phase makes pass. List each delta spec exactly once when the plan has phases.
+
 A change that changes no behaviour a user notices has no delta spec and says so with \`skip_specs: true\` in its \`.openspec.yaml\`.
 
 The plan is done when \`pnpm exec factory work-order validate <change>\` reports the change ready.
@@ -86,6 +89,12 @@ export const artifacts = (instruction: string, planDescription: string): Artifac
   },
 ];
 
+export const records: RecordDefinition[] = [
+  { id: "metadata", generates: ".openspec.yaml", writtenBy: "plan", description: "Change metadata" },
+  { id: "spikes", generates: "spikes/**", writtenBy: "plan", description: "Prototypes for decisions" },
+  { id: "feedback", generates: "feedback.json", writtenBy: "feedback", description: "Raised feedback" },
+];
+
 const nothing: VetoedParams = { packages: [], patterns: [] };
 
 /** Where a project keeps its code, tests and specs when it says nothing else. No workstream waits for another. */
@@ -115,6 +124,7 @@ export default {
   name: "spec-plan",
   description:
     "A plan and delta specs with no architecture. Use it for a change no other schema of the project covers: a procedure, a decision, tooling, documents",
+  records,
   artifacts: artifacts(
     planInstruction(),
     "Goal, decisions, tagged architecture decisions and procedures, and phases with tests and tasks",

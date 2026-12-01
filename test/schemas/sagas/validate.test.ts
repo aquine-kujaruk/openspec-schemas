@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { ValidateSaga } from "../../../factory/planning/framework/sagas/validate.saga.ts";
 
-const process = { validator: { ready: () => [] }, workstreams: [], products: {} };
+const process = { validator: { ready: () => [] }, artifacts: [], records: [], workstreams: [], products: {} };
 const verdict = { change: "add-orders", schema: "clean-cli", ready: true, findings: [], advice: [] };
 
 it("passes the loaded process into assessment", async () => {

@@ -1,11 +1,12 @@
 import { ARCHITECTURE_SPECS, PACKAGE_ROOT } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { FileSystemAdapter } from "../../../factory/shared/infrastructure/adapters/file-system.adapter.ts";
+import { parse } from "yaml";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 const fileSystem = new FileSystemAdapter();
 
-const { existsSync, mkdirSync, mkdtempSync, writeFileSync } = fileSystem;
+const { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } = fileSystem;
 
 export const write = (root: string, path: string, text: string): void => {
   mkdirSync(dirname(join(root, path)), { recursive: true });
@@ -58,6 +59,7 @@ export type PlanParts = {
   decisions?: string[];
   procedures?: string[];
   phases?: boolean[];
+  proves?: string[];
   feedback?: string[];
   questions?: string[];
   bare?: boolean;
@@ -79,6 +81,7 @@ const planText = (name: string, parts: PlanParts = {}): string =>
     ...(parts.phases ?? [false]).map((done, i) =>
       [
         `### Phase ${i + 1}: Step ${i + 1} works`,
+        ...(i === (parts.phases?.length ?? 1) - 1 && parts.proves?.length ? [`**Proves** ${parts.proves.join(", ")}`] : []),
         `- [${done ? "x" : " "}] ${parts.bare ? "" : "app-domain: "}build \`step${i + 1}.ts\`\n- [${done ? "x" : " "}] ${parts.bare ? "" : "modules: "}verify the phase: \`pnpm run test\``,
       ].join("\n\n"),
     ),
@@ -98,22 +101,28 @@ export const change = (
     created = "2026-11-13",
     schema = "clean-cli",
     product,
+    stage,
   }: {
     parts?: PlanParts;
     deltas?: Record<string, string>;
     created?: string;
     schema?: string;
     product?: string;
+    stage?: string;
   } = {},
 ): void => {
   const folder = `openspec/changes/${name}`;
   const marked = Object.keys(deltas).length ? "" : "skip_specs: true\n";
+  const metadata = join(root, folder, ".openspec.yaml");
+  const saved = existsSync(metadata) ? parse(readFileSync(metadata, "utf8"))?.["x-stage"] : undefined;
+  const previousStage = typeof saved === "string" ? saved : undefined;
+  const started = stage ?? previousStage;
   const builds = product ? `x-product: ${product}\n` : "";
 
   write(
     root,
     `${folder}/.openspec.yaml`,
-    `schema: ${schema}\ncreated: ${created}\n${marked}${builds}`,
+    `schema: ${schema}\ncreated: ${created}\n${marked}${builds}${started ? `x-stage: ${JSON.stringify(started)}\n` : ""}`,
   );
 
   for (const [spec, text] of Object.entries(deltas))
@@ -122,7 +131,7 @@ export const change = (
   write(
     root,
     `${folder}/plan.md`,
-    planText(name, { bare: schema !== "clean-cli", ...parts }),
+    planText(name, { bare: schema !== "clean-cli", ...parts, proves: Object.keys(deltas) }),
   );
 };
 
@@ -135,19 +144,7 @@ export const readyChange = (
     product,
   }: { done?: boolean; schema?: string; product?: string } = {},
 ): void => {
-  change(root, name, { parts: { phases: [done] }, schema, product });
-
-  if (!done)
-    write(
-      root,
-      `openspec/changes/${name}/gate.json`,
-      JSON.stringify({
-        phase: "Phase 1: Step 1 works",
-        failures: 0,
-        waitingFor: "the agent",
-        findings: [],
-      }),
-    );
+  change(root, name, { parts: { phases: [done] }, schema, product, stage: done ? undefined : "Phase 1: Step 1 works" });
 };
 
 export const hasLayerSpecs = (): boolean => existsSync(join(PACKAGE_ROOT, ARCHITECTURE_SPECS));

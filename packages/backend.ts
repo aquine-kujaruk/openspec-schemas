@@ -20,6 +20,8 @@ export default {
     zod: "4.6.7",
   },
   skills: [
+    { repository: "CodelyTV/agent-harness", commit: "4ed0d10b27cbb89bb2d39188f3d7f6771ced653c", path: ".agents/skills/create-pull-request" },
+    { repository: "CodelyTV/agent-harness", commit: "4ed0d10b27cbb89bb2d39188f3d7f6771ced653c", path: ".agents/skills/git-commit" },
     { tool: "feat2test", path: "skills/gherkin-craft" },
     { tool: "opsx-gherkin", path: "skills/opsx-gherkin" },
   ],

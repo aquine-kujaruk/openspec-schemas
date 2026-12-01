@@ -17,9 +17,13 @@ export class PlanTextEntity {
     return "track and test a separate repair";
   }
 
+  document() {
+    return parsePlan(this.text);
+  }
+
   applyReadiness(assessment: { rule: string; message: string }[]): { rule: string; message: string }[] {
     const findings = [...assessment];
-    const plan = parsePlan(this.text);
+    const plan = this.document();
 
     if (!plan.approvedAt && !findings.some(({ rule }) => rule === "plan-approved"))
       findings.push({ rule: "plan-approved", message: "the person has not approved the plan" });

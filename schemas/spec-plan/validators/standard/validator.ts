@@ -1,6 +1,7 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { join, normalize } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { join, normalize, relative, sep } from "node:path";
 import { type BlockParams, deltaRequirementsOf, operationsOf, type TagParams, tagOf } from "factory/sdk";
+import { ChangeContentsValueObject } from "factory/sdk";
 import type { StandingParams } from "factory/sdk";
 import type { Candidate, FindingParams, JudgementRequestParams, Validator } from "factory/sdk";
 
@@ -466,7 +467,45 @@ const planApproved: Rule = (c) =>
         },
       ];
 
+const changeHoldsDeclaredFiles: Rule = ({ change, artifacts, records }) => {
+  const contents = new ChangeContentsValueObject({ artifacts, records });
+
+  return readdirSync(change.dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => !entry.isDirectory())
+    .map((entry) => relative(change.dir, join(entry.parentPath, entry.name)).replaceAll(sep, "/"))
+    .sort()
+    .filter((path) => !contents.declares(path))
+    .map((path) => ({
+      rule: "change-holds-declared-files",
+      message: `the change holds undeclared file \`${path}\`: its schema declares ${[...artifacts, ...records].join(", ")}. Ask the person where the file belongs.`,
+    }));
+};
+
+const specsProved: Rule = ({ change, plan }) => {
+  if (!plan.phases.length) return [];
+  const specs = new Set(change.deltaSpecs.map((path) => path.replace(/^specs\//, "").replace(/\/spec\.md$/, "")));
+  const counts = new Map<string, number>();
+
+  for (const phase of plan.phases)
+    for (const spec of new Set(phase.proves)) counts.set(spec, (counts.get(spec) ?? 0) + 1);
+
+  const rule = "specs-proved";
+
+  return [
+    ...[...specs].filter((spec) => counts.get(spec) !== 1).map((spec) => ({
+      rule,
+      message: `delta spec ${spec} must be proved by exactly one phase, found ${counts.get(spec) ?? 0}`,
+    })),
+    ...[...counts.keys()].filter((spec) => !specs.has(spec)).map((spec) => ({
+      rule,
+      message: `a phase proves ${spec}, which is not a delta spec of the change`,
+    })),
+  ];
+};
+
 const RULES: Rule[] = [
+  changeHoldsDeclaredFiles,
+  specsProved,
   noOpenQuestions,
   oneOperationTag,
   operationTagHolds,

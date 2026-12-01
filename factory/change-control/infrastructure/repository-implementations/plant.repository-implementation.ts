@@ -20,6 +20,10 @@ export class PlantRepositoryImplementation implements PlantRepositoryInterface {
     }
   }
 
+  changeDeclaration(name: string) {
+    return this.files.changeDeclaration(name);
+  }
+
   projectPath(file: string): string | null {
     return this.files.projectPath(file);
   }

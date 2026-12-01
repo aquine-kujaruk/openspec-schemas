@@ -1510,4 +1510,128 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
   })
+
+  describe('Rule: A change holds only the files its schema declares', () => {
+    // Line 408
+    test('a change holding `.openspec.yaml` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change that holds the file `.openspec.yaml`
+      await steps.changeHoldsFile('.openspec.yaml')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 408
+    test('a change holding `spikes/orders.html` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change that holds the file `spikes/orders.html`
+      await steps.changeHoldsFile('spikes/orders.html')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 408
+    test('a change holding `feedback.json` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change that holds the file `feedback.json`
+      await steps.changeHoldsFile('feedback.json')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 408
+    test('a change holding `notes.md` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change that holds the file `notes.md`
+      await steps.changeHoldsFile('notes.md')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 408
+    test('a change holding `gate.json` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change that holds the file `gate.json`
+      await steps.changeHoldsFile('gate.json')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 408
+    test('a change holding `judgements.json` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change that holds the file `judgements.json`
+      await steps.changeHoldsFile('judgements.json')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 408
+    test('a change holding `evidence.md` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change that holds the file `evidence.md`
+      await steps.changeHoldsFile('evidence.md')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+  })
+
+  describe('Rule: Every delta spec is proved by one phase', () => {
+    // Line 429
+    test('a delta spec proved by `1` phase(s) makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose delta spec `orders/list` is proved by `1` phase(s)
+      await steps.phaseProves('orders/list', '1')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 429
+    test('a delta spec proved by `0` phase(s) makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose delta spec `orders/list` is proved by `0` phase(s)
+      await steps.phaseProves('orders/list', '0')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 429
+    test('a delta spec proved by `2` phase(s) makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose delta spec `orders/list` is proved by `2` phase(s)
+      await steps.phaseProves('orders/list', '2')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+  })
 })

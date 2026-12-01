@@ -15,7 +15,6 @@ import * as paths from "../../../shared/infrastructure/adapters/process.adapter.
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
-import { CHANGES, GATE } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { GherkinAdapter } from "../../infrastructure/adapters/gherkin.adapter.ts";
 import { LintAdapter } from "../../infrastructure/adapters/lint.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
@@ -47,7 +46,6 @@ const runtime = new paths.ProcessAdapter();
 const fileSystem = new FileSystemAdapter();
 
 const SCOPES = ["--workstream", "--layer", "--module", "--whole"];
-const EVIDENCE = "evidence.md";
 
 export class InspectionController extends BaseController {
   static async projectDrawings(request: CliRequest): Promise<ControllerResult<DrawingProjection>> {
@@ -148,7 +146,7 @@ export class InspectionController extends BaseController {
 
     lines.push(
       ...data.procedures.map(({ slug, env, treatment, outcome }) => `- procedure ${slug} in ${env}: ${treatment}${outcome ? `, ${outcome}` : ""}`),
-      `- evidence: openspec/changes/${name}/${EVIDENCE}`,
+      `- evidence: ${this.plant<PlantInspection["certificateFiles"]>("certificateFiles")(root).evidencePath(name)}`,
     );
 
     return data.verdict === "verified" ? { data, lines } : { data, lines, failure: { kind: "broken", message: "" } };
@@ -383,7 +381,7 @@ export class InspectionController extends BaseController {
     const digestOf = this.plant<PlantInspection["digestOf"]>("digestOf");
     const recordFeedback = this.plant<PlantRecordFeedback>("recordFeedback");
 
-    const repository = new StageHoldRepositoryImplementation(new StageHoldAdapter(root, CHANGES, GATE, {
+    const repository = new StageHoldRepositoryImplementation(new StageHoldAdapter(root, {
       async hasCurrentVerification(name) {
         const evidence = readEvidence(root, name);
 

@@ -101,6 +101,12 @@ const DefinitionResponseSchema = z.object({
     requires: StringsResponseSchema,
     decides: z.literal(true).optional(),
   })),
+  records: z.array(z.object({
+    id: z.string(),
+    generates: z.string(),
+    writtenBy: z.enum(["plan", "implement", "verify", "feedback"]),
+    description: z.string(),
+  })),
   apply: z.object({ requires: StringsResponseSchema, tracks: z.string(), instruction: z.string() }),
   core: z.string().optional(),
   workstreams: StringsResponseSchema,

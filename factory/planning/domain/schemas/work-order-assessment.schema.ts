@@ -37,6 +37,8 @@ const VerdictSchema = z.object({
 export type VerdictParams = z.infer<typeof VerdictSchema>;
 
 export type Candidate = {
+  artifacts: string[];
+  records: string[];
   change: ChangeParams;
   plan: PlanParams;
   consolidated: ConsolidatedParams;

@@ -71,7 +71,7 @@ export class BuildingStageEntity {
 
     if (exhausted) return {
       record, refused: [], escalated: true,
-      handed: [`${this.name} failed to finish ${failures} times in a row and now waits for the person: openspec/changes/${this.name}/gate.json holds what was found`],
+      handed: [`${this.name} failed to finish ${failures} times in a row and now waits for the person: run factory feedback manage ${this.name} to read what was found`],
     };
 
     return {

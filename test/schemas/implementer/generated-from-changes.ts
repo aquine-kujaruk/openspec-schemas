@@ -66,8 +66,8 @@ describe("Rule: The command's own tests are generated from its specs as changes 
     });
     counts.readyNotStarted = scenarios(cwd);
     writeFileSync(
-      join(cwd, "openspec/changes/probe/gate.json"),
-      JSON.stringify({ phase: "Phase 1: Step 1 works", failures: 0, waitingFor: "the agent", findings: [] }),
+      join(cwd, "openspec/changes/probe/.openspec.yaml"),
+      "schema: spec-plan\ncreated: 2026-11-13\nx-stage: 'Phase 1: Step 1 works'\n",
     );
     counts.inImplementation = scenarios(cwd);
   }, 600_000); // Runs the repository generator four times.

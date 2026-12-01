@@ -1,5 +1,5 @@
 import { NotValidatable } from "../../domain/exceptions/planning.exceptions.ts";
-import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import { PlanTextEntity } from "../../domain/entities/plan-text.entity.ts";
 import { WorkOrderAssessmentService } from "../../domain/services/work-order-assessment.service.ts";
 import type { JudgedParams, JudgementRequestParams, VerdictParams } from "../../domain/schemas/work-order-assessment.schema.ts";
 import type { ChangeParams } from "../../../shared/domain/schemas/change-record.schema.ts";
@@ -52,7 +52,9 @@ export class AssessWorkOrderUseCase {
   private async judgeAndValidate(root: string, change: ChangeParams, plan: string, schema: WorkOrderProcess) {
     const candidate = {
       change,
-      plan: parsePlan(plan),
+      plan: new PlanTextEntity({ change: change.name, text: plan }).document(),
+      artifacts: schema.artifacts,
+      records: schema.records,
       consolidated: this.records.listStanding(root),
       workstreams: schema.workstreams,
       spike: schema.spike,

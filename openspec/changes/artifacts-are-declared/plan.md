@@ -89,7 +89,7 @@ Every file a change folder holds SHALL be declared by the change's schema, as an
 
 ### Phase 1: A schema declares every file a change holds
 
-**Proves** flow/plan-validation
+**Proves** flow/plan-validation, factory/change-control/authorize-write, factory/inspection/inspect-work-order, factory/standardization/standardize-work-order
 
 **Seams**
 
@@ -111,22 +111,18 @@ export class ChangeContentsValueObject {
 - `test/unit/shared/domain/value-objects/change-contents.value-object.test.ts`: declared, nested and undeclared paths.
 - `plan-validation.feature.test.ts` gains the rows of "A change holds only the files its schema declares" and "Every delta spec is proved by one phase".
 
-- [ ] app-domain: add `RecordDefinition` and `records` to `SchemaDefinition` in `factory/shared/domain/schemas/line-types.schema.ts`
-- [ ] app-domain: write `ChangeContentsValueObject` in `factory/shared/domain/value-objects/change-contents.value-object.ts`
-- [ ] app-domain: write its unit test in `test/unit/shared/domain/value-objects/change-contents.value-object.test.ts`
-- [ ] app-domain: export `records` from `schemas/spec-plan/schema.ts` with `.openspec.yaml`, `spikes/**` and `feedback.json`, and declare it in every schema
-- [ ] app-domain: write `changeHoldsDeclaredFiles` in `schemas/spec-plan/validators/standard/validator.ts` and add it to `RULES`
-- [ ] app-domain: write the step `changeHoldsFile` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
-- [ ] app-domain: add `proves` to `PhaseSchema` in `factory/shared/domain/schemas/plan-document.schema.ts`
-- [ ] app-domain: read the `**Proves**` line of each phase in `factory/planning/domain/entities/plan-text.entity.ts`
-- [ ] app-domain: write `specsProved` in `schemas/spec-plan/validators/standard/validator.ts` and add it to `RULES`
-- [ ] app-domain: write the step `phaseProves` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
-- [ ] app-domain: teach the `**Proves**` line in the plan instruction of `schemas/spec-plan/schema.ts` and in `schemas/spec-plan/templates/plan.md`
-- [ ] app-domain: verify the phase: `pnpm run test:changed`
-
-### Phase 2: Nothing writes an undeclared file into a change
-
-**Proves** factory/change-control/authorize-write
+- [x] app-domain: add `RecordDefinition` and `records` to `SchemaDefinition` in `factory/shared/domain/schemas/line-types.schema.ts`
+- [x] app-domain: write `ChangeContentsValueObject` in `factory/shared/domain/value-objects/change-contents.value-object.ts`
+- [x] app-domain: write its unit test in `test/unit/shared/domain/value-objects/change-contents.value-object.test.ts`
+- [x] app-domain: export `records` from `schemas/spec-plan/schema.ts` with `.openspec.yaml`, `spikes/**` and `feedback.json`, and declare it in every schema
+- [x] app-domain: write `changeHoldsDeclaredFiles` in `schemas/spec-plan/validators/standard/validator.ts` and add it to `RULES`
+- [x] app-domain: write the step `changeHoldsFile` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
+- [x] app-domain: add `proves` to `PhaseSchema` in `factory/shared/domain/schemas/plan-document.schema.ts`
+- [x] app-domain: read the `**Proves**` line of each phase in `factory/planning/domain/entities/plan-text.entity.ts`
+- [x] app-domain: write `specsProved` in `schemas/spec-plan/validators/standard/validator.ts` and add it to `RULES`
+- [x] app-domain: write the step `phaseProves` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
+- [x] app-domain: teach the `**Proves**` line in the plan instruction of `schemas/spec-plan/schema.ts` and in `schemas/spec-plan/templates/plan.md`
+#### Nothing writes an undeclared file into a change
 
 **Seams**
 
@@ -142,13 +138,11 @@ writeArtifact(target: ArtifactReference, text: string | null): void; // throws f
 - `test/acceptance/change-control/authorize-write.feature.test.ts` gains the rows of the modified requirement.
 - `test/integration/floor/work-order-repository.test.ts`: writing an undeclared file into a change throws and writes nothing.
 
-- [ ] app-domain: refuse an undeclared path of a change in `factory/change-control/application/use-cases/authorize-write.use-case.ts`, with the refusal naming the declared files and telling the agent to ask the person
-- [ ] app-domain: handle the new rows in `test/acceptance/change-control/authorize-write.feature.steps.ts`
-- [ ] adapters: make `writeArtifact` in `factory/shared/infrastructure/adapters/openspec.adapter.ts` throw for an undeclared path
-- [ ] infrastructure: add the undeclared-write case to `test/integration/floor/work-order-repository.test.ts`
-- [ ] modules: verify the phase: `pnpm run factory:dev line check`
-
-### Phase 3: The gate's state and the judgement cache leave the change
+- [x] app-domain: refuse an undeclared path of a change in `factory/change-control/application/use-cases/authorize-write.use-case.ts`, with the refusal naming the declared files and telling the agent to ask the person
+- [x] app-domain: handle the new rows in `test/acceptance/change-control/authorize-write.feature.steps.ts`
+- [x] adapters: make `writeArtifact` in `factory/shared/infrastructure/adapters/openspec.adapter.ts` throw for an undeclared path
+- [x] infrastructure: add the undeclared-write case to `test/integration/floor/work-order-repository.test.ts`
+#### The gate's state and the judgement cache leave the change
 
 **Seams**
 
@@ -167,21 +161,17 @@ export class FactoryStateAdapter {
 - `test/integration/inspection/stage-hold-repository.test.ts`: the attempts land in the state folder.
 - `test/integration/planning/work-order-assessment-repository.test.ts`, a new file: the cache lands in the state folder.
 
-- [ ] adapters: write `FactoryStateAdapter` in `factory/shared/infrastructure/adapters/factory-state.adapter.ts`
-- [ ] adapters: make `StageStartAdapter` in `factory/floor/infrastructure/adapters/stage-start.adapter.ts` write `x-stage` into `.openspec.yaml` and the attempts through `FactoryStateAdapter`
-- [ ] adapters: make `StageHoldAdapter` in `factory/inspection/infrastructure/adapters/stage-hold.adapter.ts` keep the attempts through `FactoryStateAdapter`
-- [ ] adapters: make `isStarted` in `factory/shared/infrastructure/adapters/openspec.adapter.ts` read `x-stage`, and make taking feedback reset the attempts without clearing `x-stage`
-- [ ] adapters: make `DecisionJudgeAdapter` in `factory/planning/infrastructure/adapters/decision-judge.adapter.ts` keep its cache through `FactoryStateAdapter`
-- [ ] infrastructure: update `test/integration/floor/stage-start-repository.test.ts`
-- [ ] infrastructure: update `test/integration/inspection/stage-hold-repository.test.ts`
-- [ ] infrastructure: write `test/integration/planning/work-order-assessment-repository.test.ts`
-- [ ] modules: remove the `GATE` constant from `factory/shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts` and its users
-- [ ] modules: teach the artifact rule in `schemas/shared/instructions/flow.md`: a change holds only what its schema declares; what has no place is asked
-- [ ] modules: verify the phase: `pnpm run check`
-
-### Phase 4: Evidence goes to the pull request
-
-**Proves** factory/inspection/inspect-work-order, factory/standardization/standardize-work-order
+- [x] adapters: write `FactoryStateAdapter` in `factory/shared/infrastructure/adapters/factory-state.adapter.ts`
+- [x] adapters: make `StageStartAdapter` in `factory/floor/infrastructure/adapters/stage-start.adapter.ts` write `x-stage` into `.openspec.yaml` and the attempts through `FactoryStateAdapter`
+- [x] adapters: make `StageHoldAdapter` in `factory/inspection/infrastructure/adapters/stage-hold.adapter.ts` keep the attempts through `FactoryStateAdapter`
+- [x] adapters: make `isStarted` in `factory/shared/infrastructure/adapters/openspec.adapter.ts` read `x-stage`, and make taking feedback reset the attempts without clearing `x-stage`
+- [x] adapters: make `DecisionJudgeAdapter` in `factory/planning/infrastructure/adapters/decision-judge.adapter.ts` keep its cache through `FactoryStateAdapter`
+- [x] infrastructure: update `test/integration/floor/stage-start-repository.test.ts`
+- [x] infrastructure: update `test/integration/inspection/stage-hold-repository.test.ts`
+- [x] infrastructure: write `test/integration/planning/work-order-assessment-repository.test.ts`
+- [x] modules: remove the `GATE` constant from `factory/shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts` and its users
+- [x] modules: teach the artifact rule in `schemas/shared/instructions/flow.md`: a change holds only what its schema declares; what has no place is asked
+#### Evidence goes to the pull request
 
 **Seams**
 
@@ -198,19 +188,20 @@ readEvidence(name: string): { verdict: "verified" | "not verified"; digest: stri
 - `test/acceptance/inspection/inspect-work-order.feature.test.ts` and `test/acceptance/standardization/standardize-work-order.feature.test.ts` gain the rows of their modified requirements.
 - `test/integration/inspection/final-inspection-repository.test.ts`: a verified change gets `x-verified` and no file in its folder.
 
-- [ ] adapters: make `writeEvidence` and `readEvidence` in `factory/inspection/infrastructure/adapters/quality-certificate-file.adapter.ts` keep the verdict as `x-verified` and the evidence under the temporary folder
-- [ ] cli-framework: print the evidence's temporary path in `factory/inspection/framework/controllers/inspection.controller.ts` instead of `openspec/changes/<change>/evidence.md`
-- [ ] app-domain: handle the new rows in `test/acceptance/inspection/inspect-work-order.feature.steps.ts`
-- [ ] app-domain: handle the new rows in `test/acceptance/standardization/standardize-work-order.feature.steps.ts`
-- [ ] infrastructure: add the verified-change case to `test/integration/inspection/final-inspection-repository.test.ts`
-- [ ] modules: declare `create-pull-request` and `git-commit` from `CodelyTV/agent-harness` at `4ed0d10b27cbb89bb2d39188f3d7f6771ced653c` in `packages/backend.ts`
-- [ ] modules: declare the same two skills in `packages/frontend.ts`
-- [ ] modules: declare the same two skills in `packages/fullstack.ts`
-- [ ] modules: tell `schemas/shared/phases/verify/SKILL.md` that the evidence is a temporary file that goes into the pull request with `create-pull-request`
-- [ ] modules: make `.claude/rules/branches.md` open the pull request with `create-pull-request`, carrying verify's evidence, and merge after `pnpm run check` passes on the final tree
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] adapters: make `writeEvidence` and `readEvidence` in `factory/inspection/infrastructure/adapters/quality-certificate-file.adapter.ts` keep the verdict as `x-verified` and the evidence under the temporary folder
+- [x] cli-framework: print the evidence's temporary path in `factory/inspection/framework/controllers/inspection.controller.ts` instead of `openspec/changes/<change>/evidence.md`
+- [x] app-domain: handle the new rows in `test/acceptance/inspection/inspect-work-order.feature.steps.ts`
+- [x] app-domain: handle the new rows in `test/acceptance/standardization/standardize-work-order.feature.steps.ts`
+- [x] infrastructure: add the verified-change case to `test/integration/inspection/final-inspection-repository.test.ts`
+- [x] modules: declare `create-pull-request` and `git-commit` from `CodelyTV/agent-harness` at `4ed0d10b27cbb89bb2d39188f3d7f6771ced653c` in `packages/backend.ts`
+- [x] modules: declare the same two skills in `packages/frontend.ts`
+- [x] modules: declare the same two skills in `packages/fullstack.ts`
+- [x] modules: tell `schemas/shared/phases/verify/SKILL.md` that the evidence is a temporary file that goes into the pull request with `create-pull-request`
+- [x] modules: make `.claude/rules/branches.md` open the pull request with `create-pull-request`, carrying verify's evidence, and merge after `pnpm run check` passes on the final tree
+- [x] app-domain: verify the changed tests: `pnpm run test:changed`
+- [x] modules: verify the phase: `pnpm run factory:dev line check` and `pnpm run check`
 
-### Phase 5: A task proof reads only paths
+### Phase 2: A task proof reads only paths
 
 **Seams**
 
@@ -232,7 +223,7 @@ taskProofs(changed: string[] | undefined, known: string[] | undefined): TaskProo
 - [ ] app-domain: add the cases to `test/unit/inspection/domain/entities/final-inspection.entity.test.ts`
 - [ ] app-domain: verify the phase: `pnpm run test:changed`
 
-### Phase 6: A phase generates only the tests it proves
+### Phase 3: A phase generates only the tests it proves
 
 **Seams**
 
@@ -250,6 +241,9 @@ taskProofs(changed: string[] | undefined, known: string[] | undefined): TaskProo
 - [ ] modules: verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the implement phase**: Combine Phases 1–3 so the change can pass the declared-file validator once gate.json and judgements.json move. Keep the implementation tasks in their original order and run the closing checks after the migration.
+- **the implement phase**: Move the evidence migration before the first phase check because the old writer makes active changes fail validation and prevents archival.
 
 ## Next step
 

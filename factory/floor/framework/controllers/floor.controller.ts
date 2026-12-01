@@ -1,8 +1,6 @@
-import { join } from "node:path";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { RunnerParams } from "../../../shared/domain/schemas/configuration.schema.ts";
-import { CHANGES, GATE } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
@@ -109,7 +107,7 @@ export class FloorController extends BaseController {
   }
 
   private static starting(root: string): StageStartAdapter {
-    return new StageStartAdapter(join(root, CHANGES), GATE, (args) => self(root, args));
+    return new StageStartAdapter(root, (args) => self(root, args));
   }
 
   private static orders(root: string): OpenSpecAdapter {

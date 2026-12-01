@@ -1,17 +1,22 @@
 import { ValidationException } from "../../domain/exceptions/validation.exceptions.ts";
+import { FactoryStateAdapter } from "./factory-state.adapter.ts";
+import { HarnessAdapter } from "./harness.adapter.ts";
 import { FileSystemAdapter } from "./file-system.adapter.ts";
-import { ProcessAdapter } from "./process.adapter.ts";
-import { dirname, join } from "node:path";
-import { parse } from "yaml";
+import { PACKAGE_ROOT, ProcessAdapter, SOURCE_EXT } from "./process.adapter.ts";
+import { createRequire } from "node:module";
+import { ChangeContentsValueObject } from "../../domain/value-objects/change-contents.value-object.ts";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { parse, parseDocument } from "yaml";
 
 import {
-  CHANGES, GATE, ChangeMetadataResponseSchema, FeedbackResponseSchema, WorkOrderRecordSchema, type ArtifactReference, type ChangeParams,
+  CHANGES, STAGE_KEY, VERIFIED_KEY, ChangeDeclarationsResponseSchema, ChangeMetadataResponseSchema, FeedbackResponseSchema, WorkOrderRecordSchema, type ArtifactReference, type ChangeParams,
   type OpenSpecAdapterInterface, type RaisedResponse, type StartedChangeResponse, type WorkOrderRecordParams,
 } from "../adapter-interfaces/openspec.adapter-interface.ts";
 
 const { runTool } = new ProcessAdapter();
 
 const { existsSync, globSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } = new FileSystemAdapter();
+const requireSchema = createRequire(import.meta.url);
 const FILE_NOT_FOUND = "ENOENT";
 
 export const SOURCES = [
@@ -43,7 +48,21 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
   }
 
   writeArtifact({ root, path }: ArtifactReference, text: string | null): void {
-    const file = join(root, path);
+    const file = resolve(root, path);
+    const local = relative(root, file).split(sep).join("/");
+    const change = this.changePath(local);
+
+    if (change) {
+      const proposed = change.file === ".openspec.yaml" && text !== null ? text : undefined;
+      const declaration = this.declaredFiles(root, change.name, proposed);
+      const contents = new ChangeContentsValueObject(declaration);
+
+      if (!contents.declares(change.file))
+        throw new ValidationException(
+          `The change cannot write ${change.file}. Its schema declares ${[...declaration.artifacts, ...declaration.records].join(", ")}. Ask the person where the file belongs.`,
+          { cause: { path: local } },
+        );
+    }
 
     if (text === null) {
       rmSync(file, { force: true });
@@ -66,7 +85,39 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
   }
 
   isStarted(root: string, name: string): boolean {
-    return existsSync(join(root, CHANGES, name, GATE));
+    return this.readStage(root, name) !== undefined;
+  }
+
+  readStage(root: string, name: string): string | undefined {
+    const yaml = this.readArtifact({ root, path: join(CHANGES, name, ".openspec.yaml") });
+
+    return this.changeMetadata(yaml, name)[STAGE_KEY];
+  }
+
+  writeStage(root: string, name: string, phase: string | undefined): void {
+    this.writeMetadata(root, name, STAGE_KEY, phase);
+  }
+
+  readVerification(root: string, name: string): string | undefined {
+    const yaml = this.readArtifact({ root, path: join(CHANGES, name, ".openspec.yaml") });
+
+    return this.changeMetadata(yaml, name)[VERIFIED_KEY];
+  }
+
+  writeVerification(root: string, name: string, digest: string | undefined): void {
+    this.writeMetadata(root, name, VERIFIED_KEY, digest);
+  }
+
+  private writeMetadata(root: string, name: string, key: typeof STAGE_KEY | typeof VERIFIED_KEY, value: string | undefined): void {
+    this.updateArtifact({ root, path: join(CHANGES, name, ".openspec.yaml") }, (yaml) => {
+      if (value === undefined && yaml === undefined) return null;
+      const document = parseDocument(yaml ?? "{}");
+
+      if (value === undefined) document.delete(key);
+      else document.set(key, value);
+
+      return document.toString();
+    });
   }
 
   listStarted(root: string): StartedChangeResponse[] {
@@ -199,7 +250,7 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
       return left.length ? `${JSON.stringify(left, null, 2)}\n` : null;
     });
 
-    this.writeArtifact({ root: this.root, path: join(CHANGES, name, GATE) }, null);
+    rmSync(new FactoryStateAdapter().fileOf(this.root, name, "hold.json"), { force: true });
   }
 
   async readOrder(name: string): Promise<WorkOrderRecordParams | null> {
@@ -241,6 +292,40 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
     });
   }
 
+  declaredFiles(root: string, name: string, proposed?: string): { artifacts: string[]; records: string[] } {
+    const current = this.readArtifact({ root, path: join(CHANGES, name, ".openspec.yaml") });
+    const { schema } = this.changeMetadata(current ?? proposed, name);
+
+    return schema ? this.schemaDeclarations(schema) : { artifacts: [], records: [] };
+  }
+
+  private changePath(path: string): { name: string; file: string } | undefined {
+    if (isAbsolute(path) || !path.startsWith(`${CHANGES}/`)) return undefined;
+    const [name, ...parts] = path.slice(CHANGES.length + 1).split("/");
+
+    return name && name !== "archive" && parts.length ? { name, file: parts.join("/") } : undefined;
+  }
+
+  private schemaDeclarations(name: string, seen: string[] = []): { artifacts: string[]; records: string[] } {
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(name) || seen.includes(name)) {
+      throw new ValidationException(`OpenSpec schema ${name}`, { cause: { seen } });
+    }
+
+    const path = join(PACKAGE_ROOT, HarnessAdapter.paths.schemaCatalogue, name, `schema${SOURCE_EXT}`);
+
+    try {
+      const { default: declaration } = ChangeDeclarationsResponseSchema.parse(requireSchema(path));
+      const base = declaration.extends ? this.schemaDeclarations(declaration.extends, [...seen, name]) : undefined;
+
+      return {
+        artifacts: declaration.artifacts?.map(({ generates }) => generates) ?? base?.artifacts ?? [],
+        records: declaration.records?.map(({ generates }) => generates) ?? base?.records ?? [],
+      };
+    } catch (cause) {
+      throw new ValidationException(`OpenSpec schema ${name}`, cause);
+    }
+  }
+
   private feedbackFrom(text: string | undefined): RaisedResponse[] {
     return text === undefined ? [] : FeedbackResponseSchema.parse(JSON.parse(text));
   }
@@ -270,6 +355,7 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
       plan: this.readArtifact({ root: dir, path: "plan.md" }),
       deltaSpecs: this.listArtifacts(dir, "specs/**/*.md"),
       product,
+      stage: metadata[STAGE_KEY],
       linked: linked ?? [],
     };
   }

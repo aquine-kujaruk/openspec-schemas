@@ -1,6 +1,6 @@
 import type { SchemaVariant, VetoedParams } from "factory/sdk";
 import { web } from "factory/sdk";
-import { artifacts, defaults, planInstruction } from "../spec-plan/schema.ts";
+import { artifacts, defaults, planInstruction, records } from "../spec-plan/schema.ts";
 
 const REACT = ["react", "react-dom", "react-router-dom", "@tanstack/react-query", "zustand"];
 
@@ -24,6 +24,7 @@ export default {
   extends: "spec-plan",
   description:
     "A React frontend on Clean Architecture: delta specs per use case and one plan that carries the decisions, the procedures and the tasks. Use it for a change to the behaviour or the code of a web application",
+  records,
   artifacts: artifacts(
     planInstruction(PHASES),
     "Goal, decisions, tagged architecture decisions and procedures, and phases with seams, tests and tasks",

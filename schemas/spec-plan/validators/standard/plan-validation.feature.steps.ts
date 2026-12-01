@@ -66,6 +66,7 @@ export function createSteps() {
   let phaseTasks = [`app-domain: ${useCase}`, `modules: ${verify}`];
   let strayTasks: string[] = [];
   let specCount = 1;
+  let proof: { spec: string; phases: number } | undefined;
   let noBehaviour = false;
   let approvedAt: string | undefined = "2026-11-12";
   const changeDecisions: string[] = [];
@@ -92,6 +93,12 @@ export function createSteps() {
   };
   const list = (names: string) => (names === "none" ? [] : names.split(",").map((n) => n.trim()));
 
+  const specs = () => [
+    ...(proof ? [`${proof.spec}/spec.md`] : Array.from({ length: specCount }, (_, i) => `orders/use-case-${i}/spec.md`)),
+    ...Object.keys(extraSpecs),
+  ];
+  const proves = (paths: string[]) => paths.length ? `**Proves** ${paths.map((path) => path.replace(/\/spec\.md$/, "")).join(", ")}` : "";
+
   const plan = () =>
     [
       `---\nname: ${CHANGE}\ndescription: Orders can be listed\nschema: ${made}\n${approvedAt ? `approved_at: ${approvedAt}\n` : ""}---`,
@@ -104,8 +111,10 @@ export function createSteps() {
       ["## Screens", ...screens.map((s) => `### Screen: ${s.name} · The orders list\n\n${s.tags.join(" ")}\n\nThe orders, newest first.\n`)].join("\n\n"),
       "## Phases",
       "### Phase 1: Orders are listed",
+      proves(proof?.phases === 0 ? [] : specs()),
       "**Seams**\n\n```ts\nexport interface OrderRepositoryInterface {}\n```",
       ["**Tests**", phaseTasks.map((t) => `- [ ] ${t}`).join("\n")].join("\n\n"),
+      ...(proof?.phases === 2 ? ["### Phase 2: Orders are listed again", proves(specs()), `- [ ] modules: ${verify}`] : []),
       ["## Feedback", strayTasks.map((t) => `- [ ] ${t}`).join("\n")].join("\n\n"),
       "## Next step",
     ].join("\n\n");
@@ -116,9 +125,7 @@ export function createSteps() {
       `schema: ${made}\ncreated: 2026-11-13\n${noBehaviour ? "skip_specs: true\n" : ""}` +
       `${product ? `x-product: ${product}\n` : ""}${links.length ? `x-linked: [${links.join(", ")}]\n` : ""}`;
     files[`${change}/plan.md`] = plan();
-    for (let i = 0; i < specCount; i++)
-      files[`${change}/specs/orders/use-case-${i}/spec.md`] = "## ADDED Requirements\n";
-    for (const [path, text] of Object.entries(extraSpecs)) files[`${change}/specs/${path}`] = text;
+    for (const path of specs()) files[`${change}/specs/${path}`] = extraSpecs[path] ?? "## ADDED Requirements\n";
     for (const [path, text] of Object.entries(files)) {
       mkdirSync(dirname(join(root, path)), { recursive: true });
       writeFileSync(join(root, path), text);
@@ -295,6 +302,12 @@ export function createSteps() {
       if (spike === "exists") files[`openspec/changes/${name}/${path}`] = "spike\n";
       else if (spike === "lies outside the change") files[`openspec/changes/${name}/${path}`.replace(/\/[^/]+\/\.\.\//, "/")] = "spike\n";
       else if (spike !== "is named but missing") throw new Error(`unknown spike: ${spike}`);
+    },
+    changeHoldsFile(file: string): void {
+      files[`openspec/changes/${name}/${file}`] = "example\n";
+    },
+    phaseProves(spec: string, phases: string): void {
+      proof = { spec, phases: Number(phases) };
     },
 
     // Action

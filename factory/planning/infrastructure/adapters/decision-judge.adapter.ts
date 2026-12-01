@@ -2,16 +2,16 @@ import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/envi
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { createHash } from "node:crypto";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
-import { join } from "node:path";
+import { dirname } from "node:path";
 import type { Judge } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
 import { JudgementCacheResponseSchema, type JudgementRequestParams, type DecisionJudgeAdapterInterface } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
 import { DECISIONS_ENDPOINT, DecisionModelAdapter } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
-import { CHANGES } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { JudgementUnanswered } from "../../domain/exceptions/planning.exceptions.ts";
 
 const runtime = new ProcessAdapter();
 
-const { existsSync, readFileSync, writeFileSync } = new FileSystemAdapter();
+const { existsSync, mkdirSync, readFileSync, writeFileSync } = new FileSystemAdapter();
 
 const JUDGEMENTS = "judgements.json";
 const QUESTION = "basis-holds";
@@ -95,11 +95,13 @@ export class DecisionJudgeAdapter implements DecisionJudgeAdapterInterface {
     const fingerprint = this.fingerprint(request);
     const kept = this.read(root, name).filter((record) => !(record.block === request.block && record.model === model));
     kept.push({ block: request.block, model, fingerprint, probability });
-    writeFileSync(this.file(root, name), `${JSON.stringify(kept, null, 2)}\n`);
+    const path = this.file(root, name);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, `${JSON.stringify(kept, null, 2)}\n`);
   }
 
   private file(root: string, name: string) {
-    return join(root, CHANGES, name, JUDGEMENTS);
+    return new FactoryStateAdapter().fileOf(root, name, JUDGEMENTS);
   }
 
   private read(root: string, name: string) {

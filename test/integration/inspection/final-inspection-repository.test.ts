@@ -1,6 +1,6 @@
 import { QualityException } from "../../../factory/inspection/domain/exceptions/quality.exceptions.ts";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -29,6 +29,7 @@ describe("the final inspection repository", () => {
       mkdirSync(join(root, "src"));
       const plan = join(dir, "plan.md");
       const code = join(root, "src", "orders.ts");
+      writeFileSync(join(dir, ".openspec.yaml"), "schema: clean-cli\n");
       writeFileSync(plan, "- [ ] build orders\n");
       writeFileSync(code, "export const orders = [];\n");
       const files = new QualityCertificateFileAdapter(root, ORDERS, async () => ["src"]);
@@ -83,8 +84,10 @@ describe("the final inspection repository", () => {
         review: { state: "skipped", warnings: [] },
       }));
 
-      expect(files.readEvidence(NAME)).toEqual({ change: NAME, verdict: "verified", digest });
-      const evidence = readFileSync(join(dir, "evidence.md"), "utf8");
+      expect(files.readEvidence(NAME)).toEqual({ verdict: "verified", digest });
+      expect(readFileSync(join(dir, ".openspec.yaml"), "utf8")).toContain(`x-verified: ${digest}`);
+      expect(existsSync(join(dir, "evidence.md"))).toBe(false);
+      const evidence = readFileSync(files.evidencePath(NAME), "utf8");
       expect(evidence).toContain("Orders can be listed | lists red \\| green orders | passed");
       expect(evidence).toContain("## Review\n\nSkipped:");
       expect(readFileSync(code, "utf8")).toBe("export const orders = [];\n");
@@ -133,14 +136,14 @@ describe("the final inspection repository", () => {
   });
 });
 
-it("surfaces malformed certificate front matter as a quality exception", async () => {
+it("surfaces malformed verification metadata as a quality exception", async () => {
   const root = mkdtempSync(join(tmpdir(), "malformed-certificate-"));
 
   try {
-    const change = join(root, "orders", NAME);
+    const change = join(root, ORDERS, NAME);
     mkdirSync(change, { recursive: true });
-    writeFileSync(join(change, "evidence.md"), "---\nverdict: pending\ndigest: 42\n---\n");
-    const files = new QualityCertificateFileAdapter(root, "orders", async () => []);
+    writeFileSync(join(change, ".openspec.yaml"), "x-verified: 42\n");
+    const files = new QualityCertificateFileAdapter(root, ORDERS, async () => []);
 
     expect(() => files.readEvidence(NAME)).toThrow(QualityException);
   } finally {

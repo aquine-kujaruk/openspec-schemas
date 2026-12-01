@@ -132,10 +132,18 @@ export type ArtifactDefinition = {
   decides?: true;
 };
 
+export type RecordDefinition = {
+  id: string;
+  generates: string;
+  writtenBy: "plan" | "implement" | "verify" | "feedback";
+  description: string;
+};
+
 export type SchemaDefinition = {
   name: string;
   description: string;
   artifacts: ArtifactDefinition[];
+  records: RecordDefinition[];
   apply: { requires: string[]; tracks: string; instruction: string };
   core?: string;
   workstreams: string[];

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { FactoryStateAdapter } from "../../../factory/shared/infrastructure/adapters/factory-state.adapter.ts";
 import { StageHoldAdapter } from "../../../factory/inspection/infrastructure/adapters/stage-hold.adapter.ts";
 import { StageHoldRepositoryImplementation } from "../../../factory/inspection/infrastructure/repository-implementations/stage-hold.repository-implementation.ts";
 
@@ -46,7 +47,7 @@ describe("the stage hold repository", () => {
       run("git", "add", "-A");
       run("git", "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "-qm", "base");
 
-      const adapter = new StageHoldAdapter(root, ORDERS, "gate.json", {
+      const adapter = new StageHoldAdapter(root, {
         installed: () => ({ schemas: ["clean-cli"], guards: [], agents: [] }),
         linked: () => lstatSync(join(root, SCHEMA)).isSymbolicLink(),
         hooks: () => [],
@@ -71,8 +72,11 @@ describe("the stage hold repository", () => {
       const record = { phase: "Measure", failures: 2, waitingFor: "the agent", findings: ["test fails"] } as const;
       await stages.saveRecord(ORDER, { ...record, findings: [...record.findings] });
       expect(await stages.readRecord(ORDER)).toEqual(record);
-      await stages.resetRecord(ORDER);
+      const state = new FactoryStateAdapter().fileOf(root, ORDER, "hold.json");
+      expect(existsSync(state)).toBe(true);
       expect(existsSync(join(order, "gate.json"))).toBe(false);
+      await stages.resetRecord(ORDER);
+      expect(existsSync(state)).toBe(false);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -84,7 +88,7 @@ it("surfaces a malformed APM lock as a quality exception", async () => {
 
   try {
     writeFileSync(join(root, "apm.lock.yaml"), "dependencies: unavailable\n");
-    const adapter = new StageHoldAdapter(root, ORDERS, "gate.json", {
+    const adapter = new StageHoldAdapter(root, {
       installed: () => undefined, linked: () => false, hooks: () => [], places: {},
     });
 
