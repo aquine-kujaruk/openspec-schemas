@@ -57,19 +57,19 @@ schema: spec-plan
 
 The factory's tests live under `test/unit`, `test/acceptance` and `test/integration`, all in the Vitest project `repository`. Its check also runs the typecheck and the freshness of the generated tests, like `check`:
 
-- [ ] add the script `check:factory` to `package.json`: `pnpm run typecheck && pnpm run factory:dev gauge make --check && vitest run --project repository test/unit test/acceptance test/integration`
+- [x] add the script `check:factory` to `package.json`: `pnpm run typecheck && pnpm run factory:dev gauge make --check && vitest run --project repository test/unit test/acceptance test/integration`
 
 The schemas' tests are every per-holder project plus `schemas/`, `test/schemas` and `tools` in `repository`. A path filter selects them across every project. This task may go in parallel with the previous one:
 
-- [ ] add the script `check:schemas` to `package.json`: `pnpm run typecheck && pnpm run factory:dev gauge make --check && vitest run schemas test/schemas tools`
+- [x] add the script `check:schemas` to `package.json`: `pnpm run typecheck && pnpm run factory:dev gauge make --check && vitest run schemas test/schemas tools`
 
 The contributing guide tells a maintainer which check to run:
 
-- [ ] add to `CONTRIBUTING.md` a short paragraph naming `check:factory`, `check:schemas` and `check`, and when each one runs
+- [x] add to `CONTRIBUTING.md` a short paragraph naming `check:factory`, `check:schemas` and `check`, and when each one runs
 
 Run both checks and the whole suite in series, then close the phase:
 
-- [ ] verify the phase: `pnpm run check:factory && pnpm run check:schemas && pnpm run check`
+- [x] verify the phase: `pnpm run check:factory && pnpm run check:schemas && pnpm run check`
 
 ## Feedback
 

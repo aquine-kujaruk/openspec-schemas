@@ -1,3 +1,4 @@
 schema: spec-plan
 created: 2026-12-01
 skip_specs: true
+x-stage: "Phase 1: Each side has its check"
