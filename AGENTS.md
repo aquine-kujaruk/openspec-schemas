@@ -2,6 +2,12 @@ Before exploring a change in this repository, follow the sequential change runbo
 
 Use Conventional Commits for changes that merge to `main`. CI sets the version and publishes release tags. Follow [the release runbook](openspec/runbooks/operate/release.md) to verify publication or recover a failed release.
 
+# Pending in this repository
+
+Plan each one as a change through the delivery runbook; remove its line once it is delivered.
+
+- Turn this repository's own modules into workspace packages. `factory.config.ts` keeps `modulePackages: false` (decision of `modules-are-packages`), so the nine modules of `factory/` are folders and every change runs the whole suite. Make each module a package of the root workspace with its tests inside and a Vite Plus `check` task, so a change reruns only the modules it touches. On 2026-12-01 the last full run added up to ≈1,230 s of test time (≈3–4 min wall on 8 cores). The modules of `factory/` hold ≈350 s of it, from `floor` ≈135 s down to `planning` and `shared` at under 1 s. The tests of `schemas/`, `test/schemas` and `tools` hold ≈870 s; they belong to no module and need their own packages (one per schema holder, for example) to gain as much.
+
 # Pending from consumer projects
 
 Requests from projects that install the package, found while using it. Plan each one as a change through the delivery runbook; remove its line once a release ships it.
