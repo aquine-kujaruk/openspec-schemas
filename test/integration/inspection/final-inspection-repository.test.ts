@@ -57,6 +57,7 @@ describe("the final inspection repository", () => {
         async audit() { return []; },
         digest: (name) => files.digestOf(name),
         changedPaths: () => [],
+        knownPaths: () => [],
         async save(record) { files.writeEvidence(record); },
       };
       const inspections = new FinalInspectionRepositoryImplementation(adapter);
@@ -98,7 +99,7 @@ describe("the final inspection repository", () => {
     }
   });
 
-  it("lists the files changed on the branch and omits one only committed on main", async () => {
+  it("lists both names of a renamed file and omits a file only committed on main", async () => {
     const root = mkdtempSync(join(tmpdir(), "changed-paths-"));
     const git = (...args: string[]) => expect(spawnSync("git", args, { cwd: root, encoding: "utf8" }).status).toBe(0);
     const commit = (file: string) => {
@@ -114,6 +115,8 @@ describe("the final inspection repository", () => {
       commit("base.ts");
       git("switch", "--quiet", "-c", "change/add-orders");
       commit("branch.ts");
+      git("mv", "base.ts", "renamed.ts");
+      git("commit", "--quiet", "-m", "Rename the base file");
       git("switch", "--quiet", "main");
       commit("main-only.ts");
       git("switch", "--quiet", "change/add-orders");
@@ -129,7 +132,10 @@ describe("the final inspection repository", () => {
         findWorkstream: () => undefined,
       }, files);
 
-      expect((await new FinalInspectionRepositoryImplementation(adapter).changedPaths())?.sort()).toEqual(["branch.ts", "untracked.ts"]);
+      const inspections = new FinalInspectionRepositoryImplementation(adapter);
+
+      expect((await inspections.changedPaths())?.sort()).toEqual(["base.ts", "branch.ts", "renamed.ts", "untracked.ts"]);
+      expect((await inspections.knownPaths())?.sort()).toEqual(["base.ts", "branch.ts", "renamed.ts"]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

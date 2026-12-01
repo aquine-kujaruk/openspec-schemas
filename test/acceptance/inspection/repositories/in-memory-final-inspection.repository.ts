@@ -15,6 +15,7 @@ type Seed = {
   endToEnd: E2eResultParams[];
   warnings: string[];
   changed?: string[];
+  known?: string[];
 };
 const pass: ResourceRunParams = { status: 0, output: "" };
 
@@ -70,6 +71,10 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
 
   async changedPaths(): Promise<string[] | undefined> {
     return this.data.changed;
+  }
+
+  async knownPaths(): Promise<string[] | undefined> {
+    return this.data.known;
   }
 
   async readDigest(name: string): Promise<string> {

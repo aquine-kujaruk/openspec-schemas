@@ -19,6 +19,9 @@ type EndToEndRun = NonNullable<QualityCertificateParams["e2e"]>[number];
 const NAMED_PATH = /^[^\s<>*$…]+$/;
 const KNOWN_EXTENSION = /\.(?:tsx?|jsx?|mts|cts|json|ya?ml|md|sh|feature|html|css)$/;
 
+/** A named file: a name before its extension, so a bare `.html` or a folder is not one. */
+const FILE_NAME = /(?:^|\/)[^/.][^/]*\.[A-Za-z0-9]+$/;
+
 export class FinalInspectionEntity {
   readonly name!: string;
   readonly repository!: boolean;
@@ -52,14 +55,18 @@ export class FinalInspectionEntity {
       .filter(Boolean))];
   }
 
-  taskProofs(changed: string[] | undefined): TaskProofParams[] {
+  taskProofs(changed: string[] | undefined, known: string[] | undefined): TaskProofParams[] {
     if (!changed) return [];
 
-    const touched = (named: string) =>
-      changed.some((path) => path === named || path.startsWith(`${named}/`) || path.endsWith(`/${named}`));
+    const matches = (named: string, path: string) =>
+      path === named || path.startsWith(`${named}/`) || path.endsWith(`/${named}`);
+
+    const candidates = [...new Set([...(known ?? []), ...changed])];
+    const touched = (named: string) => changed.some((path) => matches(named, path));
 
     return this.tickedTasks.flatMap(({ text, workstream }) => {
-      const paths = FinalInspectionEntity.pathsNamedIn(text);
+      const paths = FinalInspectionEntity.pathsNamedIn(text)
+        .filter((named) => FILE_NAME.test(named) || candidates.some((path) => matches(named, path)));
 
       return paths.length ? [{ task: text, workstream, paths, unchanged: paths.filter((path) => !touched(path)) }] : [];
     });

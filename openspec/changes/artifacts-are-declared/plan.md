@@ -39,7 +39,7 @@ Artifacts are the schema's primitives. Each file a change folder may hold is dec
 - Verify records its verdict as `x-verified: <digest>` in the change's `.openspec.yaml`, and `archive` archives only when that digest is the current code's. A certificate in the temporary folder was discarded (archive would need the machine that verified), and so was archive verifying again (minutes of tests and a paid review). @by:person
 - Verify writes the readable evidence to the temporary folder and prints its path; the delivery puts it in the pull request's 📸 Evidence and ✅ How I verified it with `create-pull-request`. Both skills `create-pull-request` and `git-commit` come pinned to `4ed0d10` in every package, so the first's link to the second resolves. @by:agent
 - The delivery procedure stops waiting for the `check` workflow: `pnpm run check` on the final tree before the merge is the gate, and the `release` workflow after the merge stays the net. @by:person
-- The task proof counts a backticked text as a path only when the base, the branch or the diff holds it, and compares with rename detection off. @by:agent
+- The task proof always counts a named file (a name before its extension) as a path, so a task naming a file it never wrote still fails; it ignores only a bare extension (`.html`) or a folder (`spikes/`) that the base, the branch and the diff do not hold, and compares with rename detection off. Ignoring every name no tree holds was discarded: it would let a task claim a file that was never written. @by:agent
 - Each phase names the delta specs it makes pass on a `**Proves**` line, and a change in implementation merges into the generated tests only the delta specs proved by its phases up to the one in `x-stage`. Validation reports a delta spec no phase proves, or one proved twice. Ignoring the change's generated tests before the last phase was discarded (the gate would stop seeing a broken scenario), and so was refusing phases that cannot close alone (plans end with huge phases). @by:person
 - This change is built with the factory as it stands, so its own phases still meet the old fault: a phase counts as closed when its own work passes and only the generated tests of later phases fail, as in `decisions-are-multimodal`. Its phases already carry their `**Proves**` line. @by:agent
 - The rule binds open changes only. Archived changes are immutable, and their `gate.json`, `judgements.json` and legacy files stay as history. @by:agent
@@ -203,25 +203,27 @@ readEvidence(name: string): { verdict: "verified" | "not verified"; digest: stri
 
 ### Phase 2: A task proof reads only paths
 
+**Proves** implementer
+
 **Seams**
 
 ```ts
 // factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts
 knownPaths(): string[] | undefined; // the files of the merge base and of the branch
 // factory/inspection/domain/entities/final-inspection.entity.ts
-taskProofs(changed: string[] | undefined, known: string[] | undefined): TaskProofParams[]; // a name no tree holds and no change touches is a word
+taskProofs(changed: string[] | undefined, known: string[] | undefined): TaskProofParams[]; // a bare extension or a folder no tree holds is a word; a named file is always a path
 ```
 
 **Tests**
 
 - `test/unit/inspection/domain/entities/final-inspection.entity.test.ts`: `spikes/` and `.html` with no such path are not proofs; a deleted file named by a task counts as changed.
 
-- [ ] adapters: make `changedPaths` in `factory/inspection/infrastructure/adapters/final-inspection.adapter.ts` diff with `--no-renames`
-- [ ] adapters: write `knownPaths` in `factory/inspection/infrastructure/adapters/final-inspection.adapter.ts`
-- [ ] infrastructure: declare `knownPaths` in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts` and pass it through `final-inspection.repository-implementation.ts`
-- [ ] app-domain: make `taskProofs` in `factory/inspection/domain/entities/final-inspection.entity.ts` ignore a name no tree holds and no change touches
-- [ ] app-domain: add the cases to `test/unit/inspection/domain/entities/final-inspection.entity.test.ts`
-- [ ] app-domain: verify the phase: `pnpm run test:changed`
+- [x] adapters: make `changedPaths` in `factory/inspection/infrastructure/adapters/final-inspection.adapter.ts` diff with `--no-renames`
+- [x] adapters: write `knownPaths` in `factory/inspection/infrastructure/adapters/final-inspection.adapter.ts`
+- [x] infrastructure: declare `knownPaths` in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts` and pass it through `final-inspection.repository-implementation.ts`
+- [x] app-domain: make `taskProofs` in `factory/inspection/domain/entities/final-inspection.entity.ts` ignore a bare extension or a folder no tree holds, keeping every named file
+- [x] app-domain: add the cases to `test/unit/inspection/domain/entities/final-inspection.entity.test.ts`
+- [x] app-domain: verify the phase: `pnpm run test:changed`
 
 ### Phase 3: A phase generates only the tests it proves
 
@@ -244,6 +246,7 @@ taskProofs(changed: string[] | undefined, known: string[] | undefined): TaskProo
 
 - **the implement phase**: Combine Phases 1–3 so the change can pass the declared-file validator once gate.json and judgements.json move. Keep the implementation tasks in their original order and run the closing checks after the migration.
 - **the implement phase**: Move the evidence migration before the first phase check because the old writer makes active changes fail validation and prevents archival.
+- **the implement phase**: The task-proof rule conflicted with 'Verify checks every path a ticked task names', which fails a named .ts file that never existed. The rule narrows: a named file (a name before its extension) is always a path; only a bare extension or a folder no tree, branch or diff holds is a word. The implementer spec gains a delta with the spikes/ and .html rows.
 
 ## Next step
 

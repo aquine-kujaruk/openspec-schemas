@@ -92,14 +92,30 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
   }
 
   changedPaths(): string[] | undefined {
-    const git = (...args: string[]) => capture("git", args, { cwd: this.root });
-    const base = git("merge-base", "HEAD", "main");
+    return this.pathsSinceBase((base) => [
+      this.git("diff", "--name-only", "--no-renames", "-z", base),
+      this.git("ls-files", "--others", "--exclude-standard", "-z"),
+    ]);
+  }
+
+  knownPaths(): string[] | undefined {
+    return this.pathsSinceBase((base) => [
+      this.git("ls-tree", "-r", "--name-only", "-z", base),
+      this.git("ls-tree", "-r", "--name-only", "-z", "HEAD"),
+    ]);
+  }
+
+  private pathsSinceBase(list: (base: string) => ReturnType<typeof capture>[]): string[] | undefined {
+    const base = this.git("merge-base", "HEAD", "main");
     if (base.status !== 0) return undefined;
+    const results = list(base.stdout.trim());
+    if (results.some(({ status }) => status !== 0)) return undefined;
 
-    const diffed = git("diff", "--name-only", base.stdout.trim());
-    const untracked = git("ls-files", "--others", "--exclude-standard");
+    return [...new Set(results.flatMap(({ stdout }) => stdout.split("\0")).filter(Boolean))];
+  }
 
-    return [...new Set(`${diffed.stdout}\n${untracked.stdout}`.split("\n").map((line) => line.trim()).filter(Boolean))];
+  private git(...args: string[]) {
+    return capture("git", args, { cwd: this.root });
   }
 
   digest(name: string): Promise<string> {
