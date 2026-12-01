@@ -15,5 +15,5 @@ export class DrawingProjectionRepositoryImplementation implements DrawingProject
     return this.orders.activeChanges(root).flatMap((name) => this.orders.readChange(root, name) ?? []);
   }
 
-  mergeDrawings(root: string, changes: string[]) { return this.drawings.mergeDrawings(root, changes); }
+  mergeDrawings(root: string, changes: { name: string; withheld: string[] }[]) { return this.drawings.mergeDrawings(root, changes); }
 }

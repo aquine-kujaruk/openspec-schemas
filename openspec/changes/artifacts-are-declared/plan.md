@@ -238,15 +238,16 @@ taskProofs(changed: string[] | undefined, known: string[] | undefined): TaskProo
 
 - `test/integration/inspection/drawing-repository.test.ts`: phase 1 of a change merges only what phase 1 proves.
 
-- [ ] app-domain: make `ProjectDrawingsUseCase` in `factory/inspection/application/use-cases/project-drawings.use-case.ts` merge only the delta specs proved up to the phase in `x-stage`
-- [ ] infrastructure: add the phase-1 case to `test/integration/inspection/drawing-repository.test.ts`
-- [ ] modules: verify the phase: `pnpm run check`
+- [x] app-domain: make `ProjectDrawingsUseCase` in `factory/inspection/application/use-cases/project-drawings.use-case.ts` merge only the delta specs proved up to the phase in `x-stage`
+- [x] infrastructure: add the phase-1 case to `test/integration/inspection/drawing-repository.test.ts`
+- [x] modules: verify the phase: `pnpm run check`
 
 ## Feedback
 
 - **the implement phase**: Combine Phases 1–3 so the change can pass the declared-file validator once gate.json and judgements.json move. Keep the implementation tasks in their original order and run the closing checks after the migration.
 - **the implement phase**: Move the evidence migration before the first phase check because the old writer makes active changes fail validation and prevents archival.
 - **the implement phase**: The task-proof rule conflicted with 'Verify checks every path a ticked task names', which fails a named .ts file that never existed. The rule narrows: a named file (a name before its extension) is always a path; only a bare extension or a folder no tree, branch or diff holds is a word. The implementer spec gains a delta with the spikes/ and .html rows.
+- **the implement phase**: Phase 3's phase-scoped generation contradicted the standing requirement that generation includes every delta of a change in implementation. The implementer delta now modifies that requirement: a change in implementation contributes only the delta specs proved by its phases up to x-stage, with a row proving a later phase's delta waits.
 
 ## Next step
 
