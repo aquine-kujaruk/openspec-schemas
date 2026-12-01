@@ -629,12 +629,15 @@ function createProductCatalog(
     if (holder && resolve(project) === resolve(root)) {
       const { definition } = await loadHolder(holder, root);
       const config = resolveConfig(definition.defaults, await readProjectConfig(project));
+      const sample = { ...config, settings: definition.exampleSettings ?? config.settings };
 
       return {
         name: "",
         root: ".",
         schema: holder,
-        config: { ...config, settings: settingsFor("", definition, config) },
+        config: definition.settings
+          ? { ...sample, settings: settingsFor("", definition, sample) }
+          : sample,
         elsewhere: [],
       };
     }

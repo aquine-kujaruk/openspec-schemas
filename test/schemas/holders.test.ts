@@ -10,7 +10,7 @@ const { holderNames, loadHolder, projectSchemaName } = repositoryschema;
 
 /**
  * Spec: `architecture/linting`, "The examples of a layer are verified with the defaults of whoever
- * holds its workstream". A scratch repository laid out as this one, with the clean core, clean-cli
+ * holds its workstream". A scratch repository laid out as this one, with the clean core, clean-backend
  * naming it, and clean-react naming it and adding a workstream of its own on the web platform.
  */
 const repository = (): string => {
@@ -21,7 +21,7 @@ const repository = (): string => {
   };
   [
     "schemas/spec-plan",
-    "schemas/clean-cli",
+    "schemas/clean-backend",
     "schemas/shared/cores/clean-core",
     "factory",
   ].forEach(link);
@@ -58,7 +58,7 @@ describe("the examples of a layer are verified with the defaults of whoever hold
   it("the holders are the core both schemas name and each schema with a workstream of its own", async () => {
     expect(await holderNames(repository())).toEqual([
       "clean-core",
-      "clean-cli",
+      "clean-backend",
       "clean-react",
     ]);
   });
@@ -114,7 +114,7 @@ describe("the examples of a layer are verified with the defaults of whoever hold
 
   it("the repository is not asked which schema its tools are composed from", async () => {
     const root = repository();
-    await expect(projectSchemaName(root, root)).resolves.toBe("clean-cli");
+    await expect(projectSchemaName(root, root)).resolves.toBe("clean-backend");
   });
 
   it("this repository runs each holder's tests with that holder's defaults", () => {

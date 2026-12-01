@@ -119,6 +119,7 @@ const DefinitionResponseSchema = z.object({
   questions: z.string(),
   defaults: ConfigDefaultsResponseSchema.partial(),
   settings: z.custom<NonNullable<SchemaDefinition["settings"]>>((value) => value instanceof z.ZodType).optional(),
+  exampleSettings: z.record(z.string(), z.unknown()).optional(),
   checks: z.array(CheckResponseSchema).optional(),
   spike: z.object({ workstream: z.string() }).optional(),
 });

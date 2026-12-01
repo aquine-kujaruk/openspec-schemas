@@ -1,5 +1,15 @@
 # Upgrading
 
+## One backend schema
+
+`clean-backend`, formerly the name of `clean-cli`, now covers HTTP, CLI, MCP and Lambda backends.
+
+In `factory.config.ts`, replace `schema: "clean-cli"` with `schema: "clean-backend", transports: ["cli"]`. For `clean-lambda`, use `schema: "clean-backend", transports: ["lambda"]`. Update references to the schema in OpenSpec configuration and active work orders.
+
+In active plans, rename `cli-framework` and `lambda-framework` to `backend-framework`. Rename `router/lambda-routing.ts` to `router/lambda.ts` and update its imports.
+
+For a larger migration, follow the Strangler Fig procedure introduced by the legacy-products change so you can move one context at a time.
+
 ## CLI and framework names
 
 When upgrading to a release with `clean-lambda`, change `clean-backend` to `clean-cli` in `factory.config.ts`, `openspec/config.yaml` and the metadata of any active work order using that schema. In active plans and workstream configurations, rename `controllers` to `cli-framework` and `react` to `react-framework` where they name workstreams. Update scripts and hooks to use the noun-verb commands listed by `pnpm exec factory help`.

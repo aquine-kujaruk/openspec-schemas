@@ -7,8 +7,7 @@ This repository holds the OpenSpec schemas, the resources they are built from an
 ```
 schemas/
   spec-plan/       a plan and delta specs, with no architecture: templates, validator, question policy
-  clean-cli/       Clean Architecture with the CLI framework
-  clean-lambda/    Clean Architecture with the AWS Lambda framework
+  clean-backend/   Clean Architecture with HTTP, CLI, MCP and Lambda transports
   clean-react/     Clean Architecture with the React framework and its rubric
   shared/          what every package carries: the phase skills, setup, the flow instruction, the guards
     cores/         the cores schemas build through, each with its workstreams and its rubric
@@ -44,13 +43,13 @@ tools/             build, release, proof and expect; never shipped in a package
 openspec/          this repository's own specs and changes
 ```
 
-A context's use cases declare the repository interfaces they need. Its controller composes them with repositories and adapters, and its handler routes CLI commands to the controller's static methods. Sagas coordinate operations across contexts. `factory line check` enforces the `clean-cli` layout and context boundaries from `factory.config.ts`.
+A context's use cases declare the repository interfaces they need. Its controller composes them with repositories and adapters, and its handler routes CLI commands to the controller's static methods. Sagas coordinate operations across contexts. `factory line check` enforces the layout and context boundaries declared in `factory.config.ts`.
 
 A schema that builds product code names one core under `schemas/shared/cores/` and adds the workstreams of its framework. `clean-core` supplies `app-domain`, `infrastructure`, `adapters` and `modules`. Whole-product checks run at `factory line check` and during verification. Keep each resource with the definition that names it. If two unrelated definitions name the same resource, it belongs in `schemas/shared/`.
 
-`spec-plan` covers changes to procedures, decisions, tooling and docs. `clean-cli` adds `cli-framework` for noun-verb commands. `clean-lambda` adds `lambda-framework` for AWS Lambda events. The two backend frameworks include the shared handler and router resources. `clean-react` adds `react-framework` for pages and their controllers, queries, mutations, view models and stores. It builds each page against a stub controller first, then replaces the stub over the core's seams. Its rubric adds S01–S04, S21, S22 and S23.
+`spec-plan` covers changes to procedures, decisions, tooling and docs. `clean-backend` adds `backend-framework` for HTTP, CLI, MCP and Lambda. When adding a transport, define its route source, provide a translation file in `shared/framework/router/` and gate its rules on the product’s configured `transports`. `clean-react` adds `react-framework` for pages and their controllers, queries, mutations, view models and stores. It builds each page against a stub controller first, then replaces the stub over the core's seams. Its rubric adds S01–S04, S21, S22 and S23.
 
-The `backend` package ships `clean-cli`, `clean-lambda` and `spec-plan`. The `frontend` package ships `clean-react` and `spec-plan`. `fullstack` ships all four for repositories with separate backend and frontend products. `frontend` and `fullstack` also install the two pinned skills from `vercel-labs/agent-skills`.
+The `backend` package ships `clean-backend` and `spec-plan`. The `frontend` package ships `clean-react` and `spec-plan`. `fullstack` ships all three for repositories with separate backend and frontend products. `frontend` and `fullstack` also install the two pinned skills from `vercel-labs/agent-skills`.
 
 The standing specs live under `openspec/specs`, decisions under `openspec/adr`, and work orders under `openspec/changes`.
 

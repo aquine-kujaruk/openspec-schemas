@@ -1,9 +1,7 @@
-type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "HEAD" | "OPTIONS";
-type EventClass = { readonly name: string; readonly eventType?: string };
+import type { ControllerResult, FailureKind } from "./controller-result.ts";
+import type { LambdaSource } from "./sources.ts";
 
-export type LambdaSource =
-  | { kind: "api-gateway"; path: string; httpMethod: HttpMethod }
-  | { kind: "domain-event"; event: EventClass; eventSource?: string };
+export type { LambdaSource } from "./sources.ts";
 
 export type LambdaRequest =
   | { routeKey?: string; rawPath: string; requestContext: { http: { method: string } } }
@@ -26,4 +24,15 @@ export function matchesLambda(source: LambdaSource, request: LambdaRequest): boo
   const route = request.routeKey === "$default" ? undefined : request.routeKey;
 
   return route === undefined ? request.rawPath === source.path : route === `${source.httpMethod} ${source.path}`;
+}
+
+const STATUSES: Record<FailureKind, number> = { refused: 403, invalid: 400, broken: 500 };
+
+export function answer(result: ControllerResult): { statusCode: number; body: string } {
+  const failure = result.failure;
+
+  return {
+    statusCode: failure ? STATUSES[failure.kind] : 200,
+    body: JSON.stringify(failure ? { error: failure.message } : result.data ?? null),
+  };
 }

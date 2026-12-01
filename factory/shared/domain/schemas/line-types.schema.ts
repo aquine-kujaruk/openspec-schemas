@@ -154,6 +154,7 @@ export type SchemaDefinition = {
   defaults: FactoryConfig;
   /** Settings accepted by this schema in the project configuration. */
   settings?: z.ZodType<Record<string, unknown>>;
+  exampleSettings?: Record<string, unknown>;
   checks?: Check[];
   spike?: { workstream: string };
 };

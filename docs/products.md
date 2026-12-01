@@ -5,12 +5,14 @@ A repository can hold several products, each in its own folder and governed by o
 ```ts
 export default {
   products: {
-    api: { root: "apps/api", schema: "clean-cli" },
-    worker: { root: "apps/worker", schema: "clean-cli", modules: "lib/*" },
+    api: { root: "apps/api", schema: "clean-backend", transports: ["http", "cli", "mcp"] },
+    worker: { root: "apps/worker", schema: "clean-backend", transports: ["lambda"], modules: "lib/*" },
     contracts: { root: "packages/contracts", schema: "spec-plan" },
   },
 };
 ```
+
+Every `clean-backend` product lists the transports that reach it under `transports`. The available transports are `http`, `cli`, `mcp` and `lambda`.
 
 - A product's settings come from its schema's defaults, then the top level of `factory.config.ts`, then its own entry. Its roots (`modules`, `acceptance`, `integration`, `unit`, `entry`) are read inside its folder.
 - Its specs live at `openspec/specs/<product>/<module>/<use-case>/spec.md`, and the decisions its changes consolidate at `openspec/adr/<product>/`. There is one `openspec/` at the repository root.
@@ -23,7 +25,7 @@ A project with no `products` has one product at its root and works as before. A 
 ```ts
 export default {
   products: {
-    api: { root: "apps/api", schema: "clean-cli" },
+    api: { root: "apps/api", schema: "clean-backend", transports: ["http", "cli", "mcp"] },
     web: { root: "apps/web", schema: "clean-react" },
   },
 };

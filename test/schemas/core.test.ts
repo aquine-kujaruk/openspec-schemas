@@ -6,30 +6,30 @@ const { loadDefinition, loadSchema } = repositoryschema;
 
 /**
  * Spec: `repository/build`, "A schema builds through the workstreams of its core and its own".
- * clean-cli names the clean core and adds one workstream of its own, the optional controllers.
+ * clean-backend names the clean core and adds one workstream of its own, the optional controllers.
  */
-describe("clean-cli builds through the clean core", () => {
+describe("clean-backend builds through the clean core", () => {
   it("its workstreams and their topology are the core's and its controllers", async () => {
-    const d = await loadDefinition("clean-cli");
+    const d = await loadDefinition("clean-backend");
     expect(d.core).toBe("clean-core");
     expect(d.workstreams).toEqual([
       "app-domain",
       "infrastructure",
       "adapters",
       "modules",
-      "cli-framework",
+      "backend-framework",
     ]);
     expect(d.defaults.workstreams).toEqual({
       "app-domain": { dependsOn: [] },
       infrastructure: { dependsOn: [] },
       adapters: { dependsOn: [] },
       modules: { dependsOn: ["app-domain", "infrastructure", "adapters"] },
-      "cli-framework": { dependsOn: [] },
+      "backend-framework": { dependsOn: [] },
     });
   });
 
   it("its core's workstreams and its rubric are found in the core's folder, its controllers in its own", async () => {
-    const schema = await loadSchema("clean-cli");
+    const schema = await loadSchema("clean-backend");
     const core = "schemas/shared/cores/clean-core";
     expect(
       Object.fromEntries(
@@ -42,7 +42,7 @@ describe("clean-cli builds through the clean core", () => {
       Object.fromEntries(
         schema.definition.workstreams.map((id) => [
           id,
-          id === "cli-framework" ? "schemas/clean-cli/workstreams/cli-framework" : join(core, "workstreams", id),
+          id === "backend-framework" ? "schemas/clean-backend/workstreams/backend-framework" : join(core, "workstreams", id),
         ]),
       ),
     );
@@ -52,7 +52,7 @@ describe("clean-cli builds through the clean core", () => {
   });
 
   it("its own defaults stay its own", async () => {
-    const d = await loadDefinition("clean-cli");
+    const d = await loadDefinition("clean-backend");
     expect(d.defaults.platform.name).toBe("node");
     expect(d.defaults.frameworks.core.packages).toContain("express");
   });
@@ -93,7 +93,7 @@ describe("clean-react joins its workstreams to the core's", () => {
 
 /** Spec: `implementer`, "Whole-product checks belong to no workstream". */
 describe("the whole-product checks belong to no workstream", () => {
-  it.each([["clean-cli"], ["clean-react"]])(
+  it.each([["clean-backend"], ["clean-react"]])(
     "in %s, no workstream owns them and the schema carries the core's",
     async (name) => {
       const schema = await loadSchema(name);
@@ -112,7 +112,7 @@ describe("the whole-product checks belong to no workstream", () => {
   );
 
   it("every workstream of the core owns a layer", async () => {
-    const schema = await loadSchema("clean-cli");
+    const schema = await loadSchema("clean-backend");
     for (const [id, w] of Object.entries(schema.workstreams))
       expect(w.layers(schema.definition.defaults).length, id).toBeGreaterThan(
         0,

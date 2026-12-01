@@ -23,8 +23,8 @@ const project = (config?: object) => {
 
 const MONOREPO = {
   products: {
-    api: { root: "apps/api", schema: "clean-cli", modules: "src/*" },
-    worker: { root: "apps/worker", schema: "clean-cli", modules: "lib/*" },
+    api: { root: "apps/api", schema: "clean-backend", transports: ["cli"], modules: "src/*" },
+    worker: { root: "apps/worker", schema: "clean-backend", transports: ["cli"], modules: "lib/*" },
     contracts: { root: "packages/contracts", schema: "spec-plan" },
   },
 };
@@ -55,7 +55,7 @@ describe("a project declares its products by folder", () => {
       products: {
         api: {
           root: "apps/api",
-          schema: "clean-cli",
+          schema: "clean-backend", transports: ["cli"],
           schemaPackage: "zod",
         },
       },
@@ -94,7 +94,7 @@ describe("a project declares its products by folder", () => {
   it("a product without a root or a schema is refused by name", async () => {
     await expect(
       projectProducts(
-        project({ products: { api: { schema: "clean-cli" } } }),
+        project({ products: { api: { schema: "clean-backend", transports: ["cli"] } } }),
       ),
     ).rejects.toThrow(/product api .* root and a schema/);
   });
@@ -147,8 +147,8 @@ describe("the product a run works on", () => {
 describe("factory process list lists the products", () => {
   it("with their folder and schema, and none when the project declares none", async () => {
     expect(await listProducts(project(MONOREPO))).toEqual([
-      { name: "api", root: "apps/api", schema: "clean-cli" },
-      { name: "worker", root: "apps/worker", schema: "clean-cli" },
+      { name: "api", root: "apps/api", schema: "clean-backend" },
+      { name: "worker", root: "apps/worker", schema: "clean-backend" },
       { name: "contracts", root: "packages/contracts", schema: "spec-plan" },
     ]);
     expect(await listProducts(project())).toEqual([]);
