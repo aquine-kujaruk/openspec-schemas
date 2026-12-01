@@ -17,7 +17,7 @@ export function createSteps() {
   const repository = new InMemoryStageHoldRepository();
   const check = new HoldStageUseCase(repository);
   let building = 1;
-  let made = "clean-cli";
+  let made = "clean-backend";
   let failed = 0;
   let altered: string | undefined;
   let declared = new Set<string>();

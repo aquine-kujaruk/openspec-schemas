@@ -1,4 +1,5 @@
 import "./linting-command.ts";
+import "./holders.ts";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

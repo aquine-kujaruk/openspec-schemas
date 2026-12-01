@@ -16,7 +16,7 @@ export function modulePackageProject(enabled = true) {
 
   const modulePath = "apps/api/src";
   write("package.json", JSON.stringify({ name: "example", private: true, type: "module" }));
-  write("factory.config.ts", 'export default { products: { api: { root: "apps/api", schema: "clean-cli", modulePackages: ' + enabled + ' } } };');
+  write("factory.config.ts", 'export default { products: { api: { root: "apps/api", schema: "clean-backend", transports: ["cli"], modulePackages: ' + enabled + ' } } };');
   mkdirSync(join(root, "node_modules"));
   symlinkSync(join(PACKAGE_ROOT, "node_modules/vitest"), join(root, "node_modules/vitest"), "dir");
 

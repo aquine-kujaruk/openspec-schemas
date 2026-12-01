@@ -10,6 +10,7 @@ import { FileGaugeReportSchema, type FinalInspectionAdapterInterface } from "../
 import { FinalInspectionAdapter } from "../../../factory/inspection/infrastructure/adapters/final-inspection.adapter.ts";
 import { QualityCertificateFileAdapter } from "../../../factory/inspection/infrastructure/adapters/quality-certificate-file.adapter.ts";
 import { FinalInspectionRepositoryImplementation } from "../../../factory/inspection/infrastructure/repository-implementations/final-inspection.repository-implementation.ts";
+import { scratchProject } from "../../schemas/support/factory-fixtures.ts";
 
 const NAME = "add-orders";
 const ORDERS = "openspec/changes";
@@ -22,14 +23,14 @@ describe("the final inspection repository", () => {
   });
 
   it("reads the runner's report and persists the verified certificate without touching the product", async () => {
-    const root = mkdtempSync(join(tmpdir(), "quality-certificate-"));
+    const root = scratchProject("quality-certificate-");
     try {
       const dir = join(root, ORDERS, NAME);
       mkdirSync(dir, { recursive: true });
       mkdirSync(join(root, "src"));
       const plan = join(dir, "plan.md");
       const code = join(root, "src", "orders.ts");
-      writeFileSync(join(dir, ".openspec.yaml"), "schema: clean-cli\n");
+      writeFileSync(join(dir, ".openspec.yaml"), "schema: clean-backend\n");
       writeFileSync(plan, "- [ ] build orders\n");
       writeFileSync(code, "export const orders = [];\n");
       const files = new QualityCertificateFileAdapter(root, ORDERS, async () => ["src"]);

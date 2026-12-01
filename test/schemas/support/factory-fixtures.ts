@@ -13,7 +13,7 @@ export const write = (root: string, path: string, text: string): void => {
   writeFileSync(join(root, path), text);
 };
 
-export const ONE_SCHEMA = 'export default { schema: "clean-cli" };\n';
+export const ONE_SCHEMA = 'export default { schema: "clean-backend", transports: ["cli"] };\n';
 
 export const scratchProject = (prefix: string): string => {
   const root = mkdtempSync(join(tmpdir(), prefix));
@@ -99,7 +99,7 @@ export const change = (
     parts = {},
     deltas = { "orders/get-order": delta() },
     created = "2026-11-13",
-    schema = "clean-cli",
+    schema = "clean-backend",
     product,
     stage,
   }: {
@@ -131,7 +131,7 @@ export const change = (
   write(
     root,
     `${folder}/plan.md`,
-    planText(name, { bare: schema !== "clean-cli", ...parts, proves: Object.keys(deltas) }),
+    planText(name, { bare: schema !== "clean-backend", ...parts, proves: Object.keys(deltas) }),
   );
 };
 
@@ -140,7 +140,7 @@ export const readyChange = (
   name: string,
   {
     done = false,
-    schema = "clean-cli",
+    schema = "clean-backend",
     product,
   }: { done?: boolean; schema?: string; product?: string } = {},
 ): void => {

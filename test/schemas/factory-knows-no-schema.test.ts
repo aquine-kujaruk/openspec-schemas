@@ -52,7 +52,7 @@ const forbiddenNames: () => Set<string> = () => {
 
 it("collects forbidden names from the schema catalogues and layout", () => {
   expect([...forbiddenNames()]).toEqual(expect.arrayContaining([
-    "clean-cli", "app-domain", "domain", "entities", "S26", "openspec/specs",
+    "clean-backend", "app-domain", "domain", "entities", "S26", "openspec/specs",
   ]));
 });
 

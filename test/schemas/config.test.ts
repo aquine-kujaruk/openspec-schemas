@@ -41,7 +41,7 @@ describe("project configuration overrides the implementer's defaults", () => {
     },
   );
   it("an array the project sets replaces the default", () => {
-    const resolved = resolveConfig(DEFAULTS, { allowUnmatched: ["only/**"] });
+    const resolved = resolveConfig(DEFAULTS, { modulePackages: false, allowUnmatched: ["only/**"] });
     expect(resolved.allowUnmatched).toEqual(["only/**"]);
   });
 });

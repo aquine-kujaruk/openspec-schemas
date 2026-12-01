@@ -5,7 +5,7 @@ import { schema } from "../../../factory/plant.ts";
 import { planInstruction } from "../../../schemas/spec-plan/schema.ts";
 
 async function sagaPlanningInstruction(): Promise<string> {
-  const { definition } = await schema.loadSchema("clean-cli");
+  const { definition } = await schema.loadSchema("clean-backend");
   const plan = definition.artifacts.find(({ id }) => id === "plan");
   const instruction = plan?.instruction ?? "";
   const start = instruction.indexOf("When a backend change adds or changes a saga");

@@ -1,12 +1,13 @@
 import { defineFactory } from "factory";
 
 /**
- * The factory is a line of this plant, manufactured with the clean-cli process: its modules are
+ * The factory is a line of this plant, manufactured with the clean-backend process through its cli transport: its modules are
  * the folders of factory/, its drawings live under openspec/specs/factory/<module>/<use-case>, and
  * what belongs to the rest of the repository (schemas, packages, tools, their tests) is ignored.
  */
 export default defineFactory({
-  schema: "clean-cli",
+  schema: "clean-backend",
+  transports: ["cli"],
   modules: "factory/*",
   modulePackages: false,
   entry: ["factory/*.ts"],

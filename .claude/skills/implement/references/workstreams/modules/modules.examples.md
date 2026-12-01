@@ -19,6 +19,32 @@ export class OrderEntity {}
 - src/module/domain/entities/invoice.entity.ts (archunit)
 ```
 
+## module-name-is-not-a-layer
+
+### module-named-framework
+
+```ts src/framework/domain/entities/invoice.entity.ts
+export class InvoiceEntity {}
+```
+
+```expect
+- src/framework/domain/entities/invoice.entity.ts (archunit)
+```
+
+### module-named-domain
+
+```ts src/domain/application/use-cases/list-invoices.use-case.ts
+export class ListInvoicesUseCase {
+  execute(): string[] {
+    return [];
+  }
+}
+```
+
+```expect
+- src/domain/application/use-cases/list-invoices.use-case.ts (archunit)
+```
+
 ## shared-imports-no-module
 
 ### shared-imports-module
@@ -77,6 +103,8 @@ export const format = (s: string) => s;
 ```
 
 ## no-tests-in-src
+
+Tests live in the configured roots by module and kind.
 
 ### test-inside-src
 

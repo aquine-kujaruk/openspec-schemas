@@ -14,7 +14,8 @@ const fixtures: string[] = [];
 const scratch = () => {
   const root = scratchProject("linting-spec-");
   fixtures.push(root);
-  write(root, "src/main.ts", "export const start = () => 1;\n");
+  write(root, "src/shared/framework/router/cli.ts", "export {};\n");
+  write(root, "src/main.ts", 'import "./shared/framework/router/cli.ts";\nexport const start = () => 1;\n');
   return root;
 };
 afterEach(() => {

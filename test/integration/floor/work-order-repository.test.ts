@@ -7,16 +7,17 @@ import type { WorkOrderAdapterInterface } from "../../../factory/shared/infrastr
 import { WorkOrderAggregate } from "../../../factory/floor/domain/aggregates/work-order.aggregate.ts";
 import { WorkOrderRepositoryImplementation } from "../../../factory/floor/infrastructure/repository-implementations/work-order.repository-implementation.ts";
 import { OpenSpecAdapter } from "../../../factory/shared/infrastructure/adapters/openspec.adapter.ts";
+import { scratchProject } from "../../schemas/support/factory-fixtures.ts";
 
 
 describe("work order repository", () => {
   it("reads, updates and lists work order artifacts through the shared OpenSpec adapter", () => {
-    const root = mkdtempSync(join(tmpdir(), "open-spec-artifacts-"));
+    const root = scratchProject("open-spec-artifacts-");
     const adapter = new OpenSpecAdapter();
     const plan = { root, path: "openspec/changes/ship/plan.md" };
 
     try {
-      adapter.writeArtifact({ root, path: "openspec/changes/ship/.openspec.yaml" }, "schema: clean-cli\n");
+      adapter.writeArtifact({ root, path: "openspec/changes/ship/.openspec.yaml" }, "schema: clean-backend\n");
       const undeclared = { root, path: "openspec/changes/ship/notes.md" };
 
       expect(() => adapter.writeArtifact(undeclared, "notes")).toThrow(/Ask the person/);
@@ -45,7 +46,7 @@ describe("work order repository", () => {
       listStarted() { return []; },
       async readOrder(name) { return {
         name,
-        process: "clean-cli",
+        process: "clean-backend",
         line: "server",
         plan: "# Ship\n\n## Phases\n\n### Phase 1: Wire\n\n- [ ] modules: compose\n",
         revisions: [{ drawing: "shipping/send", document: "## ADDED Requirements\n\n### Requirement: Ship safely\n" }],
@@ -55,7 +56,7 @@ describe("work order repository", () => {
     };
     const orders = new WorkOrderRepositoryImplementation(resource);
     const order = WorkOrderAggregate.from((await orders.findWorkOrder("ship"))!);
-    expect(order.process).toBe("clean-cli");
+    expect(order.process).toBe("clean-backend");
     expect(order.revisions[0]?.requirements[0]?.name).toBe("Ship safely");
     expect(order.feedback[0]?.says).toBe("check the label");
     order.release("2026-11-17");
@@ -71,7 +72,7 @@ it("surfaces malformed OpenSpec metadata as a work order exception", async () =>
 
   try {
     mkdirSync(join(root, "openspec/changes/ship"), { recursive: true });
-    writeFileSync(join(root, "openspec/changes/ship/.openspec.yaml"), "schema: [clean-cli]\n");
+    writeFileSync(join(root, "openspec/changes/ship/.openspec.yaml"), "schema: [clean-backend]\n");
     const orders = new WorkOrderRepositoryImplementation(adapter);
     await expect(orders.findWorkOrder("ship")).rejects.toBeInstanceOf(WorkOrderException);
   } finally {
