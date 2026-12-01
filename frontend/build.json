@@ -1,6 +1,6 @@
 {
   "package": "frontend",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "agents": [
     "claude",
     "codex"
@@ -44,7 +44,7 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-2.0.0.tgz",
+  "command": "factory-2.0.1.tgz",
   "resources": {
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "ac432c4481051e8965bf61ad7451517a942d85bdd473d45e983c138ff368934f",
     "factory/audit/application/use-cases/audit.use-case.ts": "139b1ead65f8ec619eab69db8f7f8bd8f6f134a5382c75305801991e8a878747",
@@ -324,7 +324,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "1292f2c0e62b54a7903fbeb5c3156c2a45a18e148ea858aebda1035bf96fbd0b",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "4c93290dde6d6ca5a118a67a8335c5ebdedf049a35e1a13cab3c6c30c6405bde",
+    "package.json": "db0720ea3af6415769638cc9d5110c046cb5edf87043f9cbdeff48a74c6fe830",
     "packages/frontend.ts": "3158b6f79c18e2f2f61525221997e0c02cf5fddbb4681c93db0e487fe6ccc5c6",
     "schemas/clean-react/review/RUBRIC.md": "0989b97b6354783d837937bd5fcf85984a37f7180336ed78d48908876570809f",
     "schemas/clean-react/schema.ts": "53c04f2c7fe204bfd97f0838010b07247f9547e423830e1f40913fed305af8d8",
