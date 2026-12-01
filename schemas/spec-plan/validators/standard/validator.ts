@@ -255,14 +255,12 @@ const tasksBelong: Rule = (c) => [
   ...c.plan.phases.flatMap((phase) =>
     phase.tasks
       .filter((t) =>
-        c.workstreams.length
-          ? !t.workstream || !c.workstreams.includes(t.workstream)
-          : t.workstream !== undefined,
+        t.workstream !== undefined && !c.workstreams.includes(t.workstream),
       )
       .map((t) => ({
         rule: "task-names-a-workstream",
         message: c.workstreams.length
-          ? `the task "${t.text}" of ${phase.title} names no workstream of the schema: start it with one of ${c.workstreams.join(", ")} and a colon`
+          ? `the task "${t.text}" of ${phase.title} names ${t.workstream}, which is no workstream of the schema: name one of ${c.workstreams.join(", ")}, or none when the task writes no product code`
           : `the task "${t.text}" of ${phase.title} names the workstream ${t.workstream} and the schema of this change has none: write the task without it`,
       })),
   ),

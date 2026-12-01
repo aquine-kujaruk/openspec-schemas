@@ -425,7 +425,7 @@ describe('Feature: flow/plan-validation Specification', () => {
     })
 
     // Line 135
-    test('a task naming `none` placed `inside a phase` makes the change `not ready`', async () => {
+    test('a task naming `none` placed `inside a phase` makes the change `ready`', async () => {
       const steps = createSteps()
 
       // Given a change whose schema has the workstreams `app-domain, infrastructure, adapters, modules, cli-framework`
@@ -434,12 +434,12 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.taskNamingWorkstreamPlaced('none', 'inside a phase')
       // When the change is validated
       await steps.validateChange()
-      // Then the change is reported `not ready`
-      await steps.changeReportedAs('not ready')
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
     })
 
     // Line 135
-    test('a task naming `none` placed `inside a phase` makes the change `ready`', async () => {
+    test('a task naming `none` placed `inside a phase` makes the change `ready` #2', async () => {
       const steps = createSteps()
 
       // Given a change whose schema has the workstreams `none`

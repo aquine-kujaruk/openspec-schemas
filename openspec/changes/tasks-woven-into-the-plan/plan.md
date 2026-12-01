@@ -59,15 +59,15 @@ A plan's tasks SHALL be the route the planner leaves the implementer: one step p
 
 Today `tasksBelong` refuses a task with no workstream whenever the schema has some. The rule changes to refuse only a task that names a workstream the schema lacks, or any workstream in a schema with none. Start with the rule itself, in the validator, since the step adapter and the generated tests build against it:
 
-- [ ] app-domain: make `tasksBelong` in `schemas/spec-plan/validators/standard/validator.ts` accept a task that names no workstream in a schema that has some
+- [x] app-domain: make `tasksBelong` in `schemas/spec-plan/validators/standard/validator.ts` accept a task that names no workstream in a schema that has some
 
 The modified requirement adds the row of a workstream-less task inside a phase as `ready`. The existing step `taskNamingWorkstreamPlaced` already writes such a task; regenerate the tests and check that row's expectation follows the spec:
 
-- [ ] app-domain: run `pnpm run factory:dev gauge make` and confirm the row `none · inside a phase · ready` in `schemas/spec-plan/validators/standard/plan-validation.feature.test.ts`
+- [x] app-domain: run `pnpm run factory:dev gauge make` and confirm the row `none · inside a phase · ready` in `schemas/spec-plan/validators/standard/plan-validation.feature.test.ts`
 
 A task with no workstream is verified by its phase's command, so the rule that a phase closes with a command stays as it is. These two steps go in series; then close the phase:
 
-- [ ] app-domain: verify the phase: `pnpm run test -- schemas/spec-plan`
+- [x] app-domain: verify the phase: `pnpm run test -- schemas/spec-plan`
 
 ### Phase 2: The plan instruction teaches the route
 
