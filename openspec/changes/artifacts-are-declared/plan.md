@@ -114,7 +114,7 @@ export class ChangeContentsValueObject {
 - [x] app-domain: add `RecordDefinition` and `records` to `SchemaDefinition` in `factory/shared/domain/schemas/line-types.schema.ts`
 - [x] app-domain: write `ChangeContentsValueObject` in `factory/shared/domain/value-objects/change-contents.value-object.ts`
 - [x] app-domain: write its unit test in `test/unit/shared/domain/value-objects/change-contents.value-object.test.ts`
-- [x] app-domain: export `records` from `schemas/spec-plan/schema.ts` with `.openspec.yaml`, `spikes/**` and `feedback.json`, and declare it in every schema
+- [x] app-domain: export `records` from `schemas/spec-plan/schema.ts` with the change metadata, the spikes folder and the feedback record, and declare it in every schema
 - [x] app-domain: write `changeHoldsDeclaredFiles` in `schemas/spec-plan/validators/standard/validator.ts` and add it to `RULES`
 - [x] app-domain: write the step `changeHoldsFile` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts`, and run `pnpm run factory:dev gauge make`
 - [x] app-domain: add `proves` to `PhaseSchema` in `factory/shared/domain/schemas/plan-document.schema.ts`
@@ -248,6 +248,7 @@ taskProofs(changed: string[] | undefined, known: string[] | undefined): TaskProo
 - **the implement phase**: Move the evidence migration before the first phase check because the old writer makes active changes fail validation and prevents archival.
 - **the implement phase**: The task-proof rule conflicted with 'Verify checks every path a ticked task names', which fails a named .ts file that never existed. The rule narrows: a named file (a name before its extension) is always a path; only a bare extension or a folder no tree, branch or diff holds is a word. The implementer spec gains a delta with the spikes/ and .html rows.
 - **the implement phase**: Phase 3's phase-scoped generation contradicted the standing requirement that generation includes every delta of a change in implementation. The implementer delta now modifies that requirement: a change in implementation contributes only the delta specs proved by its phases up to x-stage, with a row proving a later phase's delta waits.
+- **the verify phase**: The records task named the record files in backticks, which the task proof reads as files the task changes; they are now plain words. The delivery procedure is executed for its local steps before verifying again.
 
 ## Next step
 

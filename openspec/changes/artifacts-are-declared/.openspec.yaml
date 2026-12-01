@@ -1,3 +1,4 @@
 schema: clean-cli
 created: 2026-12-01
 x-stage: "Phase 3: A phase generates only the tests it proves"
+x-verified: 44a20dbaa51453495bb00e913fc3219e0ea658d83f1c154d8ea74f1391e2815d
