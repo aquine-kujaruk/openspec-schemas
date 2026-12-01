@@ -36,7 +36,7 @@ The package offers one schema for a backend, `clean-backend`: the clean core plu
 - `clean-cli` and `clean-lambda` are retired with no alias; a project on them moves to `clean-backend`, with the Strangler Fig procedure of `legacy-products` when the move is large. Keeping them as aliases was discarded. @by:person
 - The workstream is named `backend-framework`, after the kind of product its transports serve. @by:agent
 - A schema declares the settings a project may give it (`settings`, a zod object) and the factory hands what the project set to the rules as `options.settings`, so `factory/` never names `transports`. A `transports` key typed in the factory's own configuration schema was discarded by `factory-knows-no-schema`. @by:agent
-- A product with one transport keeps `<module>.handler.ts` and routes without `kind`; a product with several names `<module>[.<name>].<transport>.handler.ts`. Renaming every handler of this repository was discarded: it changes nothing a rule checks. @by:agent
+- Every product accepts `<module>[.<name>].<transport>.handler.ts` for each transport it lists, so a module may have one handler per Lambda function; a product with exactly one transport may keep `<module>.handler.ts` as a shorthand, with routes without `kind`. Renaming every handler of this repository was discarded: it changes nothing a rule checks. @by:agent
 - The transport-specific rules stay in the layer of the spec they belong to (`cli-commands-are-noun-verb` in controllers, the Lambda rules in `lambda.rules.ts`) and check only products whose `transports` include them. @by:agent
 - `schemas/shared/frameworks/backend/` stays where it is; moving it under `schemas/clean-backend/` was discarded as churn with no behaviour. @by:agent
 - Example names of the consolidated specs that only use `clean-cli` as a string for a fixture schema (`repository/build`, `flow/plan`, `flow/plan-validation`, `factory/*`) stay: their step adapters write that schema themselves. @by:agent
@@ -155,16 +155,16 @@ export type SchemaDefinition = {
 
 Start with the types; the configuration and the catalog build on them, in series:
 
-- [ ] app-domain: add `settings` to `Options` and an optional `settings` zod object to `SchemaDefinition` in `factory/shared/domain/schemas/line-types.schema.ts`; `pnpm run typecheck` passes with `settings: {}` wherever an `Options` is built
-- [ ] app-domain: let a product entry and the top level of `factory.config.ts` carry keys the factory does not know in `factory/shared/domain/schemas/configuration.schema.ts`, kept aside as the project's settings instead of being refused
-- [ ] adapters: in `factory/engineering/infrastructure/adapters/catalog.adapter.ts`, merge the settings in the order schema defaults, top level, product entry, parse them with the schema's `settings` when it declares one, and fail with `<product>: <message of the parse>` when they do not parse; a schema with no `settings` gets `{}`
-- [ ] adapters: pass the parsed settings as `options.settings` to every workstream's `layers` and `config` in the same adapter
+- [x] app-domain: add `settings` to `Options` and an optional `settings` zod object to `SchemaDefinition` in `factory/shared/domain/schemas/line-types.schema.ts`; `pnpm run typecheck` passes with `settings: {}` wherever an `Options` is built
+- [x] app-domain: let a product entry and the top level of `factory.config.ts` carry keys the factory does not know in `factory/shared/domain/schemas/configuration.schema.ts`, kept aside as the project's settings instead of being refused
+- [x] adapters: in `factory/engineering/infrastructure/adapters/catalog.adapter.ts`, merge the settings in the order schema defaults, top level, product entry, parse them with the schema's `settings` when it declares one, and fail with `<product>: <message of the parse>` when they do not parse; a schema with no `settings` gets `{}`
+- [x] adapters: pass the parsed settings as `options.settings` to every workstream's `layers` and `config` in the same adapter
 
 Prove it with the products tests, which already build projects with products, and keep the genericity test honest:
 
-- [ ] add to `test/schemas/products.test.ts` a case whose scratch schema declares `settings: z.object({ transports: z.array(z.string()) })` and whose product sets `transports: ["cli"]`, and assert the layers receive `{ transports: ["cli"] }`; add a case where the value does not parse and assert the error names the product
-- [ ] add `"transports"` to the words `test/schemas/factory-knows-no-schema.test.ts` forbids in `factory/`
-- [ ] verify the phase: `pnpm run test -- test/schemas` and `pnpm run factory:dev line check`
+- [x] add to `test/schemas/products.test.ts` a case whose scratch schema declares `settings: z.object({ transports: z.array(z.string()) })` and whose product sets `transports: ["cli"]`, and assert the layers receive `{ transports: ["cli"] }`; add a case where the value does not parse and assert the error names the product
+- [x] add `"transports"` to the words `test/schemas/factory-knows-no-schema.test.ts` forbids in `factory/`
+- [x] verify the phase: `pnpm run test -- test/schemas` and `pnpm run factory:dev line check`
 
 ### Phase 2: clean-backend and its transports
 
@@ -251,7 +251,7 @@ Create the schema first; the workstream folder and its files follow, and the fou
 
 The rules come next. Each one reads `options.settings.transports`; a product with one transport accepts handlers named `<module>.handler.ts` and routes without `kind`. These rule edits are independent of each other:
 
-- [ ] in `schemas/shared/frameworks/backend/handlers.rules.ts`, make `handler-enters-one-transport` accept `<module>.handler.ts` only with one transport and `<module>[.<name>].<transport>.handler.ts` with a listed transport otherwise, and add the case `handler-without-its-transport` to `handlers.examples.md`
+- [ ] in `schemas/shared/frameworks/backend/handlers.rules.ts`, make `handler-enters-one-transport` accept `<module>[.<name>].<transport>.handler.ts` for any listed transport, and `<module>.handler.ts` only when there is exactly one transport, and add the case `handler-without-its-transport` to `handlers.examples.md`
 - [ ] in `handlers.rules.ts`, make `transport-translates-results` require one `shared/framework/router/<transport>.ts` per listed transport and refuse a status or error-flag mapping anywhere else; add the cases `controller-maps-status` and `mcp-handler-sets-is-error` to `handlers.examples.md`
 - [ ] add `route-knows-its-transport` to `handlers.rules.ts`: with several transports every route source has a `kind` of a listed transport (`api-gateway` and `domain-event` count as `lambda`); add the cases `route-without-transport` and `route-with-undeclared-transport` to `handlers.examples.md`
 - [ ] add `http-handler-exports-an-app` to `handlers.rules.ts`: a `*.http.handler.ts` exports `app` and imports nothing from `@hono/node-server`; add the cases `http-handler-serves` and `http-handler-without-app` to `handlers.examples.md`
@@ -303,6 +303,8 @@ The upgrade notes get one section, "One backend schema", written in these steps,
 - [ ] verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the implement phase**: Two Lambda functions in a Lambda-only module need distinct paths. Every product accepts <module>[.<name>].<transport>.handler.ts for each transport it lists; <module>.handler.ts stays a shorthand only when the product has exactly one transport. Follows the person's decision that a transport has one format and handlers are as many as the runtime needs.
 
 ## Next step
 

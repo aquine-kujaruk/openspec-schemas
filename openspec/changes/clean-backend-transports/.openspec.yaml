@@ -1,3 +1,4 @@
 schema: clean-cli
 created: 2026-12-01
-x-linked: [modules-are-bounded-contexts, legacy-products, modules-are-packages]
+x-linked: [ modules-are-bounded-contexts, legacy-products, modules-are-packages ]
+x-stage: "Phase 1: A schema declares settings a project can give it"

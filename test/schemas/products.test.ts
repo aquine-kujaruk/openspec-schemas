@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,7 +6,8 @@ import {
   ONE_SCHEMA,
   write,
 } from "./support/factory-fixtures.ts";
-import { listProducts, products } from "../../factory/plant.ts";
+import { graph, listProducts, products, schema } from "../../factory/plant.ts";
+import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
 const { currentProduct, PRODUCT_VARIABLE, productHolding, projectProducts } = products;
 
 /** Spec: `implementer`, "A project declares its products by folder" and "Each product's specs and acceptance tests live under that product". */
@@ -151,5 +152,58 @@ describe("factory process list lists the products", () => {
       { name: "contracts", root: "packages/contracts", schema: "spec-plan" },
     ]);
     expect(await listProducts(project())).toEqual([]);
+  });
+});
+
+describe("a schema's settings", () => {
+  const catalogue = () => {
+    const root = mkdtempSync(join(tmpdir(), "product-settings-"));
+    mkdirSync(join(root, "schemas"));
+
+    for (const name of ["spec-plan", "shared"]) {
+      symlinkSync(join(PACKAGE_ROOT, "schemas", name), join(root, "schemas", name));
+    }
+
+    write(root, "schemas/settings-fixture/schema.ts", `
+      import { z } from ${JSON.stringify(import.meta.resolve("zod"))};
+      export default {
+        name: "settings-fixture",
+        extends: "spec-plan",
+        workstreams: ["fixture"],
+        settings: z.object({ transports: z.array(z.string()), label: z.string() }),
+        defaults: {
+          settings: { transports: ["default"], label: "default" },
+          workstreams: { fixture: { dependsOn: [] } },
+        },
+      };
+    `);
+    write(root, "schemas/settings-fixture/workstreams/fixture/workstream.ts", `
+      export default {
+        layers: (options) => [{ name: JSON.stringify(options.settings) }],
+        checks: [{ id: "fixture", args: [], config: (options) => options.settings }],
+      };
+    `);
+
+    return root;
+  };
+
+  const configured = (transports: unknown) => project({
+    transports: ["top"],
+    label: "top",
+    products: { api: { root: "apps/api", schema: "settings-fixture", transports } },
+  });
+
+  it("passes parsed settings in precedence order to a workstream's layers and checks", async () => {
+    const root = catalogue();
+    const [api] = await projectProducts(configured(["cli"]), root);
+    const { workstreams } = await schema.loadSchema("settings-fixture", root);
+    const [fixture] = graph.loadWorkstreams(workstreams, { fixture: { layerFiles: [] } }, api!.config.workstreams, api!.config);
+
+    expect(JSON.parse(fixture!.layers[0]!.name)).toEqual({ transports: ["cli"], label: "top" });
+    expect(fixture!.checks[0]!.config(api!.config)).toEqual({ transports: ["cli"], label: "top" });
+  });
+
+  it("names the product and the invalid setting when validation fails", async () => {
+    await expect(projectProducts(configured("cli"), catalogue())).rejects.toThrow(/^api:[\s\S]*transports/);
   });
 });

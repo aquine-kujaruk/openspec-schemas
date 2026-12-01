@@ -98,6 +98,8 @@ export type Options = {
   entry: string[];
   frameworks: { core: VetoedParams; infrastructure: VetoedParams };
   schemaPackage: string;
+  /** Settings declared and parsed by the active schema. */
+  settings: Record<string, unknown>;
   emergent?: Record<string, string>;
 };
 
@@ -150,6 +152,8 @@ export type SchemaDefinition = {
   validator: string;
   questions: string;
   defaults: FactoryConfig;
+  /** Settings accepted by this schema in the project configuration. */
+  settings?: z.ZodType<Record<string, unknown>>;
   checks?: Check[];
   spike?: { workstream: string };
 };

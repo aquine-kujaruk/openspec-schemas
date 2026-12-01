@@ -13,12 +13,12 @@ export type Overrides = Omit<DeepPartial<FactoryConfig>, "platform"> & {
   platform?: string | PlatformParams;
 };
 
-export type ProductEntry = Overrides & { root: string; schema: string };
+export type ProductEntry = Overrides & Record<string, unknown> & { root: string; schema: string };
 
 export type ProtectedAreaAddition = { name: string; paths: string[]; guidance: string };
 export type RestrictedAreaAddition = { name: string; paths: string[]; guidance: string };
 
-export type ProjectConfig = Overrides & {
+export type ProjectConfig = Overrides & Record<string, unknown> & {
   schema?: string;
   products?: Record<string, ProductEntry>;
   implement?: { runner?: RunnerParams };

@@ -536,6 +536,18 @@ function createProductCatalog(
     };
   };
 
+  const settingsFor = (name: string, definition: SchemaDefinition, config: FactoryConfig) => {
+    if (!definition.settings) return {};
+
+    const parsed = definition.settings.safeParse(config.settings);
+
+    if (!parsed.success) {
+      throw new EngineeringException(`${name || "(root)"}: ${parsed.error.message}`, { cause: parsed.error });
+    }
+
+    return parsed.data;
+  };
+
   const projectProducts = async (
     project: string,
     root = PACKAGE_ROOT,
@@ -545,14 +557,15 @@ function createProductCatalog(
 
     if (!declared.length) {
       const schema = await projectSchemaName(project, root);
-      const { defaults } = await loadDefinition(schema, root);
+      const definition = await loadDefinition(schema, root);
+      const config = resolveConfig(definition.defaults, top);
 
       return [
         {
           name: "",
           root: ".",
           schema,
-          config: resolveConfig(defaults, top),
+          config: { ...config, settings: settingsFor("", definition, config) },
           elsewhere: [],
         },
       ];
@@ -567,17 +580,19 @@ function createProductCatalog(
           { cause: { project } },
         );
 
-      const { defaults } = await loadDefinition(entry.schema, root);
+      const definition = await loadDefinition(entry.schema, root);
 
       const others = declared
         .filter(([eachName]) => eachName !== name)
         .map(([, entry]) => entry.root);
 
+      const config = resolveProduct(definition.defaults, top, name, entry, others);
+
       products.push({
         name,
         root: entry.root,
         schema: entry.schema,
-        config: resolveProduct(defaults, top, name, entry, others),
+        config: { ...config, settings: settingsFor(name, definition, config) },
         elsewhere: others.map((other) => `${other}/**`),
       });
     }
@@ -612,10 +627,16 @@ function createProductCatalog(
     const holder = environment()[HOLDER_VARIABLE];
 
     if (holder && resolve(project) === resolve(root)) {
-      const { defaults } = (await loadHolder(holder, root)).definition;
-      const config = resolveConfig(defaults, await readProjectConfig(project));
+      const { definition } = await loadHolder(holder, root);
+      const config = resolveConfig(definition.defaults, await readProjectConfig(project));
 
-      return { name: "", root: ".", schema: holder, config, elsewhere: [] };
+      return {
+        name: "",
+        root: ".",
+        schema: holder,
+        config: { ...config, settings: settingsFor("", definition, config) },
+        elsewhere: [],
+      };
     }
 
     const products = await projectProducts(project, root);
