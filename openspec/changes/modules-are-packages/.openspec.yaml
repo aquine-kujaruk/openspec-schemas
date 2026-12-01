@@ -1,0 +1,3 @@
+schema: clean-cli
+created: 2026-12-01
+x-linked: [modules-are-bounded-contexts, legacy-products, clean-backend-transports]
