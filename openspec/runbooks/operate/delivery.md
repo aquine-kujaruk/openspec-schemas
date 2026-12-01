@@ -20,18 +20,19 @@
 
 **Verification** `pnpm run check` passed on the final tree, the PR carries verify's evidence and is merged (or left open for the person, as the plan records). The approved plan and the implementation are in history, the OpenSpec change is archived, local main matches origin/main, and `pnpm exec factory --version` prints the highest published release.
 
-### Procedure: bucle-corto · Check each task against the tests it reaches
+### Procedure: bucle-corto · Check each task against the tests of its side
 
-@origin:2026-11-30-faster-delivery-loop @env:local @by:person
+@origin:2026-12-01-check-by-side @env:local @by:person
 
-**When** Building a change: after each task, before ticking it.
+**When** Building a change: after each task, before ticking it, and at the close of each phase.
 
 **Requires** The change's worktree with `pnpm install` run and `origin/main` fetched.
 
 **Steps**
 
-1. Run `pnpm run test:changed`. It runs only the test files that the edits since `origin/main` reach, in seconds.
-2. Fix what fails and run it again before ticking the task.
-3. Once, when every task is ticked and before the pull request, run the whole suite with `pnpm run check`; the `verify` skill runs it too.
+1. Name the side of the change in its plan: `factory` (files under `factory/`, `test/unit`, `test/acceptance`, `test/integration`) or `schemas` (files under `schemas/`, `test/schemas`, `tools`). A change that edits `factory/sdk.ts` or `factory/shared/domain/schemas/configuration.schema.ts` touches both. A change that would touch both otherwise is split in two linked changes.
+2. After each task, run `pnpm run test:changed`. It runs only the test files that the edits since `origin/main` reach.
+3. At the close of each phase, run the check of the side: `pnpm run check:factory` or `pnpm run check:schemas`.
+4. Once, when every task is ticked and before the pull request, run the whole suite with `pnpm run check`; the `verify` skill runs it too.
 
-**Verification** `pnpm run test:changed` prints `Test Files` with only the files the change reaches, and exits 0.
+**Verification** `pnpm run check:factory` prints only test files of `test/unit`, `test/acceptance` and `test/integration`; `pnpm run check:schemas` prints none of them; both exit 0.
