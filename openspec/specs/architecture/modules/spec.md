@@ -76,7 +76,9 @@ Every file in `src` SHALL match the folder of some layer: no invented folders.
 
 ### Requirement: no-tests-in-src · src holds no test
 
-No file in `src` SHALL be named `*.test.ts` or `*.spec.ts`: testing lives in `test/` by kind.
+`@by:person`
+
+No file among a module's layers SHALL be named `*.test.ts` or `*.spec.ts`: testing lives in the test roots by kind. In a product whose modules are packages, those roots sit inside each module, under `<module>/test/<kind>/`, and a test there SHALL NOT break this rule; a test anywhere else under the modules root SHALL.
 
 #### Scenario Outline: `<example>` breaks no-tests-in-src
 
