@@ -5,12 +5,14 @@ A repository can hold several products, each in its own folder. Each active prod
 ```ts
 export default {
   products: {
-    api: { root: "apps/api", schema: "clean-cli" },
-    worker: { root: "apps/worker", schema: "clean-cli", modules: "lib/*" },
+    api: { root: "apps/api", schema: "clean-backend", transports: ["http", "cli", "mcp"] },
+    worker: { root: "apps/worker", schema: "clean-backend", transports: ["lambda"], modules: "lib/*" },
     contracts: { root: "packages/contracts", schema: "spec-plan" },
   },
 };
 ```
+
+Every `clean-backend` product lists the transports that reach it under `transports`. The available transports are `http`, `cli`, `mcp` and `lambda`.
 
 - Declare a legacy product with `root` and `legacy: true`. Factory skips its checks, test generation, tests, preparation and review. A fix must name it and use a schema that builds no product code. See [Migrating an app the Strangler Fig way](upgrading.md#migrating-an-app-the-strangler-fig-way).
 - An active product's settings come from its schema's defaults, then the top level of `factory.config.ts`, then its own entry. Its roots (`modules`, `acceptance`, `integration`, `unit`, `entry`) are read inside its folder.
@@ -24,7 +26,7 @@ A project with no `products` has one product at its root and works as before. A 
 ```ts
 export default {
   products: {
-    api: { root: "apps/api", schema: "clean-cli" },
+    api: { root: "apps/api", schema: "clean-backend", transports: ["http", "cli", "mcp"] },
     web: { root: "apps/web", schema: "clean-react" },
   },
 };

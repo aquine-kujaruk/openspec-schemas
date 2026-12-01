@@ -11,7 +11,7 @@ const modulePattern = "module-root/*";
 const layoutSchema = z.array(z.object({ paths: z.array(z.string()), regularExpression: z.boolean().optional() }));
 
 const forbiddenNames: () => Set<string> = () => {
-  const names = new Set<string>();
+  const names = new Set(["transports"]);
 
   for (const { definition, workstreams } of catalogues) {
     names.add(definition.name);

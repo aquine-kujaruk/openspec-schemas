@@ -111,6 +111,7 @@ export const defaults: FactoryConfig = {
   entry: ["src/*.ts"],
   frameworks: { core: nothing, infrastructure: nothing },
   schemaPackage: "zod",
+  settings: {},
   review,
   ignore: [],
   allowUnmatched: ["*.config.*", "test/e2e/**", "test/*.ts", "test/**/*.md", "openspec/**"],

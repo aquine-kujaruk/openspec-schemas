@@ -198,30 +198,4 @@ describe('Feature: architecture/controllers Specification', () => {
       await steps.brokenAsExpected()
     })
   })
-
-  describe('Rule: module-has-a-controller · a module with use cases is reached through a controller', () => {
-    // Line 140
-    test('`use-cases-without-framework` breaks module-has-a-controller', async () => {
-      const steps = createSteps()
-
-      // Given the example `use-cases-without-framework`
-      await steps.exampleFolder('use-cases-without-framework')
-      // When rule `module-has-a-controller` is checked
-      await steps.ruleChecked('module-has-a-controller')
-      // Then it is broken in the files the expectation records
-      await steps.brokenAsExpected()
-    })
-
-    // Line 140
-    test('`framework-without-controller` breaks module-has-a-controller', async () => {
-      const steps = createSteps()
-
-      // Given the example `framework-without-controller`
-      await steps.exampleFolder('framework-without-controller')
-      // When rule `module-has-a-controller` is checked
-      await steps.ruleChecked('module-has-a-controller')
-      // Then it is broken in the files the expectation records
-      await steps.brokenAsExpected()
-    })
-  })
 })

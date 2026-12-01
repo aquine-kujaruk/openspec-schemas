@@ -62,7 +62,7 @@ const ReviewResponseSchema = z.object({
 const WorkstreamTopologyResponseSchema = z.object({ dependsOn: StringsResponseSchema });
 const TopologyResponseSchema = z.record(z.string(), WorkstreamTopologyResponseSchema);
 
-export const ConfigResponseSchema = z.object({
+const ConfigDefaultsResponseSchema = z.object({
   modules: z.string(),
   acceptance: z.string(),
   productSpecs: z.string(),
@@ -73,12 +73,17 @@ export const ConfigResponseSchema = z.object({
   entry: StringsResponseSchema,
   frameworks: FrameworksResponseSchema,
   schemaPackage: z.string(),
+  settings: z.record(z.string(), z.unknown()).optional(),
   emergent: z.record(z.string(), z.string()).optional(),
   platform: PlatformResponseSchema,
   review: ReviewResponseSchema,
   ignore: StringsResponseSchema,
   allowUnmatched: StringsResponseSchema,
   workstreams: TopologyResponseSchema,
+});
+
+export const ConfigResponseSchema = ConfigDefaultsResponseSchema.extend({
+  settings: z.record(z.string(), z.unknown()).default({}),
 });
 
 const callable = <Callback extends (...args: never[]) => unknown>() =>
@@ -113,7 +118,9 @@ const DefinitionResponseSchema = z.object({
   workstreams: StringsResponseSchema,
   validator: z.string(),
   questions: z.string(),
-  defaults: ConfigResponseSchema.partial(),
+  defaults: ConfigDefaultsResponseSchema.partial(),
+  settings: z.custom<NonNullable<SchemaDefinition["settings"]>>((value) => value instanceof z.ZodType).optional(),
+  exampleSettings: z.record(z.string(), z.unknown()).optional(),
   checks: z.array(CheckResponseSchema).optional(),
   spike: z.object({ workstream: z.string() }).optional(),
 });
@@ -125,7 +132,7 @@ const VariantResponseSchema = DefinitionResponseSchema.partial().extend({
   extends: z.string(),
 });
 
-const OverridesResponseSchema = ConfigResponseSchema.partial().extend({
+const OverridesResponseSchema = ConfigDefaultsResponseSchema.partial().extend({
   frameworks: z.object({ core: VetoResponseSchema.partial().optional(), infrastructure: VetoResponseSchema.partial().optional() }).optional(),
   platform: z.union([z.string(), PlatformResponseSchema]).optional(),
   review: ReviewResponseSchema.partial().extend({ batch: BatchResponseSchema.partial().optional() }).optional(),
@@ -144,7 +151,7 @@ export const CoreModuleResponseSchema = z.object({
     workstreams: StringsResponseSchema,
     topology: TopologyResponseSchema,
     checks: z.array(CheckResponseSchema).optional(),
-    examples: ConfigResponseSchema.partial().optional(),
+    examples: ConfigDefaultsResponseSchema.partial().optional(),
   }),
 });
 
@@ -159,18 +166,37 @@ export const WorkstreamModuleResponseSchema = z.object({
 
 const guidance = z.object({ name: z.string(), paths: StringsResponseSchema, guidance: z.string() });
 
+const withSettings = <Shape extends z.ZodRawShape>(known: z.ZodObject<Shape>) =>
+  z.looseObject(known.shape).transform((value) => {
+    const config = { ...value };
+    const source = value.settings;
+
+    const settings: Record<string, unknown> =
+      typeof source === "object" && source !== null ? { ...source } : {};
+
+    for (const [key, setting] of Object.entries(value)) {
+      if (Object.hasOwn(known.shape, key)) continue;
+      settings[key] = setting;
+      delete config[key];
+    }
+
+    return { ...config, settings };
+  });
+
+const ProductEntryResponseSchema = withSettings(OverridesResponseSchema.extend({ root: z.string().min(1), schema: z.string().min(1), legacy: z.literal(false).optional() }));
+
 export const ProjectConfigModuleResponseSchema = z.object({
-  default: OverridesResponseSchema.extend({
+  default: withSettings(OverridesResponseSchema.extend({
     schema: z.string().optional(),
-    products: z.record(z.string(), z.discriminatedUnion("legacy", [
+    products: z.record(z.string(), z.union([
       z.object({ root: z.string().min(1), legacy: z.literal(true) }),
-      OverridesResponseSchema.extend({ root: z.string().min(1), schema: z.string().min(1), legacy: z.literal(false).optional() }),
+      ProductEntryResponseSchema,
     ])).optional(),
     implement: z.object({ runner: z.union([z.literal("session"), z.object({ command: z.string() })]).optional() }).optional(),
     protectedAreas: z.array(guidance).optional(),
     restrictedAreas: z.array(guidance).optional(),
     language: z.string().optional(),
-  }),
+  })),
 });
 
 export function validatorModuleResponseSchema<

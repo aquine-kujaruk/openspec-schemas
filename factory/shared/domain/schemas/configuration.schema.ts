@@ -14,13 +14,13 @@ export type Overrides = Omit<DeepPartial<FactoryConfig>, "platform"> & {
 };
 
 export type LegacyProductEntry = { root: string; legacy: true };
-export type ProductEntry = (Overrides & { root: string; schema: string; legacy?: false }) | LegacyProductEntry;
+export type ProductEntry = (Overrides & Record<string, unknown> & { root: string; schema: string; legacy?: false }) | LegacyProductEntry;
 export const isLegacy = (entry: ProductEntry): entry is LegacyProductEntry => entry.legacy === true;
 
 export type ProtectedAreaAddition = { name: string; paths: string[]; guidance: string };
 export type RestrictedAreaAddition = { name: string; paths: string[]; guidance: string };
 
-export type ProjectConfig = Overrides & {
+export type ProjectConfig = Overrides & Record<string, unknown> & {
   schema?: string;
   products?: Record<string, ProductEntry>;
   implement?: { runner?: RunnerParams };

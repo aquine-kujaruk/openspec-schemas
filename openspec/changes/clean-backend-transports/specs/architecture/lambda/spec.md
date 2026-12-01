@@ -4,7 +4,7 @@
 
 `@by:person`
 
-Every Lambda handler of a `clean-backend` product whose transports include `lambda` (`framework/handlers/<module>.handler.ts` when `lambda` is the product's only transport, `framework/handlers/<module>[.<function>].lambda.handler.ts` otherwise) SHALL export `handler(event)`, the function AWS Lambda invokes, which builds the shared router with the module's controllers and returns what the routed method returns. A module MAY have one Lambda handler per function it deploys.
+Every Lambda handler of a `clean-backend` product whose transports include `lambda` (`framework/handlers/<module>[.<function>].lambda.handler.ts`, or `framework/handlers/<module>.handler.ts` as a shorthand when `lambda` is the product's only transport) SHALL export `handler(event)`, the function AWS Lambda invokes, which builds the shared router with the module's controllers and returns what the routed method returns. A module MAY have one Lambda handler per function it deploys.
 
 #### Scenario Outline: `<example>` breaks lambda-handler-exports-handler
 

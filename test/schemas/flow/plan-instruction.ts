@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { schema } from "../../../factory/plant.ts";
 
-const SCHEMAS = ["clean-cli", "clean-lambda", "clean-react", "spec-plan"];
+const SCHEMAS = ["clean-backend", "clean-react", "spec-plan"];
 
 async function planInstructionOf(name: string): Promise<string> {
   const { definition } = await schema.loadSchema(name);

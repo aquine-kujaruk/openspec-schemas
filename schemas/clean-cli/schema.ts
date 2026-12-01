@@ -25,6 +25,7 @@ export default {
   ),
   core: "clean-core",
   workstreams: ["cli-framework"],
+  exampleSettings: { transports: ["http", "cli", "mcp", "lambda"] },
   defaults: {
     ...defaults,
     frameworks: { core: delivery, infrastructure: delivery },

@@ -27,10 +27,22 @@ describe('Feature: architecture/handlers Specification', () => {
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })
+
+    // Line 11
+    test('`handler-without-its-transport` breaks handler-enters-one-transport', async () => {
+      const steps = createSteps()
+
+      // Given the example `handler-without-its-transport`
+      await steps.exampleFolder('handler-without-its-transport')
+      // When rule `handler-enters-one-transport` is checked
+      await steps.ruleChecked('handler-enters-one-transport')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
   })
 
   describe('Rule: route-table-is-typed · a route names a controller and one of its static methods', () => {
-    // Line 27
+    // Line 28
     test('`route-names-method-by-string` breaks route-table-is-typed', async () => {
       const steps = createSteps()
 
@@ -44,7 +56,7 @@ describe('Feature: architecture/handlers Specification', () => {
   })
 
   describe('Rule: controller-methods-are-static · a backend controller exposes static methods', () => {
-    // Line 42
+    // Line 43
     test('`instance-method-controller` breaks controller-methods-are-static', async () => {
       const steps = createSteps()
 
@@ -58,7 +70,7 @@ describe('Feature: architecture/handlers Specification', () => {
   })
 
   describe('Rule: transport-translates-results · one file turns results into the transport\'s answer', () => {
-    // Line 57
+    // Line 58
     test('`handler-maps-exit-code` breaks transport-translates-results', async () => {
       const steps = createSteps()
 
@@ -66,6 +78,82 @@ describe('Feature: architecture/handlers Specification', () => {
       await steps.exampleFolder('handler-maps-exit-code')
       // When rule `transport-translates-results` is checked
       await steps.ruleChecked('transport-translates-results')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 58
+    test('`controller-maps-status` breaks transport-translates-results', async () => {
+      const steps = createSteps()
+
+      // Given the example `controller-maps-status`
+      await steps.exampleFolder('controller-maps-status')
+      // When rule `transport-translates-results` is checked
+      await steps.ruleChecked('transport-translates-results')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 58
+    test('`mcp-handler-sets-is-error` breaks transport-translates-results', async () => {
+      const steps = createSteps()
+
+      // Given the example `mcp-handler-sets-is-error`
+      await steps.exampleFolder('mcp-handler-sets-is-error')
+      // When rule `transport-translates-results` is checked
+      await steps.ruleChecked('transport-translates-results')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
+  describe('Rule: route-knows-its-transport · a route says which transport reaches it', () => {
+    // Line 75
+    test('`route-without-transport` breaks route-knows-its-transport', async () => {
+      const steps = createSteps()
+
+      // Given the example `route-without-transport`
+      await steps.exampleFolder('route-without-transport')
+      // When rule `route-knows-its-transport` is checked
+      await steps.ruleChecked('route-knows-its-transport')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 75
+    test('`route-with-undeclared-transport` breaks route-knows-its-transport', async () => {
+      const steps = createSteps()
+
+      // Given the example `route-with-undeclared-transport`
+      await steps.exampleFolder('route-with-undeclared-transport')
+      // When rule `route-knows-its-transport` is checked
+      await steps.ruleChecked('route-knows-its-transport')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
+  describe('Rule: http-handler-exports-an-app · an HTTP handler exports an app the tests can call', () => {
+    // Line 91
+    test('`http-handler-serves` breaks http-handler-exports-an-app', async () => {
+      const steps = createSteps()
+
+      // Given the example `http-handler-serves`
+      await steps.exampleFolder('http-handler-serves')
+      // When rule `http-handler-exports-an-app` is checked
+      await steps.ruleChecked('http-handler-exports-an-app')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 91
+    test('`http-handler-without-app` breaks http-handler-exports-an-app', async () => {
+      const steps = createSteps()
+
+      // Given the example `http-handler-without-app`
+      await steps.exampleFolder('http-handler-without-app')
+      // When rule `http-handler-exports-an-app` is checked
+      await steps.ruleChecked('http-handler-exports-an-app')
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })

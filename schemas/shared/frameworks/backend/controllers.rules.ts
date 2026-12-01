@@ -2,24 +2,25 @@ import { existsSync, globSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { classesOf, pascal, type Layer, type Options } from "factory/sdk";
 import ts from "typescript";
+import { routeSources, selectedTransports } from "./transports.ts";
 
 const CONTROLLER = /\/framework\/controllers\/[\w-]+\.controller\.ts$/;
 const SAGA = /\/framework\/sagas\/([\w-]+)\.saga\.ts$/;
-const DELIVERY = /\/framework\/(?:handlers\/[\w-]+\.(?:handler|routes)\.ts|[\w-]+\.composition\.ts)$/;
+const DELIVERY = /\/framework\/(?:handlers\/[\w.-]+\.(?:handler|routes)\.ts|[\w-]+\.composition\.ts)$/;
 const FRAMEWORK_CONFIG = /\/framework\/(?:.*\/)?[^/]+\.(?:json|schema\.ts)$/;
 const SHARED_FRAMEWORK = /\/shared\/framework\//;
 const COMMAND = /^[a-z]+(?:-[a-z]+)* [a-z]+(?:-[a-z]+)*$/;
 
-function commandsAreResourceFirst(path: string, content: string): boolean {
-  const source = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true);
-  const valid = (node: ts.Node): boolean => {
-    if (ts.isPropertyAssignment(node) && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) && node.name.text === "command" &&
-      ts.isStringLiteralLike(node.initializer) && !COMMAND.test(node.initializer.text)) return false;
+function commandsAreResourceFirst(path: string, content: string, onlyCli: boolean): boolean {
+  const sourceFile = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true);
 
-    return ts.forEachChild(node, (child) => valid(child) ? undefined : true) !== true;
-  };
+  return routeSources(sourceFile).every((source) => {
+    const kind = source?.get("kind");
+    if (kind ? !ts.isStringLiteralLike(kind) || kind.text !== "cli" : !onlyCli) return true;
+    const command = source?.get("command");
 
-  return valid(source);
+    return !command || !ts.isStringLiteralLike(command) || COMMAND.test(command.text);
+  });
 }
 
 function constructsUseCases(path: string, content: string): boolean {
@@ -177,6 +178,7 @@ function parsesConfiguration(json: string): boolean {
 
 /** A bounded context's backend framework composes its use cases and coordinates with other contexts through sagas. */
 export const controllers = (o: Options): Layer => {
+  const transports = selectedTransports(o);
   const root = o.modules.replace(/\/\*$/, "");
   const controllersAt = `${o.modules}/framework/controllers/**`;
   const sagasAt = `${o.modules}/framework/sagas/**`;
@@ -205,8 +207,8 @@ export const controllers = (o: Options): Layer => {
         {
           id: "cli-commands-are-noun-verb",
           title: "a CLI command names its resource, then the verb",
-          check: () => ctx.files().inFolder(`${o.modules}/framework/handlers/**`).should().adhereTo(
-            (file) => !file.path.endsWith(".routes.ts") || commandsAreResourceFirst(file.path, file.content),
+          check: () => !transports.includes("cli") ? Promise.resolve([]) : ctx.files().inFolder(`${o.modules}/framework/handlers/**`).should().adhereTo(
+            (file) => !file.path.endsWith(".routes.ts") || commandsAreResourceFirst(file.path, file.content, transports.length === 1),
             "[cli-commands-are-noun-verb] declare commands as resource followed by verb, for example work-order validate",
           ).check(ctx.opts),
         },

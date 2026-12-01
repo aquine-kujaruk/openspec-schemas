@@ -36,7 +36,7 @@ The package offers one schema for a backend, `clean-backend`: the clean core plu
 - `clean-cli` and `clean-lambda` are retired with no alias; a project on them moves to `clean-backend`, with the Strangler Fig procedure of `legacy-products` when the move is large. Keeping them as aliases was discarded. @by:person
 - The workstream is named `backend-framework`, after the kind of product its transports serve. @by:agent
 - A schema declares the settings a project may give it (`settings`, a zod object) and the factory hands what the project set to the rules as `options.settings`, so `factory/` never names `transports`. A `transports` key typed in the factory's own configuration schema was discarded by `factory-knows-no-schema`. @by:agent
-- A product with one transport keeps `<module>.handler.ts` and routes without `kind`; a product with several names `<module>[.<name>].<transport>.handler.ts`. Renaming every handler of this repository was discarded: it changes nothing a rule checks. @by:agent
+- Every product accepts `<module>[.<name>].<transport>.handler.ts` for each transport it lists, so a module may have one handler per Lambda function; a product with exactly one transport may keep `<module>.handler.ts` as a shorthand, with routes without `kind`. Renaming every handler of this repository was discarded: it changes nothing a rule checks. @by:agent
 - The transport-specific rules stay in the layer of the spec they belong to (`cli-commands-are-noun-verb` in controllers, the Lambda rules in `lambda.rules.ts`) and check only products whose `transports` include them. @by:agent
 - `schemas/shared/frameworks/backend/` stays where it is; moving it under `schemas/clean-backend/` was discarded as churn with no behaviour. @by:agent
 - Example names of the consolidated specs that only use `clean-cli` as a string for a fixture schema (`repository/build`, `flow/plan`, `flow/plan-validation`, `factory/*`) stay: their step adapters write that schema themselves. @by:agent
@@ -155,16 +155,16 @@ export type SchemaDefinition = {
 
 Start with the types; the configuration and the catalog build on them, in series:
 
-- [ ] app-domain: add `settings` to `Options` and an optional `settings` zod object to `SchemaDefinition` in `factory/shared/domain/schemas/line-types.schema.ts`; `pnpm run typecheck` passes with `settings: {}` wherever an `Options` is built
-- [ ] app-domain: let a product entry and the top level of `factory.config.ts` carry keys the factory does not know in `factory/shared/domain/schemas/configuration.schema.ts`, kept aside as the project's settings instead of being refused
-- [ ] adapters: in `factory/engineering/infrastructure/adapters/catalog.adapter.ts`, merge the settings in the order schema defaults, top level, product entry, parse them with the schema's `settings` when it declares one, and fail with `<product>: <message of the parse>` when they do not parse; a schema with no `settings` gets `{}`
-- [ ] adapters: pass the parsed settings as `options.settings` to every workstream's `layers` and `config` in the same adapter
+- [x] app-domain: add `settings` to `Options` and an optional `settings` zod object to `SchemaDefinition` in `factory/shared/domain/schemas/line-types.schema.ts`; `pnpm run typecheck` passes with `settings: {}` wherever an `Options` is built
+- [x] app-domain: let a product entry and the top level of factory.config.ts carry keys the factory does not know in `factory/shared/domain/schemas/configuration.schema.ts`, kept aside as the project's settings instead of being refused
+- [x] adapters: in `factory/engineering/infrastructure/adapters/catalog.adapter.ts`, merge the settings in the order schema defaults, top level, product entry, parse them with the schema's `settings` when it declares one, and fail with `<product>: <message of the parse>` when they do not parse; a schema with no `settings` gets `{}`
+- [x] adapters: pass the parsed settings as `options.settings` to every workstream's `layers` and `config` in the same adapter
 
 Prove it with the products tests, which already build projects with products, and keep the genericity test honest:
 
-- [ ] add to `test/schemas/products.test.ts` a case whose scratch schema declares `settings: z.object({ transports: z.array(z.string()) })` and whose product sets `transports: ["cli"]`, and assert the layers receive `{ transports: ["cli"] }`; add a case where the value does not parse and assert the error names the product
-- [ ] add `"transports"` to the words `test/schemas/factory-knows-no-schema.test.ts` forbids in `factory/`
-- [ ] verify the phase: `pnpm run test -- test/schemas` and `pnpm run factory:dev line check`
+- [x] add to `test/schemas/products.test.ts` a case whose scratch schema declares `settings: z.object({ transports: z.array(z.string()) })` and whose product sets `transports: ["cli"]`, and assert the layers receive `{ transports: ["cli"] }`; add a case where the value does not parse and assert the error names the product
+- [x] add `"transports"` to the words `test/schemas/factory-knows-no-schema.test.ts` forbids in `factory/`
+- [x] verify the phase: `pnpm run test -- test/schemas` and `pnpm run factory:dev line check`
 
 ### Phase 2: clean-backend and its transports
 
@@ -237,72 +237,75 @@ export const app: Hono; // built from the module's http routes; never calls serv
 
 Create the schema first; the workstream folder and its files follow, and the four scaffolds may be written in parallel once `sources.ts` exists:
 
-- [ ] write `schemas/clean-backend/schema.ts` as the seam above, with the `PHASES` text of `schemas/clean-cli/schema.ts`
-- [ ] write `schemas/clean-backend/workstreams/backend-framework/workstream.ts`, whose `layers` are `controllers(options)`, `handlers(options)` and `lambda(options)` and whose examples are the shared `controllers.examples.md`, `handlers.examples.md` and the moved `lambda.examples.md`
-- [ ] move `schemas/clean-lambda/workstreams/lambda-framework/lambda.rules.ts` to `schemas/clean-backend/workstreams/backend-framework/lambda.rules.ts`, checking only when `options.settings.transports` includes `lambda`, and finding handlers named `<module>.handler.ts` or `<module>[.<name>].lambda.handler.ts`
-- [ ] move `lambda.examples.md` to `schemas/clean-backend/workstreams/backend-framework/lambda.examples.md`, renaming its scaffold `router/lambda-routing.ts` to `router/lambda.ts`, adding `answer` beside `matchesLambda`, and giving every route source its `kind`
-- [ ] move `lambda-routing.ts` to `schemas/clean-backend/workstreams/backend-framework/lambda.ts`, identical to the scaffold, so `test/schemas/handlers-runtime.test.ts` imports it from there
-- [ ] add the scaffold `src/shared/framework/router/sources.ts` to `schemas/shared/frameworks/backend/handlers.examples.md`, as the seam above
-- [ ] add the scaffold `src/shared/framework/router/http.ts` to `handlers.examples.md`, reading a Hono `Context` into the request and answering with `STATUSES`
-- [ ] add the scaffold `src/shared/framework/router/mcp.ts` to `handlers.examples.md`, answering a text content and `isError: true` when the result has a failure
-- [ ] add the scaffold `src/<module>/framework/handlers/<module>.http.handler.ts` to `handlers.examples.md`: a Hono `app` that registers each http route of the module's table on its method and path and answers through `router/http.ts`
-- [ ] add the scaffold `src/<module>/framework/handlers/<module>.mcp.handler.ts` to `handlers.examples.md`: a function that registers each mcp route as a tool on the `McpServer` it receives and answers through `router/mcp.ts`
-- [ ] give the `CliSource` of the scaffold `router/index.ts` in `handlers.examples.md` the optional `kind: "cli"`, so a one-transport product's routes stay valid
+- [x] write `schemas/clean-backend/schema.ts` as the seam above, with the `PHASES` text of `schemas/clean-cli/schema.ts`
+- [x] write `schemas/clean-backend/workstreams/backend-framework/workstream.ts`, whose `layers` are `controllers(options)`, `handlers(options)` and `lambda(options)` and whose examples are the shared `controllers.examples.md`, `handlers.examples.md` and the moved `lambda.examples.md`
+- [x] move `schemas/clean-lambda/workstreams/lambda-framework/lambda.rules.ts` to `schemas/clean-backend/workstreams/backend-framework/lambda.rules.ts`, checking only when `options.settings.transports` includes `lambda`, and finding handlers named `<module>.handler.ts` or `<module>[.<name>].lambda.handler.ts`
+- [x] move `lambda.examples.md` to `schemas/clean-backend/workstreams/backend-framework/lambda.examples.md`, renaming its scaffold router/lambda-routing.ts to router/lambda.ts, adding `answer` beside `matchesLambda`, and giving every route source its `kind`
+- [x] move `lambda-routing.ts` to `schemas/clean-backend/workstreams/backend-framework/lambda.ts`, identical to the scaffold, so `test/schemas/handlers-runtime.test.ts` imports it from there
+- [x] add the scaffold src/shared/framework/router/sources.ts to `schemas/shared/frameworks/backend/handlers.examples.md`, as the seam above
+- [x] add the scaffold src/shared/framework/router/http.ts to `handlers.examples.md`, reading a Hono `Context` into the request and answering with `STATUSES`
+- [x] add the scaffold src/shared/framework/router/mcp.ts to `handlers.examples.md`, answering a text content and `isError: true` when the result has a failure
+- [x] add the scaffold `src/<module>/framework/handlers/<module>.http.handler.ts` to `handlers.examples.md`: a Hono `app` that registers each http route of the module's table on its method and path and answers through router/http.ts
+- [x] add the scaffold `src/<module>/framework/handlers/<module>.mcp.handler.ts` to `handlers.examples.md`: a function that registers each mcp route as a tool on the `McpServer` it receives and answers through router/mcp.ts
+- [x] give the `CliSource` of the scaffold router/index.ts in `handlers.examples.md` the optional `kind: "cli"`, so a one-transport product's routes stay valid
 
 The rules come next. Each one reads `options.settings.transports`; a product with one transport accepts handlers named `<module>.handler.ts` and routes without `kind`. These rule edits are independent of each other:
 
-- [ ] in `schemas/shared/frameworks/backend/handlers.rules.ts`, make `handler-enters-one-transport` accept `<module>.handler.ts` only with one transport and `<module>[.<name>].<transport>.handler.ts` with a listed transport otherwise, and add the case `handler-without-its-transport` to `handlers.examples.md`
-- [ ] in `handlers.rules.ts`, make `transport-translates-results` require one `shared/framework/router/<transport>.ts` per listed transport and refuse a status or error-flag mapping anywhere else; add the cases `controller-maps-status` and `mcp-handler-sets-is-error` to `handlers.examples.md`
-- [ ] add `route-knows-its-transport` to `handlers.rules.ts`: with several transports every route source has a `kind` of a listed transport (`api-gateway` and `domain-event` count as `lambda`); add the cases `route-without-transport` and `route-with-undeclared-transport` to `handlers.examples.md`
-- [ ] add `http-handler-exports-an-app` to `handlers.rules.ts`: a `*.http.handler.ts` exports `app` and imports nothing from `@hono/node-server`; add the cases `http-handler-serves` and `http-handler-without-app` to `handlers.examples.md`
-- [ ] make `cli-commands-are-noun-verb` in `schemas/shared/frameworks/backend/controllers.rules.ts` check only when the transports include `cli`, and only routes whose source is a CLI command
-- [ ] keep `schemas/clean-cli/workstreams/cli-framework/workstream.ts` working until `schemas/clean-cli/` is deleted: give its layers `settings: { transports: ["cli"] }` when the options carry none
-- [ ] write `schemas/clean-backend/workstreams/backend-framework/SKILL.md`: what it owns (`src/<module>/framework/{controllers,sagas,handlers}`, `src/shared/framework/router/`), one route table per module with each route's `kind`, one handler per runtime entry, the translation file per transport, Hono only in `framework/` and the HTTP app served only by the entry with `@hono/node-server`, MCP tools as routes, and the Lambda paragraph of the old skill naming `router/lambda.ts`
+- [x] in `schemas/shared/frameworks/backend/handlers.rules.ts`, make `handler-enters-one-transport` accept `<module>[.<name>].<transport>.handler.ts` for any listed transport, and `<module>.handler.ts` only when there is exactly one transport, and add the case `handler-without-its-transport` to `handlers.examples.md`
+- [x] in `handlers.rules.ts`, make `transport-translates-results` require one `shared/framework/router/<transport>.ts` per listed transport and refuse a status or error-flag mapping anywhere else; add the cases `controller-maps-status` and `mcp-handler-sets-is-error` to `handlers.examples.md`
+- [x] add `route-knows-its-transport` to `handlers.rules.ts`: with several transports every route source has a `kind` of a listed transport (`api-gateway` and `domain-event` count as `lambda`); add the cases `route-without-transport` and `route-with-undeclared-transport` to `handlers.examples.md`
+- [x] add `http-handler-exports-an-app` to `handlers.rules.ts`: a `*.http.handler.ts` exports `app` and imports nothing from `@hono/node-server`; add the cases `http-handler-serves` and `http-handler-without-app` to `handlers.examples.md`
+- [x] make `cli-commands-are-noun-verb` in `schemas/shared/frameworks/backend/controllers.rules.ts` check only when the transports include `cli`, and only routes whose source is a CLI command
+- [x] keep `schemas/clean-cli/workstreams/cli-framework/workstream.ts` working until `schemas/clean-cli/` is deleted: give its layers `settings: { transports: ["cli"] }` when the options carry none
+- [x] write `schemas/clean-backend/workstreams/backend-framework/SKILL.md`: what it owns (`src/<module>/framework/{controllers,sagas,handlers}`, `src/shared/framework/router/`), one route table per module with each route's `kind`, one handler per runtime entry, the translation file per transport, Hono only in `framework/` and the HTTP app served only by the entry with `@hono/node-server`, MCP tools as routes, and the Lambda paragraph of the old skill naming router/lambda.ts
 
 The tests of the HTTP scaffold need Hono in this repository; add it as a development dependency only, since the package never carries it:
 
-- [ ] add `hono@4.13.19` and `@hono/node-server@2.1.9` to `devDependencies` in `package.json` with `pnpm add -D`, updating `pnpm-lock.yaml`
-- [ ] change the import of `matchesLambda` in `test/schemas/handlers-runtime.test.ts` to `schemas/clean-backend/workstreams/backend-framework/lambda.ts`
-- [ ] add to `test/schemas/handlers-runtime.test.ts` a case where the scaffold's HTTP `app` over a route `GET /orders` answers 200 to `app.fetch(new Request("http://test/orders"))`, and 400 when the controller returns an `invalid` failure
+- [x] add `hono@4.13.19` and `@hono/node-server@2.1.9` to `devDependencies` in `package.json` with `pnpm add -D`, updating `pnpm-lock.yaml`
+- [x] change the import of `matchesLambda` in `test/schemas/handlers-runtime.test.ts` to `schemas/clean-backend/workstreams/backend-framework/lambda.ts`
+- [x] add to `test/schemas/handlers-runtime.test.ts` a case where the scaffold's HTTP `app` over a route `GET /orders` answers 200 to `app.fetch(new Request("http://test/orders"))`, and 400 when the controller returns an `invalid` failure
 
 Generate the tests of the new holder and record what each rule reports, in series:
 
-- [ ] run `pnpm run factory:dev gauge make`; afterwards `schemas/clean-backend/workstreams/backend-framework/handlers.feature.test.ts` holds the rows of the handlers delta spec
-- [ ] run `pnpm run factory:dev expect handlers`; afterwards each new handlers case names the file its example breaks
-- [ ] run `pnpm run factory:dev expect controllers`; afterwards `flat-verb-command` still names its routes file
-- [ ] run `pnpm run factory:dev expect lambda`; afterwards `handler-default-export` and `route-without-source` name their files
-- [ ] verify the phase: `pnpm run test -- schemas/clean-backend schemas/shared test/schemas`
+- [x] run `pnpm run factory:dev gauge make`; afterwards `schemas/clean-backend/workstreams/backend-framework/handlers.feature.test.ts` holds the rows of the handlers delta spec
+- [x] run `pnpm run factory:dev expect handlers`; afterwards each new handlers case names the file its example breaks
+- [x] run `pnpm run factory:dev expect controllers`; afterwards `flat-verb-command` still names its routes file
+- [x] run `pnpm run factory:dev expect lambda`; afterwards `handler-default-export` and `route-without-source` name their files
+- [x] verify the phase: `pnpm run test -- schemas/clean-backend schemas/shared test/schemas`
 
 ### Phase 3: The package offers clean-backend and no longer clean-cli or clean-lambda
 
 The packages list their schemas; `backend` and `fullstack` now carry `clean-backend` and `spec-plan` (and `clean-react` for `fullstack`). `clean-lambda` has no project here, so its folder goes now; `schemas/clean-cli/` stays until this repository's own configuration moves (see Next step), but no package ships it. These tasks are independent of each other, except the last:
 
-- [ ] list `clean-backend` and `spec-plan` in `schemas` of `packages/backend.ts`, and say "over the clean-backend and spec-plan schemas" in its description
-- [ ] list `clean-backend` in place of `clean-cli` and `clean-lambda` in `packages/fullstack.ts`, and update its description
-- [ ] delete `schemas/clean-lambda/`
-- [ ] make `tools/build.test.ts` expect `record.schemas["clean-backend"]?.workstreams` to contain `backend-framework`, in place of the `clean-lambda` and `clean-cli` expectations
-- [ ] set `SCHEMAS` in `test/schemas/flow/plan-instruction.ts` to `["clean-backend", "clean-react", "spec-plan"]`
-- [ ] make `test/schemas/core.test.ts` load `clean-backend` where it loads `clean-cli`, and expect `backend-framework` at `schemas/clean-backend/workstreams/backend-framework`
-- [ ] make `test/schemas/holders.test.ts` lay out `schemas/clean-backend` in its scratch repository in place of `schemas/clean-cli`, and expect `clean-backend` from `projectSchemaName`
-- [ ] make `test/schemas/products.test.ts` use `clean-backend` with `transports: ["cli"]` where it names `clean-cli` for a product
-- [ ] verify the phase: `pnpm run check`
+- [x] list `clean-backend` and `spec-plan` in `schemas` of `packages/backend.ts`, and say "over the clean-backend and spec-plan schemas" in its description
+- [x] list `clean-backend` in place of `clean-cli` and `clean-lambda` in `packages/fullstack.ts`, and update its description
+- [x] delete `schemas/clean-lambda/`
+- [x] make `tools/build.test.ts` expect `record.schemas["clean-backend"]?.workstreams` to contain `backend-framework`, in place of the `clean-lambda` and `clean-cli` expectations
+- [x] set `SCHEMAS` in `test/schemas/flow/plan-instruction.ts` to `["clean-backend", "clean-react", "spec-plan"]`
+- [x] make `test/schemas/core.test.ts` load `clean-backend` where it loads `clean-cli`, and expect `backend-framework` at `schemas/clean-backend/workstreams/backend-framework`
+- [x] make `test/schemas/holders.test.ts` lay out `schemas/clean-backend` in its scratch repository in place of `schemas/clean-cli`, and expect `clean-backend` from `projectSchemaName`
+- [x] make `test/schemas/products.test.ts` use `clean-backend` with `transports: ["cli"]` where it names `clean-cli` for a product
+- [x] verify the phase: `pnpm run check`
 
 ### Phase 4: The documentation names one backend schema
 
 Every document a person or an agent reads to pick a schema now names `clean-backend` and its transports. These tasks may go in parallel:
 
-- [ ] in `README.md`, replace the `clean-cli` and `clean-lambda` lines with one `clean-backend` line that names its transports and shows `transports` in a product entry
-- [ ] in `CONTRIBUTING.md`, replace `clean-cli` and `clean-lambda` in the schema list and the "adding a schema" section with `clean-backend` and how to add a transport (a route format, a translation file, its rules gated by `transports`)
-- [ ] in `docs/products.md`, show `api: { root: "apps/api", schema: "clean-backend", transports: ["http", "cli", "mcp"] }` in the examples and explain that each product lists its transports
+- [x] in `README.md`, replace the `clean-cli` and `clean-lambda` lines with one `clean-backend` line that names its transports and shows `transports` in a product entry
+- [x] in `CONTRIBUTING.md`, replace `clean-cli` and `clean-lambda` in the schema list and the "adding a schema" section with `clean-backend` and how to add a transport (a route format, a translation file, its rules gated by `transports`)
+- [x] in `docs/products.md`, show `api: { root: "apps/api", schema: "clean-backend", transports: ["http", "cli", "mcp"] }` in the examples and explain that each product lists its transports
 The upgrade notes get one section, "One backend schema", written in these steps, in series:
 
-- [ ] open the section in `docs/upgrading.md` saying that `clean-backend`, once the old name of `clean-cli`, now names the one backend schema
-- [ ] add to that section of `docs/upgrading.md` the configuration move: `schema: "clean-cli"` becomes `schema: "clean-backend", transports: ["cli"]`, and `clean-lambda` becomes `transports: ["lambda"]`
-- [ ] add to that section of `docs/upgrading.md` the renames: `cli-framework` and `lambda-framework` become `backend-framework` in active plans, and `router/lambda-routing.ts` becomes `router/lambda.ts`
-- [ ] add to that section of `docs/upgrading.md` that a large move follows the Strangler Fig procedure of `legacy-products`
-- [ ] verify the phase: `pnpm run check`
+- [x] open the section in `docs/upgrading.md` saying that `clean-backend`, once the old name of `clean-cli`, now names the one backend schema
+- [x] add to that section of `docs/upgrading.md` the configuration move: `schema: "clean-cli"` becomes `schema: "clean-backend", transports: ["cli"]`, and `clean-lambda` becomes `transports: ["lambda"]`
+- [x] add to that section of `docs/upgrading.md` the renames: `cli-framework` and `lambda-framework` become `backend-framework` in active plans, and router/lambda-routing.ts becomes router/lambda.ts
+- [x] add to that section of `docs/upgrading.md` that a large move follows the Strangler Fig procedure of `legacy-products`
+- [x] verify the phase: `pnpm run check`
 
 ## Feedback
+
+- **the implement phase**: Two Lambda functions in a Lambda-only module need distinct paths. Every product accepts <module>[.<name>].<transport>.handler.ts for each transport it lists; <module>.handler.ts stays a shorthand only when the product has exactly one transport. Follows the person's decision that a transport has one format and handlers are as many as the runtime needs.
+- **the verify phase**: The installed verifier found the checks passing. Task proof treated product and scaffold paths in task descriptions as repository edits. Mark only actual changed artifacts as task paths and run the working-tree verifier to discover the generated architecture suites.
 
 ## Next step
 

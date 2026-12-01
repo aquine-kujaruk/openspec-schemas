@@ -1,3 +1,5 @@
 schema: clean-cli
 created: 2026-12-01
-x-linked: [modules-are-bounded-contexts, legacy-products, modules-are-packages]
+x-linked: [ modules-are-bounded-contexts, legacy-products, modules-are-packages ]
+x-stage: "Phase 4: The documentation names one backend schema"
+x-verified: f3f5e88713e25151c28a593cde73a5f0ea66b153fa2b33600d2d380b4decb12f

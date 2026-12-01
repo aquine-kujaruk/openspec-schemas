@@ -6,11 +6,21 @@ Packages that make Claude Code or Codex change a project through one flow: say w
 
 | Package | For | Schemas |
 | --- | --- | --- |
-| `backend` | a CLI or an AWS Lambda backend | `clean-cli`, `clean-lambda`, `spec-plan` |
+| `backend` | a backend reached over HTTP, CLI, MCP or Lambda | `clean-backend`, `spec-plan` |
 | `frontend` | a React frontend | `clean-react`, `spec-plan` |
-| `fullstack` | a repository with a backend and a React frontend | `clean-cli`, `clean-lambda`, `clean-react`, `spec-plan` |
+| `fullstack` | a repository with a backend and a React frontend | `clean-backend`, `clean-react`, `spec-plan` |
 
 `spec-plan` covers a change no architecture does: a procedure, a decision, tooling, documents.
+
+A `clean-backend` product lists its transports in `factory.config.ts`.
+
+```ts
+export default {
+  products: {
+    api: { root: "apps/api", schema: "clean-backend", transports: ["http", "cli", "mcp"] },
+  },
+};
+```
 
 ## Install
 

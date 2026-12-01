@@ -358,7 +358,7 @@ export class CompileInvoicesSaga {
 ### flat-verb-command
 
 ```ts src/module/framework/handlers/invoice.routes.ts
-export const invoiceRoutes = [{ command: "list" }];
+export const invoiceRoutes = [{ source: { kind: "cli", command: "list" }, controller: InvoiceController, method: InvoiceController.listInvoices.name }];
 ```
 
 ```expect

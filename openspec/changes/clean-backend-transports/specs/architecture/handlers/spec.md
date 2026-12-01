@@ -4,7 +4,7 @@
 
 `@by:person`
 
-Every file in a backend module's `framework/handlers` whose name ends in `.handler.ts` SHALL be the entry of one transport the product declares (an HTTP request, a CLI command, an MCP tool call, a Lambda event): it SHALL hand what arrives to the shared router with its module's controllers and its route table, and SHALL hold no business logic. A product with one transport names it `<module>.handler.ts`; a product with several names each `<module>[.<name>].<transport>.handler.ts`, and a module MAY have as many handlers as its runtime requires, each entering one transport.
+Every file in a backend module's `framework/handlers` whose name ends in `.handler.ts` SHALL be the entry of one transport the product declares (an HTTP request, a CLI command, an MCP tool call, a Lambda event): it SHALL hand what arrives to the shared router with its module's controllers and its route table, and SHALL hold no business logic. Each handler is named `<module>[.<name>].<transport>.handler.ts` for a transport the product lists; a product with exactly one transport MAY name its single handler `<module>.handler.ts` as a shorthand, and a module MAY have as many handlers as its runtime requires, each entering one transport.
 
 #### Scenario Outline: `<example>` breaks handler-enters-one-transport
 

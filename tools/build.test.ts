@@ -43,9 +43,10 @@ describe("the backend package", () => {
     );
     expect(files).toContain(`.apm/skills/setup/assets/${record.command}`);
     expect(files).toContain(".apm/instructions/flow.instructions.md");
-    expect(record.schemas["clean-lambda"]?.workstreams).toContain("lambda-framework");
-    expect(files).toContain(".apm/skills/implement/references/workstreams/lambda-framework/handlers.examples.md");
-    for (const workstream of record.schemas["clean-cli"]!.workstreams)
+    expect(Object.keys(record.schemas).sort()).toEqual(["clean-backend", "spec-plan"]);
+    expect(record.schemas["clean-backend"]?.workstreams).toContain("backend-framework");
+    expect(files).toContain(".apm/skills/implement/references/workstreams/backend-framework/handlers.examples.md");
+    for (const workstream of record.schemas["clean-backend"]!.workstreams)
       expect(files).toContain(
         `.apm/skills/implement/references/workstreams/${workstream}/SKILL.md`,
       );

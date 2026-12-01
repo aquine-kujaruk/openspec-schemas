@@ -1,5 +1,8 @@
+import { existsSync, globSync } from "node:fs";
+import { join } from "node:path";
 import type { Layer, Options } from "factory/sdk";
 import ts from "typescript";
+import { handlerTransport, routeSources, selectedTransports, transportOf } from "./transports.ts";
 
 const parse = (file: { path: string; content: string }) => ts.createSourceFile(file.path, file.content, ts.ScriptTarget.Latest, true);
 const exported = (node: ts.Node): boolean => Boolean(ts.canHaveModifiers(node) && ts.getModifiers(node)?.some((item) => item.kind === ts.SyntaxKind.ExportKeyword));
@@ -57,9 +60,40 @@ function staticControllers(file: { path: string; content: string }): boolean {
 
 /** A file that maps a failure kind to an exit code or a status: a kind's literal and a number on one line. */
 const FAILURE_TO_CODE = /["'](?:refused|invalid|broken)["'][^\n]*?(?:[:?]|=>|return)\s*\d|\b(?:refused|invalid|broken)\s*:\s*\d/;
-const TRANSPORT_FILE = /\/shared\/framework\/router\/(?!index\.ts$)[\w-]+\.ts$/;
+function mapsErrorFlag(file: { path: string; content: string }): boolean {
+  return any(parse(file), (item) =>
+    ts.isPropertyAssignment(item) && nameOf(item.name) === "isError" ||
+    ts.isBinaryExpression(item) && item.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      ts.isPropertyAccessExpression(item.left) && item.left.name.text === "isError");
+}
 
-export const handlers = (options: Options): Layer => {
+function exportsHttpApp(file: { path: string; content: string }): boolean {
+  const source = parse(file);
+  const serverPackage = (specifier: ts.Node | undefined) =>
+    specifier !== undefined && ts.isStringLiteralLike(specifier) && /^@hono\/node-server(?:\/|$)/.test(specifier.text);
+  const startsServer = any(source, (item) =>
+    (ts.isImportDeclaration(item) || ts.isExportDeclaration(item)) && serverPackage(item.moduleSpecifier) ||
+    ts.isCallExpression(item) && (
+      item.expression.kind === ts.SyntaxKind.ImportKeyword ||
+      ts.isIdentifier(item.expression) && item.expression.text === "require"
+    ) && serverPackage(item.arguments[0]));
+
+  const exportsApp = source.statements.some((statement) => {
+    if (ts.isVariableStatement(statement) && exported(statement))
+      return statement.declarationList.declarations.some(({ name }) => ts.isIdentifier(name) && name.text === "app");
+
+    return ts.isExportDeclaration(statement) && !statement.isTypeOnly && statement.exportClause !== undefined &&
+      ts.isNamedExports(statement.exportClause) && statement.exportClause.elements.some(({ name, isTypeOnly }) => !isTypeOnly && name.text === "app");
+  });
+
+  return exportsApp && !startsServer;
+}
+
+export const handlers = (options: Options, allowEmptyLine = false): Layer => {
+  const transports = selectedTransports(options);
+  const root = options.modules.replace(/\/\*$/, "");
+  const router = join(root, "shared/framework/router");
+  const translators = transports.map((transport) => join(router, transport + ".ts"));
   const entries = `${options.modules}/framework/handlers/**`;
 
   return {
@@ -70,9 +104,29 @@ export const handlers = (options: Options): Layer => {
         id: "handler-enters-one-transport",
         title: "a handler hands one transport and its route table to the shared router",
         check: () => ctx.files().inFolder(entries).should().adhereTo(
-          (file) => !file.path.endsWith(".handler.ts") || entersThroughRouter(file),
+          (file) => !file.path.endsWith(".handler.ts") || (handlerTransport(file.path, transports) !== undefined && entersThroughRouter(file)),
           "[handler-enters-one-transport] pass the transport input, the module controllers and its route table to the shared router",
         ).check(ctx.opts),
+      },
+      {
+        id: "http-handler-exports-an-app",
+        title: "an HTTP handler exports its app without serving it",
+        check: () => ctx.files().inFolder(entries).should().adhereTo(
+          (file) => handlerTransport(file.path, transports) !== "http" || exportsHttpApp(file),
+          "[http-handler-exports-an-app] export app and serve it only from the product entry",
+        ).check(ctx.opts),
+      },
+      {
+        id: "route-knows-its-transport",
+        title: "each route declares a transport the product uses",
+        check: () => ctx.files().inFolder(entries).should().adhereTo((file) =>
+          !file.path.endsWith(".routes.ts") || routeSources(parse(file)).every((source) => {
+            if (!source) return false;
+            const kind = source.get("kind");
+            if (!kind) return transports.length === 1;
+
+            return ts.isStringLiteralLike(kind) && kind.text !== "lambda" && transports.includes(transportOf(kind.text));
+          }), "[route-knows-its-transport] declare a source kind for a listed transport").check(ctx.opts),
       },
       {
         id: "route-table-is-typed",
@@ -84,11 +138,22 @@ export const handlers = (options: Options): Layer => {
       },
       {
         id: "transport-translates-results",
-        title: "only the transport file of shared/framework/router maps a failure kind to an exit code or a status",
-        check: () => ctx.files().inFolder(`${options.modules}/**`).should().adhereTo(
-          (file) => TRANSPORT_FILE.test(file.path) || !FAILURE_TO_CODE.test(file.content),
-          "[transport-translates-results] return the failure kind in the ControllerResult and let the transport file of shared/framework/router turn it into an exit code or a status",
-        ).check(ctx.opts),
+        title: "each transport has one file that translates controller results",
+        check: async () => {
+          const misplaced = await ctx.files().inFolder(root + "/**").should().adhereTo(
+            (file) => translators.includes(file.path) ||
+              (!FAILURE_TO_CODE.test(file.content) && !mapsErrorFlag(file)),
+            "[transport-translates-results] map failures only in the listed transport file under shared/framework/router",
+          ).check(ctx.opts);
+          const missing = allowEmptyLine && !globSync(entries + "/*.{handler,routes}.ts").length
+            ? []
+            : translators.filter((path) => !existsSync(path));
+
+          return [...misplaced, ...missing.map((path) => ({
+            fileInfo: { path },
+            message: "[transport-translates-results] provide the translation file for this transport",
+          }))];
+        },
       },
       {
         id: "controller-methods-are-static",

@@ -7,11 +7,11 @@ import { defineFactory, resolveConfig } from "../../factory/shared/domain/schema
 /** Spec: `implementer`, "Project configuration overrides the implementer's defaults". */
 const at = (o: object, path: string): unknown =>
   path.split(".").reduce<any>((v, k) => v?.[k], o);
-const set = (path: string, value: unknown): object =>
+const set = (path: string, value: unknown): Record<string, unknown> =>
   path
     .split(".")
     .reverse()
-    .reduce<unknown>((v, k) => ({ [k]: v }), value) as object;
+    .reduce<unknown>((v, k) => ({ [k]: v }), value) as Record<string, unknown>;
 
 describe("project configuration overrides the implementer's defaults", () => {
   it.each([
