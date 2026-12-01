@@ -63,3 +63,11 @@ Planning and exploration SHALL take as reference only the consolidated specs, de
 A decision of any schema's change MAY be written as a spike: a file under the change's `spikes/` folder a self-contained HTML page by default, or an image, an audio or a video when a page cannot show the decision. The plan phase SHALL make it while the question is open, SHALL show it to the person where they decide, SHALL take their notes on it as their answer, and SHALL name it on the decision it settles with `@spike:spikes/<file>`. A spike SHALL NOT be written after the decision it shows was taken. A spike that holds text SHALL be read through a reading copy; one that holds none SHALL be shown as it is.
 
 **Why** In `mau`, the person approved a synthesis whose spike was written afterwards, so they never saw it on the page and could not correct it. A sound, a motion or a layout cannot be judged from text that describes it.
+
+### Decision: artifacts-are-declared · A change holds only the files its schema declares
+
+@origin:2026-12-01-artifacts-are-declared @applies:schemas,phases,factory @enforced:authorize-write,change-holds-declared-files,openspec-adapter @by:person
+
+Every file a change folder holds SHALL be declared by the change's schema, as an artifact or as a record a phase writes, with its path and the phase that writes it. An agent SHALL NOT write, and the factory SHALL NOT write, any other file into a change. When something has no declared place, whoever needs to keep it SHALL stop and ask the person where it belongs. Validation SHALL report an open change that holds an undeclared file.
+
+**Why** `gate.json` and `judgements.json` entered every change without a plan, and nobody could tell what they were for or what shape to expect. Hiding them would repeat the move that let them in.

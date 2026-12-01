@@ -99,9 +99,9 @@ When one write touches several files, the guard SHALL judge each file by the rul
 
 ### Requirement: A change's own artifacts are writable while it is active
 
-`@by:agent`
+`@by:person`
 
-The guard SHALL allow a write to the plan and the delta specs of a change that is active, whether or not it is in implementation.
+The guard SHALL allow a write to a file of an active change, whether or not it is in implementation, only when the change's schema declares that file, as an artifact or as a record a phase writes. It SHALL refuse a write to any other file of the change, naming the files the schema declares and telling the agent to ask the person where the new one belongs.
 
 #### Scenario Outline: writing `<path>` of the active change `<change>` is `<verdict>`
 
@@ -112,11 +112,14 @@ The guard SHALL allow a write to the plan and the delta specs of a change that i
 
 ##### Examples:
 
-  | change     | changes | path                                                      | verdict |
-  | ---------- | ------- | --------------------------------------------------------- | ------- |
-  | add-orders | 0       | openspec/changes/add-orders/plan.md                       | allowed |
+  | change     | changes | path                                                         | verdict |
+  | ---------- | ------- | ------------------------------------------------------------ | ------- |
+  | add-orders | 0       | openspec/changes/add-orders/plan.md                          | allowed |
   | add-orders | 0       | openspec/changes/add-orders/specs/orders/list-orders/spec.md | allowed |
-  | add-orders | 1       | openspec/changes/add-orders/plan.md                       | allowed |
+  | add-orders | 1       | openspec/changes/add-orders/plan.md                          | allowed |
+  | add-orders | 0       | openspec/changes/add-orders/spikes/orders.html               | allowed |
+  | add-orders | 0       | openspec/changes/add-orders/notes.md                         | refused |
+  | add-orders | 1       | openspec/changes/add-orders/gate.json                        | refused |
 
 ### Requirement: Product code opens only to a change whose schema builds it
 
