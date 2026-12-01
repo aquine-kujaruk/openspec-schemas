@@ -71,3 +71,11 @@ A decision of any schema's change MAY be written as a spike: a file under the ch
 Every file a change folder holds SHALL be declared by the change's schema, as an artifact or as a record a phase writes, with its path and the phase that writes it. An agent SHALL NOT write, and the factory SHALL NOT write, any other file into a change. When something has no declared place, whoever needs to keep it SHALL stop and ask the person where it belongs. Validation SHALL report an open change that holds an undeclared file.
 
 **Why** `gate.json` and `judgements.json` entered every change without a plan, and nobody could tell what they were for or what shape to expect. Hiding them would repeat the move that let them in.
+
+### Decision: tasks-are-the-route · A plan's tasks are the implementer's route, written where their context is
+
+@origin:2026-12-01-tasks-woven-into-the-plan @applies:schemas,phases @enforced:plan-instruction,task-is-one-step @by:person
+
+A plan's tasks SHALL be the route the planner leaves the implementer: one step per file, object, setting or command, of every kind the change needs, whether or not a test covers it. Each task SHALL sit in its phase's text where the context and the decision behind it are written, and the text SHALL say in plain words which tasks go in series and which may go in parallel. A task SHALL name a workstream only when it writes product code inside that workstream.
+
+**Why** Plans gathered few tasks in a block at the end of each phase, mostly tests, and the implementer had to rebuild the route the planner already knew.
