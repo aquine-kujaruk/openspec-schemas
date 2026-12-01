@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { PlantException } from "../exceptions/plant.exceptions.ts";
+import { ModuleRootsValueObject } from "../value-objects/module-roots.value-object.ts";
 import { PLATFORMS } from "./platform.schema.ts";
 import type { FactoryConfig, PlatformParams } from "./line-types.schema.ts";
 
@@ -13,12 +14,14 @@ export type Overrides = Omit<DeepPartial<FactoryConfig>, "platform"> & {
   platform?: string | PlatformParams;
 };
 
-export type ProductEntry = Overrides & { root: string; schema: string };
+export type LegacyProductEntry = { root: string; legacy: true };
+export type ProductEntry = (Overrides & Record<string, unknown> & { root: string; schema: string; legacy?: false }) | LegacyProductEntry;
+export const isLegacy = (entry: ProductEntry): entry is LegacyProductEntry => entry.legacy === true;
 
 export type ProtectedAreaAddition = { name: string; paths: string[]; guidance: string };
 export type RestrictedAreaAddition = { name: string; paths: string[]; guidance: string };
 
-export type ProjectConfig = Overrides & {
+export type ProjectConfig = Overrides & Record<string, unknown> & {
   schema?: string;
   products?: Record<string, ProductEntry>;
   implement?: { runner?: RunnerParams };
@@ -50,6 +53,7 @@ const merge = (base: unknown, over: unknown): unknown => {
 export const resolveConfig = (
   defaults: FactoryConfig,
   project?: ProjectConfig,
+  product?: ProjectConfig,
 ): FactoryConfig => {
   const {
     schema: _schema,
@@ -60,7 +64,7 @@ export const resolveConfig = (
     restrictedAreas: _restrictedAreas,
     platform,
     ...over
-  } = project ?? {};
+  } = (product ? merge(project, product) as ProjectConfig : project) ?? {};
 
   if (over.review) {
     const previous: typeof over.review & { modules?: unknown } = over.review;
@@ -68,11 +72,22 @@ export const resolveConfig = (
     over.review = review;
   }
 
-  const resolved = merge(defaults, project ? over : undefined) as FactoryConfig;
+  const resolved = merge(defaults, over) as FactoryConfig;
 
-  return platform === undefined
-    ? resolved
-    : { ...resolved, platform: platformNamed(platform) };
+  const localized = ModuleRootsValueObject.localize(
+    platform === undefined ? resolved : { ...resolved, platform: platformNamed(platform) },
+  );
+
+  if (!localized.modulePackages) return localized;
+
+  return {
+    ...localized,
+    allowUnmatched: [...new Set([
+      ...localized.allowUnmatched,
+      localized.modules + "/package.json",
+      localized.modules + "/vite.config.ts",
+    ])],
+  };
 };
 
 const platformNamed = (platform: string | PlatformParams): PlatformParams => {

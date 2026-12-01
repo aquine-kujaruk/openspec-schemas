@@ -1,25 +1,26 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
-import { basename } from "node:path";
+import { basename, join } from "node:path";
 import { classesOf, pascal, type Layer, type Options } from "factory/sdk";
 import ts from "typescript";
+import { routeSources, selectedTransports } from "./transports.ts";
 
 const CONTROLLER = /\/framework\/controllers\/[\w-]+\.controller\.ts$/;
 const SAGA = /\/framework\/sagas\/([\w-]+)\.saga\.ts$/;
-const DELIVERY = /\/framework\/(?:handlers\/[\w-]+\.(?:handler|routes)\.ts|[\w-]+\.composition\.ts)$/;
+const DELIVERY = /\/framework\/(?:handlers\/[\w.-]+\.(?:handler|routes)\.ts|[\w-]+\.composition\.ts)$/;
 const FRAMEWORK_CONFIG = /\/framework\/(?:.*\/)?[^/]+\.(?:json|schema\.ts)$/;
 const SHARED_FRAMEWORK = /\/shared\/framework\//;
 const COMMAND = /^[a-z]+(?:-[a-z]+)* [a-z]+(?:-[a-z]+)*$/;
 
-function commandsAreResourceFirst(path: string, content: string): boolean {
-  const source = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true);
-  const valid = (node: ts.Node): boolean => {
-    if (ts.isPropertyAssignment(node) && (ts.isIdentifier(node.name) || ts.isStringLiteral(node.name)) && node.name.text === "command" &&
-      ts.isStringLiteralLike(node.initializer) && !COMMAND.test(node.initializer.text)) return false;
+function commandsAreResourceFirst(path: string, content: string, onlyCli: boolean): boolean {
+  const sourceFile = ts.createSourceFile(path, content, ts.ScriptTarget.Latest, true);
 
-    return ts.forEachChild(node, (child) => valid(child) ? undefined : true) !== true;
-  };
+  return routeSources(sourceFile).every((source) => {
+    const kind = source?.get("kind");
+    if (kind ? !ts.isStringLiteralLike(kind) || kind.text !== "cli" : !onlyCli) return true;
+    const command = source?.get("command");
 
-  return valid(source);
+    return !command || !ts.isStringLiteralLike(command) || COMMAND.test(command.text);
+  });
 }
 
 function constructsUseCases(path: string, content: string): boolean {
@@ -177,6 +178,7 @@ function parsesConfiguration(json: string): boolean {
 
 /** A bounded context's backend framework composes its use cases and coordinates with other contexts through sagas. */
 export const controllers = (o: Options): Layer => {
+  const transports = selectedTransports(o);
   const root = o.modules.replace(/\/\*$/, "");
   const controllersAt = `${o.modules}/framework/controllers/**`;
   const sagasAt = `${o.modules}/framework/sagas/**`;
@@ -189,10 +191,11 @@ export const controllers = (o: Options): Layer => {
       forbiddenCalls: [],
     },
     archunit: (ctx) => {
+      const modules = () => globSync(o.modules, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && entry.name !== "shared")
+        .map((entry) => entry.name);
       const foreignImports = (folder: string) => {
-        const names = globSync(o.modules, { withFileTypes: true })
-          .filter((entry) => entry.isDirectory() && entry.name !== "shared")
-          .map((entry) => entry.name);
+        const names = modules();
 
         return names.flatMap((source) => names.filter((target) => target !== source).map((target) =>
           ctx.files().inFolder(`${root}/${source}/framework/${folder}/**`)
@@ -204,8 +207,8 @@ export const controllers = (o: Options): Layer => {
         {
           id: "cli-commands-are-noun-verb",
           title: "a CLI command names its resource, then the verb",
-          check: () => ctx.files().inFolder(`${o.modules}/framework/handlers/**`).should().adhereTo(
-            (file) => !file.path.endsWith(".routes.ts") || commandsAreResourceFirst(file.path, file.content),
+          check: () => !transports.includes("cli") ? Promise.resolve([]) : ctx.files().inFolder(`${o.modules}/framework/handlers/**`).should().adhereTo(
+            (file) => !file.path.endsWith(".routes.ts") || commandsAreResourceFirst(file.path, file.content, transports.length === 1),
             "[cli-commands-are-noun-verb] declare commands as resource followed by verb, for example work-order validate",
           ).check(ctx.opts),
         },
@@ -262,6 +265,24 @@ export const controllers = (o: Options): Layer => {
             return calls.length >= useCases.length && calls.every((targets) => targets.length === 1) &&
               new Set(calls.flat()).size === calls.length;
           }, "[controller-method-per-use-case] each use case has one public method and each method executes one use case or saga").check(ctx.opts),
+        },
+        {
+          id: "module-has-a-controller",
+          title: "a module with use cases holds a controller under framework/controllers",
+          check: async () => modules().flatMap((name) => {
+            const module = `${root}/${name}`;
+            const hasController = globSync(`${module}/framework/controllers/*.controller.ts`, { withFileTypes: true })
+              .some((entry) => entry.isFile());
+
+            if (hasController) return [];
+
+            return globSync(`${module}/application/use-cases/**/*.use-case.ts`, { withFileTypes: true })
+              .filter((entry) => entry.isFile())
+              .map((entry) => ({
+                fileInfo: { path: join(entry.parentPath, entry.name) },
+                message: "[module-has-a-controller] expose this module's use cases through a controller in framework/controllers; a module with no controller escapes every controller rule",
+              }));
+          }),
         },
         {
           id: "saga-orchestrates-use-cases",

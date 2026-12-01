@@ -756,4 +756,100 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
   })
+
+  describe('Rule: Setup notes each legacy product while it stands', () => {
+    // Line 263
+    test('setup with the products `api at apps/api, api-legacy at apps/api-legacy marked legacy` notes `the product api-legacy is legacy`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, api-legacy at apps/api-legacy marked legacy`
+      await steps.projectDeclaresProducts('api at apps/api, api-legacy at apps/api-legacy marked legacy')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it notes `the product api-legacy is legacy`
+      await steps.setupNotes('the product api-legacy is legacy')
+      // And it exits with status `0`
+      await steps.setupExitStatus('0')
+    })
+
+    // Line 263
+    test('setup with the products `api at apps/api, worker at apps/worker` notes `nothing about a legacy product`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, worker at apps/worker`
+      await steps.projectDeclaresProducts('api at apps/api, worker at apps/worker')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it notes `nothing about a legacy product`
+      await steps.setupNotes('nothing about a legacy product')
+      // And it exits with status `0`
+      await steps.setupExitStatus('0')
+    })
+  })
+
+  describe('Rule: Setup reports the workspace tool a product with module packages lacks', () => {
+    // Line 280
+    test('a product with module packages `on` whose project declares `nothing` is reported `missing`', async () => {
+      const steps = createSteps()
+
+      // Given a product whose module packages setting is `on`
+      await steps.productModulePackagesSetting('on')
+      // And the project declares `nothing`
+      await steps.projectDeclaresPackages('nothing')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it reports `the workspace tool` as `missing`
+      await steps.reportsRequirementAs('the workspace tool', 'missing')
+      // And it exits with status `1`
+      await steps.setupExitStatus('1')
+    })
+
+    // Line 280
+    test('a product with module packages `on` whose project declares `vite-plus@1.8.0` is reported `not reported`', async () => {
+      const steps = createSteps()
+
+      // Given a product whose module packages setting is `on`
+      await steps.productModulePackagesSetting('on')
+      // And the project declares `vite-plus@1.8.0`
+      await steps.projectDeclaresPackages('vite-plus@1.8.0')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it reports `the workspace tool` as `not reported`
+      await steps.reportsRequirementAs('the workspace tool', 'not reported')
+      // And it exits with status `0`
+      await steps.setupExitStatus('0')
+    })
+
+    // Line 280
+    test('a product with module packages `on` whose project declares `vite-plus@1.7.0` is reported `missing`', async () => {
+      const steps = createSteps()
+
+      // Given a product whose module packages setting is `on`
+      await steps.productModulePackagesSetting('on')
+      // And the project declares `vite-plus@1.7.0`
+      await steps.projectDeclaresPackages('vite-plus@1.7.0')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it reports `the workspace tool` as `missing`
+      await steps.reportsRequirementAs('the workspace tool', 'missing')
+      // And it exits with status `1`
+      await steps.setupExitStatus('1')
+    })
+
+    // Line 280
+    test('a product with module packages `off` whose project declares `nothing` is reported `not reported`', async () => {
+      const steps = createSteps()
+
+      // Given a product whose module packages setting is `off`
+      await steps.productModulePackagesSetting('off')
+      // And the project declares `nothing`
+      await steps.projectDeclaresPackages('nothing')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it reports `the workspace tool` as `not reported`
+      await steps.reportsRequirementAs('the workspace tool', 'not reported')
+      // And it exits with status `0`
+      await steps.setupExitStatus('0')
+    })
+  })
 })

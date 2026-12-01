@@ -14,6 +14,7 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     missingRoots: [],
     declared: {},
     web: false,
+    modulePackages: false,
     node: "22.22.3",
     agents: [],
   };
@@ -25,6 +26,7 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
   readonly scripts = new Set<string>();
   readonly binaries = new Set<string>();
   readonly files = new Set<string>();
+  legacyProducts: string[] = [];
   ruleConformance: RuleConformanceParams[] = [];
 
   findEquipment(): EquipmentRecordParams | null {
@@ -76,8 +78,9 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     }
   }
 
-  readNotes(_root: string, _installed: EquipmentEntity, env: Record<string, string | undefined> = {}): EquipmentNotesParams {
+  async readNotes(_root: string, _installed: EquipmentEntity, env: Record<string, string | undefined> = {}): Promise<EquipmentNotesParams> {
     return {
+      legacyProducts: this.legacyProducts,
       missingKeys: [...this.procedures].flatMap(([slug, { file, keys = [] }]) =>
         keys.filter((name) => !env[name] && !this.dotenvKeys.has(name)).map((name) => ({ name, slug, file })),
       ),

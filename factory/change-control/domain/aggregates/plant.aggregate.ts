@@ -70,10 +70,9 @@ export class PlantAggregate {
     const protectedArea = this.protectedAreas.find((area) => area.covers(path));
     if (protectedArea) return { kind: PathKind.Harness, area: protectedArea };
 
-    const restrictedArea = this.restrictedAreas.find((area) => area.covers(path));
-    if (restrictedArea) return { kind: PathKind.Restricted, area: restrictedArea };
-
     const line = this.manufactureAt(path);
+    const restrictedArea = this.restrictedAreas.find((area) => area.covers(path));
+    if (restrictedArea && !line?.line?.legacy) return { kind: PathKind.Restricted, area: restrictedArea };
 
     return line ? { kind: PathKind.Product, ...line } : { kind: PathKind.Outside };
   }
@@ -112,6 +111,9 @@ export class PlantAggregate {
   }
 
   private static refusalFor(path: string, started: WorkOrderEntity[], line?: LineEntity): string {
+    if (line?.legacy)
+      return `${path} belongs to ${line.name}. ${line.name} is legacy: only a change that names it and builds no product code opens it; its migration ends by deleting it`;
+
     if (!started.length)
       return `${path} is product code and no change is in implementation: start with the \`plan\` phase, and write product code through the \`implement\` phase once validation reports the change ready`;
 

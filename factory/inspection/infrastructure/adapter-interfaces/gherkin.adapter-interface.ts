@@ -1,3 +1,4 @@
+import type { Options } from "../../../shared/domain/schemas/line-types.schema.ts";
 import { z } from "zod";
 import type { RunInspectionTool } from "./lint.adapter-interface.ts";
 
@@ -11,13 +12,13 @@ export const GaugeRunRecordSchema: z.ZodType<GaugeRunRecordResponse> = z.object(
 
 export type DrawingTools<Loaded> = {
   layoutOf(root: string): Promise<Layout>;
-  productTestOf(spec: string, acceptance: string): string;
+  productTestOf(spec: string, options: Options): string;
   mergedSpecs(root: string): Promise<{ root: string; dispose(): void } | undefined>;
   DEVELOPING: boolean;
   PROJECT_ROOT: string;
   rubricExamples(dir: string, layer: string): string;
   runTool?: RunInspectionTool;
-  config: { productSpecs: string; acceptance: string };
+  config: Options;
   loadSchema(name: string): Promise<Loaded>;
   schemaNames(): string[];
   emitSchema(schema: Loaded, dir: string): void;
@@ -26,12 +27,12 @@ export type DrawingTools<Loaded> = {
 
 export type Layout = {
   repository: boolean;
-  acceptance: string;
+  options: Options;
   product?: string;
   adapterFolders(spec: string): string[];
 };
 
-declare const productTestOf: (spec: string, acceptance: string) => string;
+declare const productTestOf: (spec: string, options: Options) => string;
 
 declare const testOf: (
   spec: string,
@@ -53,7 +54,7 @@ export type GeneratedPorts = {
   ARCHITECTURE_SPECS: string;
   FACTORY_REPOSITORY: string;
   SOURCE_EXT: string;
-  productOf(root: string, named?: string): Promise<{ name: string; config: { acceptance: string } }>;
+  productOf(root: string, named?: string): Promise<{ name: string; config: Options }>;
   holderNames(root: string): Promise<string[]>;
   loadHolder(name: string, root: string): Promise<{ workstreamDirs: Record<string, string> }>;
 };
@@ -62,3 +63,5 @@ export interface GherkinAdapterInterface {
   makeGauges(args: readonly string[]): Promise<GaugeRunRecordResponse>;
   generate(args: string[], record?: (drawing: DrawingRecord) => void): Promise<number>;
 }
+
+export type { Options };

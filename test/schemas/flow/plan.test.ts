@@ -66,3 +66,33 @@ describe("Rule: Planning stands on what is consolidated, and the archive is hist
     }
   });
 });
+
+describe("Rule: The schema's question policy decides what reaches the person", () => {
+  const policy = readFileSync(
+    new URL("../../../schemas/spec-plan/questions/ask-on-commitment.md", import.meta.url), "utf8",
+  );
+  const migration = policy.split("\n").find((line) => line.startsWith("- **A migration that breaks much of a product.**"));
+  const decisions = [
+    { kind: "change-local", listed: "decided", guidance: "Change-local." },
+    { kind: "behaviour the consolidated specs settle", listed: "decided", guidance: "Behaviour the consolidated specs settle." },
+    { kind: "behaviour the consolidated specs leave open", listed: "open question", guidance: "Behaviour the consolidated specs leave open." },
+    { kind: "binds future changes", listed: "open question", guidance: "a rule future changes inherit" },
+    { kind: "replaces a standing decision", listed: "open question", guidance: "Every `@replaces` and every `@removes`" },
+  ];
+
+  for (const { kind, listed, guidance } of decisions) {
+    it(`under \`ask-on-commitment\` a \`${kind}\` decision is listed as \`${listed}\``, () => {
+      const [ask, decide] = policy.split("Decide alone");
+      expect(listed === "open question" ? ask : decide).toContain(guidance);
+    });
+  }
+
+  it("under \`ask-on-commitment\` a \`migrates a product a new schema breaks much of\` decision is listed as \`open question\`", () => {
+    expect(policy.split("Decide alone")[0]).toContain(migration);
+    expect(migration).toContain("Adapt it in place or rebuild it beside a legacy product");
+  });
+
+  it("under \`ask-on-commitment\` a \`deletes or keeps a legacy product\` decision is listed as \`open question\`", () => {
+    expect(migration).toContain("delete the legacy product or keep it because it serves production");
+  });
+});

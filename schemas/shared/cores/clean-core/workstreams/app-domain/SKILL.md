@@ -15,7 +15,7 @@ description: Build the app-domain workstream of the implementer: the acceptance 
 
 ## How
 
-Name each module for its bounded context and use the context's ubiquitous language in its code and specs. Put continuity and identity in an entity. Put the identifying attribute first in its runtime schema and explain the identity in a source comment (S26). Use an aggregate when a root must preserve an invariant across entities and value objects. Consider a domain service for an operation with no natural owner (S28). [Evans, *Domain-Driven Design Reference*](https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf)
+Name each module for its bounded context and use the context's ubiquitous language in its code and specs. Never name a module after a layer (`module-name-is-not-a-layer`). Put continuity and identity in an entity. Put the identifying attribute first in its runtime schema and explain the identity in a source comment (S26). Use an aggregate when a root must preserve an invariant across entities and value objects. Consider a domain service for an operation with no natural owner (S28). [Evans, *Domain-Driven Design Reference*](https://www.domainlanguage.com/wp-content/uploads/2016/05/DDD_Reference_2015-03.pdf)
 
 1. Read the `## reference` sections of `acceptance.examples.md`, `application.examples.md`, `domain.examples.md` and `unit.examples.md`: they are the shape of correct code. The other sections show each way of breaking a rule.
 2. Start every file of the kinds below from its scaffold, then fill it in; never write one of them from nothing. `<ref>` is the folder this skill is in, `<Name>` and `<name>` the name in PascalCase and kebab-case, and the configured roots replace `src` and `test/acceptance`:

@@ -1,5 +1,10 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
+import { declareProducts } from "factory/sdk";
+import { products as catalog } from "../../../factory/plant.ts";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect } from "vitest";
 import { MaintainEquipmentUseCase } from "../../../factory/maintenance/application/use-cases/maintain-equipment.use-case.ts";
 import { EquipmentEntity } from "../../../factory/maintenance/domain/entities/equipment.entity.ts";
@@ -30,6 +35,7 @@ export function createSteps() {
   let own: number | undefined;
   let priorRepairRuns = 0;
   let productPlatform: string | undefined;
+  let modulePackages = false;
   let projectPackages: Record<string, string> = {};
   let outcome: MaintenanceReportAggregate | null = null;
   let instructionAgent = "codex";
@@ -49,6 +55,7 @@ export function createSteps() {
       project: {
         testRunner: "vitest",
         typeChecker: { name: "typescript", version: "7.0.2" },
+        workspace: { packages: { "vite-plus": "1.8.0" }, node: "^22.18.0 || ^24.11.0 || >=26.0.0" },
         ...(productPlatform ? { e2e: { packages: E2E, node: "22.22.3" } } : {}),
       },
     });
@@ -73,6 +80,7 @@ export function createSteps() {
         ...projectPackages,
       },
       web: productPlatform === "web",
+      modulePackages,
       node: "22.22.3",
       agents: targets.map((name) => ({
         name,
@@ -173,6 +181,22 @@ export function createSteps() {
       repository.ruleConformance = repository.ruleConformance.map((conformance) =>
         conformance.rule === rule && conformance.change !== RuleChange.Removed ? { ...conformance, files } : conformance);
     },
+    async projectDeclaresProducts(products: string): Promise<void> {
+      const root = mkdtempSync(join(tmpdir(), "legacy-equipment-"));
+
+      try {
+        const declarations = products.split(", ").map((product) =>
+          product.endsWith(" marked legacy") ? product : `${product} with clean-cli`,
+        ).join(", ");
+        declareProducts(root, declarations);
+        repository.legacyProducts = (await catalog.legacyProducts(root)).map(({ name }) => name);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+    productModulePackagesSetting(packages: string) {
+      modulePackages = packages === "on";
+    },
 
     // Action
     async runSetupWithRepair(): Promise<void> {
@@ -225,6 +249,11 @@ export function createSteps() {
     reportsPieceMissingForAgent(piece: string, agent: string): void {
       const found = outcome!.items.filter((item) => item.requirement === piece && item.agent === agent);
       expect(found.map((item) => item.kind)).toEqual([MaintenanceKind.Missing]);
+    },
+    setupNotes(note: string): void {
+      const notes = outcome!.items.filter(({ kind }) => kind === MaintenanceKind.Note).map(({ detail }) => detail);
+      if (note === "nothing about a legacy product") expect(notes.join("\n")).not.toContain("is legacy");
+      else expect(notes.join("\n")).toContain(note);
     },
   };
 }

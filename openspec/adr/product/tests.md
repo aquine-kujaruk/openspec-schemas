@@ -1,12 +1,12 @@
 # tests
 
-### Decision: unit-tests-mirror-the-core · Unit tests live in test/unit and mirror the core file they test
+### Decision: unit-tests-mirror-the-core · Unit tests mirror the core file they test
 
-@origin:2026-11-17-unit-test-zone @applies:schemas,factory @enforced:unit-test-targets-core-file,unit-imports-only-the-core @by:person
+@origin:2026-12-01-modules-are-packages @applies:schemas,factory @enforced:unit-test-targets-core-file,unit-imports-only-the-core,no-tests-in-src @by:person
 
-In a schema built on the clean core, a unit test SHALL live at `<unit>/<module>/<path>.test.ts`, where `<modules>/<module>/<path>.ts` exists and `<path>` starts with `domain/` or `application/`. It SHALL import only the domain and application of the product and its test runner, never infrastructure, adapters or the entry. No test SHALL live under the module root.
+In a schema built on the clean core, a unit test SHALL live at `<unit root of its module>/<path>.test.ts`, where `<modules>/<module>/<path>.ts` exists and `<path>` starts with `domain/` or `application/`; the unit root of a module is `<unit>/<module>`, or `<modules>/<module>/test/unit` in a product with module packages. It SHALL import only the domain and application of the product and its test runner, never infrastructure, adapters or the entry. No test SHALL live among a module's layers.
 
-**Why** The person wants every test placed by a rule, never where it falls: acceptance and integration already are, and unit tests are the kind a module may need beside acceptance.
+**Why** The person wants every test placed by a rule, never where it falls; with module packages the rule places it inside its module's package, so the module's cached check covers it.
 
 ### Decision: semantic-acceptance-independent-of-evaluator · Acceptance declares the expected verdict
 

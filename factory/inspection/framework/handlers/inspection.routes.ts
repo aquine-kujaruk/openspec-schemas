@@ -2,6 +2,7 @@ import type { InspectionController } from "../controllers/inspection.controller.
 import type { CliSource, Route } from "../../../shared/framework/router/index.ts";
 
 export const sources = {
+  moduleCheck: { command: "module check", usage: "module check <module> [--product <name>]: checks one module's rules and tests", product: true },
   verify: { command: "work-order inspect", usage: "work-order inspect <change> [--proved <spec>]: runs the checks and tests and writes the quality certificate" },
   rules: { command: "standard compare", usage: "standard compare [--json] [--product <name>]: lists the changed standards and where they fail" },
   check: { command: "line check", usage: "line check [--workstream <id>] [--product <name>]: checks the standards for a line", product: true },
@@ -11,6 +12,7 @@ export const sources = {
 } satisfies Record<string, CliSource>;
 
 export const routes = (controller: typeof InspectionController) => [
+  { source: sources.moduleCheck, controller, method: controller.checkModule.name },
   { source: sources.verify, controller, method: controller.verify.name },
   { source: sources.rules, controller, method: controller.rules.name },
   { source: sources.check, controller, method: controller.check.name },

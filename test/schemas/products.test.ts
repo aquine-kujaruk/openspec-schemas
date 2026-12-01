@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,8 +6,9 @@ import {
   ONE_SCHEMA,
   write,
 } from "./support/factory-fixtures.ts";
-import { listProducts, products } from "../../factory/plant.ts";
-const { currentProduct, PRODUCT_VARIABLE, productHolding, projectProducts } = products;
+import { graph, listProducts, products, schema } from "../../factory/plant.ts";
+import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
+const { currentProduct, PRODUCT_VARIABLE, productHolding, projectProducts, legacyProducts } = products;
 
 /** Spec: `implementer`, "A project declares its products by folder" and "Each product's specs and acceptance tests live under that product". */
 const project = (config?: object) => {
@@ -22,8 +23,8 @@ const project = (config?: object) => {
 
 const MONOREPO = {
   products: {
-    api: { root: "apps/api", schema: "clean-cli", modules: "src/*" },
-    worker: { root: "apps/worker", schema: "clean-cli", modules: "lib/*" },
+    api: { root: "apps/api", schema: "clean-backend", transports: ["cli"], modules: "src/*" },
+    worker: { root: "apps/worker", schema: "clean-backend", transports: ["cli"], modules: "lib/*" },
     contracts: { root: "packages/contracts", schema: "spec-plan" },
   },
 };
@@ -54,7 +55,7 @@ describe("a project declares its products by folder", () => {
       products: {
         api: {
           root: "apps/api",
-          schema: "clean-cli",
+          schema: "clean-backend", transports: ["cli"],
           schemaPackage: "zod",
         },
       },
@@ -90,12 +91,31 @@ describe("a project declares its products by folder", () => {
     expect(api!.config.allowUnmatched).toContain("openspec/**");
   });
 
+  it("a legacy entry needs only its root", async () => {
+    const root = project({
+      products: {
+        api: MONOREPO.products.api,
+        "api-legacy": { root: "apps/api-legacy", legacy: true },
+        "worker-legacy": { root: "apps/worker-legacy", legacy: true, schema: "retired" },
+      },
+    });
+
+    const lines = await projectProducts(root);
+    expect(lines.map(({ name }) => name)).toEqual(["api"]);
+    expect(lines[0]!.elsewhere).toEqual(["apps/api-legacy/**", "apps/worker-legacy/**"]);
+    expect(lines[0]!.config.allowUnmatched).toEqual(expect.arrayContaining(lines[0]!.elsewhere));
+    expect(await legacyProducts(root)).toEqual([
+      { name: "api-legacy", root: "apps/api-legacy" },
+      { name: "worker-legacy", root: "apps/worker-legacy" },
+    ]);
+  });
+
   it("a product without a root or a schema is refused by name", async () => {
     await expect(
       projectProducts(
-        project({ products: { api: { schema: "clean-cli" } } }),
+        project({ products: { api: { schema: "clean-backend", transports: ["cli"] } } }),
       ),
-    ).rejects.toThrow(/product api .* root and a schema/);
+    ).rejects.toThrow(/product api .* root and a schema, or a root and legacy: true/);
   });
 
   it.each([
@@ -146,10 +166,63 @@ describe("the product a run works on", () => {
 describe("factory process list lists the products", () => {
   it("with their folder and schema, and none when the project declares none", async () => {
     expect(await listProducts(project(MONOREPO))).toEqual([
-      { name: "api", root: "apps/api", schema: "clean-cli" },
-      { name: "worker", root: "apps/worker", schema: "clean-cli" },
+      { name: "api", root: "apps/api", schema: "clean-backend" },
+      { name: "worker", root: "apps/worker", schema: "clean-backend" },
       { name: "contracts", root: "packages/contracts", schema: "spec-plan" },
     ]);
     expect(await listProducts(project())).toEqual([]);
+  });
+});
+
+describe("a schema's settings", () => {
+  const catalogue = () => {
+    const root = mkdtempSync(join(tmpdir(), "product-settings-"));
+    mkdirSync(join(root, "schemas"));
+
+    for (const name of ["spec-plan", "shared"]) {
+      symlinkSync(join(PACKAGE_ROOT, "schemas", name), join(root, "schemas", name));
+    }
+
+    write(root, "schemas/settings-fixture/schema.ts", `
+      import { z } from ${JSON.stringify(import.meta.resolve("zod"))};
+      export default {
+        name: "settings-fixture",
+        extends: "spec-plan",
+        workstreams: ["fixture"],
+        settings: z.object({ transports: z.array(z.string()), label: z.string() }),
+        defaults: {
+          settings: { transports: ["default"], label: "default" },
+          workstreams: { fixture: { dependsOn: [] } },
+        },
+      };
+    `);
+    write(root, "schemas/settings-fixture/workstreams/fixture/workstream.ts", `
+      export default {
+        layers: (options) => [{ name: JSON.stringify(options.settings) }],
+        checks: [{ id: "fixture", args: [], config: (options) => options.settings }],
+      };
+    `);
+
+    return root;
+  };
+
+  const configured = (transports: unknown) => project({
+    transports: ["top"],
+    label: "top",
+    products: { api: { root: "apps/api", schema: "settings-fixture", transports } },
+  });
+
+  it("passes parsed settings in precedence order to a workstream's layers and checks", async () => {
+    const root = catalogue();
+    const [api] = await projectProducts(configured(["cli"]), root);
+    const { workstreams } = await schema.loadSchema("settings-fixture", root);
+    const [fixture] = graph.loadWorkstreams(workstreams, { fixture: { layerFiles: [] } }, api!.config.workstreams, api!.config);
+
+    expect(JSON.parse(fixture!.layers[0]!.name)).toEqual({ transports: ["cli"], label: "top" });
+    expect(fixture!.checks[0]!.config(api!.config)).toEqual({ transports: ["cli"], label: "top" });
+  });
+
+  it("names the product and the invalid setting when validation fails", async () => {
+    await expect(projectProducts(configured("cli"), catalogue())).rejects.toThrow(/^api:[\s\S]*transports/);
   });
 });

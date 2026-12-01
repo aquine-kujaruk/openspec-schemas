@@ -2,10 +2,12 @@ import { spawnSync } from "node:child_process";
 import { globSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
-import { codeOnly, glued, not } from "factory/sdk";
+import { basename, dirname, join, matchesGlob, resolve } from "node:path";
+import { codeOnly, glued, moduleRoots, not } from "factory/sdk";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
+
+const LAYER_NAMES = ["framework", "domain", "application", "infrastructure"];
 
 /** Where the core declares no `any`: adapters and the entry are the boundary and keep their freedom. */
 const NO_ANY_FOLDERS = [
@@ -25,10 +27,10 @@ const ID_LENGTH = { min: 3, exceptions: ["i", "j", "id"] };
 const OXLINT = join(dirname(createRequire(import.meta.url).resolve("oxlint/package.json")), "bin", "oxlint");
 
 /** The files under `folder` where oxlint's `id-length` finds a name shorter than three characters, as absolute paths. */
-const shortNamed = (folder: string): Set<string> => {
+const shortNamed = (folders: string[]): Set<string> => {
   const config = join(mkdtempSync(join(tmpdir(), "identifiers-are-words-")), "oxlintrc.json");
   writeFileSync(config, JSON.stringify({ categories: { correctness: "off" }, rules: { "id-length": ["error", ID_LENGTH] } }));
-  const run = spawnSync(process.execPath, [OXLINT, "-c", config, "-f", "json", folder], { encoding: "utf8" });
+  const run = spawnSync(process.execPath, [OXLINT, "-c", config, "-f", "json", ...folders], { encoding: "utf8" });
   const report = JSON.parse(run.stdout.slice(run.stdout.indexOf("{"), run.stdout.lastIndexOf("}") + 1)) as {
     diagnostics: { code?: string; filename: string }[];
   };
@@ -46,6 +48,9 @@ export const modules = (o: Options): Layer => ({
   },
   archunit: (ctx) => {
     const root = o.modules.replace(/\/\*$/, "");
+    const roots = moduleRoots.of(o);
+    const tests = [roots.testPattern("acceptance"), roots.testPattern("integration"), roots.testPattern("unit")];
+
     // The modules are read when a rule is checked, not when the rules are built: the rule ids exist
     // whatever the root holds (empty, one module, many), and each check sees the folder it runs in.
     const present = () =>
@@ -76,6 +81,18 @@ export const modules = (o: Options): Layer => ({
           ),
       },
       {
+        id: "module-name-is-not-a-layer",
+        title: "a module is never named after a layer",
+        check: async () => present()
+          .filter((name) => LAYER_NAMES.includes(name) && (!ctx.modules || ctx.modules.includes(name)))
+          .flatMap((name) => globSync(`${root}/${name}/**/*`, { withFileTypes: true })
+            .filter((entry) => entry.isFile())
+            .map((entry) => ({
+              fileInfo: { path: join(entry.parentPath, entry.name) },
+              message: "[module-name-is-not-a-layer] name the module for its bounded context; framework, domain, application and infrastructure are the layers every module holds",
+            }))),
+      },
+      {
         id: "shared-imports-no-module",
         title: `${root}/shared imports no module`,
         check: () =>
@@ -88,13 +105,16 @@ export const modules = (o: Options): Layer => ({
       },
       {
         id: "no-tests-in-src",
-        title: `no test inside ${root}: testing lives in test/ by kind`,
+        title: "tests live in the configured roots by module and kind",
         check: () =>
           ctx
             .files()
             .inFolder(`${root}/**`)
-            .shouldNot()
-            .haveName(/\.(test|spec)\.tsx?$/)
+            .should()
+            .adhereTo(
+              (file) => !/\.(test|spec)\.tsx?$/.test(file.path) || (o.modulePackages && tests.some((pattern) => matchesGlob(file.path, pattern))),
+              "[no-tests-in-src] put the test in its module's configured test root",
+            )
             .check(ctx.opts),
       },
       {
@@ -116,13 +136,14 @@ export const modules = (o: Options): Layer => ({
         title: `every identifier in ${root} is a whole word: three characters or more, except i, j and id`,
         check: () => {
           let found: Set<string> | undefined;
+          const folders = ctx.modules ? present().filter((name) => ctx.modules?.includes(name)).map((name) => join(root, name)) : [root];
 
           return ctx
             .files()
             .inFolder(`${root}/**`)
             .should()
             .adhereTo(
-              (file) => !(found ??= shortNamed(root)).has(resolve(file.path)),
+              (file) => !(found ??= shortNamed(folders)).has(resolve(file.path)),
               "[identifiers-are-words] name every identifier with a whole word of three characters or more; only i, j and id are shorter",
             )
             .check(ctx.opts);
@@ -147,7 +168,7 @@ export const modules = (o: Options): Layer => ({
         title: "product code switches off no lint rule and no type error, and casts through no unknown",
         check: () =>
           all(
-            [`${root}/**`, `${o.acceptance}/**`, `${o.integration}/**`].map((folder) =>
+            [`${root}/**`, ...tests].map((folder) =>
               ctx
                 .files()
                 .inFolder(folder)

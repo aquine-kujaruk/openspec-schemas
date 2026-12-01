@@ -1,9 +1,10 @@
+import { ModuleRootsValueObject } from "../../../shared/domain/value-objects/module-roots.value-object.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { ScopedCheckResponseSchema, ArchitectureViolationResponseSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
-import { join, resolve, sep } from "node:path";
+import { basename, join, resolve, sep } from "node:path";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { NodeToolAdapter, type RunNodeTool } from "../../../shared/infrastructure/adapters/node-tool.adapter.ts";
-import { cacheDir as factoryCacheDir, jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter, cacheDir as factoryCacheDir, jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { FallowReportSchema, InspectionRecordSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
 
@@ -179,6 +180,7 @@ const createRules = ({
   const archunitRules = (
     architecture: Architecture,
     tsconfig?: string,
+    modules?: string[],
   ): Array<{ layer: string; rules: Rule[] }> =>
     layersOf(architecture).map((eachLayer) => ({
       layer: eachLayer.name,
@@ -186,6 +188,7 @@ const createRules = ({
         eachLayer.archunit?.({
           files: () => projectFiles(tsconfig ?? projectTsconfig()),
           opts: { allowEmptyTests: true },
+          modules,
         }) ?? [],
     }));
 
@@ -314,6 +317,7 @@ const createCheck = ({
   archunitRules,
 }: InspectionTools, runTool: RunNodeTool): {check: QualityCheck} => {
   const { globSync, writeFileSync } = files;
+  const { existsSync } = new FileSystemAdapter();
 
   type Selection = { layers: Layer[]; checks: Check[]; whole: boolean };
 
@@ -403,19 +407,68 @@ const createCheck = ({
 
     const cache = cacheDir(PROJECT_ROOT);
 
-    const moduleRoots = onlyModule
-      ? [config.modules.replace(/\/\*$/, ""), config.acceptance, config.unit, config.integration]
-          .map((root) => resolve(PROJECT_ROOT, root, onlyModule) + sep)
-      : [];
+    const roots = ModuleRootsValueObject.of(config);
+    const rootFor = (module: string) => config.modules.replace(/\/\*$/, "") + "/" + module;
+
+    const foldersFor = (module: string) => [
+      rootFor(module),
+      roots.testRoot("acceptance", module),
+      roots.testRoot("unit", module),
+      roots.testRoot("integration", module),
+    ];
+
+    const selectedRoots = onlyModule ? foldersFor(onlyModule) : [];
+    const sharedRoots = onlyModule && onlyModule !== "shared" ? foldersFor("shared") : [];
+    const inputFolders = [...selectedRoots, ...sharedRoots];
+
+    const otherModules = onlyModule ? globSync(config.modules)
+      .map((folder) => basename(folder))
+      .filter((name) => name !== onlyModule && name !== "shared") : [];
+
+    const ignorePatterns = [
+      ...architecture.ignore,
+      ...product.elsewhere,
+      ...otherModules.flatMap((name) => foldersFor(name).map((folder) => folder + "/**")),
+    ];
+
+    const moduleRoots = selectedRoots.map((folder) => resolve(PROJECT_ROOT, folder) + sep);
 
     const inModule = (file: string): boolean =>
       !onlyModule || moduleRoots.some((root) => resolve(PROJECT_ROOT, file).startsWith(root));
 
     const compose = (name: string, body: unknown): string => {
-      const path = join(cache, name);
+      const unique = onlyModule ? encodeURIComponent(selectedRoots[0]!) + "." + name : name;
+      const path = join(cache, unique);
       writeFileSync(path, JSON.stringify(body, null, 2));
 
       return path;
+    };
+
+    const scopedTsconfig = () => {
+      if (!onlyModule) return undefined;
+
+      const original = [join(product.root ?? ".", "tsconfig.json"), "tsconfig.json"]
+        .map((path) => resolve(PROJECT_ROOT, path))
+        .find(existsSync);
+
+      const sources = [...new Set(inputFolders.flatMap((folder) =>
+        globSync(folder + "/**/*.{ts,tsx}", { cwd: PROJECT_ROOT, exclude: ["**/node_modules/**"] }),
+      ))];
+
+      if (!sources.length) return undefined;
+
+      // ArchUnit reports paths relative to the directory containing its tsconfig.
+      const file = join(PROJECT_ROOT, ".factory-" + encodeURIComponent(selectedRoots[0]!) + ".tsconfig.json");
+
+      writeFileSync(file, JSON.stringify({
+        ...(original ? { extends: original } : {
+          compilerOptions: { module: "esnext", moduleResolution: "bundler", jsx: "preserve" },
+        }),
+        files: sources.map((source) => resolve(PROJECT_ROOT, source)),
+        include: [],
+      }));
+
+      return file;
     };
 
     let failed = false;
@@ -434,8 +487,9 @@ const createCheck = ({
         "--format",
         "json",
         "--quiet",
+        ...(onlyModule ? ["--no-cache"] : []),
         "--config",
-        compose("fallow.json", fallowConfig(architecture)),
+        compose("fallow.json", fallowConfig(onlyModule ? { ...architecture, ignore: ignorePatterns } : architecture)),
       ]);
 
       const result = FallowReportSchema.parse(jsonOf(stdout));
@@ -496,41 +550,47 @@ const createCheck = ({
       }
     } else say("\n▶ oxlint: no files");
 
-    if (layers.length) {
-      say("\n▶ archunit (names and shape)");
+    const projectConfig = layers.length ? scopedTsconfig() : undefined;
 
-      const only = {
-        ...architecture,
-        workstreams: [{ id: "", layers, checks: [], dependsOn: [] }],
-      };
+    try {
+      if (layers.length && (!onlyModule || projectConfig)) {
+        say("\n▶ archunit (names and shape)");
 
-      let broken = 0;
+        const only = {
+          ...architecture,
+          workstreams: [{ id: "", layers, checks: [], dependsOn: [] }],
+        };
 
-      for (const { rules } of archunitRules(only))
-        for (const rule of rules) {
-          const violations = (await rule.check()).filter((violation) => {
-            if (!onlyModule) return true;
-            const { cycle } = ArchitectureViolationResponseSchema.parse(violation);
+        let broken = 0;
 
-            return cycle
-              ? cycle.some(({ sourceLabel }) => inModule(sourceLabel))
-              : inModule(fileOf(violation));
-          });
+        for (const { rules } of archunitRules(only, projectConfig, onlyModule ? [onlyModule, "shared"] : undefined))
+          for (const rule of rules) {
+            const violations = (await rule.check()).filter((violation) => {
+              if (!onlyModule) return true;
+              const { cycle } = ArchitectureViolationResponseSchema.parse(violation);
 
-          if (!violations.length) continue;
-          broken += violations.length;
-          say(`  ${rule.id} · ${rule.title}`);
+              return cycle
+                ? cycle.some(({ sourceLabel }) => inModule(sourceLabel))
+                : inModule(fileOf(violation));
+            });
 
-          for (const violation of violations) {
-            const file = fileOf(violation);
-            const { message } = ArchitectureViolationResponseSchema.parse(violation);
-            say(`    ${file}${message ? `: ${message}` : ""}`);
-            record?.({ file, standard: rule.id, tool: "archunit" });
+            if (!violations.length) continue;
+            broken += violations.length;
+            say(`  ${rule.id} · ${rule.title}`);
+
+            for (const violation of violations) {
+              const file = fileOf(violation);
+              const { message } = ArchitectureViolationResponseSchema.parse(violation);
+              say(`    ${file}${message ? `: ${message}` : ""}`);
+              record?.({ file, standard: rule.id, tool: "archunit" });
+            }
           }
-        }
 
-      if (broken) failed = true;
-      else say("  no violations");
+        if (broken) failed = true;
+        else say("  no violations");
+      }
+    } finally {
+      if (projectConfig) new FileSystemAdapter().rmSync(projectConfig, { force: true });
     }
 
     for (const eachCheck of onlyModule ? [] : checks) {
@@ -558,6 +618,18 @@ const createCheck = ({
       if ((await generate(["--check"])) !== 0) {
         failed = true;
         record?.({ file: "", standard: "generated-tests-are-fresh", tool: "feat2test" });
+      }
+    }
+
+    if (whole && !onlyModule && config.modulePackages) {
+      say("\n▶ module packages are fresh");
+
+      const { status, output } = new ProcessAdapter().self(PROJECT_ROOT, ["line", "prepare", "--check"]);
+
+      if (status !== 0) {
+        failed = true;
+        say(output);
+        record?.({ file: "", standard: "module-packages-are-fresh", tool: "factory" });
       }
     }
 

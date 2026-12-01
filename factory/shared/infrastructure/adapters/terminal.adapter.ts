@@ -37,6 +37,7 @@ export class TerminalAdapter implements TerminalAdapterInterface {
     project: string,
     extension: string,
     products: CliHost["products"],
+    legacyProducts: CliHost["legacyProducts"],
     capture: (
       command: string,
       args: string[],
@@ -51,6 +52,7 @@ export class TerminalAdapter implements TerminalAdapterInterface {
         process.env.FACTORY_PRODUCT = name;
       },
       products,
+      legacyProducts,
       runForProduct: (name, command, args) =>
         capture(
           process.execPath,

@@ -9,7 +9,7 @@ const record: PlantRecordParams = {
   lines: [{
     name: "", folder: ".", process: "clean-cli",
     roots: {
-      modules: "factory/*", productSpecs: "openspec/specs/*/*/spec.md",
+      modulePackages: false, modules: "factory/*", productSpecs: "openspec/specs/*/*/spec.md",
       entry: ["factory/main.ts"], acceptance: "test/acceptance", integration: "test/integration",
       unit: "test/unit", e2e: "test/e2e", ignore: ["docs/**"],
     },
@@ -20,6 +20,8 @@ describe("plant repository", () => {
   it("loads the implicit line and prepares its configured roots", async () => {
     const files: PlantAdapterInterface = {
       readPlant: async () => record,
+      prepareModulePackages: async () => [],
+      staleModulePackages: async () => [],
       prepareRoots: async (root, paths) => [root, paths.unit],
     };
     const plants = new PlantRepositoryImplementation(files);
@@ -36,6 +38,8 @@ describe("plant repository", () => {
     const cause = new Error("unable to read");
     const files: PlantAdapterInterface = {
       readPlant: async () => { throw cause; },
+      prepareModulePackages: async () => [],
+      staleModulePackages: async () => [],
       prepareRoots: async () => [],
     };
     const plants = new PlantRepositoryImplementation(files);

@@ -1,6 +1,7 @@
 import { isAbsolute, join, relative, resolve, win32 } from "node:path";
 
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { ModuleRootsValueObject } from "../../../shared/domain/value-objects/module-roots.value-object.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { PACKAGE_ROOT } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { ChangeControlException } from "../../domain/exceptions/change-control.exceptions.ts";
@@ -57,7 +58,7 @@ export class PlantAdapter implements PlantAdapterInterface {
 
   async readConfiguration(): Promise<PlantResponse> {
     const { additions, ...configuration } = this.configuration;
-    const protectedAreas = configuration.protectedAreas ?? await this.protections(configuration.lines.map(({ acceptance }) => acceptance), additions);
+    const protectedAreas = configuration.protectedAreas ?? await this.protections(configuration.lines.flatMap(({ acceptance }) => acceptance ? [ModuleRootsValueObject.of({ acceptance }).testPattern("acceptance")] : []), additions);
 
     return PlantResponseSchema.parse({ ...configuration, protectedAreas });
   }

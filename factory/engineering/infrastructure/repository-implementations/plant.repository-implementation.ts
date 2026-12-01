@@ -21,6 +21,22 @@ export class PlantRepositoryImplementation implements PlantRepositoryInterface {
     }
   }
 
+  async prepareModulePackages(plant: PlantEntity, line: LineEntity): Promise<string[]> {
+    try {
+      return await this.records.prepareModulePackages(plant.root, line.name, line.roots);
+    } catch (cause) {
+      throw new EngineeringException("The module packages could not be prepared", { cause });
+    }
+  }
+
+  async staleModulePackages(plant: PlantEntity, line: LineEntity): Promise<string[]> {
+    try {
+      return await this.records.staleModulePackages(plant.root, line.name, line.roots);
+    } catch (cause) {
+      throw new EngineeringException("The module packages could not be checked", { cause });
+    }
+  }
+
   async prepareRoots(plant: PlantEntity, line: LineEntity): Promise<string[]> {
     try {
       return await this.records.prepareRoots(plant.root, line.roots);

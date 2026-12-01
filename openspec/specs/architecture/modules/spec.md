@@ -76,7 +76,9 @@ Every file in `src` SHALL match the folder of some layer: no invented folders.
 
 ### Requirement: no-tests-in-src · src holds no test
 
-No file in `src` SHALL be named `*.test.ts` or `*.spec.ts`: testing lives in `test/` by kind.
+`@by:person`
+
+No file among a module's layers SHALL be named `*.test.ts` or `*.spec.ts`: testing lives in the test roots by kind. In a product whose modules are packages, those roots sit inside each module, under `<module>/test/<kind>/`, and a test there SHALL NOT break this rule; a test anywhere else under the modules root SHALL.
 
 #### Scenario Outline: `<example>` breaks no-tests-in-src
 
@@ -235,3 +237,22 @@ Every identifier the product declares (a variable, a parameter, a property, a fu
   | ------------------------- | ------------------- |
   | one-letter-parameter      | identifiers-are-words |
   | two-letter-schema-field   | identifiers-are-words |
+
+### Requirement: module-name-is-not-a-layer · a module is never named after a layer
+
+`@by:person`
+
+No module SHALL be named `framework`, `domain`, `application` or `infrastructure`: those are the layers every module holds, and a module is named for its bounded context. `shared` stays the one reserved module that holds what two modules use.
+
+#### Scenario Outline: `<example>` breaks module-name-is-not-a-layer
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                  | rule                       |
+  | ------------------------ | -------------------------- |
+  | module-named-framework   | module-name-is-not-a-layer |
+  | module-named-domain      | module-name-is-not-a-layer |

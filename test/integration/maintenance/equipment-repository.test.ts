@@ -70,9 +70,11 @@ function packFactory(): void {
 function repository(overrides: Partial<EquipmentAuthority> = {}) {
   return new EquipmentRepositoryImplementation(new EquipmentAdapter({
     readProcedures: () => new Map(),
+    listLegacyProducts: async () => [],
     listProductRoots: async () => [],
     hasWebProduct: async () => false,
     environment: () => ({}),
+    hasModulePackages: async () => false,
     nodeVersion: "22.22.3",
     loadEnv: (_root, env) => env,
     run: (command, args, cwd) =>
@@ -112,9 +114,11 @@ it.each([
 
   const adapter = new EquipmentAdapter({
     readProcedures: () => new Map(),
+    listLegacyProducts: async () => [],
     listProductRoots: async () => [],
     hasWebProduct: async () => false,
     environment: () => ({}),
+    hasModulePackages: async () => false,
     nodeVersion: "22.22.3",
     loadEnv: (_root, env) => env,
     run: () => ({ status: 0, stdout: "", stderr: "" }),

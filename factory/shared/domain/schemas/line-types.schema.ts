@@ -56,6 +56,7 @@ export type Oxlint = (platform: PlatformParams) => OxlintOverride[];
 export type RuleContext = {
   files: () => FileConditionBuilder;
   opts: { allowEmptyTests: true };
+  modules?: string[];
 };
 
 export type Rule = {
@@ -89,6 +90,7 @@ export type Workstream = {
 
 export type Options = {
   modules: string;
+  modulePackages: boolean;
   acceptance: string;
   productSpecs: string;
   integration: string;
@@ -98,6 +100,8 @@ export type Options = {
   entry: string[];
   frameworks: { core: VetoedParams; infrastructure: VetoedParams };
   schemaPackage: string;
+  /** Settings declared and parsed by the active schema. */
+  settings: Record<string, unknown>;
   emergent?: Record<string, string>;
 };
 
@@ -150,6 +154,9 @@ export type SchemaDefinition = {
   validator: string;
   questions: string;
   defaults: FactoryConfig;
+  /** Settings accepted by this schema in the project configuration. */
+  settings?: z.ZodType<Record<string, unknown>>;
+  exampleSettings?: Record<string, unknown>;
   checks?: Check[];
   spike?: { workstream: string };
 };
@@ -197,6 +204,7 @@ export type PackageManifest = {
     testRunner: string;
     typeChecker: { name: string; version: string };
     e2e?: { packages: Record<string, string>; node: string };
+    workspace?: { packages: Record<string, string>; node: string };
   };
 };
 

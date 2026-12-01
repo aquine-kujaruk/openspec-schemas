@@ -77,10 +77,15 @@ export class FloorController extends BaseController {
 
     if (data.state === "started") {
       const line = this.productOf(root, name);
+      const { moduleChecks } = data;
+
+      const checks = moduleChecks ? moduleChecks.modules.map((module) =>
+        'check after each task: pnpm exec vp run --filter "...@' + moduleChecks.scope + "/" + module + '" check',
+      ) : [];
 
       return {
         data,
-        lines: [`in implementation: ${name}${line ? ` (product ${line})` : ""} — ${data.phase}`, `read the phase in ${CHANGES}/${name}/plan.md under "### ${data.phase}": each task sits after the text that says why`, ...data.tasks.map((task) => `- [ ] ${task}`)],
+        lines: [`in implementation: ${name}${line ? ` (product ${line})` : ""} — ${data.phase}`, `read the phase in ${CHANGES}/${name}/plan.md under "### ${data.phase}": each task sits after the text that says why`, ...data.tasks.map((task) => `- [ ] ${task}`), ...checks],
       };
     }
 
@@ -131,7 +136,17 @@ export class FloorController extends BaseController {
     const item = this.orders(root).readChange(root, name);
     if (!item?.schema) return { code: false };
 
-    return { code: await this.builds(item.schema), line: item.product };
+    const code = await this.builds(item.schema);
+    if (!code) return { code, line: item.product };
+    const product = await this.plant<PlantProducts>("products").productOf(root, item.product);
+
+    return {
+      code, line: item.product,
+      ...(product.config.modulePackages ? { modulePackages: {
+        scope: product.name || runtime.packageScope(root),
+        modulesFolder: product.config.modules,
+      } } : {}),
+    };
   }
 
   private static productOf(root: string, name: string): string | undefined {

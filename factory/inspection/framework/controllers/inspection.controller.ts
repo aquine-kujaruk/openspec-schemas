@@ -1,5 +1,6 @@
 import { parsePlan, tagOf } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
+import { CheckModuleUseCase } from "../../application/use-cases/check-module.use-case.ts";
 import { HoldStageUseCase, type StageInspection } from "../../application/use-cases/hold-stage.use-case.ts";
 import { type InspectionOptions, type InspectionOutcome, InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
 import { MakeGaugesUseCase } from "../../application/use-cases/make-gauges.use-case.ts";
@@ -83,6 +84,29 @@ export class InspectionController extends BaseController {
     if (data.passed() && !request.args.some((arg) => SCOPES.includes(arg))) this.recordRules(root, this.installedLedger());
 
     return data.passed() ? { data } : { data, failure: { kind: data.exitStatus === 2 ? "invalid" : "broken", message: "" } };
+  }
+
+  static async checkModule(request: CliRequest): Promise<ControllerResult> {
+    await this.initialize();
+
+    const { args, workingDirectory: root } = request;
+    const [requested, ...scope] = args;
+    const project = this.plant<PlantProject>("project");
+
+    const modules = fileSystem.globSync(project.config.modules, { cwd: root, withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort();
+
+    const checkModule = new CheckModuleUseCase(
+      new InspectionRepositoryImplementation(this.lint(root)),
+      new GaugeRunRepositoryImplementation(this.gauges()),
+    );
+
+    const data = await checkModule.execute(requested ?? "", modules, scope);
+    if (data.exitStatus === 2) return { data, failure: { kind: "invalid", message: "Unknown module: " + (requested ?? "(none)") + ". Modules: " + data.modules.join(", ") } };
+
+    return data.exitStatus === 0 ? { data } : { data, failure: { kind: "broken", message: "" } };
   }
 
   static async rules(request: CliRequest): Promise<ControllerResult> {
@@ -308,26 +332,32 @@ export class InspectionController extends BaseController {
         `the change ${name} was made with the schema ${order.schema ?? "(none)"}, which this package does not define; schemas: ${schema.schemaNames().join(", ")}`,
       );
 
-    const product = await products.productOf(root, order.product);
-    const layout = await generated.layoutOf(root, order.product);
     const workOrderProcess = await schema.loadSchema(order.schema);
-    const lineProcess = await schema.loadSchema(product.schema);
-    const keyVariable = product.config.review.keyVariable;
+    const legacy = order.product && (await products.legacyProducts(root)).some(({ name }) => name === order.product);
+
+    if (legacy && workOrderProcess.definition.workstreams.length)
+      throw new QualityException(`the product ${order.product} is legacy: change it with a schema that builds no product code`);
+
+    const product = legacy ? undefined : await products.productOf(root, order.product);
+    const layout = product && await generated.layoutOf(root, order.product);
+    const lineProcess = product && await schema.loadSchema(product.schema);
+    const config = product?.config ?? workOrderProcess.definition.defaults;
+    const keyVariable = config.review.keyVariable;
     const key = environment.loadEnv(root, runtime.environment())[keyVariable];
 
     const plan = parsePlan(order.plan ?? "");
 
     const zones = Object.entries(workOrderProcess.workstreams).flatMap(([id, workstream]) =>
-      workstream.layers(product.config).flatMap((layer) =>
+      workstream.layers(config).flatMap((layer) =>
         (layer.fallow?.zones ?? []).map(({ patterns }) => ({ id, patterns })),
       ),
     );
 
     const adapter = new FinalInspectionAdapter(root, {
-      line: product.name,
+      line: product?.name ?? order.product,
       auditEnvironment: { ...runtime.environment(), [keyVariable]: key },
       findWorkstream: (file) => {
-        const relative = product.name && file.startsWith(`${product.root}/`)
+        const relative = product?.name && file.startsWith(`${product.root}/`)
           ? file.slice(product.root.length + 1)
           : file;
 
@@ -335,22 +365,22 @@ export class InspectionController extends BaseController {
       },
       snapshot: {
         name,
-        repository: layout.repository,
+        repository: layout?.repository ?? false,
         drawings: order.deltaSpecs.map((file) => {
           const spec = file.replace(/^specs\//, "").replace(/\/spec\.md$/, "");
           const source = path.join(order.dir, file);
           const text = fileSystem.readFileSync(source, "utf8");
-          const gauge = generated.testOf(spec, layout);
+          const gauge = layout && generated.testOf(spec, layout);
           const suite = path.join("test", HarnessAdapter.paths.schemaTests, spec + ".test.ts");
 
-          if (!gauge && layout.repository && fileSystem.existsSync(path.join(root, suite)))
+          if (!gauge && layout?.repository && fileSystem.existsSync(path.join(root, suite)))
             return { spec, text, gauge: suite, expected: GherkinAdapter.scenariosOfDelta(source) };
 
           return { spec, text, gauge };
         }),
         workstreams: !plan.phases.some((phase) => phase.tasks.length) ? [] : Object.entries(workOrderProcess.workstreams).map(([id, workstream]) => ({
           id,
-          upstream: product.config.workstreams[id]?.dependsOn ?? [],
+          upstream: config.workstreams[id]?.dependsOn ?? [],
           tests: workstream.tests ?? [],
         })),
         procedures: plan.procedures.map((block) => ({
@@ -358,8 +388,8 @@ export class InspectionController extends BaseController {
           environments: (tagOf(block, "env")?.value ?? "").split(",").filter(Boolean),
           declined: tagOf(block, "probed")?.value === "declined",
         })),
-        platform: product.config.platform.name,
-        review: { hasRubric: lineProcess.rubrics.length > 0, keyVariable, configured: Boolean(key) },
+        platform: config.platform.name,
+        review: { hasRubric: Boolean(lineProcess?.rubrics.length), keyVariable, configured: Boolean(key) },
         tickedTasks: plan.phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({ text, workstream }))),
       },
     }, certificateFiles(root));
@@ -408,12 +438,14 @@ export class InspectionController extends BaseController {
     const workOrdersInProgress = await building(root);
 
     return Promise.all(workOrdersInProgress.map(async ({ name, schema: processName, product, plan }) => {
-      const [line, workOrderProcess] = await Promise.all([products.productOf(root, product), schema.loadSchema(processName)]);
+      const workOrderProcess = await schema.loadSchema(processName);
+      const workstreams = Object.entries(workOrderProcess.workstreams);
+      const line = workstreams.length ? await products.productOf(root, product) : undefined;
 
       return {
         stage: { name, process: processName, line: product, phases: plan.phases, pendingFeedback: workOrders.raised(root, name).length > 0 },
-        workstreams: Object.entries(workOrderProcess.workstreams).map(([id, workstream]) => ({
-          id, upstream: line.config.workstreams[id]?.dependsOn ?? [], tests: workstream.tests ?? [],
+        workstreams: workstreams.map(([id, workstream]) => ({
+          id, upstream: line?.config.workstreams[id]?.dependsOn ?? [], tests: workstream.tests ?? [],
         })),
       };
     }));

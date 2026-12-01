@@ -1,0 +1,11 @@
+schema: clean-cli
+created: 2026-12-01
+x-linked:
+  [
+    modules-are-bounded-contexts,
+    clean-backend-transports,
+    modules-are-packages
+  ]
+x-stage: "Phase 3: Setup notes a legacy product, the docs teach the migration
+  and the planner asks it"
+x-verified: 679bbc3698046d43d49c701ecc88eab9360cb0f93848681d48c7378a17fcfc10

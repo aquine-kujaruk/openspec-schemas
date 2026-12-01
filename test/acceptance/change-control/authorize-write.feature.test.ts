@@ -720,4 +720,76 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.refusalNamesPhase('plan')
     })
   })
+
+  describe('Rule: A legacy product\'s folder opens only to a change that names it and builds no product code', () => {
+    // Line 243
+    test('with a change of `api` in implementation, writing `apps/api-legacy/src/main.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, api-legacy at apps/api-legacy marked legacy`
+      await steps.projectDeclaresProducts('api at apps/api, api-legacy at apps/api-legacy marked legacy')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api-legacy/src/main.ts`
+      await steps.aboutToWrite('apps/api-legacy/src/main.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 243
+    test('with a change of `api-legacy` in implementation, writing `apps/api-legacy/src/main.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, api-legacy at apps/api-legacy marked legacy`
+      await steps.projectDeclaresProducts('api at apps/api, api-legacy at apps/api-legacy marked legacy')
+      // And a change of the product `api-legacy` in implementation
+      await steps.changeOfProductInImplementation('api-legacy')
+      // When an agent is about to write `apps/api-legacy/src/main.ts`
+      await steps.aboutToWrite('apps/api-legacy/src/main.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 243
+    test('with a change of `api-legacy` in implementation, writing `apps/api/src/desk/domain/desk.entity.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, api-legacy at apps/api-legacy marked legacy`
+      await steps.projectDeclaresProducts('api at apps/api, api-legacy at apps/api-legacy marked legacy')
+      // And a change of the product `api-legacy` in implementation
+      await steps.changeOfProductInImplementation('api-legacy')
+      // When an agent is about to write `apps/api/src/desk/domain/desk.entity.ts`
+      await steps.aboutToWrite('apps/api/src/desk/domain/desk.entity.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 243
+    test('with a change of `api` in implementation, writing `apps/api/src/desk/domain/desk.entity.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, api-legacy at apps/api-legacy marked legacy`
+      await steps.projectDeclaresProducts('api at apps/api, api-legacy at apps/api-legacy marked legacy')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/desk/domain/desk.entity.ts`
+      await steps.aboutToWrite('apps/api/src/desk/domain/desk.entity.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 256
+    test('a refused write to `apps/api-legacy/src/main.ts` says the product is legacy', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, api-legacy at apps/api-legacy marked legacy`
+      await steps.projectDeclaresProducts('api at apps/api, api-legacy at apps/api-legacy marked legacy')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api-legacy/src/main.ts`
+      await steps.aboutToWrite('apps/api-legacy/src/main.ts')
+      // Then the refusal names `api-legacy is legacy`
+      await steps.refusalNames('api-legacy is legacy')
+    })
+  })
 })

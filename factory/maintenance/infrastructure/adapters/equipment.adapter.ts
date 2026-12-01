@@ -32,8 +32,9 @@ const manifest = (root: string) => EquipmentManifestSchema.parse(JSON.parse(text
 const fromYAML = (path: string): unknown => parse(text(path) ?? "") ?? {};
 
 type ProjectProducts = {
+  legacyProducts(root: string): Promise<Array<{ name: string }>>;
   readProjectConfig(root: string): Promise<{ products?: Record<string, { root: string }> } | undefined>;
-  projectProducts(root: string): Promise<{ name: string; config: { platform: { name: string } } }[]>;
+  projectProducts(root: string): Promise<{ name: string; config: { platform: { name: string }; modulePackages: boolean } }[]>;
 };
 
 export class EquipmentAdapter implements EquipmentAdapterInterface {
@@ -43,8 +44,10 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
 
     return new EquipmentAdapter({
       readProcedures,
+      listLegacyProducts: async (root) => (await products.legacyProducts(root)).map(({ name }) => name),
       listProductRoots: async (root) => Object.values((await products.readProjectConfig(root))?.products ?? {}).map((product) => product.root),
       hasWebProduct: async (root) => (await products.projectProducts(root)).some((product) => product.config.platform.name === "web"),
+      hasModulePackages: async (root) => (await products.projectProducts(root)).some((product) => product.config.modulePackages),
       environment: runtime.environment,
       nodeVersion: runtime.nodeVersion,
       loadEnv: environment.loadEnv,
@@ -52,9 +55,9 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       withSection: (own, instructions) => installation.withSection(own, instructions),
       pinnedVersion: (command, manifest, lock) => installation.pinnedVersion(command, manifest, lock),
       readRules: async (root) => {
-        const named = (await products.projectProducts(root)).map((product) => product.name).filter(Boolean);
+        const named = (await products.projectProducts(root)).map((product) => product.name);
 
-        return (named.length ? named : [""]).flatMap((product) => {
+        return named.flatMap((product) => {
           const result = capture("pnpm", ["exec", "factory", "standard", "compare", "--json", ...(product ? ["--product", product] : [])], { cwd: root });
           const last = result.stdout.trim().split("\n").at(-1) ?? "";
 
@@ -137,6 +140,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       missingRoots: ROOTS.filter((path) => !existsSync(inRoot(path))),
       declared: { ...own.dependencies, ...own.devDependencies },
       web: equipment.project.e2e ? await this.authority.hasWebProduct(root) : false,
+      modulePackages: equipment.project.workspace ? await this.authority.hasModulePackages(root) : false,
       node,
       agents: equipment.agents.map((name) => {
         const place = PLACES[name];
@@ -234,7 +238,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     }
   }
 
-  readNotes(
+  async readNotes(
     root: string,
     equipment: Parameters<EquipmentAdapterInterface["readNotes"]>[1],
     env = this.authority.environment(),
@@ -250,6 +254,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     const tool = text(join(root, HarnessAdapter.paths.dependencies, equipment.project.typeChecker.name, "package.json"));
 
     return {
+      legacyProducts: await this.authority.listLegacyProducts(root),
       missingKeys,
       packageManagerVersion: lock?.apm_version,
       pendingApprovals: pending.status === 0 && /unapproved/.test(pending.stdout),

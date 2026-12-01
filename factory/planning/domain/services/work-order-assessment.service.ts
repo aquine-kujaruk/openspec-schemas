@@ -4,7 +4,11 @@ import type { Candidate, FindingParams, JudgedParams, JudgementRequestParams, Va
 import type { ChangeParams } from "../../../shared/domain/schemas/change-record.schema.ts";
 
 export class WorkOrderAssessmentService {
-  productFindings(change: ChangeParams, products: Record<string, { schema: string }>): FindingParams[] {
+  productFindings(
+    change: ChangeParams,
+    products: Record<string, { schema?: string; legacy?: boolean }>,
+    builds: boolean,
+  ): FindingParams[] {
     const names = Object.keys(products);
     if (!names.length) return [];
     const rule = "names-a-product";
@@ -26,6 +30,11 @@ export class WorkOrderAssessmentService {
           message: `the change names the product ${change.product}, which the project does not declare; products: ${names.join(", ")}`,
         },
       ];
+
+    if (product.legacy === true)
+      return builds
+        ? [{ rule, message: `the product ${change.product} is legacy: change it with a schema that builds no product code` }]
+        : [];
 
     if (product.schema !== change.schema)
       return [

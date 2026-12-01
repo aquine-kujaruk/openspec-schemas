@@ -5,8 +5,8 @@ const VERCEL = "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62";
 /** A backend and a React frontend on the clean core, one product each, for Claude and Codex. */
 export default {
   name: "fullstack",
-  description: "The factory's phases over the clean-cli, clean-lambda, clean-react and spec-plan schemas",
-  schemas: ["clean-cli", "clean-lambda", "clean-react", "spec-plan"],
+  description: "The factory's phases over the clean-backend, clean-react and spec-plan schemas",
+  schemas: ["clean-backend", "clean-react", "spec-plan"],
   agents: ["claude", "codex"],
   tools: {
     "@cucumber/gherkin": "42.0.1",
@@ -40,6 +40,7 @@ export default {
   ],
   packageManager: { name: "apm", version: "0.35.1" },
   project: {
+    workspace: { packages: { "vite-plus": "1.8.0" }, node: "^22.18.0 || ^24.11.0 || >=26.0.0" },
     testRunner: "vitest",
     typeChecker: { name: "typescript", version: "7.0.2" },
     // A web product's end-to-end tests (e2e-inc/e2e): the newest release two weeks old, and the Node it needs.

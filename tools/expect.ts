@@ -21,9 +21,10 @@ async function expectAcrossHolders(layers: Set<string>, flags: string[]): Promis
   const owners = new Map<string, Set<string>>();
   const available = new Set<string>();
   for (const holder of await schema.holderNames()) {
-    const { workstreamDirs } = await schema.loadHolder(holder);
-    for (const dir of Object.values(workstreamDirs)) {
-      for (const file of globSync(join(dir, "*.examples.md"))) {
+    const { workstreamDirs, workstreams } = await schema.loadHolder(holder);
+    for (const [id, dir] of Object.entries(workstreamDirs)) {
+      const examples = [...globSync(join(dir, "*.examples.md")), ...(workstreams[id]?.examples ?? [])];
+      for (const file of examples) {
         if (seen.has(file)) continue;
         seen.add(file);
         const layer = basename(file, ".examples.md");

@@ -106,7 +106,9 @@ While planning, the plan phase SHALL read the consolidated decisions and procedu
 
 ### Requirement: The schema's question policy decides what reaches the person
 
-The plan phase SHALL list a decision as an open question when the schema's question policy reserves it for the person, and SHALL decide it alone otherwise, recording the alternative it discarded. Under the policy `ask-on-commitment`, the person is asked about behaviour the consolidated specs do not settle, about every decision that binds future changes, and about replacing or removing a standing decision.
+`@by:person`
+
+The plan phase SHALL list a decision as an open question when the schema's question policy reserves it for the person, and SHALL decide it alone otherwise, recording the alternative it discarded. Under the policy `ask-on-commitment`, the person is asked about behaviour the consolidated specs do not settle, about every decision that binds future changes, and about replacing or removing a standing decision. When a change moves a product to a schema, or to a schema version, that breaks much of its code, the person is also asked how to migrate it, adapting it in place or rebuilding it beside a legacy product, and, when it ends, whether the legacy product is deleted or kept.
 
 #### Scenario Outline: under `<policy>` a `<decisionClass>` decision is listed as `<listedAs>`
 
@@ -117,13 +119,15 @@ The plan phase SHALL list a decision as an open question when the schema's quest
 
 ##### Examples:
 
-  | policy            | decisionClass                              | listedAs      |
-  | ----------------- | ------------------------------------------ | ------------- |
-  | ask-on-commitment | change-local                               | decided       |
-  | ask-on-commitment | behaviour the consolidated specs settle    | decided       |
-  | ask-on-commitment | behaviour the consolidated specs leave open | open question |
-  | ask-on-commitment | binds future changes                       | open question |
-  | ask-on-commitment | replaces a standing decision               | open question |
+  | policy            | decisionClass                                          | listedAs      |
+  | ----------------- | ------------------------------------------------------ | ------------- |
+  | ask-on-commitment | change-local                                           | decided       |
+  | ask-on-commitment | behaviour the consolidated specs settle                | decided       |
+  | ask-on-commitment | behaviour the consolidated specs leave open            | open question |
+  | ask-on-commitment | binds future changes                                   | open question |
+  | ask-on-commitment | replaces a standing decision                           | open question |
+  | ask-on-commitment | migrates a product a new schema breaks much of         | open question |
+  | ask-on-commitment | deletes or keeps a legacy product                      | open question |
 
 ### Requirement: A change always has a plan and has specs only when behaviour changes
 
@@ -438,3 +442,24 @@ When a decision of any schema's change is better seen or heard than read (a scre
   | the sound the product plays on success   | spikes/success.mp3 | with @spike:spikes/success.mp3 @by:person  |
   | the layout of the order status diagram   | spikes/status.html | with @spike:spikes/status.html @by:person  |
   | how many times an import is retried      | no spike           | as text @by:person                         |
+
+### Requirement: A change that creates or renames modules discovers the domain with the person first
+
+`@by:person`
+
+When a change creates a product's modules, adds a module or renames one, the plan phase SHALL first run a light domain discovery with the person, before it writes any module into the plan: the events of the process the product serves, the commands that cause them, the concepts that change together, and the bounded contexts they group into, each asked as a question. Each module the plan then names SHALL be one of those contexts, recorded under Decisions tagged `@by:person`. The plan SHALL NOT name a module after a layer, nor carry a module the agent chose alone. A change that only works inside modules that already stand runs no discovery.
+
+#### Scenario Outline: a change that `<intention>` runs `<discovery>` and records its modules `<recorded>`
+
+- **GIVEN** an intention that `<intention>` <!-- intentionShapingModules -->
+- **WHEN** the plan phase writes the plan <!-- planWritten -->
+- **THEN** the person is asked `<discovery>` before any module is written <!-- discoveryAsked -->
+- **AND** the plan records its modules `<recorded>` <!-- modulesRecorded -->
+
+##### Examples:
+
+  | intention                                         | discovery                                            | recorded                     |
+  | ------------------------------------------------- | ---------------------------------------------------- | ---------------------------- |
+  | starts a product with no module yet               | the events, the commands, the concepts and the contexts | each one tagged @by:person |
+  | splits the module framework into its contexts     | the events, the commands, the concepts and the contexts | each one tagged @by:person |
+  | adds a use case to the standing module desk       | nothing                                              | not at all                   |

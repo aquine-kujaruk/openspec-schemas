@@ -30,7 +30,7 @@ Every file under a module's `framework` folder SHALL sit in `framework/controlle
 
 `@by:person`
 
-Every command in a CLI framework's route table SHALL be a resource followed by a verb (`work-order validate`, `write authorize`), the order the Command Line Interface Guidelines recommend for subcommands; a flat verb (`validate`) SHALL NOT be a command.
+Every route whose source is a CLI command, in a `clean-backend` product whose transports include `cli`, SHALL name a resource followed by a verb (`work-order validate`, `write authorize`), the order the Command Line Interface Guidelines recommend for subcommands; a flat verb (`validate`) SHALL NOT be a command. A route of any other transport (an HTTP path, an MCP tool, a Lambda source) SHALL NOT be judged by this rule.
 
 #### Scenario Outline: `<example>` breaks cli-commands-are-noun-verb
 
@@ -157,3 +157,22 @@ Every `<name>.json` file in a module's framework SHALL have a sibling `<name>.sc
   | example                       | rule                      |
   | ----------------------------- | ------------------------- |
   | framework-json-without-schema | framework-json-has-schema |
+
+### Requirement: module-has-a-controller · a module with use cases is reached through a controller
+
+`@by:person`
+
+Every module other than `shared` that holds a use case under `application/use-cases` SHALL hold a controller under `framework/controllers`, so that the rules on controllers judge it. A module whose use cases no controller exposes breaks the rule in each of its use-case files.
+
+#### Scenario Outline: `<example>` breaks module-has-a-controller
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                    | rule                    |
+  | -------------------------- | ----------------------- |
+  | use-cases-without-framework | module-has-a-controller |
+  | framework-without-controller | module-has-a-controller |

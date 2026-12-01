@@ -212,7 +212,11 @@ export const test = new GaugeRunAdapter({
 });
 
 export const certificateFiles = (root: string) => new QualityCertificateFileAdapter(root, CHANGES, async (name) => {
-  const product = await products.productOf(root, documents.readChange(root, name)?.product);
+  const named = documents.readChange(root, name)?.product;
+  const legacy = named && (await products.legacyProducts(root)).find(({ name }) => name === named);
+  if (legacy) return [legacy.root];
+
+  const product = await products.productOf(root, named);
 
   return product.name ? [product.root] : products.productRoots(product.config);
 });

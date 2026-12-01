@@ -4,21 +4,21 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
+import { products } from "../../../factory/plant.ts";
 import { write } from "../support/factory-fixtures.ts";
 
 /** Spec: `implementer`, "Checks run over each product alone" and "Each product's specs and acceptance tests live under that product". */
 const CLI = fileURLToPath(new URL("../../../factory/main.ts", import.meta.url));
 
-const monorepo = () => {
+const activeProduct = (name: string) => ({ root: `apps/${name}`, schema: "clean-cli" });
+
+const monorepo = (entries: object = { api: activeProduct("api"), worker: activeProduct("worker") }) => {
   const root = mkdtempSync(join(tmpdir(), "products-check-"));
   write(
     root,
     "factory.config.ts",
     `export default ${JSON.stringify({
-      products: {
-        api: { root: "apps/api", schema: "clean-cli" },
-        worker: { root: "apps/worker", schema: "clean-cli" },
-      },
+      products: entries,
     })};\n`,
   );
   return root;
@@ -104,4 +104,46 @@ describe("Rule: Each product's specs and acceptance tests live under that produc
       expect(existsSync(join(root, other))).toBe(false);
     });
   }
+});
+
+describe("Rule: A legacy product is declared by its folder alone and no check runs over it", () => {
+  const checks = [
+    { other: "api-legacy", legacy: true, checked: ["api"], unchecked: "api-legacy" },
+    { other: "worker", legacy: false, checked: ["api", "worker"], unchecked: "none" },
+  ];
+
+  for (const { other, legacy, checked, unchecked } of checks) {
+    const declarations = `api at apps/api, ${other} at apps/${other}${legacy ? " marked legacy" : ""}`;
+
+    it(`with the products \`${declarations}\`, \`factory line check\` checks \`${checked.join(", ")}\` and names \`${unchecked}\` as legacy`, () => {
+      const root = monorepo({
+        api: activeProduct("api"),
+        [other]: legacy ? { root: `apps/${other}`, legacy: true } : activeProduct(other),
+      });
+      breakRule(root, other);
+
+      const result = check(root);
+      const reported = [...result.stdout.matchAll(/^■ product ([^:\n]+)$/gm)].map((match) => match[1]);
+      expect(reported).toEqual(checked);
+      if (legacy) {
+        expect(result.stdout).toContain(`■ product ${other}: legacy, unchecked`);
+        expect(result.stdout).not.toContain("failing products:");
+        expect(result.status, result.stderr).toBe(0);
+      } else {
+        expect(result.stdout).not.toContain("legacy, unchecked");
+        expect(result.stdout).toContain(`failing products: ${other}`);
+        expect(result.status).not.toBe(0);
+      }
+    }, 120_000);
+  }
+
+  it("a product declared \`api-legacy at apps/api-legacy marked legacy\` is \`accepted\`", async () => {
+    const root = monorepo({ "api-legacy": { root: "apps/api-legacy", legacy: true } });
+    await expect(products.projectProducts(root)).resolves.toEqual([]);
+  });
+
+  it("a product declared \`api-legacy at apps/api-legacy with no schema\` is \`refused, naming the root and the schema\`", async () => {
+    const root = monorepo({ "api-legacy": { root: "apps/api-legacy" } });
+    await expect(products.projectProducts(root)).rejects.toThrow(/api-legacy .* root and a schema/);
+  });
 });

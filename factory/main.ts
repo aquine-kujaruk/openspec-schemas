@@ -19,8 +19,14 @@ terminal.cleanTestEnvironment();
 
 const loadPlant = () => import("./plant.ts");
 
-const host = terminal.createHost(PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, async () =>
-  (await loadPlant()).products.projectProducts(PROJECT_ROOT), execution.capture);
+const host = terminal.createHost(
+  PACKAGE_ROOT,
+  PROJECT_ROOT,
+  SOURCE_EXT,
+  async () => (await loadPlant()).products.projectProducts(PROJECT_ROOT),
+  async () => (await loadPlant()).products.legacyProducts(PROJECT_ROOT),
+  execution.capture,
+);
 
 type HandlerModule = {
   sources: Record<string, CliSource>;

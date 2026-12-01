@@ -1,0 +1,6 @@
+schema: clean-cli
+created: 2026-12-01
+x-linked: [ legacy-products, clean-backend-transports, modules-are-packages ]
+x-stage: "Phase 3: A plan that shapes modules discovers the domain with the
+  person first"
+x-verified: 8e2dba58b2f6c63a1600b0571d230167d2c34425ecd565ff85f08343361515da

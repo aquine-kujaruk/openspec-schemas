@@ -8,6 +8,7 @@ import { defineFactory } from "factory";
 export default defineFactory({
   schema: "clean-cli",
   modules: "factory/*",
+  modulePackages: false,
   entry: ["factory/*.ts"],
   productSpecs: "openspec/specs/factory/*/*/spec.md",
   ignore: [

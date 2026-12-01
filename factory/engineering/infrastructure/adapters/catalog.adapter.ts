@@ -1,3 +1,4 @@
+import { ModuleRootsValueObject } from "../../../shared/domain/value-objects/module-roots.value-object.ts";
 import { DefaultSchemaResponseSchema, ConfigResponseSchema, CoreModuleResponseSchema, DefinitionModuleResponseSchema, ProjectConfigModuleResponseSchema, WorkstreamModuleResponseSchema } from "../adapter-interfaces/catalog.adapter-interface.ts";
 import { dirname, join, posix, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -5,7 +6,7 @@ import { parse, stringify } from "yaml";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
-import { ProcessResponseSchema, type CatalogAdapterInterface, type ProcessResponse } from "../adapter-interfaces/catalog.adapter-interface.ts";
+import { isLegacy, ProcessResponseSchema, type CatalogAdapterInterface, type LegacyProductEntry, type ProcessResponse } from "../adapter-interfaces/catalog.adapter-interface.ts";
 
 import type {
   ActiveProjectDefinitions, Architecture, BuildWorkstreams, FactoryConfig, Product,
@@ -23,10 +24,12 @@ const loadProjectConfig = async (path: string, loadModule: (specifier: string) =
   const parsed = ProjectConfigModuleResponseSchema.safeParse(await loadModule(pathToFileURL(path).href));
   if (parsed.success) return parsed.data.default;
 
-  const [exportName, products, name, field] = parsed.error.issues[0]?.path ?? [];
+  const issue = parsed.error.issues[0];
+  const [exportName, products, name, field] = issue?.path ?? [];
+  const entryRefused = field === "root" || field === "schema" || field === undefined;
 
-  const message = exportName === "default" && products === "products" && (field === "root" || field === "schema")
-    ? `the product ${String(name)} in factory.config.ts needs both a root and a schema`
+  const message = exportName === "default" && products === "products" && name !== undefined && entryRefused
+    ? `the product ${String(name)} in factory.config.ts needs both a root and a schema, or a root and legacy: true`
     : `Invalid project configuration in ${path}`;
 
   throw new EngineeringException(message, { cause: parsed.error });
@@ -504,12 +507,12 @@ function createProductCatalog(
     defaults: FactoryConfig,
     top: ProjectConfig | undefined,
     name: string,
-    entry: ProductEntry,
+    entry: Exclude<ProductEntry, LegacyProductEntry>,
     others: string[] = [],
   ): FactoryConfig => {
     const { products: _products, schema: _schema, ...shared } = top ?? {};
-    const { root, schema: _own, ...own } = entry;
-    const merged = resolveConfig(resolveConfig(defaults, shared), own);
+    const { root, schema: _own, legacy: _legacy, ...own } = entry;
+    const merged = resolveConfig(defaults, shared, own);
 
     const productSpecs =
       own.productSpecs ??
@@ -536,6 +539,18 @@ function createProductCatalog(
     };
   };
 
+  const settingsFor = (name: string, definition: SchemaDefinition, config: FactoryConfig) => {
+    if (!definition.settings) return {};
+
+    const parsed = definition.settings.safeParse(config.settings);
+
+    if (!parsed.success) {
+      throw new EngineeringException(`${name || "(root)"}: ${parsed.error.message}`, { cause: parsed.error });
+    }
+
+    return parsed.data;
+  };
+
   const projectProducts = async (
     project: string,
     root = PACKAGE_ROOT,
@@ -545,14 +560,15 @@ function createProductCatalog(
 
     if (!declared.length) {
       const schema = await projectSchemaName(project, root);
-      const { defaults } = await loadDefinition(schema, root);
+      const definition = await loadDefinition(schema, root);
+      const config = resolveConfig(definition.defaults, top);
 
       return [
         {
           name: "",
           root: ".",
           schema,
-          config: resolveConfig(defaults, top),
+          config: { ...config, settings: settingsFor("", definition, config) },
           elsewhere: [],
         },
       ];
@@ -561,29 +577,32 @@ function createProductCatalog(
     const products: Product[] = [];
 
     for (const [name, entry] of declared) {
-      if (!entry?.root || !entry.schema)
-        throw new EngineeringException(
-          `the product ${name} in factory.config.ts needs both a root and a schema`,
-          { cause: { project } },
-        );
+      if (isLegacy(entry)) continue;
 
-      const { defaults } = await loadDefinition(entry.schema, root);
+      const definition = await loadDefinition(entry.schema, root);
 
       const others = declared
         .filter(([eachName]) => eachName !== name)
         .map(([, entry]) => entry.root);
 
+      const config = resolveProduct(definition.defaults, top, name, entry, others);
+
       products.push({
         name,
         root: entry.root,
         schema: entry.schema,
-        config: resolveProduct(defaults, top, name, entry, others),
+        config: { ...config, settings: settingsFor(name, definition, config) },
         elsewhere: others.map((other) => `${other}/**`),
       });
     }
 
     return products;
   };
+
+  const legacyProducts = async (project: string): Promise<Array<{ name: string; root: string }>> =>
+    Object.entries((await readProjectConfig(project))?.products ?? {})
+      .filter(([, entry]) => isLegacy(entry))
+      .map(([name, entry]) => ({ name, root: entry.root }));
 
   const declaresProducts = async (project: string): Promise<boolean> =>
     Object.keys((await readProjectConfig(project))?.products ?? {}).length > 0;
@@ -612,10 +631,19 @@ function createProductCatalog(
     const holder = environment()[HOLDER_VARIABLE];
 
     if (holder && resolve(project) === resolve(root)) {
-      const { defaults } = (await loadHolder(holder, root)).definition;
-      const config = resolveConfig(defaults, await readProjectConfig(project));
+      const { definition } = await loadHolder(holder, root);
+      const config = resolveConfig(definition.defaults, await readProjectConfig(project));
+      const sample = { ...config, settings: definition.exampleSettings ?? config.settings };
 
-      return { name: "", root: ".", schema: holder, config, elsewhere: [] };
+      return {
+        name: "",
+        root: ".",
+        schema: holder,
+        config: definition.settings
+          ? { ...sample, settings: settingsFor("", definition, sample) }
+          : sample,
+        elsewhere: [],
+      };
     }
 
     const products = await projectProducts(project, root);
@@ -649,12 +677,16 @@ function createProductCatalog(
   ): Promise<Product> =>
     named ? productNamed(project, named) : currentProduct(project);
 
-  const productRoots = (config: FactoryConfig): string[] => [
-    config.modules.replace(/\/\*$/, ""),
-    config.acceptance,
-    config.integration,
-    config.unit,
-  ];
+  const productRoots = (config: FactoryConfig): string[] => {
+    const roots = ModuleRootsValueObject.of(config);
+
+    return [
+      config.modules.replace(/\/\*$/, ""),
+      roots.testPattern("acceptance"),
+      roots.testPattern("integration"),
+      roots.testPattern("unit"),
+    ];
+  };
 
   return {
     PRODUCT_VARIABLE,
@@ -662,6 +694,7 @@ function createProductCatalog(
     readProjectConfig,
     resolveProduct,
     projectProducts,
+    legacyProducts,
     declaresProducts,
     productNamed,
     currentProduct,
@@ -832,19 +865,18 @@ const emitSchema = (schema: CatalogSchema, dir: string): string[] => {
 const productsOf = (
   text: string,
   defaultSchema: () => string,
-): Record<string, { root: string; schema: string }> =>
+): Record<string, ProductEntry> =>
   Object.fromEntries(
     text.split(",").map((item) => {
-      const match = /^(\S+)(?: at (\S+))?(?: with (?:the schema )?(\S+))?$/.exec(
+      const match = /^(\S+)(?: at (\S+))?(?:(?: with (?:the schema )?(\S+))| (marked legacy))?$/.exec(
         item.trim(),
       );
 
       if (!match) throw new EngineeringException(`not a product: ${item}`, { cause: `not a product: ${item}` });
 
-      return [
-        match[1]!,
-        { root: match[2] ?? `apps/${match[1]}`, schema: match[3] ?? defaultSchema() },
-      ];
+      const root = match[2] ?? `apps/${match[1]}`;
+
+      return [match[1]!, match[4] ? { root, legacy: true } : { root, schema: match[3] ?? defaultSchema() }];
     }),
   );
 

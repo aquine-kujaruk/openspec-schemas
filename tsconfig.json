@@ -4,6 +4,7 @@
     "lib": ["es2023"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
+    "paths": { "factory/sdk": ["./factory/sdk.ts"] },
     "types": ["node"],
     "strict": true,
     "noEmit": true,

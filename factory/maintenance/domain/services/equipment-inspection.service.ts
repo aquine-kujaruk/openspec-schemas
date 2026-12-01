@@ -53,20 +53,29 @@ export class EquipmentInspectionService {
         repair: { kind: RepairKind.Roots, paths: roots },
       });
 
-    const { e2e, testRunner, typeChecker } = equipment.project;
+    const { e2e, workspace, testRunner, typeChecker } = equipment.project;
 
     if (reading.web && e2e) {
-      const off = Object.entries(e2e.packages).filter(([name, version]) =>
-        reading.declared[name]?.replace(/^[\^~=]/, "") !== version);
+      const off = EquipmentInspectionService.missingPackages(e2e.packages, reading.declared);
 
       if (off.length)
-        missing("the end-to-end tool", `a web product runs its end-to-end tests with ${off.map(([name, version]) => `${name}@${version}`).join(", ")}: add ${off.length > 1 ? "them" : "it"} at that version to the project's development dependencies`);
+        missing("the end-to-end tool", `a web product runs its end-to-end tests with ${off.join(", ")}: add ${off.length > 1 ? "them" : "it"} at that version to the project's development dependencies`);
 
       const node = reading.node;
 
       if (!(EquipmentInspectionService.atLeast(node, e2e.node) &&
         (node.replace(/^v/, "").startsWith("22.") || EquipmentInspectionService.atLeast(node, "24.8.0"))))
         missing("the end-to-end tool", `Node ${node} is older than the end-to-end tool needs: use Node ${e2e.node} or 24.8 and later`);
+    }
+
+    if (reading.modulePackages && workspace) {
+      const off = EquipmentInspectionService.missingPackages(workspace.packages, reading.declared);
+
+      if (off.length)
+        missing("the workspace tool", "module packages use " + off.join(", ") + ": add it to the project's development dependencies");
+
+      if (!EquipmentInspectionService.supportsNode(reading.node, workspace.node))
+        missing("the workspace tool", "Node " + reading.node + " is unsupported: use Node " + workspace.node);
     }
 
     if (!(testRunner in reading.declared))
@@ -109,6 +118,9 @@ export class EquipmentInspectionService {
       `the key ${name} that the procedure ${slug} (${file}) needs is in neither the environment nor .env: only the person can add it`,
     );
 
+    for (const product of reading.legacyProducts)
+      found.push(`the product ${product} is legacy: no check runs over it; delete it from factory.config.ts and its folder when its migration ends, or keep it on purpose while it serves production`);
+
     const { name, version } = equipment.packageManager;
 
     if (reading.packageManagerVersion && reading.packageManagerVersion !== version)
@@ -128,6 +140,23 @@ export class EquipmentInspectionService {
       found.push("codex runs the guards only in a project it trusts and after each hook is reviewed with /hooks; review them again after every update that changes them");
 
     return found;
+  }
+
+  private static missingPackages(required: Record<string, string>, declared: Record<string, string>): string[] {
+    return Object.entries(required).flatMap(([name, version]) =>
+      declared[name]?.replace(/^[\^~=]/, "") === version ? [] : [name + "@" + version],
+    );
+  }
+
+  private static supportsNode(version: string, range: string): boolean {
+    const major = version.replace(/^v/, "").split(".")[0];
+
+    return range.split("||").some((part) => {
+      const minimum = part.trim().replace(/^\^|^>=/, "");
+
+      return (!part.trim().startsWith("^") || minimum.split(".")[0] === major) &&
+        EquipmentInspectionService.atLeast(version, minimum);
+    });
   }
 
   private static atLeast(version: string, least: string): boolean {

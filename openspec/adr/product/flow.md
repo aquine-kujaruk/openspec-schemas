@@ -79,3 +79,11 @@ Every file a change folder holds SHALL be declared by the change's schema, as an
 A plan's tasks SHALL be the route the planner leaves the implementer: one step per file, object, setting or command, of every kind the change needs, whether or not a test covers it. Each task SHALL sit in its phase's text where the context and the decision behind it are written, and the text SHALL say in plain words which tasks go in series and which may go in parallel. A task SHALL name a workstream only when it writes product code inside that workstream.
 
 **Why** Plans gathered few tasks in a block at the end of each phase, mostly tests, and the implementer had to rebuild the route the planner already knew.
+
+### Decision: migrations-are-asked · How a product migrates is the person's decision
+
+@origin:2026-12-01-legacy-products @applies:phases,schemas @enforced:question-policy @by:person
+
+When a change moves a product to a schema, or a schema version, that breaks much of its code, the plan SHALL ask the person whether to adapt the product in place or to rebuild it beside a legacy product, and, when the migration ends, whether the legacy product is deleted or kept.
+
+**Why** A rewrite is high risk: it decides what runs in production while it lasts, and only the person knows whether the old app must stay.

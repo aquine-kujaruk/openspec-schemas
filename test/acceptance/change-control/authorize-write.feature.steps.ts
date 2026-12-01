@@ -72,9 +72,11 @@ export function createSteps() {
     },
     projectDeclaresProducts(products: string): void {
       declared = products.split(", ").map((product) => {
-        const declaration = /^(\S+) at (\S+)(?: with the schema (\S+))?$/.exec(product);
+        const declaration = /^(\S+) at (\S+)(?:(?: with the schema (\S+))| (marked legacy))?$/.exec(product);
         expect(declaration, product).not.toBeNull();
-        const [, name, folder, process = "clean-cli"] = declaration!;
+        const [, name, folder, process = "clean-cli", marked] = declaration!;
+        if (marked) return { name: name!, folder: folder!, roots: [folder!], acceptance: "", legacy: true, process: "spec-plan" };
+
         return {
           name: name!,
           folder: folder!,
@@ -134,6 +136,9 @@ export function createSteps() {
     },
     refusalNamesArea(area: string): void {
       expect(authorization.refusals.map(({ reason }) => reason).join("\n")).toContain(` belongs to ${area} and `);
+    },
+    refusalNames(words: string): void {
+      expect(authorization.refusals.map(({ reason }) => reason).join("\n")).toContain(words);
     },
   };
 }

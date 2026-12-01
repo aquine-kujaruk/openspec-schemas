@@ -1,5 +1,19 @@
 # Upgrading
 
+## One backend schema
+
+`clean-backend`, formerly the name of `clean-cli`, now covers HTTP, CLI, MCP and Lambda backends.
+
+In `factory.config.ts`, replace `schema: "clean-cli"` with `schema: "clean-backend", transports: ["cli"]`. For `clean-lambda`, use `schema: "clean-backend", transports: ["lambda"]`. Update references to the schema in OpenSpec configuration and active work orders.
+
+In active plans, rename `cli-framework` and `lambda-framework` to `backend-framework`. Rename `router/lambda-routing.ts` to `router/lambda.ts` and update its imports.
+
+For a larger migration, follow the Strangler Fig procedure introduced by the legacy-products change so you can move one context at a time.
+
+## Module packages
+
+`clean-backend` and `clean-react` enable `modulePackages` by default. Existing products with folder modules can set `modulePackages: false` in `factory.config.ts`. To migrate, move the unit, integration and acceptance tests into each module’s `test/<kind>/` folder, run `factory line prepare`, then run `pnpm install` at the workspace root.
+
 ## CLI and framework names
 
 When upgrading to a release with `clean-lambda`, change `clean-backend` to `clean-cli` in `factory.config.ts`, `openspec/config.yaml` and the metadata of any active work order using that schema. In active plans and workstream configurations, rename `controllers` to `cli-framework` and `react` to `react-framework` where they name workstreams. Update scripts and hooks to use the noun-verb commands listed by `pnpm exec factory help`.
@@ -7,6 +21,16 @@ When upgrading to a release with `clean-lambda`, change `clean-backend` to `clea
 ## Rules that change with an update
 
 From 0.18, every passing `pnpm exec factory line check` records in `.factory-rules.json`, at the product's root, the rules it passed: each rule and rubric row with a hash of its definition and its cases. Commit it. After an update, `pnpm exec factory equipment inspect` compares the installed rules with that record and reports as `outdated` each added or changed rule the code breaks, with its files, and as a `note` each one the code keeps and each one that left. `pnpm exec factory standard compare` prints the same comparison. The `plan` skill offers a change named `adapt-to-rules-<version>` that adapts the code; once `factory line check` passes, the record moves to the new rules and `factory equipment inspect` stops reporting them. A project with no record yet is judged against every rule once.
+
+## Migrating an app the Strangler Fig way
+
+1. Rename the old app's folder to `apps/<app>-legacy`. In `factory.config.ts`, set its entry to `"<app>-legacy": { root: "apps/<app>-legacy", legacy: true }`.
+2. Declare the new app at `apps/<app>` with its new schema.
+3. Plan changes for the new app context by context. Copy the tests and code you need from the legacy app and adapt them to the new schema.
+4. Confirm the new app runs and passes `pnpm exec factory line check --product <app>`.
+5. Delete the legacy folder and its entry when the migration ends, or keep both while the old app still serves production.
+
+To fix the old app during the migration, plan a change that names the legacy product as `x-product` and uses a schema that builds no product code.
 
 ## From 0.3 to 0.4
 

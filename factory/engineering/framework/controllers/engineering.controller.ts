@@ -44,9 +44,14 @@ export class EngineeringController extends BaseController {
 
   static async prepare(request: CliRequest): Promise<ControllerResult<string[]>> {
     const { repository, line } = await this.prepareLine(request.workingDirectory);
-    const folders = await new PrepareLineUseCase(repository).execute(line);
+    const check = request.args.includes("--check");
+    const files = await new PrepareLineUseCase(repository).execute(line, check);
 
-    return { data: folders, lines: folders.length ? folders.map((folder) => `created ${folder}`) : ["nothing to prepare"] };
+    if (check) return files.length
+      ? { data: files, lines: files.map((file) => "stale " + file), failure: { kind: "broken", message: "" } }
+      : { data: files, lines: ["module packages are fresh"] };
+
+    return { data: files, lines: files.length ? files.map((file) => "created " + file) : ["nothing to prepare"] };
   }
 
   private static catalog(root: string) {

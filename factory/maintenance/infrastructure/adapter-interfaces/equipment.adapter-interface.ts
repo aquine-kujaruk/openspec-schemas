@@ -21,6 +21,7 @@ export const InstalledRecordSchema: z.ZodType<Installed> = z.object({
   project: z.object({
     testRunner: z.string(), typeChecker: NameAndVersion,
     e2e: z.object({ packages: VersionRecords, node: z.string() }).optional(),
+    workspace: z.object({ packages: VersionRecords, node: z.string() }).optional(),
   }),
 });
 
@@ -51,8 +52,10 @@ export type EquipmentInstallationResponse = { installed: Installed; assets: stri
 
 export type EquipmentAuthority = {
   readProcedures(root: string): Map<string, EquipmentProcedureParams>;
+  listLegacyProducts(root: string): Promise<string[]>;
   listProductRoots(root: string): Promise<string[]>;
   hasWebProduct(root: string): Promise<boolean>;
+  hasModulePackages(root: string): Promise<boolean>;
   environment(): Record<string, string | undefined>;
   nodeVersion: string;
   loadEnv(root: string, env: Record<string, string | undefined>): Record<string, string | undefined>;
@@ -66,7 +69,7 @@ export interface EquipmentAdapterInterface {
   readInstalled(root: string): EquipmentInstallationResponse | undefined;
   inspectEquipment(root: string, equipment: EquipmentEntity, node?: string): Promise<EquipmentReadingParams>;
   repairEquipment(root: string, equipment: EquipmentEntity, repair: EquipmentRepairParams): void;
-  readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]): EquipmentNotesParams;
+  readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]): Promise<EquipmentNotesParams>;
   listProcedures(root: string): Map<string, EquipmentProcedureParams>;
   readHoldings(root: string): Promise<EquipmentHoldings>;
   readRuleConformance(root: string): Promise<RuleConformanceRecordResponse[]>;
