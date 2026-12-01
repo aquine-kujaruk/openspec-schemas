@@ -1,5 +1,5 @@
 name: fullstack
-version: 1.9.0
+version: 1.10.0
 description: The factory's phases over the clean-cli, clean-lambda, clean-react
   and spec-plan schemas
 targets:
@@ -7,6 +7,8 @@ targets:
   - codex
 dependencies:
   apm:
+    - CodelyTV/agent-harness/.agents/skills/create-pull-request#4ed0d10b27cbb89bb2d39188f3d7f6771ced653c
+    - CodelyTV/agent-harness/.agents/skills/git-commit#4ed0d10b27cbb89bb2d39188f3d7f6771ced653c
     - aquine-kujaruk/feat2test/skills/gherkin-craft#v4.0.0
     - aquine-kujaruk/opsx-gherkin/skills/opsx-gherkin#v1.0.1
     - vercel-labs/agent-skills/skills/composition-patterns#1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62
