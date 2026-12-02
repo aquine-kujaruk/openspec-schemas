@@ -1,6 +1,6 @@
 ## ADDED Requirements
 
-### Requirement: review-minimal-view-state · S03 reviews the rendering view
+### Requirement: S03 reviews the rendering view
 
 `@by:agent`
 
