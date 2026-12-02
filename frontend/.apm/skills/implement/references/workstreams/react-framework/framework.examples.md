@@ -846,6 +846,20 @@ const Card = ({ caption }) => <h2>{caption}</h2>;
 no
 ```
 
+### inline-view-comparison
+
+```tsx src/desk/framework/ui/calibration/calibration.page.tsx
+import { useCalibrationController } from "../../controllers/calibration.controller";
+export function CalibrationPage() {
+  const { label } = useCalibrationController();
+  return <h1>{label === "Complete" ? "Ready" : "Wait"}</h1>;
+}
+```
+
+```expect
+yes
+```
+
 ## S04 · view-model-uses-domain-validation
 
 ### copied-range
