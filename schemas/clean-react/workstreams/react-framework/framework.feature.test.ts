@@ -305,8 +305,24 @@ describe('Feature: architecture/framework Specification', () => {
     })
   })
 
+  describe('Rule: S03 reviews the rendering view', () => {
+    // Line 192
+    test('auditing a controller, store and page reports `complete`', async () => {
+      const steps = createSteps()
+
+      // Given a page using a controller backed by a store
+      await steps.pageUsesControllerAndStore()
+      // When the React architecture is audited
+      await steps.reactArchitectureAudited()
+      // Then S03 is asked only of the page
+      await steps.onlyPageAskedForViewState()
+      // And the verdict for the page leaves the audit `complete`
+      await steps.viewAuditResult('complete')
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 188
+    // Line 204
     test('rubric S01 / business-condition is yes', async () => {
       const steps = createSteps()
 
@@ -318,7 +334,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 188
+    // Line 204
     test('rubric S01 / reference is no', async () => {
       const steps = createSteps()
 
@@ -330,7 +346,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 188
+    // Line 204
     test('rubric S02 / cached-record-copy is yes', async () => {
       const steps = createSteps()
 
@@ -342,7 +358,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 188
+    // Line 204
     test('rubric S02 / reference is no', async () => {
       const steps = createSteps()
 
@@ -354,7 +370,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 188
+    // Line 204
     test('rubric S03 / excess-view-state is yes', async () => {
       const steps = createSteps()
 
@@ -366,7 +382,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 188
+    // Line 204
     test('rubric S03 / reference is no', async () => {
       const steps = createSteps()
 
@@ -378,7 +394,19 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 188
+    // Line 204
+    test('rubric S03 / inline-view-comparison is yes', async () => {
+      const steps = createSteps()
+
+      // Given the example `inline-view-comparison`
+      await steps.exampleFolder('inline-view-comparison')
+      // When rubric row `S03` is judged
+      await steps.rubricJudged('S03')
+      // Then its verdict is `yes`
+      await steps.rubricVerdict('yes')
+    })
+
+    // Line 204
     test('rubric S04 / copied-range is yes', async () => {
       const steps = createSteps()
 
@@ -390,7 +418,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 188
+    // Line 204
     test('rubric S04 / reference is no', async () => {
       const steps = createSteps()
 
@@ -402,7 +430,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 188
+    // Line 204
     test('rubric S21 / raw-query-result is yes', async () => {
       const steps = createSteps()
 
@@ -414,7 +442,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 188
+    // Line 204
     test('rubric S21 / reference is no', async () => {
       const steps = createSteps()
 
@@ -426,7 +454,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 188
+    // Line 204
     test('rubric S22 / rebuilt-money-format is yes', async () => {
       const steps = createSteps()
 
@@ -438,7 +466,7 @@ describe('Feature: architecture/framework Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 188
+    // Line 204
     test('rubric S22 / reference is no', async () => {
       const steps = createSteps()
 
