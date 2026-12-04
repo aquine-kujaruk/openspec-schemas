@@ -55,6 +55,7 @@ export function createSteps() {
       project: {
         testRunner: "vitest",
         typeChecker: { name: "typescript", version: "7.0.2" },
+        types: { "@types/node": "22.20.7" },
         workspace: { packages: { "vite-plus": "1.8.0" }, node: "^22.18.0 || ^24.11.0 || >=26.0.0" },
         ...(productPlatform ? { e2e: { packages: E2E, node: "22.22.3" } } : {}),
       },
@@ -77,6 +78,7 @@ export function createSteps() {
       declared: {
         ...(!lacking.has("a test runner") ? { vitest: "4.1.0" } : {}),
         ...(!lacking.has("a type checker") ? { typescript: "7.0.2" } : {}),
+        ...(!lacking.has("the type definitions") ? { "@types/node": "22.20.7" } : {}),
         ...projectPackages,
       },
       web: productPlatform === "web",

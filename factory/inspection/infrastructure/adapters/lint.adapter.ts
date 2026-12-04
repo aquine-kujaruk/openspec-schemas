@@ -1,12 +1,12 @@
 import { ModuleRootsValueObject } from "../../../shared/domain/value-objects/module-roots.value-object.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { ScopedCheckResponseSchema, ArchitectureViolationResponseSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
-import { basename, join, resolve, sep } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { NodeToolAdapter, type RunNodeTool } from "../../../shared/infrastructure/adapters/node-tool.adapter.ts";
-import { ProcessAdapter, cacheDir as factoryCacheDir, jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter, cacheDir as factoryCacheDir, capture, jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
-import { FallowReportSchema, InspectionRecordSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
+import { FallowReportSchema, InspectionRecordSchema, TypescriptManifestResponseSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
 
 import type {
   Architecture, Check, InspectionFinding, InspectionTools, Layer, LintRules, OxlintOverride,
@@ -17,6 +17,9 @@ import type { LintAdapterInterface, RulesPorts } from "../adapter-interfaces/lin
 import type * as RuleCatalogue from "../adapter-interfaces/lint.adapter-interface.ts";
 
 const fileSystem = new FileSystemAdapter();
+
+const TSC_ERROR = /^(.+?)\((\d+),(\d+)\): error (TS\d+): /;
+const TSC_ERROR_WITHOUT_FILE = /^error (TS\d+): /;
 
 export const layersOf = (architecture: Architecture): Layer[] =>
   architecture.workstreams.flatMap((workstream) => workstream.layers);
@@ -593,8 +596,103 @@ const createCheck = ({
       if (projectConfig) new FileSystemAdapter().rmSync(projectConfig, { force: true });
     }
 
+    const findTsc = (folder: string): string | undefined => {
+      const stop = resolve(PROJECT_ROOT);
+
+      for (let dir = resolve(folder); ; dir = dirname(dir)) {
+        const manifest = join(dir, HarnessAdapter.paths.dependencies, "typescript", "package.json");
+
+        if (existsSync(manifest)) {
+          const { bin } = TypescriptManifestResponseSchema.parse(JSON.parse(fileSystem.readFileSync(manifest, "utf8")));
+          const path = typeof bin === "string" ? bin : bin?.tsc;
+          if (path) return join(dirname(manifest), path);
+        }
+
+        if (dir === stop || dirname(dir) === dir) return undefined;
+      }
+    };
+
+    const typeCheck = (eachCheck: Check): boolean => {
+      const folder = resolve(PROJECT_ROOT, product.root ?? ".");
+      const tsc = findTsc(folder);
+
+      if (!tsc) {
+        say(`  no TypeScript found for ${eachCheck.id}: run setup (factory equipment inspect) and install the project's typescript`);
+        record?.({ file: "", standard: eachCheck.id, tool: "tsc" });
+
+        return true;
+      }
+
+      const defaults = compose(`${eachCheck.id}.defaults.json`, eachCheck.config(config));
+      const absolute = (pattern: string) => resolve(PROJECT_ROOT, pattern);
+      const sourcesOf = (pattern: string) => [`${pattern}.ts`, `${pattern}.tsx`];
+      const modulesRoot = config.modules.replace(/\/\*$/, "");
+
+      const original = [join(product.root ?? ".", "tsconfig.json"), "tsconfig.json"]
+        .map(absolute)
+        .find(existsSync);
+
+      const include = [
+        ...config.entry,
+        ...sourcesOf(`${modulesRoot}/**/*`),
+        ...(["acceptance", "unit", "integration"] as const).flatMap((kind) =>
+          sourcesOf(roots.testPattern(kind, "**/*")),
+        ),
+      ].map(absolute);
+
+      const exclude = [
+        ...config.ignore,
+        ...product.elsewhere,
+        `**/${HarnessAdapter.paths.dependencies}/**`,
+        "**/*.feature.test.ts",
+      ].filter((pattern) => !pattern.startsWith("!")).map(absolute);
+
+      const file = join(folder, `.factory-${eachCheck.id}.tsconfig.json`);
+
+      writeFileSync(file, JSON.stringify({
+        extends: original ? [defaults, original] : [defaults],
+        files: [],
+        include,
+        exclude,
+      }, null, 2));
+
+      try {
+        const result = capture(
+          new ProcessAdapter().nodeExecutable,
+          [tsc, "-p", file, "--noEmit", "--pretty", "false", ...eachCheck.args],
+          { cwd: folder },
+        );
+
+        const lines = `${result.stdout}${result.stderr}`.split("\n").map((line) => line.trimEnd()).filter(Boolean);
+
+        for (const line of lines) {
+          say(`  ${line}`);
+          const found = TSC_ERROR.exec(line);
+
+          if (found)
+            record?.({ file: relative(PROJECT_ROOT, resolve(folder, found[1]!)), standard: eachCheck.id, tool: "tsc" });
+          else if (TSC_ERROR_WITHOUT_FILE.test(line))
+            record?.({ file: "", standard: eachCheck.id, tool: "tsc" });
+        }
+
+        if (result.status !== 0 && !lines.some((line) => TSC_ERROR.test(line) || TSC_ERROR_WITHOUT_FILE.test(line)))
+          record?.({ file: "", standard: eachCheck.id, tool: "tsc" });
+
+        if (result.status === 0) say("  no type errors");
+
+        return result.status !== 0;
+      } finally {
+        new FileSystemAdapter().rmSync(file, { force: true });
+      }
+    };
+
     for (const eachCheck of onlyModule ? [] : checks) {
       say(`\n▶ ${eachCheck.id} (whole product)`);
+
+      if (eachCheck.tool === "tsc") {
+        if (typeCheck(eachCheck)) failed = true;
+        continue;
+      }
 
       const result = runTool(
         "fallow",

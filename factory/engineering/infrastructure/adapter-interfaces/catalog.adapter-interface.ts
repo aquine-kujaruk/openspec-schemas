@@ -92,6 +92,7 @@ const callable = <Callback extends (...args: never[]) => unknown>() =>
 
 const CheckResponseSchema = z.object({
   id: z.string(),
+  tool: z.enum(["fallow", "tsc"]).optional(),
   args: StringsResponseSchema,
   config: callable<Check["config"]>(),
 });

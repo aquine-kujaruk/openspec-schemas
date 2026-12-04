@@ -6,7 +6,7 @@ import { sdkExpectations } from "../../../factory/plant.ts";
 import { GherkinAdapter } from "../../../factory/inspection/infrastructure/adapters/gherkin.adapter.ts";
 import type { Findings } from "../../../factory/inspection/infrastructure/adapter-interfaces/architecture-samples.adapter-interface.ts";
 import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
-import { scratchProject, write } from "../support/factory-fixtures.ts";
+import { linkTypeTooling, scratchProject, write } from "../support/factory-fixtures.ts";
 
 const { runTool, self } = new ProcessAdapter();
 
@@ -28,7 +28,9 @@ const forbidden = "export const at = () => process.cwd();\n";
 
 describe("Rule: The architecture pipeline fails on any violation", () => {
   it("A clean product", () => {
-    const result = check(scratch());
+    const root = scratch();
+    linkTypeTooling(root);
+    const result = check(root);
     expect(result.status, result.output).toBe(0);
   });
   it("One violation anywhere", () => {

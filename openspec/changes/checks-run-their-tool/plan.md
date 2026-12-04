@@ -62,15 +62,15 @@ export type Check = {
 };
 ```
 
-- [ ] app-domain: add the optional `tool` field to `Check` in `factory/shared/domain/schemas/line-types.schema.ts`, so that a check declared without it still runs through fallow.
+- [x] app-domain: add the optional `tool` field to `Check` in `factory/shared/domain/schemas/line-types.schema.ts`, so that a check declared without it still runs through fallow.
 
 Today a schema that sits on a core loses its own checks: the catalog gives it `core.checks` only. The type check depends on the schema (a React product needs the DOM and JSX, a backend does not), so a schema must be able to add checks to its core's.
 
-- [ ] adapters: give a schema on a core its core's checks followed by its own in `factory/engineering/infrastructure/adapters/catalog.adapter.ts` (`checks: [...(core.checks ?? []), ...(written.checks ?? [])]`), and throw an `EngineeringException` naming the id when a schema declares a check id that its core already declares.
+- [x] adapters: give a schema on a core its core's checks followed by its own in `factory/engineering/infrastructure/adapters/catalog.adapter.ts` (`checks: [...(core.checks ?? []), ...(written.checks ?? [])]`), and throw an `EngineeringException` naming the id when a schema declares a check id that its core already declares.
 
 The adapter dispatches on the tool, after the fallow checks run. For a `tsc` check, it writes the schema's body to `<cache>/<id>.defaults.json`. Then it writes `.factory-<id>.tsconfig.json` in the product's folder (the repository root for a project without products), which extends that file and then the product's own `tsconfig.json` when one exists. Use the same lookup as `scopedTsconfig`: the product's folder, then the repository root. The file sits in the product's folder because TypeScript resolves `types` from the folder of the tsconfig: a web product keeps `vite` and its `@types` in its own `node_modules`. The adapter removes the file after the run, as it removes the module scope's tsconfig. The composed file includes the files the product reaches: the entries, the module sources and the acceptance, unit and integration tests. It excludes the configuration's `ignore` paths, the product's `elsewhere` paths, `**/node_modules/**` and the generated `**/*.feature.test.ts`. The adapter runs the project's own `tsc`, which setup already requires as the type checker, resolved from the product's folder: `tsc -p <composed> --noEmit --pretty false ...check.args`. The factory does not ship TypeScript: the project pins the version its language server uses. When the project resolves no `tsc`, the check fails and says to run setup. It records each `file(line,col): error TS…` line as a finding with `file` relative to the project root, `standard` set to the check id and `tool: "tsc"`. A non-zero exit fails the check, like a fallow check does.
 
-- [ ] adapters: run a check whose `tool` is `tsc` with the composed tsconfig, and record its findings, in `factory/inspection/infrastructure/adapters/lint.adapter.ts`.
+- [x] adapters: run a check whose `tool` is `tsc` with the composed tsconfig, and record its findings, in `factory/inspection/infrastructure/adapters/lint.adapter.ts`.
 
 Setup reports the type definitions that the package declares, the same way it reports the end-to-end and workspace packages. A package lists them under `project.types` (name → suggested version), and the project must declare each one, at any version. The check reads only what the project resolves.
 
@@ -87,20 +87,22 @@ project: {
 
 These tasks go in series:
 
-- [ ] app-domain: add `types?: Record<string, string>` to `project` of `PackageManifest` in `factory/shared/domain/schemas/line-types.schema.ts`.
-- [ ] app-domain: add `types: z.record(z.string(), z.string()).optional()` to `project` in `factory/maintenance/domain/schemas/equipment.schema.ts`.
-- [ ] infrastructure: add the same field to the project schema in `factory/maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts`.
+- [x] app-domain: add `types?: Record<string, string>` to `project` of `PackageManifest` in `factory/shared/domain/schemas/line-types.schema.ts`.
+- [x] app-domain: add `types: z.record(z.string(), z.string()).optional()` to `project` in `factory/maintenance/domain/schemas/equipment.schema.ts`.
+- [x] infrastructure: add the same field to the project schema in `factory/maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts`.
 Check by name only, as for the type checker, because type definitions follow the project's Node. Setup with repair keeps reporting them, because the project supplies them.
 
-- [ ] app-domain: report `the type definitions` as missing in `factory/maintenance/domain/services/equipment-inspection.service.ts`, naming each undeclared package of `project.types` with its suggested version.
-- [ ] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/maintenance/maintain-equipment.feature.test.ts` from the delta spec.
-- [ ] app-domain: handle `the type definitions` in the step `projectLacking` of `test/acceptance/maintenance/maintain-equipment.feature.steps.ts`: a manifest that declares `@types/node`, and a project that does not.
+- [x] app-domain: report `the type definitions` as missing in `factory/maintenance/domain/services/equipment-inspection.service.ts`, naming each undeclared package of `project.types` with its suggested version.
+- [x] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/maintenance/maintain-equipment.feature.test.ts` from the delta spec.
+- [x] app-domain: handle `the type definitions` in the step `projectLacking` of `test/acceptance/maintenance/maintain-equipment.feature.steps.ts`: a manifest that declares `@types/node`, and a project that does not.
 
 Run `pnpm run test:changed` after each task, then close the phase with the factory check.
 
-- [ ] Verify the phase with `pnpm run check:factory`.
+- [x] Verify the phase with `pnpm run check:factory`.
 
 ## Feedback
+
+- **the verify phase**: code-breathes: catalog.adapter.ts needs a blank line between the coreChecks declaration and the multi-line repeated lookup. Added it; no other change.
 
 ## Next step
 

@@ -53,6 +53,25 @@ const only = (...rules: string[]): Record<string, string> => ({
   ...Object.fromEntries(rules.map((r) => [r, "error"])),
 });
 
+const BASE = {
+  target: "es2024",
+  lib: ["es2024"],
+  module: "esnext",
+  moduleResolution: "bundler",
+  strict: true,
+  skipLibCheck: true,
+  allowImportingTsExtensions: true,
+  noEmit: true,
+};
+
+/** The whole-product type check, over the base compiler options plus the schema's own. */
+export const typeCheck = (options: Record<string, unknown>): Check => ({
+  id: "no-type-errors",
+  tool: "tsc",
+  args: [],
+  config: () => ({ compilerOptions: { ...BASE, ...options } }),
+});
+
 export const wholeProduct: Check[] = [
     {
       id: "no-unused-files",

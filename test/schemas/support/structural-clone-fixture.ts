@@ -1,6 +1,6 @@
 import { rmSync } from "node:fs";
 import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
-import { scratchProject, write } from "./factory-fixtures.ts";
+import { linkTypeTooling, scratchProject, write } from "./factory-fixtures.ts";
 
 const { self } = new ProcessAdapter();
 
@@ -47,6 +47,7 @@ const controllers = [
 
 export function checkStructuralClones(duplicated: boolean) {
   const root = scratchProject("structural-clone-");
+  linkTypeTooling(root);
 
   try {
     const included = duplicated ? controllers : controllers.slice(0, 1);

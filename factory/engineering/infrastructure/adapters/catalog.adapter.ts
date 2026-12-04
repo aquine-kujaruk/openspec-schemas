@@ -197,10 +197,22 @@ function createProcessCatalog<Validator>(
         { cause: { root } },
       );
 
+    const coreChecks = core.checks ?? [];
+
+    const repeated = (written.checks ?? []).find((each) =>
+      coreChecks.some((own) => own.id === each.id),
+    );
+
+    if (repeated)
+      throw new EngineeringException(
+        `schema ${name} declares the check ${repeated.id}, which its core ${core.name} already declares: declare only the checks the schema adds`,
+        { cause: { root } },
+      );
+
     return {
       ...written,
       workstreams: [...core.workstreams, ...written.workstreams],
-      checks: core.checks ?? [],
+      checks: [...coreChecks, ...(written.checks ?? [])],
       defaults: {
         ...written.defaults,
         workstreams: joinTopology(

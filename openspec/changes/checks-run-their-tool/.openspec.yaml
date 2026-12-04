@@ -1,3 +1,5 @@
 schema: clean-backend
 created: 2026-12-04
-x-linked: [type-check-products]
+x-linked: [ type-check-products ]
+x-stage: "Phase 1: A whole-product check runs `tsc`"
+x-verified: da2393e46fc5fe71f3ac5b4b2e512b0583f7537874d7c37e9d949390519eb083

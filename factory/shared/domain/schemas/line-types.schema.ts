@@ -70,6 +70,8 @@ export type Archunit = (context: RuleContext) => Rule[];
 
 export type Check = {
   id: string;
+  /** The tool the check runs: fallow when absent. */
+  tool?: "fallow" | "tsc";
   args: string[];
   config: (options: Options) => Record<string, unknown>;
 };
@@ -203,6 +205,8 @@ export type PackageManifest = {
   project: {
     testRunner: string;
     typeChecker: { name: string; version: string };
+    /** The type definitions the type check reads, with the version setup suggests. */
+    types?: Record<string, string>;
     e2e?: { packages: Record<string, string>; node: string };
     workspace?: { packages: Record<string, string>; node: string };
   };

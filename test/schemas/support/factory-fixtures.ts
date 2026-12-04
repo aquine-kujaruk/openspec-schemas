@@ -1,8 +1,10 @@
 import { ARCHITECTURE_SPECS, PACKAGE_ROOT } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { FileSystemAdapter } from "../../../factory/shared/infrastructure/adapters/file-system.adapter.ts";
 import { parse } from "yaml";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { realpathSync, symlinkSync } from "node:fs";
 
 const fileSystem = new FileSystemAdapter();
 
@@ -11,6 +13,27 @@ const { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } = file
 export const write = (root: string, path: string, text: string): void => {
   mkdirSync(dirname(join(root, path)), { recursive: true });
   writeFileSync(join(root, path), text);
+};
+
+/**
+ * Gives a scratch project the type tooling it would install itself: the repository's own `typescript` and
+ * `@types`, and with `vite` its client types. Only those entries are linked, so the project's own cache
+ * folder under `node_modules` stays its own.
+ */
+export const linkTypeTooling = (root: string, options: { vite?: boolean } = {}): void => {
+  const modules = join(PACKAGE_ROOT, "node_modules");
+  const link = (name: string, source: string) => {
+    mkdirSync(dirname(join(root, "node_modules", name)), { recursive: true });
+    symlinkSync(realpathSync(source), join(root, "node_modules", name), "dir");
+  };
+
+  link("typescript", join(modules, "typescript"));
+  link("@types", join(modules, "@types"));
+
+  if (options.vite) {
+    const vitest = createRequire(join(modules, "vitest", "package.json"));
+    link("vite", dirname(vitest.resolve("vite/package.json")));
+  }
 };
 
 export const ONE_SCHEMA = 'export default { schema: "clean-backend", transports: ["cli"] };\n';

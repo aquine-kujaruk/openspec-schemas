@@ -57,32 +57,35 @@ export const typeCheck = (options: Record<string, unknown>): Check => ({
 });
 ```
 
-- [ ] Add `typeCheck` and its `BASE` options (`target` `es2024`, `lib` `["es2024"]`, `module` `esnext`, `moduleResolution` `bundler`, `strict`, `skipLibCheck`, `allowImportingTsExtensions`, `noEmit`) to `schemas/shared/cores/clean-core/checks.ts`.
+- [x] Add `typeCheck` and its `BASE` options (`target` `es2024`, `lib` `["es2024"]`, `module` `esnext`, `moduleResolution` `bundler`, `strict`, `skipLibCheck`, `allowImportingTsExtensions`, `noEmit`) to `schemas/shared/cores/clean-core/checks.ts`.
 
 Then each schema declares its check. These two tasks may go in parallel:
 
-- [ ] Declare `checks: [typeCheck({ types: ["node"] })]` in `schemas/clean-backend/schema.ts`.
-- [ ] Declare `checks: [typeCheck({ lib: ["es2024", "dom", "dom.iterable"], jsx: "react-jsx", types: ["vite/client"] })]` in `schemas/clean-react/schema.ts`.
+- [x] Declare `checks: [typeCheck({ types: ["node"] })]` in `schemas/clean-backend/schema.ts`.
+- [x] Declare `checks: [typeCheck({ lib: ["es2024", "dom", "dom.iterable"], jsx: "react-jsx", types: ["vite/client"] })]` in `schemas/clean-react/schema.ts`.
 
 The packages that build a backend ask for the type definitions that clean-backend's options name. These two tasks may go in parallel:
 
-- [ ] Add `types: { "@types/node": "22.20.7" }` to `project` in `packages/backend.ts`.
-- [ ] Add `types: { "@types/node": "22.20.7" }` to `project` in `packages/fullstack.ts`.
+- [x] Add `types: { "@types/node": "22.20.7" }` to `project` in `packages/backend.ts`.
+- [x] Add `types: { "@types/node": "22.20.7" }` to `project` in `packages/fullstack.ts`.
 
 The tests prove the requirements of the delta spec, in a scratch project that links this repository's `node_modules`, so that `tsc` and `@types/node` resolve. Write them in series:
 
-- [ ] Add `no-type-errors` to the expected checks of both schemas in the test "the whole-product checks belong to no workstream" of `test/schemas/core.test.ts`.
-- [ ] Add `no-type-errors` to the checks, and the requirements "Type errors fail the whole-product check" and "A product's own tsconfig overrides the schema's options", with one case per row of the delta spec, in `test/schemas/implementer/line.ts`.
+- [x] Add `no-type-errors` to the expected checks of both schemas in the test "the whole-product checks belong to no workstream" of `test/schemas/core.test.ts`.
+- [x] Add `no-type-errors` to the checks, and the requirements "Type errors fail the whole-product check" and "A product's own tsconfig overrides the schema's options", with one case per row of the delta spec, in `test/schemas/implementer/line.ts`.
 
 The upgrade guide tells a project what the release asks of it.
 
-- [ ] Add a section "Type checks" to `docs/upgrading.md`. It says that `factory line check` and verify now run `no-type-errors`, that setup asks for `@types/node` on a backend, and that the project adapts its code through `adapt-to-rules-<version>`. It also says that a product's own `tsconfig.json` overrides the schema's options.
+- [x] Add a section "Type checks" to `docs/upgrading.md`. It says that `factory line check` and verify now run `no-type-errors`, that setup asks for `@types/node` on a backend, and that the project adapts its code through `adapt-to-rules-<version>`. It also says that a product's own tsconfig overrides the schema's options.
 
 Run `pnpm run test:changed` after each task, then close the phase with the schemas check and the whole suite.
 
-- [ ] Verify the phase with `pnpm run check:schemas && pnpm run check`.
+- [x] Verify the phase with `pnpm run check:schemas && pnpm run check`.
 
 ## Feedback
+
+- **the verify phase**: The four rows of 'Type errors fail the whole-product check' had test names with an extra 'when the configuration ignores' suffix, so verify could not match them to the scenario. Renamed the test to the scenario title; no behaviour change.
+- **the verify phase**: The docs task named tsconfig.json in backticks, which reads as a file the task changes. Reworded it without backticks; the docs section is unchanged.
 
 ## Next step
 

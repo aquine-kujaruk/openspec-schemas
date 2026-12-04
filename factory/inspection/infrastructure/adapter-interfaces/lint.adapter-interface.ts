@@ -9,6 +9,10 @@ export type InspectionRecordResponse = QualityControlRunRecordParams;
 
 export type InspectionFinding = { file: string; standard: string; tool: string };
 
+export const TypescriptManifestResponseSchema = z.object({
+  bin: z.union([z.string(), z.record(z.string(), z.string())]).optional(),
+});
+
 export const FallowReportSchema = z.object({
   boundary_violations: z.array(z.object({ from_zone: z.string(), from_path: z.string(), to_zone: z.string() })),
   boundary_call_violations: z.array(z.object({ zone: z.string(), path: z.string() })),

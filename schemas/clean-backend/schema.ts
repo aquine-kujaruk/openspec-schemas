@@ -1,6 +1,7 @@
 import type { SchemaVariant, VetoedParams } from "factory/sdk";
 import { z } from "zod";
 import { artifacts, defaults, planInstruction, records } from "../spec-plan/schema.ts";
+import { typeCheck } from "../shared/cores/clean-core/checks.ts";
 
 export const TRANSPORTS = ["http", "cli", "mcp", "lambda"] as const;
 export const settings = z.object({ transports: z.array(z.enum(TRANSPORTS)).min(1) });
@@ -23,6 +24,7 @@ export default {
   ),
   core: "clean-core",
   workstreams: ["backend-framework"],
+  checks: [typeCheck({ types: ["node"] })],
   settings,
   exampleSettings: { transports: [...TRANSPORTS] },
   defaults: {
