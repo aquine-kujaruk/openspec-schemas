@@ -20,6 +20,7 @@ export const InstalledRecordSchema: z.ZodType<Installed> = z.object({
   packageManager: NameAndVersion,
   project: z.object({
     testRunner: z.string(), typeChecker: NameAndVersion,
+    types: VersionRecords.optional(),
     e2e: z.object({ packages: VersionRecords, node: z.string() }).optional(),
     workspace: z.object({ packages: VersionRecords, node: z.string() }).optional(),
   }),

@@ -5,6 +5,7 @@ const packageManager = z.object({ name: z.string(), version: z.string() });
 const project = z.object({
   testRunner: z.string(),
   typeChecker: z.object({ name: z.string(), version: z.string() }),
+  types: z.record(z.string(), z.string()).optional(),
   e2e: z.object({ node: z.string(), packages: z.record(z.string(), z.string()) }).optional(),
   workspace: z.object({ node: z.string(), packages: z.record(z.string(), z.string()) }).optional(),
 });

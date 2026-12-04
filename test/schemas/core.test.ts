@@ -107,6 +107,7 @@ describe("the whole-product checks belong to no workstream", () => {
         "no-unused-files",
         "no-unused-exports",
         "duplication-below-threshold",
+        "no-type-errors",
       ]);
     },
   );

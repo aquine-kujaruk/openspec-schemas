@@ -167,10 +167,26 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       // And `0` file(s) of the project changed
       await steps.projectFilesChanged('0')
     })
+
+    // Line 49
+    test('a project lacking `the type definitions` is reported and left as it was', async () => {
+      const steps = createSteps()
+
+      // Given a project lacking `the type definitions`
+      await steps.projectLacking('the type definitions')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it reports `the type definitions` as `missing`
+      await steps.reportsRequirementAs('the type definitions', 'missing')
+      // And it exits with status `1`
+      await steps.setupExitStatus('1')
+      // And `0` file(s) of the project changed
+      await steps.projectFilesChanged('0')
+    })
   })
 
   describe('Rule: Setup repairs only what the package owns', () => {
-    // Line 69
+    // Line 70
     test('`the pinned command` is `repaired` after setup with repair', async () => {
       const steps = createSteps()
 
@@ -184,7 +200,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 69
+    // Line 70
     test('`a schema link` is `repaired` after setup with repair', async () => {
       const steps = createSteps()
 
@@ -198,7 +214,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 69
+    // Line 70
     test('`the consolidated roots` is `repaired` after setup with repair', async () => {
       const steps = createSteps()
 
@@ -212,7 +228,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 69
+    // Line 70
     test('`a test runner` is `missing` after setup with repair', async () => {
       const steps = createSteps()
 
@@ -226,7 +242,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 69
+    // Line 70
     test('`a type checker` is `missing` after setup with repair', async () => {
       const steps = createSteps()
 
@@ -239,10 +255,24 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       // And it exits with status `1`
       await steps.setupExitStatus('1')
     })
+
+    // Line 70
+    test('`the type definitions` is `missing` after setup with repair', async () => {
+      const steps = createSteps()
+
+      // Given a project lacking `the type definitions`
+      await steps.projectLacking('the type definitions')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then it reports `the type definitions` as `missing`
+      await steps.reportsRequirementAs('the type definitions', 'missing')
+      // And it exits with status `1`
+      await steps.setupExitStatus('1')
+    })
   })
 
   describe('Rule: Setup adds the flow instruction to an instruction file the project wrote', () => {
-    // Line 89
+    // Line 91
     test('a file with `3` own line(s) holds the flow instruction `1` time(s)', async () => {
       const steps = createSteps()
 
@@ -258,7 +288,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.instructionFileOwnLines('3')
     })
 
-    // Line 89
+    // Line 91
     test('a file with `3` own line(s) holds the flow instruction `1` time(s) #2', async () => {
       const steps = createSteps()
 
@@ -274,7 +304,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.instructionFileOwnLines('3')
     })
 
-    // Line 89
+    // Line 91
     test('a file with `0` own line(s) holds the flow instruction `1` time(s)', async () => {
       const steps = createSteps()
 
@@ -292,7 +322,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Skills and command of different versions are reported as drift', () => {
-    // Line 108
+    // Line 110
     test('skills at `1.3.0` and the command at `1.2.0` are reported as drift', async () => {
       const steps = createSteps()
 
@@ -310,7 +340,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Every agent the package names has the flow', () => {
-    // Line 125
+    // Line 127
     test('`the phase skills` missing for `codex` is reported', async () => {
       const steps = createSteps()
 
@@ -324,7 +354,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.reportsPieceMissingForAgent('the phase skills', 'codex')
     })
 
-    // Line 125
+    // Line 127
     test('`the flow instruction` missing for `claude` is reported', async () => {
       const steps = createSteps()
 
@@ -338,7 +368,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.reportsPieceMissingForAgent('the flow instruction', 'claude')
     })
 
-    // Line 125
+    // Line 127
     test('`the guards` missing for `codex` is reported', async () => {
       const steps = createSteps()
 
@@ -354,7 +384,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Setup notes a key a runbook needs and the environment lacks', () => {
-    // Line 143
+    // Line 145
     test('the key `INVOICES_API_KEY` of `invoices-access`, `absent`, is reported `note` without repair', async () => {
       const steps = createSteps()
 
@@ -370,7 +400,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 143
+    // Line 145
     test('the key `INVOICES_API_KEY` of `invoices-access`, `in .env`, is reported `not reported` without repair', async () => {
       const steps = createSteps()
 
@@ -386,7 +416,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 143
+    // Line 145
     test('the key `INVOICES_API_KEY` of `invoices-access`, `in the environment`, is reported `not reported` without repair', async () => {
       const steps = createSteps()
 
@@ -402,7 +432,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 156
+    // Line 158
     test('the key `INVOICES_API_KEY` of `invoices-access`, `absent`, is reported `note` after repair', async () => {
       const steps = createSteps()
 
@@ -420,7 +450,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Setup reports the end-to-end tools a web product lacks', () => {
-    // Line 173
+    // Line 175
     test('a `web` product whose project declares `nothing` is reported `missing`', async () => {
       const steps = createSteps()
 
@@ -436,7 +466,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 173
+    // Line 175
     test('a `web` product whose project declares `e2e@0.22.0, @e2e-dev/web@0.15.4, @e2e-dev/acp@0.1.0` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -452,7 +482,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 173
+    // Line 175
     test('a `web` product whose project declares `e2e@0.23.1, @e2e-dev/web@0.15.4, @e2e-dev/acp@0.1.0` is reported `missing`', async () => {
       const steps = createSteps()
 
@@ -468,7 +498,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 173
+    // Line 175
     test('a `node` product whose project declares `nothing` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -486,7 +516,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Setup flags a runbook that runs what the project no longer has', () => {
-    // Line 193
+    // Line 195
     test('a runbook that runs `pnpm run start` where the project holds `the script dev` is reported `suspect`', async () => {
       const steps = createSteps()
 
@@ -502,7 +532,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 193
+    // Line 195
     test('a runbook that runs `pnpm run dev` where the project holds `the script dev` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -518,7 +548,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 193
+    // Line 195
     test('a runbook that runs `pnpm dev` where the project holds `the script dev` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -534,7 +564,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 193
+    // Line 195
     test('a runbook that runs `pnpm exec react-scripts start` where the project holds `the binary vite` is reported `suspect`', async () => {
       const steps = createSteps()
 
@@ -550,7 +580,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 193
+    // Line 195
     test('a runbook that runs `pnpm exec vite` where the project holds `the binary vite` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -566,7 +596,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 193
+    // Line 195
     test('a runbook that runs `npx create-vite@5.5.0 web` where the project holds `nothing` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -582,7 +612,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 193
+    // Line 195
     test('a runbook that runs `node scripts/seed.mjs` where the project holds `the file scripts/load.mjs` is reported `suspect`', async () => {
       const steps = createSteps()
 
@@ -598,7 +628,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 193
+    // Line 195
     test('a runbook that runs `./scripts/seed.sh` where the project holds `the file scripts/seed.sh` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -614,7 +644,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 193
+    // Line 195
     test('a runbook that runs `kubectl logs deploy/api` where the project holds `nothing` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -630,7 +660,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 212
+    // Line 214
     test('a runbook that runs `pnpm run start` is still reported `suspect` after repair', async () => {
       const steps = createSteps()
 
@@ -648,7 +678,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Setup reports the rules an update changed and the project breaks', () => {
-    // Line 229
+    // Line 231
     test('a rule that is `added` and that the code `breaks` is reported `outdated`', async () => {
       const steps = createSteps()
 
@@ -666,7 +696,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 229
+    // Line 231
     test('a rule that is `added` and that the code `passes` is reported `note`', async () => {
       const steps = createSteps()
 
@@ -684,7 +714,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 229
+    // Line 231
     test('a rule that is `changed` and that the code `breaks` is reported `outdated`', async () => {
       const steps = createSteps()
 
@@ -702,7 +732,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 229
+    // Line 231
     test('a rule that is `unchanged` and that the code `breaks` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -720,7 +750,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 229
+    // Line 231
     test('a rule that is `removed` and that the code `passes` is reported `note`', async () => {
       const steps = createSteps()
 
@@ -738,7 +768,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 245
+    // Line 247
     test('an outdated rule is still `outdated` after repair', async () => {
       const steps = createSteps()
 
@@ -758,7 +788,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Setup notes each legacy product while it stands', () => {
-    // Line 263
+    // Line 265
     test('setup with the products `api at apps/api, api-legacy at apps/api-legacy marked legacy` notes `the product api-legacy is legacy`', async () => {
       const steps = createSteps()
 
@@ -772,7 +802,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 263
+    // Line 265
     test('setup with the products `api at apps/api, worker at apps/worker` notes `nothing about a legacy product`', async () => {
       const steps = createSteps()
 
@@ -788,7 +818,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Setup reports the workspace tool a product with module packages lacks', () => {
-    // Line 280
+    // Line 282
     test('a product with module packages `on` whose project declares `nothing` is reported `missing`', async () => {
       const steps = createSteps()
 
@@ -804,7 +834,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 280
+    // Line 282
     test('a product with module packages `on` whose project declares `vite-plus@1.8.0` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -820,7 +850,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 280
+    // Line 282
     test('a product with module packages `on` whose project declares `vite-plus@1.7.0` is reported `missing`', async () => {
       const steps = createSteps()
 
@@ -836,7 +866,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 280
+    // Line 282
     test('a product with module packages `off` whose project declares `nothing` is reported `not reported`', async () => {
       const steps = createSteps()
 

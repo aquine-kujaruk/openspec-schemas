@@ -1,0 +1,5 @@
+schema: spec-plan
+created: 2026-12-04
+x-linked: [ checks-run-their-tool ]
+x-stage: "Phase 1: Each schema type-checks its products"
+x-verified: e738f8f95828d2c8d33dce7221bfba226479671005a1770faceb23470c403049

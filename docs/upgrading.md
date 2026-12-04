@@ -22,6 +22,16 @@ When upgrading to a release with `clean-lambda`, change `clean-backend` to `clea
 
 From 0.18, every passing `pnpm exec factory line check` records in `.factory-rules.json`, at the product's root, the rules it passed: each rule and rubric row with a hash of its definition and its cases. Commit it. After an update, `pnpm exec factory equipment inspect` compares the installed rules with that record and reports as `outdated` each added or changed rule the code breaks, with its files, and as a `note` each one the code keeps and each one that left. `pnpm exec factory standard compare` prints the same comparison. The `plan` skill offers a change named `adapt-to-rules-<version>` that adapts the code; once `factory line check` passes, the record moves to the new rules and `factory equipment inspect` stops reporting them. A project with no record yet is judged against every rule once.
 
+## Type checks
+
+`pnpm exec factory line check` and verify now run `no-type-errors` over each `clean-backend` and `clean-react` product, with the project's own TypeScript: the `typescript` the setup already asks for. The check covers the files the product reaches (its entries, modules, and acceptance, unit and integration tests) and fails naming each file with a type error. A `clean-backend` product types Node and the ES2024 library, with no DOM; a `clean-react` product also types the DOM, JSX and Vite's client (`vite/client`).
+
+A product's own `tsconfig.json`, in its folder or at the repository root, overrides the schema's options: set `lib`, `types` or any stricter option there. A project that declares `@types/node` or `vite` at another version needs nothing more.
+
+Setup asks a backend or fullstack project to declare `@types/node`, because the backend options read it: `pnpm exec factory equipment inspect` reports it as missing with the version it suggests, at any version the project declares.
+
+Because `no-type-errors` is a rule added by the release, the project meets it as a changed rule: `pnpm exec factory equipment inspect` reports it as `outdated` when the code has type errors, and the `plan` skill offers `adapt-to-rules-<version>` to adapt the code.
+
 ## Migrating an app the Strangler Fig way
 
 1. Rename the old app's folder to `apps/<app>-legacy`. In `factory.config.ts`, set its entry to `"<app>-legacy": { root: "apps/<app>-legacy", legacy: true }`.

@@ -53,7 +53,7 @@ export class EquipmentInspectionService {
         repair: { kind: RepairKind.Roots, paths: roots },
       });
 
-    const { e2e, workspace, testRunner, typeChecker } = equipment.project;
+    const { e2e, workspace, testRunner, typeChecker, types } = equipment.project;
 
     if (reading.web && e2e) {
       const off = EquipmentInspectionService.missingPackages(e2e.packages, reading.declared);
@@ -83,6 +83,13 @@ export class EquipmentInspectionService {
 
     if (!(typeChecker.name in reading.declared))
       missing("a type checker", `add ${typeChecker.name} ${typeChecker.version} to the project's development dependencies`);
+
+    if (types) {
+      const off = Object.entries(types).filter(([name]) => !(name in reading.declared));
+
+      if (off.length)
+        missing("the type definitions", `add ${off.map(([name, version]) => `${name} ${version}`).join(", ")} to the project's development dependencies`);
+    }
 
     for (const readingForAgent of reading.agents) {
       const { name: agent, skills, missingSkills, rules, missingRules, instructionFile, instructionText, unwiredGuards, hooks } = readingForAgent;

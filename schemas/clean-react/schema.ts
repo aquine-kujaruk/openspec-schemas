@@ -1,6 +1,7 @@
 import type { SchemaVariant, VetoedParams } from "factory/sdk";
 import { web } from "factory/sdk";
 import { artifacts, defaults, planInstruction, records } from "../spec-plan/schema.ts";
+import { typeCheck } from "../shared/cores/clean-core/checks.ts";
 
 const REACT = ["react", "react-dom", "react-router-dom", "@tanstack/react-query", "zustand"];
 
@@ -31,6 +32,7 @@ export default {
   ),
   core: "clean-core",
   workstreams: ["react-framework"],
+  checks: [typeCheck({ lib: ["es2024", "dom", "dom.iterable"], jsx: "react-jsx", types: ["vite/client"] })],
   // react builds the approved spikes first, against the stub controllers it writes.
   spike: { workstream: "react-framework" },
   defaults: {
