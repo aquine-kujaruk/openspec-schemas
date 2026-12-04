@@ -1,7 +1,7 @@
 {
   "package": "backend",
-  "version": "2.0.2",
-  "command": "factory-2.0.2.tgz",
+  "version": "2.1.0",
+  "command": "factory-2.1.0.tgz",
   "agents": [
     "claude",
     "codex"
@@ -38,6 +38,9 @@
     "typeChecker": {
       "name": "typescript",
       "version": "7.0.2"
+    },
+    "types": {
+      "@types/node": "22.20.7"
     }
   }
 }
