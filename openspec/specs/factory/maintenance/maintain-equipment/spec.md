@@ -71,12 +71,13 @@ When setup runs without repair, it SHALL report each thing the flow needs and th
   | a schema link      | missing | 1      | 0            |
   | a test runner      | missing | 1      | 0            |
   | a type checker     | missing | 1      | 0            |
+  | the type definitions | missing | 1    | 0            |
 
 ### Requirement: Setup repairs only what the package owns
 
 `@by:agent`
 
-When setup runs with repair, it SHALL repair the pinned command, the schema links, the consolidated roots and the flow instruction's section, and SHALL still report as missing what the project must supply itself: its test runner and its type checker.
+When setup runs with repair, it SHALL repair the pinned command, the schema links, the consolidated roots and the flow instruction's section, and SHALL still report as missing what the project must supply itself: its test runner, its type checker and the type definitions the package declares.
 
 #### Scenario Outline: `<requirement>` is `<report>` after setup with repair
 
@@ -94,6 +95,7 @@ When setup runs with repair, it SHALL repair the pinned command, the schema link
   | the consolidated roots | repaired | 0      |
   | a test runner          | missing  | 1      |
   | a type checker         | missing  | 1      |
+  | the type definitions   | missing  | 1      |
 
 ### Requirement: Setup adds the flow instruction to an instruction file the project wrote
 
