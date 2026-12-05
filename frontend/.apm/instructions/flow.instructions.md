@@ -9,6 +9,8 @@ This project changes through five skills:
 - `verify` when a change has no task left, and `archive` when it is verified.
 - `feedback` when the person corrects a change that is open, or when a guard, `verify` or `archive` sends one back.
 
+Plan and build each change in a git worktree of its own, on the change's branch, and work only there. Never switch the branch of a checkout another session may be using: when the checkout you started in is not on your change's branch, create a worktree instead. In a new worktree, run `pnpm install` and `pnpm exec factory equipment inspect --fix` first; they restore what git does not carry.
+
 A question that changes nothing needs no skill. A write guard lets product code through only for a change the `implement` skill has started and keeps the harness as it was installed; a completion gate holds a turn that would leave a change in implementation failing its checks. When either sends you back, do what it says: the way forward is one of the five skills.
 
 A change holds only the artifacts and records its schema declares. Ask the person where a file belongs when the schema gives it no place.

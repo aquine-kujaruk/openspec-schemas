@@ -1,6 +1,6 @@
 {
   "package": "backend",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "agents": [
     "claude",
     "codex"
@@ -44,7 +44,7 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-2.1.0.tgz",
+  "command": "factory-2.2.0.tgz",
   "resources": {
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "ac432c4481051e8965bf61ad7451517a942d85bdd473d45e983c138ff368934f",
     "factory/audit/application/use-cases/audit.use-case.ts": "139b1ead65f8ec619eab69db8f7f8bd8f6f134a5382c75305801991e8a878747",
@@ -324,7 +324,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "1292f2c0e62b54a7903fbeb5c3156c2a45a18e148ea858aebda1035bf96fbd0b",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "8bbddd4673d19d7662e6e52ed6e4075e63500cba2a5e08e13439b41fbc956dee",
+    "package.json": "32b3b9c8ec0cf5a2cf99094e667e608156462941d731fc644c7919f216330a0d",
     "packages/backend.ts": "d99f6a3a3b27bf544e96c321ce852853a249c03c8853df9688da1ed4ea58b43a",
     "schemas/clean-backend/schema.ts": "616d52fdb8cc54f09d8d3dcd8f2ee08c22def9841a3e70805ac67374de64b42e",
     "schemas/clean-backend/workstreams/backend-framework/controllers.rules.ts": "d0ecb02735e7f1e891c9119fec320c94bb4cdfd0a32bb9057f1e0753eafd3e7e",
@@ -373,7 +373,7 @@
     "schemas/shared/frameworks/backend/transports.ts": "9637305f131b04ecb8a4b7de3a8152c12be06b033e4a9283ef4de7d40e89ec99",
     "schemas/shared/harness-paths.json": "83cddb3be3fe53a128a284f3120971cc92570c65ce723a7afb3d9f87b454867d",
     "schemas/shared/hooks/guards.json": "c28cbd3491bf46de283548761a47daed5b7f8870eca4d3b1391f28f3e5a30bf1",
-    "schemas/shared/instructions/flow.md": "3db56afffee06ba3b6d1e26c34116c22a5f79ff56a34c0b7969e31c209a42ef5",
+    "schemas/shared/instructions/flow.md": "8224387f2c8ddb334b6ee1cd6d0067368486ea86b27ef345d7151f4ba73a8634",
     "schemas/shared/layout.json": "51646492014102eb1f4376875623d5b6b95b102222ec4f44e86ea655044d6a70",
     "schemas/shared/phases/archive/SKILL.md": "fc6d5a9b637e659bcedd90cee7f4f34a00966daa352ab3b591cdee2399bfc0d1",
     "schemas/shared/phases/feedback/SKILL.md": "7b923b8affe48edd8bbb5baa9a572a0654aa3932f30e714679772d43a505db36",
