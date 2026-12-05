@@ -89,6 +89,7 @@ export class FinalInspectionEntity {
       if (!paths.length) return [];
 
       const deletes = DELETES.test(text);
+
       const exempt = (named: string) =>
         OUTSIDE_REPOSITORY.test(named) || ignored.includes(named) || (deletes && !present.includes(named));
 

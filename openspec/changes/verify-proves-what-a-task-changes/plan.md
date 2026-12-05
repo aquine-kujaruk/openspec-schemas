@@ -89,6 +89,8 @@ Run `pnpm run test:changed` after each task, then close the phase with the facto
 
 ## Feedback
 
+- **the verify phase**: the whole-product check fails code-breathes in factory/inspection/domain/entities/final-inspection.entity.ts: taskProofs needs a blank line between statements around a multi-line one; fix it and verify again, the plan and the delta spec stay as they are
+
 ## Next step
 
 Approve the plan, then implement Phase 1, then the linked change `tasks-say-what-they-leave-unchanged`, then verify, archive and merge both.
