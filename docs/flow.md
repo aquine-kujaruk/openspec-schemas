@@ -22,6 +22,8 @@ Any other decision better seen or heard than read is decided the same way, in an
 
 A plan's tasks are the route the planner leaves the implementer, which may be a smaller model: many and fine, of every kind the change needs (code, tests, a workflow, a linter rule, a setting, a refactor, a deletion), each inside its phase's text after the paragraph that gives its reason. The text says in plain words which tasks go in series and which in parallel. A task names a workstream only when it writes product code in it.
 
+A task names in backticks what it changes and may also name what it follows or reads. Verify proves a ticked task when one path it names changed on the branch, or when every path it names is deleted by the task, ignored by git or outside the repository. A task that may change nothing (a check, a read, a run) ends with `@unchanged` and names in backticks the command that checks it; validation reports the change not ready when such a task names no command, whether the task is ticked or not.
+
 Two guards hold the flow: a write guard lets product code through only for a started change whose schema builds product code and never lets an agent write the harness, and a completion gate holds a turn that would leave a started change failing the checks of its own schema.
 
 ## Who decided what

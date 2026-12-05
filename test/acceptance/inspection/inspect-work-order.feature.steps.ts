@@ -45,6 +45,8 @@ export function createSteps() {
   const workstreamOwners = new Map<string, string>();
   let e2e: E2eResultParams[] = [];
   let failedE2e: string | undefined;
+  let ticked: string | undefined;
+  let pathFacts: { changed?: string[]; known?: string[]; ignored?: string[]; present?: string[] } = {};
   const product = new Map([["src/orders/domain/order.entity.ts", "export class OrderEntity {}"]]);
   const before = [...product];
 
@@ -199,6 +201,26 @@ export function createSteps() {
     namedSuiteAssertion(assertion: string): void {
       suiteAssertion = assertion;
     },
+    tickedTask(task: string): void {
+      ticked = task;
+    },
+    namedPathsState(state: string): void {
+      const named = [...(ticked ?? "").matchAll(/`([^`\n]+)`/g)].map(([, name]) => name!).filter((name) => /^[^\s]+[./]/.test(name));
+      const [first, ...rest] = named;
+      const states: Record<string, typeof pathFacts> = {
+        changed: { changed: named },
+        unchanged: { known: named },
+        absent: {},
+        "the first changed, the second not": { changed: [first!], known: rest },
+        "both unchanged": { known: named },
+        "gone, never in the base": {},
+        "still present": { known: named, present: named },
+        "ignored by git": { ignored: named },
+        "outside the repository": {},
+      };
+      expect(Object.hasOwn(states, state)).toBe(true);
+      pathFacts = states[state]!;
+    },
 
     // Action
     async verifyChange(): Promise<void> {
@@ -210,6 +232,7 @@ export function createSteps() {
           platform: platformName,
           procedures: tagged ? [{ slug: PROCEDURE, environments: [tagged], declined: probedAs === "declined" }] : [],
           review: { hasRubric: true, configured: auditConfigured, keyVariable: "OPENAI_API_KEY" },
+          tickedTasks: ticked ? [{ text: ticked }] : [],
         },
         gauges,
         checkFailures,
@@ -217,6 +240,9 @@ export function createSteps() {
         workstreamOwners,
         endToEnd: failedE2e ? [{ test: failedE2e, result: "failed" }] : e2e,
         warnings: auditWarnings,
+        ...(ticked ? { changed: ["src/orders/index.ts", ...(pathFacts.changed ?? [])], known: ["src/orders/index.ts", ...(pathFacts.known ?? [])] } : {}),
+        ignored: pathFacts.ignored,
+        present: pathFacts.present,
       });
       certificate = await inspect.execute(CHANGE, { proved: vouched, procedures: procedureOutcomes() });
     },

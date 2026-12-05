@@ -105,6 +105,19 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     ]);
   }
 
+  ignoredPaths(paths: string[]): string[] {
+    const inside = paths.filter((path) => !/^(?:[/~]|\.\.\/)/.test(path));
+    if (!inside.length) return [];
+
+    const ran = capture("git", ["check-ignore", "--stdin", "-z"], { cwd: this.root, input: inside.map((path) => `${path}\0`).join("") });
+
+    return ran.status === 0 ? ran.stdout.split("\0").filter(Boolean) : [];
+  }
+
+  presentPaths(paths: string[]): string[] {
+    return paths.filter((path) => existsSync(join(this.root, path)));
+  }
+
   private pathsSinceBase(list: (base: string) => ReturnType<typeof capture>[]): string[] | undefined {
     const base = this.git("merge-base", "HEAD", "main");
     if (base.status !== 0) return undefined;

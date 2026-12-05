@@ -15,5 +15,9 @@ export interface FinalInspectionRepositoryInterface {
   readDigest(name: string): Promise<string>;
   changedPaths(): Promise<string[] | undefined>;
   knownPaths(): Promise<string[] | undefined>;
+  /** The given paths that git ignores. */
+  ignoredPaths(paths: string[]): Promise<string[]>;
+  /** The given paths that exist in the working tree now. */
+  presentPaths(paths: string[]): Promise<string[]>;
   saveCertificate(certificate: QualityCertificateAggregate): Promise<void>;
 }

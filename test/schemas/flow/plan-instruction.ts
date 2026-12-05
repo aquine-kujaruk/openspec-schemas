@@ -112,3 +112,17 @@ describe("Rule: The plan instruction names a delta spec by its path", () => {
     }
   });
 });
+
+describe("Rule: The plan instruction says how verify proves a task", () => {
+  it("the plan instruction says how verify proves a task", async () => {
+    for (const name of SCHEMAS) {
+      const instruction = await planInstructionOf(name);
+
+      // it says a task may name what it reads and verify needs one named path to change
+      expect(instruction, name).toContain("may name what it follows or reads");
+      expect(instruction, name).toContain("Verify proves a ticked task when one path it names changed on the branch");
+      // it says a task that may change nothing ends with `@unchanged` and names its command
+      expect(instruction, name).toContain("ends with `@unchanged` and names in backticks the command that checks it");
+    }
+  });
+});

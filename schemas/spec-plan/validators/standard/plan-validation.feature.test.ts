@@ -1734,4 +1734,90 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.specsProvedFindings('2')
     })
   })
+
+  describe('Rule: A task that leaves its files unchanged names the command that checks it', () => {
+    // Line 471
+    test('a task `app-domain: check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged` that is ticked `no` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose plan has a phase whose `first` task is `app-domain: check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged`
+      await steps.phaseTaskAt('first', 'app-domain: check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged')
+      // And that task is ticked: `no`
+      await steps.phaseTaskTicked('no')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 471
+    test('a task `app-domain: check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged` that is ticked `yes` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose plan has a phase whose `first` task is `app-domain: check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged`
+      await steps.phaseTaskAt('first', 'app-domain: check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged')
+      // And that task is ticked: `yes`
+      await steps.phaseTaskTicked('yes')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 471
+    test('a task `app-domain: check that `src/orders/adapter.ts` reads both traces @unchanged` that is ticked `no` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose plan has a phase whose `first` task is `app-domain: check that `src/orders/adapter.ts` reads both traces @unchanged`
+      await steps.phaseTaskAt('first', 'app-domain: check that `src/orders/adapter.ts` reads both traces @unchanged')
+      // And that task is ticked: `no`
+      await steps.phaseTaskTicked('no')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 471
+    test('a task `app-domain: check that `src/orders/adapter.ts` reads both traces @unchanged` that is ticked `yes` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose plan has a phase whose `first` task is `app-domain: check that `src/orders/adapter.ts` reads both traces @unchanged`
+      await steps.phaseTaskAt('first', 'app-domain: check that `src/orders/adapter.ts` reads both traces @unchanged')
+      // And that task is ticked: `yes`
+      await steps.phaseTaskTicked('yes')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 471
+    test('a task `app-domain: delete `src/desk/system-map.stub.ts`, which nothing reads` that is ticked `no` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose plan has a phase whose `first` task is `app-domain: delete `src/desk/system-map.stub.ts`, which nothing reads`
+      await steps.phaseTaskAt('first', 'app-domain: delete `src/desk/system-map.stub.ts`, which nothing reads')
+      // And that task is ticked: `no`
+      await steps.phaseTaskTicked('no')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 471
+    test('a task `app-domain: delete `src/desk/system-map.stub.ts`, which nothing reads` that is ticked `yes` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose plan has a phase whose `first` task is `app-domain: delete `src/desk/system-map.stub.ts`, which nothing reads`
+      await steps.phaseTaskAt('first', 'app-domain: delete `src/desk/system-map.stub.ts`, which nothing reads')
+      // And that task is ticked: `yes`
+      await steps.phaseTaskTicked('yes')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
 })

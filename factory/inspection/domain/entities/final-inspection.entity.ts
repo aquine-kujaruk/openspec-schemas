@@ -22,6 +22,18 @@ const KNOWN_EXTENSION = /\.(?:tsx?|jsx?|mts|cts|json|ya?ml|md|sh|feature|html|cs
 /** A named file: a name before its extension, so a bare `.html` or a folder is not one. */
 const FILE_NAME = /(?:^|\/)[^/.][^/]*\.[A-Za-z0-9]+$/;
 
+/** What the repository tells about the paths the ticked tasks name. */
+type PathFacts = { changed: string[] | undefined; known: string[] | undefined; ignored: string[]; present: string[] };
+
+/** A path that starts with `/`, `~` or `../` leaves the repository, so no branch can show it changed. */
+const OUTSIDE_REPOSITORY = /^(?:[/~]|\.\.\/)/;
+
+/** A task that says it deletes or removes what it names. */
+const DELETES = /\b(?:delete[sd]?|remove[sd]?)\b/i;
+
+/** A task that checks or reads, and may change nothing. */
+const UNCHANGED_TAG = /@unchanged\s*$/;
+
 export class FinalInspectionEntity {
   readonly name!: string;
   readonly repository!: boolean;
@@ -50,12 +62,18 @@ export class FinalInspectionEntity {
   static pathsNamedIn(task: string): string[] {
     return [...new Set([...task.matchAll(/`([^`\n]+)`/g)]
       .map((match) => match[1]!.trim())
+      .filter((named) => named !== "@unchanged")
       .filter((named) => NAMED_PATH.test(named) && (KNOWN_EXTENSION.test(named) || named.endsWith("/")))
       .map((named) => named.replace(/\/$/, ""))
       .filter(Boolean))];
   }
 
-  taskProofs(changed: string[] | undefined, known: string[] | undefined): TaskProofParams[] {
+  /** Every file path the ticked tasks name, for the repository to look up. */
+  get namedPaths(): string[] {
+    return [...new Set(this.tickedTasks.flatMap(({ text }) => FinalInspectionEntity.pathsNamedIn(text)))];
+  }
+
+  taskProofs({ changed, known, ignored, present }: PathFacts): TaskProofParams[] {
     if (!changed) return [];
 
     const matches = (named: string, path: string) =>
@@ -68,7 +86,16 @@ export class FinalInspectionEntity {
       const paths = FinalInspectionEntity.pathsNamedIn(text)
         .filter((named) => FILE_NAME.test(named) || candidates.some((path) => matches(named, path)));
 
-      return paths.length ? [{ task: text, workstream, paths, unchanged: paths.filter((path) => !touched(path)) }] : [];
+      if (!paths.length) return [];
+
+      const deletes = DELETES.test(text);
+
+      const exempt = (named: string) =>
+        OUTSIDE_REPOSITORY.test(named) || ignored.includes(named) || (deletes && !present.includes(named));
+
+      const proved = UNCHANGED_TAG.test(text) || paths.some(touched) || paths.every(exempt);
+
+      return [{ task: text, workstream, paths, unchanged: proved ? [] : paths.filter((named) => !exempt(named)) }];
     });
   }
 

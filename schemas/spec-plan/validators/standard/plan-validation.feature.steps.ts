@@ -64,6 +64,7 @@ export function createSteps() {
   const verify = "verify the phase: `pnpm run test`";
   const useCase = "write `ListOrdersUseCase`";
   let phaseTasks = [`app-domain: ${useCase}`, `modules: ${verify}`];
+  let firstTaskTicked = false;
   let strayTasks: string[] = [];
   let specCount = 1;
   let proof: { spec: string; phases: number } | undefined;
@@ -115,7 +116,7 @@ export function createSteps() {
       "### Phase 1: Orders are listed",
       provesLine === undefined ? proves(proof?.phases === 0 ? [] : specs()) : `**Proves** ${provesLine}`,
       "**Seams**\n\n```ts\nexport interface OrderRepositoryInterface {}\n```",
-      ["**Tests**", phaseTasks.map((t) => `- [ ] ${t}`).join("\n")].join("\n\n"),
+      ["**Tests**", phaseTasks.map((t, i) => `- [${i === 0 && firstTaskTicked ? "x" : " "}] ${t}`).join("\n")].join("\n\n"),
       ...(proof?.phases === 2 ? ["### Phase 2: Orders are listed again", proves(specs()), `- [ ] modules: ${verify}`] : []),
       ["## Feedback", strayTasks.map((t) => `- [ ] ${t}`).join("\n")].join("\n\n"),
       "## Next step",
@@ -318,6 +319,10 @@ export function createSteps() {
     deltaSpecAndProvesLine(spec: string, proves: string): void {
       proof = { spec, phases: 1 };
       provesLine = proves;
+    },
+    phaseTaskTicked(ticked: string): void {
+      expect(["yes", "no"]).toContain(ticked);
+      firstTaskTicked = ticked === "yes";
     },
 
     // Action

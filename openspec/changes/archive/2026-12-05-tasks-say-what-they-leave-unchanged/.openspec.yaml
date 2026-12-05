@@ -1,0 +1,5 @@
+schema: spec-plan
+created: 2026-12-05
+x-linked: [ verify-proves-what-a-task-changes ]
+x-stage: "Phase 1: Plans name what they leave unchanged, and validation holds it"
+x-verified: 9a5359704e34bd868b3f89b0623e0faac8bddf5c27b33eb06c7cf995aa33b748

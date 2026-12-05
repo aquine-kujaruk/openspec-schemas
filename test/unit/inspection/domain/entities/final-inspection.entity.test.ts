@@ -11,6 +11,12 @@ describe("the paths a task names", () => {
   });
 });
 
+describe("the tag of a task that changes nothing", () => {
+  it("is not a path", () => {
+    expect(FinalInspectionEntity.pathsNamedIn("check `src/a.ts` with `pnpm run check` `@unchanged`")).toEqual(["src/a.ts"]);
+  });
+});
+
 describe("task proofs", () => {
   const inspection = new FinalInspectionEntity({
     name: "orders",
@@ -29,10 +35,47 @@ describe("task proofs", () => {
   });
 
   it("proves deleted paths, fails a file never written, and ignores a bare extension or folder no tree holds", () => {
-    expect(inspection.taskProofs(["src/old.ts"], ["src/old.ts", "src/unchanged.ts"])).toEqual([
+    expect(inspection.taskProofs({
+      changed: ["src/old.ts"], known: ["src/old.ts", "src/unchanged.ts"], ignored: [], present: [],
+    })).toEqual([
       { task: "Delete `src/old.ts`", paths: ["src/old.ts"], unchanged: [] },
       { task: "Edit `src/unchanged.ts`", paths: ["src/unchanged.ts"], unchanged: ["src/unchanged.ts"] },
       { task: "Write `src/never-written.ts`", paths: ["src/never-written.ts"], unchanged: ["src/never-written.ts"] },
+    ]);
+  });
+});
+
+describe("task proofs of tasks that name several paths", () => {
+  const inspection = new FinalInspectionEntity({
+    name: "orders",
+    repository: true,
+    drawings: [],
+    workstreams: [],
+    procedures: [],
+    platform: "node",
+    review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" },
+    tickedTasks: [
+      { text: "Write `src/mcp.ts` following `src/api.ts`" },
+      { text: "Read `src/read.ts` and `.vercel/output/config.json`" },
+      { text: "Add the plugin to `~/.claude/settings.json`" },
+      { text: "Delete `src/gone.ts`" },
+      { text: "Remove `src/kept.ts`" },
+      { text: "Check `src/read.ts` with `pnpm run check` @unchanged" },
+    ],
+  });
+
+  it("proves a task when one path changed, or every path is ignored, outside the repository, or deleted", () => {
+    const proofs = inspection.taskProofs({
+      changed: ["src/mcp.ts"], known: ["src/api.ts", "src/read.ts", "src/kept.ts"],
+      ignored: [".vercel/output/config.json"], present: ["src/kept.ts"],
+    });
+
+    expect(proofs.map(({ unchanged }) => unchanged)).toEqual([[], ["src/read.ts"], [], [], ["src/kept.ts"], []]);
+  });
+
+  it("lists, for the repository to look up, every path the ticked tasks name once", () => {
+    expect(inspection.namedPaths).toEqual([
+      "src/mcp.ts", "src/api.ts", "src/read.ts", ".vercel/output/config.json", "~/.claude/settings.json", "src/gone.ts", "src/kept.ts",
     ]);
   });
 });
