@@ -96,3 +96,16 @@ describe("Rule: The schema's question policy decides what reaches the person", (
     expect(migration).toContain("delete the legacy product or keep it because it serves production");
   });
 });
+
+// Spec flow/plan: Requirement "Each session works its change in a worktree of its own".
+describe("Rule: Each session works its change in a worktree of its own", () => {
+  const instruction = readFileSync(
+    new URL("../../../schemas/shared/instructions/flow.md", import.meta.url), "utf8",
+  );
+
+  it("the flow instruction keeps each session in its own worktree", () => {
+    expect(instruction).toContain("a git worktree of its own");
+    expect(instruction).toContain("Never switch the branch of a checkout another session may be using");
+    expect(instruction).toContain("`pnpm exec factory equipment inspect --fix`");
+  });
+});

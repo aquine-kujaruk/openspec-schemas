@@ -69,4 +69,6 @@ The clean core has four kinds of test: acceptance (`test/acceptance/<module>/`),
 
 For a product with module packages, `factory stage start` prints the Vite Plus checks for the modules touched by the phase and their dependents. Run them after each task. Run the phase’s full check before starting the next phase.
 
+Each session plans and builds its change in a git worktree of its own, on the change's branch, and never switches the branch of a checkout another session may be using; in a new worktree it runs `pnpm install` and `pnpm exec factory equipment inspect --fix` first.
+
 A command runner starts in the approved checkout. When it launches another session, bind that session to the printed absolute path. In T3, compare the receiving thread’s workspace or worktree with `Approved checkout`. Changing the shell directory leaves the thread binding as it was. For a session runner, use `factory work-order dispatch <change> --session-root <path>` to check the receiving workspace.
