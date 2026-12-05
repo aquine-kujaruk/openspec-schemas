@@ -49,14 +49,16 @@ The new paragraph goes after the closing paragraph about the completion gate, so
 
 These two tasks go in series:
 
-- [ ] Add that paragraph to `schemas/shared/phases/implement/SKILL.md`, after the paragraph that begins "When you end a turn, the completion gate".
-- [ ] Add a test to `test/schemas/contributing.test.ts` that reads the skill and expects both commands of the delta spec's rows, `pnpm exec factory stage wait <change> --on helper` and `pnpm exec factory stage wait <change> --on person`, with a comment naming the spec `flow/implement`, "The implementer declares what a phase waits on before it yields".
+- [x] Add that paragraph to `schemas/shared/phases/implement/SKILL.md`, after the paragraph that begins "When you end a turn, the completion gate".
+- [x] Add a test to `test/schemas/contributing.test.ts` that reads the skill and expects both commands of the delta spec's rows, `pnpm exec factory stage wait <change> --on helper` and `pnpm exec factory stage wait <change> --on person`, with a comment naming the spec `flow/implement`, "The implementer declares what a phase waits on before it yields".
 
 Run `pnpm run test:changed` after each task, then close the phase with the schemas check.
 
-- [ ] Verify the phase with `pnpm run check:schemas`.
+- [x] Verify the phase with `pnpm run check:schemas`.
 
 ## Feedback
+
+- **the verify phase**: Verify found no test for the scenarios of flow/implement: it matches a spec to the suite test/schemas/flow/implement.test.ts, not to a comment in contributing.test.ts. Added that suite, with one test per scenario of the delta spec, and kept the planned test in contributing.test.ts. No decision or delta spec changes.
 
 ## Next step
 
