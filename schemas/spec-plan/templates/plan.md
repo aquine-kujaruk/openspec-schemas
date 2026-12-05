@@ -81,7 +81,7 @@ Only in a schema with a spike workstream (a web frontend): one block per screen 
 
 ### Phase 1: <what this phase leaves working>
 
-**Proves** <module>/<use-case>
+**Proves** <path of each delta spec under specs/, without /spec.md>
 
 <The context of this part and the decisions behind it, in prose. Where workstreams build against each other, their public signatures as code.>
 

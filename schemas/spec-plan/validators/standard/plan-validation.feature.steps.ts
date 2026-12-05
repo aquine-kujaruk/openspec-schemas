@@ -67,6 +67,8 @@ export function createSteps() {
   let strayTasks: string[] = [];
   let specCount = 1;
   let proof: { spec: string; phases: number } | undefined;
+  /** The text after `**Proves**` of the first phase, when a scenario writes it as the row reads it. */
+  let provesLine: string | undefined;
   let noBehaviour = false;
   let approvedAt: string | undefined = "2026-11-12";
   const changeDecisions: string[] = [];
@@ -111,7 +113,7 @@ export function createSteps() {
       ["## Screens", ...screens.map((s) => `### Screen: ${s.name} · The orders list\n\n${s.tags.join(" ")}\n\nThe orders, newest first.\n`)].join("\n\n"),
       "## Phases",
       "### Phase 1: Orders are listed",
-      proves(proof?.phases === 0 ? [] : specs()),
+      provesLine === undefined ? proves(proof?.phases === 0 ? [] : specs()) : `**Proves** ${provesLine}`,
       "**Seams**\n\n```ts\nexport interface OrderRepositoryInterface {}\n```",
       ["**Tests**", phaseTasks.map((t) => `- [ ] ${t}`).join("\n")].join("\n\n"),
       ...(proof?.phases === 2 ? ["### Phase 2: Orders are listed again", proves(specs()), `- [ ] modules: ${verify}`] : []),
@@ -313,6 +315,10 @@ export function createSteps() {
     phaseProves(spec: string, phases: string): void {
       proof = { spec, phases: Number(phases) };
     },
+    deltaSpecAndProvesLine(spec: string, proves: string): void {
+      proof = { spec, phases: 1 };
+      provesLine = proves;
+    },
 
     // Action
     async validateChange(): Promise<void> {
@@ -337,6 +343,10 @@ export function createSteps() {
       // The advice the scenario names is the one about its task; an unreachable model advises on every task.
       const aboutTask = verdict!.advice.filter(({ rule, message }) => rule === "task-is-one-step" && message.includes("write the five sagas"));
       expect(aboutTask, verdict!.advice.map(({ message }) => message).join("\n")).toHaveLength(Number(advice));
+    },
+    specsProvedFindings(findings: string): void {
+      const proved = verdict!.findings.filter(({ rule }) => rule === "specs-proved");
+      expect(proved, proved.map(({ message }) => message).join("\n")).toHaveLength(Number(findings));
     },
   };
 }

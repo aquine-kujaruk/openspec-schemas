@@ -1661,5 +1661,77 @@ describe('Feature: flow/plan-validation Specification', () => {
       // Then the change is reported `not ready`
       await steps.changeReportedAs('not ready')
     })
+
+    // Line 450
+    test('a change of `api` whose phase proves `api/calibration/receive-session` is `ready` with `0` finding(s)', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with spec-plan`
+      await steps.projectDeclaresProducts('api with spec-plan')
+      // And a change made with the schema `spec-plan` that names the product `api`
+      await steps.changeNamesProduct('spec-plan', 'api')
+      // And its delta spec `api/calibration/receive-session` and a phase whose `**Proves**` line reads `api/calibration/receive-session`
+      await steps.deltaSpecAndProvesLine('api/calibration/receive-session', 'api/calibration/receive-session')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `0` finding(s) of the rule `specs-proved` are listed
+      await steps.specsProvedFindings('0')
+    })
+
+    // Line 450
+    test('a change of `api` whose phase proves `calibration/receive-session` is `ready` with `0` finding(s)', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with spec-plan`
+      await steps.projectDeclaresProducts('api with spec-plan')
+      // And a change made with the schema `spec-plan` that names the product `api`
+      await steps.changeNamesProduct('spec-plan', 'api')
+      // And its delta spec `api/calibration/receive-session` and a phase whose `**Proves**` line reads `calibration/receive-session`
+      await steps.deltaSpecAndProvesLine('api/calibration/receive-session', 'calibration/receive-session')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `0` finding(s) of the rule `specs-proved` are listed
+      await steps.specsProvedFindings('0')
+    })
+
+    // Line 450
+    test('a change of `api` whose phase proves `calibration/ship-session` is `not ready` with `2` finding(s)', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with spec-plan`
+      await steps.projectDeclaresProducts('api with spec-plan')
+      // And a change made with the schema `spec-plan` that names the product `api`
+      await steps.changeNamesProduct('spec-plan', 'api')
+      // And its delta spec `api/calibration/receive-session` and a phase whose `**Proves**` line reads `calibration/ship-session`
+      await steps.deltaSpecAndProvesLine('api/calibration/receive-session', 'calibration/ship-session')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `2` finding(s) of the rule `specs-proved` are listed
+      await steps.specsProvedFindings('2')
+    })
+
+    // Line 450
+    test('a change of `api` whose phase proves `nothing: this phase changes no behaviour` is `not ready` with `2` finding(s)', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with spec-plan`
+      await steps.projectDeclaresProducts('api with spec-plan')
+      // And a change made with the schema `spec-plan` that names the product `api`
+      await steps.changeNamesProduct('spec-plan', 'api')
+      // And its delta spec `api/calibration/receive-session` and a phase whose `**Proves**` line reads `nothing: this phase changes no behaviour`
+      await steps.deltaSpecAndProvesLine('api/calibration/receive-session', 'nothing: this phase changes no behaviour')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `2` finding(s) of the rule `specs-proved` are listed
+      await steps.specsProvedFindings('2')
+    })
   })
 })

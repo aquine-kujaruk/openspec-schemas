@@ -1,0 +1,4 @@
+schema: spec-plan
+created: 2026-12-05
+x-stage: "Phase 1: A phase may name its spec without the product"
+x-verified: 633260e9ed4825d61a082037999f6281fa6b32a0558dc2d455d297e77356cdbf

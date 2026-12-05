@@ -483,21 +483,32 @@ const specsProved: Rule = ({ change, plan }) => {
   if (!plan.phases.length) return [];
   const specs = new Set(change.deltaSpecs.map((path) => path.replace(/^specs\//, "").replace(/\/spec\.md$/, "")));
   const counts = new Map<string, number>();
+  const unresolved: FindingParams[] = [];
 
-  for (const phase of plan.phases)
-    for (const spec of new Set(phase.proves)) counts.set(spec, (counts.get(spec) ?? 0) + 1);
+  /** A name is a delta spec's path, or that path without the product the change builds. */
+  const resolve = (name: string): string | undefined =>
+    specs.has(name) ? name : change.product && specs.has(`${change.product}/${name}`) ? `${change.product}/${name}` : undefined;
 
   const rule = "specs-proved";
+
+  for (const phase of plan.phases) {
+    const names = [...new Set(phase.proves)];
+    for (const spec of new Set(names.flatMap((name) => resolve(name) ?? []))) counts.set(spec, (counts.get(spec) ?? 0) + 1);
+
+    const unknown = names.filter((name) => !resolve(name));
+    if (unknown.length)
+      unresolved.push({
+        rule,
+        message: `${phase.title} proves ${unknown.join(" ")}, which names no delta spec of the change: name each as its path under specs/ without /spec.md (<product>/<module>/<use-case> in a project with products; the product may be left out), or remove the line when the phase proves none`,
+      });
+  }
 
   return [
     ...[...specs].filter((spec) => counts.get(spec) !== 1).map((spec) => ({
       rule,
       message: `delta spec ${spec} must be proved by exactly one phase, found ${counts.get(spec) ?? 0}`,
     })),
-    ...[...counts.keys()].filter((spec) => !specs.has(spec)).map((spec) => ({
-      rule,
-      message: `a phase proves ${spec}, which is not a delta spec of the change`,
-    })),
+    ...unresolved,
   ];
 };
 
