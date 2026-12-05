@@ -1,6 +1,6 @@
 {
   "package": "frontend",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "agents": [
     "claude",
     "codex"
@@ -44,7 +44,7 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-2.3.1.tgz",
+  "command": "factory-2.4.0.tgz",
   "resources": {
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "ac432c4481051e8965bf61ad7451517a942d85bdd473d45e983c138ff368934f",
     "factory/audit/application/use-cases/audit.use-case.ts": "139b1ead65f8ec619eab69db8f7f8bd8f6f134a5382c75305801991e8a878747",
@@ -148,13 +148,13 @@
     "factory/floor/infrastructure/repository-implementations/work-order.repository-implementation.ts": "74ad0659393680357a10055556a8c949a15380dc33d53cac09b84bc43fac6d3e",
     "factory/inspection/application/repository-interfaces/drawing-projection.repository-interface.ts": "7b66c04cf99ef76bdb3f592a8911c6fc9a00295d3a132c7438e04cae06b0c10a",
     "factory/inspection/application/repository-interfaces/drawing.repository-interface.ts": "f180a1ca72a3bca0630120de816e8371a24cbfcff9536cc1b2e3a517da5a65f4",
-    "factory/inspection/application/repository-interfaces/final-inspection.repository-interface.ts": "11df0fd5ba87bf0038529af0b86b9af2398d8507c7b738904d28ca652b740e7f",
+    "factory/inspection/application/repository-interfaces/final-inspection.repository-interface.ts": "cb697a9faf871faa9b6fe7b11d835c050fd9038854b1179b7fc53063a58758fa",
     "factory/inspection/application/repository-interfaces/gauge-run.repository-interface.ts": "ebbda6a52d5e7332d55c671cddfcd13e0309f963fc6997035e2e78800d909ee7",
     "factory/inspection/application/repository-interfaces/inspection.repository-interface.ts": "8afd1011ac48c6341f4ff6429790376752de604ae18d3ea1e2bd4eea38ba902b",
     "factory/inspection/application/repository-interfaces/stage-hold.repository-interface.ts": "0d6bafc944aebd48e1da3a21ee65ead10fc81eb0c7908ec7b54105dd4170962a",
     "factory/inspection/application/use-cases/check-module.use-case.ts": "842420898421eab3e2dbf36b3a9ce9d146bd2b6426866604775c56079df187cf",
     "factory/inspection/application/use-cases/hold-stage.use-case.ts": "18a57d18635b0b0eba537acd5e0bf8a18a8f2e6e213efb0a25a3f5daf5f7973d",
-    "factory/inspection/application/use-cases/inspect-work-order.use-case.ts": "c12c234523ee9850ac05132e2950bffa8c0d37399b57d0fbb87fcd45b26a21e2",
+    "factory/inspection/application/use-cases/inspect-work-order.use-case.ts": "d3eeca285061fbadf845baa15bdc758d8b526c3cb9550e74bdd379d8e6d4c335",
     "factory/inspection/application/use-cases/make-gauges.use-case.ts": "f8ec7bc7ab926e31c85997863bb3298c58b8e08ad31cc8e6eebd4b11a2806c83",
     "factory/inspection/application/use-cases/project-drawings.use-case.ts": "2446f7e35daeb62c324a053c179132e88b8332a5e5b5d1b688c8d20a485bfe78",
     "factory/inspection/application/use-cases/review-rules.use-case.ts": "da942dc0e2ffbce62ecd664e9f002c4f6e3dca16a8197563ca8ccabd5ed11dd9",
@@ -164,7 +164,7 @@
     "factory/inspection/domain/aggregates/quality-control-run.aggregate.ts": "b1408ee675bbfd417a407e8a300bf0cf7d1540586e011cb8ff60f2cc3124536c",
     "factory/inspection/domain/entities/building-stage.entity.ts": "793d58d325d119710410eabd3bbd31027e95bff5877cf87484cfdc5d35e63402",
     "factory/inspection/domain/entities/drawing.entity.ts": "705907f68097c60982e9c85795ddb719b57ec06ebe6ecd9a1ddc9cead2bc22da",
-    "factory/inspection/domain/entities/final-inspection.entity.ts": "606fa7f4173f92c38f1fb4da4cd117ada30cd02859d67f11cc18863cb25dfa4d",
+    "factory/inspection/domain/entities/final-inspection.entity.ts": "6b2ff3a4516a1e8005fa4a924162bd07f8c869b7076513ca39022dd866532278",
     "factory/inspection/domain/exceptions/quality.exceptions.ts": "c116d7e151995e755f10e929fab9068b2cc51f8065f9e2a4aeeeeb8a97b5b390",
     "factory/inspection/domain/schemas/defect.schema.ts": "cece91e601b8fd32a9e4b1db6d5e24736cbc9e4c1de9d57a3aa7276907d6cfd8",
     "factory/inspection/domain/schemas/drawing.schema.ts": "721eaa24b429cf3cc0a3372e6b9da83da1ef9400bd8b981d9ef5cc9c478ce15e",
@@ -191,7 +191,7 @@
     "factory/inspection/framework/sagas/inspect.saga.ts": "618b21f015a8337757a1029a2c3eb085b8093b3d84bac56927cc977850b6f9ec",
     "factory/inspection/infrastructure/adapter-interfaces/architecture-samples.adapter-interface.ts": "282264806457f9832f6689e5a9882b62f2a45ae3fafb0d9eb7418aa339291efb",
     "factory/inspection/infrastructure/adapter-interfaces/drawing-projection.adapter-interface.ts": "5a5e4ef895fe02f0570243b54ed655f43355dc0557b3852cb676960e5b2db839",
-    "factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts": "d767b40352853ae329cdc0a18ca04fa1f2701c43b1cd154476b6894a6cd77c88",
+    "factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts": "dbdeaade7599077965a3f8c03687fd3768d77fe91e221575a10d473e90c2f238",
     "factory/inspection/infrastructure/adapter-interfaces/gauge-run.adapter-interface.ts": "db53bf8f488cfc028853477e72c144a719ace9955c8b368292bd7f54a61bee6c",
     "factory/inspection/infrastructure/adapter-interfaces/gherkin.adapter-interface.ts": "a85361b36f2abb479dfe404dc1ada5a6e4a3dacab389ca7a9026450677fd08e3",
     "factory/inspection/infrastructure/adapter-interfaces/lint.adapter-interface.ts": "20097199b764d0788b9176a1b65ec8a6b82a91c96a6887e61b87c0e2a3ea07b4",
@@ -200,7 +200,7 @@
     "factory/inspection/infrastructure/adapter-interfaces/stage-hold.adapter-interface.ts": "729af7d9ae92e984dea99ab02fbaaae38ff7d6de252b5cd6780480b11b86c093",
     "factory/inspection/infrastructure/adapters/architecture-samples.adapter.ts": "bdfd8590ce2e5620a1e1ee3fae0fb2dd70f01567487034c305c7c560ac1070de",
     "factory/inspection/infrastructure/adapters/drawing-projection.adapter.ts": "8fbc8c3809a9e3dcb7e64b7cc99beba245752b80a63f5de11ec31fdfaf494014",
-    "factory/inspection/infrastructure/adapters/final-inspection.adapter.ts": "c4fd8b560428b85e808b1ac92991f598994cea8773278a48f0e01a0def991dc9",
+    "factory/inspection/infrastructure/adapters/final-inspection.adapter.ts": "8ef2074567d436ef40f24712282d5fa6b0488db2fb517dd613596283bacf8588",
     "factory/inspection/infrastructure/adapters/gauge-run.adapter.ts": "477bcf36a495b50c9fff0010cf9c22ad4468332c97957ec3a16e806acf3c8b8f",
     "factory/inspection/infrastructure/adapters/gherkin.adapter.ts": "c87ade8cc090c44c3722435bc7de3dbbaa21c29a632f844aa589ca3095d3da79",
     "factory/inspection/infrastructure/adapters/lint.adapter.ts": "e6263670290110976739e7bfd3520ca6caf174f196862e22c423cadfdff9f1f8",
@@ -209,7 +209,7 @@
     "factory/inspection/infrastructure/adapters/stage-hold.adapter.ts": "d2793b20059dafac1d80f9ffe6f3e73d59fee2a9386b51b41208ffa59c4f1e90",
     "factory/inspection/infrastructure/repository-implementations/drawing-projection.repository-implementation.ts": "6710396e625d9fdb4ca8ec92325c95f5b2a44c73e571f8b2d2f17c2433f59466",
     "factory/inspection/infrastructure/repository-implementations/drawing.repository-implementation.ts": "58244b912e5a8a1ddb08452883f2e59c53d717595bbad41ecfb6674b1ffddf28",
-    "factory/inspection/infrastructure/repository-implementations/final-inspection.repository-implementation.ts": "b52fb18df956ceaf05647d7b6d1aaf6b99c60a632338f6b3db25abd426c23f22",
+    "factory/inspection/infrastructure/repository-implementations/final-inspection.repository-implementation.ts": "0a1c01405c99e25fb78d6a9904f5b4a076f606ec2619b8f1642c19255deeb914",
     "factory/inspection/infrastructure/repository-implementations/gauge-run.repository-implementation.ts": "cbad7eeba8dbe9148284f0318caf576e2f2d7bc09fbff4405b8b8f59449f2668",
     "factory/inspection/infrastructure/repository-implementations/inspection.repository-implementation.ts": "0405eced2663bb448de7fa7d9de7103f2be05ca5b7dd194fe6f65848e972d0f6",
     "factory/inspection/infrastructure/repository-implementations/stage-hold.repository-implementation.ts": "b8dc0f145e4e2d96b0df4dba485770f89b6d5cf6b56826e34fbcfe330a1c894c",
@@ -324,7 +324,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "1292f2c0e62b54a7903fbeb5c3156c2a45a18e148ea858aebda1035bf96fbd0b",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "3aa3ad3044d5cfc5ee93abbd7ea30f5b8d9ec73e7f41d146c9721017834f7f86",
+    "package.json": "cc804c00d65f00489b318e3a7cd80665d89897fb349f7f4b83318f9b35c76c48",
     "packages/frontend.ts": "3158b6f79c18e2f2f61525221997e0c02cf5fddbb4681c93db0e487fe6ccc5c6",
     "schemas/clean-react/review/RUBRIC.md": "9e3f39655f3b6a7d6ba8df10b6b89ca111b0223598cf1e953e268c735e8da5e7",
     "schemas/clean-react/schema.ts": "bdfecd409c7b6918393ad541a26d7dee34f3b9a379e2f99306345270909afb3e",
@@ -381,9 +381,9 @@
     "schemas/shared/phases/verify/SKILL.md": "bcd7c0fa47fff72205157cc40b8ceda5aa7dec4c24b0722e9f12c0f43e8434a2",
     "schemas/shared/skills/setup/SKILL.md": "698abfb26ea1841d6f0130b58dee08f6e5e84ff860a492d7a7bdc510d1a8a2f8",
     "schemas/spec-plan/questions/ask-on-commitment.md": "73c196f85bb6e7ec7bcdd44d129290bd68428cb2810667046648f4ac9f905d02",
-    "schemas/spec-plan/schema.ts": "9f6140b1a1179d7d375f07584501c8a06a082591b42bd86851c9e22554ba7769",
+    "schemas/spec-plan/schema.ts": "366b52cbadefbe180fe8bd9390f558f1a964a6de0efa42346db1036ea150fba6",
     "schemas/spec-plan/templates/plan.md": "a9613c96b6f844d8bc23fd6451b27e34ebcb5f16b41274d0292fbfd68cfff025",
     "schemas/spec-plan/templates/spec.md": "1555e5bdb9d0de24dd2d98a28f7c1adaa82c9124fd9027369817ffc0d295ec07",
-    "schemas/spec-plan/validators/standard/validator.ts": "9457d690ebe5eb1784fb6d186fde62f30bee1b3188d84e0e76308b60054bb93a"
+    "schemas/spec-plan/validators/standard/validator.ts": "f6eaba0c77634971ce1328609e7a5102cb45a00dfb7015aaf993ad879bb9a505"
   }
 }
