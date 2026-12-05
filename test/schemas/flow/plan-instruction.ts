@@ -126,3 +126,25 @@ describe("Rule: The plan instruction says how verify proves a task", () => {
     }
   });
 });
+
+describe("Rule: The delta spec instruction says what a removed requirement holds", () => {
+  it("the delta spec instruction says what a removed requirement holds", async () => {
+    const template = readFileSync("schemas/spec-plan/templates/spec.md", "utf8");
+
+    for (const name of SCHEMAS) {
+      const { definition } = await schema.loadSchema(name);
+      const instruction = definition.artifacts.find(({ id }) => id === "specs")?.instruction ?? "";
+
+      // it says a removed requirement holds only its heading, its tags on a backticked line above it
+      expect(instruction, name).toContain("holds only its `### Requirement:` heading, with its tags on a backticked line above the heading");
+      // it says the reason a requirement is removed goes in the plan
+      expect(instruction, name).toContain("go in the plan, under Decisions");
+      // it asks for the line that says who decided only on the requirements a delta spec adds or modifies
+      expect(instruction, name).toContain("The first line of the text of each requirement the spec adds or modifies");
+    }
+
+    // the template says the same where it names the section
+    expect(template).toContain("only each requirement's");
+    expect(template).toContain("the reason goes in the plan");
+  });
+});

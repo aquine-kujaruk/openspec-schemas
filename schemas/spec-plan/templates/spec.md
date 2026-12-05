@@ -4,7 +4,7 @@
 
 ## ADDED Requirements
 
-<!-- Changing an existing spec: `## MODIFIED Requirements` with the whole requirement as it becomes, `## REMOVED Requirements`, or `## RENAMED Requirements`. -->
+<!-- Changing an existing spec: `## MODIFIED Requirements` with the whole requirement as it becomes, `## REMOVED Requirements` with only each requirement's `### Requirement:` heading (the reason goes in the plan), or `## RENAMED Requirements`. -->
 
 ### Requirement: <what the software guarantees>
 

@@ -303,6 +303,15 @@ const unchangedTaskNamesCommand: Rule = (c) =>
       })),
   );
 
+/** A requirement a delta spec removes holds only its name, its tags on a line above the heading. */
+const removedRequirementHoldsOnlyItsName: Rule = (c) =>
+  c.change.deltaSpecs.flatMap((spec) =>
+    removedRequirementsHoldingText(readFileSync(join(c.change.dir, spec), "utf8")).map((name) => ({
+      rule: "removed-requirement-holds-only-its-name",
+      message: `the requirement "${name}" that ${spec} removes holds text under its heading: a REMOVED requirement holds only its name, so cut what is under the heading (its tags go on a line above it) and write the reason it goes in the plan`,
+    })),
+  );
+
 const deltaSpecsOrNoBehaviour: Rule = (c) => {
   const specs = c.change.deltaSpecs.length;
   if (specs && !c.change.noBehaviour) return [];
@@ -315,6 +324,61 @@ const deltaSpecsOrNoBehaviour: Rule = (c) => {
         : "the change holds no delta spec: write one per use case it touches, or mark it with skip_specs: true in its .openspec.yaml",
     },
   ];
+};
+
+/** What the converter that reads a delta spec treats as the section of the removed requirements, a section, a requirement and a fence. */
+const REMOVED_SECTION = /^ {0,3}##[ \t]+REMOVED[ \t]+Requirements(?:[ \t]+#+)?\s*$/i;
+const SECTION = /^##\s+/;
+const REQUIREMENT = /^###\s+Requirement:\s*(.+?)\s*$/i;
+const FENCE = /^\s*(`{3,}|~{3,})/;
+
+/** A line made only of backticked `@tag` words: the tags of the heading that follows it. */
+const isTagLine = (line: string): boolean => /`@[^`]+`/.test(line) && line.replace(/`@[^`]+`/g, "").trim() === "";
+
+/** For each line, whether it sits in a fenced block (its fences included), where no line is a heading. */
+const fencedLines = (lines: string[]): boolean[] => {
+  let fence: string | undefined;
+  return lines.map((line) => {
+    const opens = FENCE.exec(line)?.[1]![0];
+    if (opens && fence === undefined) return (fence = opens), true;
+    if (opens && fence === opens) return (fence = undefined), true;
+    return fence !== undefined;
+  });
+};
+
+/** The line where the tag lines directly above the heading at `heading` start, blank lines between them skipped. */
+const tagBlockStart = (lines: string[], heading: number): number => {
+  let at = heading - 1;
+  while (at >= 0 && !lines[at]!.trim()) at--;
+  while (at >= 0 && isTagLine(lines[at]!)) {
+    at--;
+    while (at >= 0 && !lines[at]!.trim()) at--;
+  }
+  return at + 1;
+};
+
+/**
+ * The name of each requirement of the first `## REMOVED Requirements` section of a delta spec that
+ * holds text: any line between its heading and the next requirement (minus that one's tag lines) or
+ * the end of the section. The converter refuses such a spec, so validation reports it first.
+ */
+const removedRequirementsHoldingText = (text: string): string[] => {
+  const lines = text.replace(/^﻿/, "").replace(/\r\n?/g, "\n").split("\n");
+  const fenced = fencedLines(lines);
+  const start = lines.findIndex((line, i) => !fenced[i] && REMOVED_SECTION.test(line));
+  if (start < 0) return [];
+  const next = lines.findIndex((line, i) => i > start && !fenced[i] && SECTION.test(line));
+  const end = next < 0 ? lines.length : next;
+  const headings = lines.flatMap((line, index) => {
+    const name = index > start && index < end && !fenced[index] ? REQUIREMENT.exec(line)?.[1] : undefined;
+    return name === undefined ? [] : [{ index, name }];
+  });
+  return headings
+    .filter(({ index }, n) => {
+      const stop = n + 1 < headings.length ? tagBlockStart(lines, headings[n + 1]!.index) : end;
+      return lines.slice(index + 1, stop).some((line) => line.trim() !== "");
+    })
+    .map(({ name }) => name);
 };
 
 /** Who took a decision: the person, or the agent alone. */
@@ -545,6 +609,7 @@ const RULES: Rule[] = [
   unchangedTaskNamesCommand,
   taskIsOneStep,
   deltaSpecsOrNoBehaviour,
+  removedRequirementHoldsOnlyItsName,
   decisionAuthored,
   decisionBasis,
   decisionBasisHolds,
