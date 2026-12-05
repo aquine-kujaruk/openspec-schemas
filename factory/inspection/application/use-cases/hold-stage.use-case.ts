@@ -14,15 +14,16 @@ export class HoldStageUseCase {
     this.records = records;
   }
 
-  async execute(helper: boolean, building: StageInspection[]): Promise<StageHoldOutcome> {
-    if (!building.length) return { hold: new StageHoldValueObject({ held: false, reasons: [] }), feedback: [] };
+  async execute(helper: boolean, building: StageInspection[], session?: string): Promise<StageHoldOutcome> {
+    const held = building.filter(({ stage }) => !new BuildingStageEntity(stage).isOwnedElsewhere(session));
+    if (!held.length) return { hold: new StageHoldValueObject({ held: false, reasons: [] }), feedback: [] };
 
     const altered = await this.records.listHarnessFindings();
     const refused: string[] = [];
     const handed: string[] = [];
     const feedback: StageHoldOutcome["feedback"] = [];
 
-    for (const { stage, workstreams } of building) {
+    for (const { stage, workstreams } of held) {
       const order = new BuildingStageEntity(stage);
       const previous = await this.records.readRecord(order.name);
 
@@ -35,6 +36,16 @@ export class HoldStageUseCase {
       const findings = altered.length ? altered : await this.inspectStage(order, workstreams, previous.phase);
 
       if (findings.length) {
+        const reported = helper ? undefined : order.reportedWhileAwaitingHelper(previous, findings);
+
+        if (reported) {
+          if (reported.record !== previous) await this.records.saveRecord(order.name, reported.record);
+          refused.push(...reported.refused);
+          handed.push(...reported.handed);
+
+          continue;
+        }
+
         const outcome = order.failed(previous, findings);
         await this.records.saveRecord(order.name, outcome.record);
         refused.push(...outcome.refused);
@@ -51,8 +62,13 @@ export class HoldStageUseCase {
         continue;
       }
 
-      await this.records.saveRecord(order.name, { phase: previous.phase, failures: 0, waitingFor: "the agent", findings: [] });
-      if (!helper) refused.push(order.continuation(previous.phase));
+      const carried = order.carried(previous, helper);
+      await this.records.saveRecord(order.name, { phase: previous.phase, failures: 0, waitingFor: "the agent", findings: [], ...carried });
+
+      if (helper) continue;
+
+      if (carried.awaiting) handed.push(order.awaitingNotice(carried.awaiting));
+      else refused.push(order.continuation(previous.phase));
     }
 
     return {

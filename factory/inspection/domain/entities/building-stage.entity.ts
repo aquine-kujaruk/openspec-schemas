@@ -1,5 +1,6 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { BuildingStageSchema, type BuildingStageParams, type StageRecordParams, type StageWorkstream } from "../schemas/stage-hold.schema.ts";
+import { QualityException } from "../exceptions/quality.exceptions.ts";
+import { BuildingStageSchema, type BuildingStageParams, type StageAwaitingParams, type StageRecordParams, type StageWorkstream } from "../schemas/stage-hold.schema.ts";
 
 const ATTEMPTS = 3;
 
@@ -10,6 +11,7 @@ export class BuildingStageEntity {
   readonly process!: string;
   readonly line?: string;
   readonly pendingFeedback?: boolean;
+  readonly owner?: string;
   readonly phases!: Phase[];
 
   constructor(props: BuildingStageParams) {
@@ -47,6 +49,56 @@ export class BuildingStageEntity {
     return { checks: named.filter((id) => !covered.has(id)), kinds: [...kinds] };
   }
 
+  get firstPendingTask(): string | undefined {
+    return this.nextPhase?.tasks.find(({ done }) => !done)?.text;
+  }
+
+  /** The wait on `waitsOn` on the next phase and its first pending task, as they stand now. */
+  awaitingOf(waitsOn: StageAwaitingParams["waitsOn"]): StageAwaitingParams {
+    const next = this.nextPhase;
+    const pending = next?.tasks.find(({ done }) => !done);
+    if (!next || !pending) throw new QualityException(`${this.name} has no pending task to wait for: verify the change with factory work-order inspect ${this.name}`);
+
+    return { waitsOn, phase: next.title, task: pending.text ?? "", reported: [] };
+  }
+
+  /** The wait still holds: same phase for a helper, same first pending task for the person. */
+  isAwaiting(awaiting: StageAwaitingParams | undefined): awaiting is StageAwaitingParams {
+    if (!awaiting || this.nextPhase?.title !== awaiting.phase) return false;
+
+    return awaiting.waitsOn === "a helper" || (this.firstPendingTask ?? "") === awaiting.task;
+  }
+
+  /** The notice a held-back continuation becomes while the phase waits. */
+  awaitingNotice(awaiting: StageAwaitingParams): string {
+    const end = awaiting.waitsOn === "a helper"
+      ? "a helper finishes with the checks passing"
+      : `the task "${awaiting.task}" is ticked`;
+
+    return `${this.name}: ${awaiting.phase} waits on ${awaiting.waitsOn} until ${end}`;
+  }
+
+  /** The stage belongs to another session than the one finishing. */
+  isOwnedElsewhere(session: string | undefined): boolean {
+    return Boolean(this.owner && session && this.owner !== session);
+  }
+
+  /** The findings of a check, told apart by their headline: the rest of a check's output changes from run to run. */
+  static headlinesOf(findings: string[]): string[] {
+    return findings.map((finding) => finding.split("\n")[0]!);
+  }
+
+  /** What a record keeps of the previous one: its owner and a wait that still holds. A helper that passes ends a wait on a helper. */
+  carried(previous: StageRecordParams, passedByHelper = false): Pick<StageRecordParams, "owner" | "awaiting"> {
+    const awaiting = previous.awaiting;
+    const holds = this.isAwaiting(awaiting) && !(passedByHelper && awaiting.waitsOn === "a helper");
+
+    return {
+      ...(previous.owner ? { owner: previous.owner } : {}),
+      ...(holds ? { awaiting } : {}),
+    };
+  }
+
   isWaitingForFeedback(helper: boolean, altered: boolean): boolean {
     return !altered && Boolean(this.pendingFeedback) && !helper;
   }
@@ -64,10 +116,27 @@ export class BuildingStageEntity {
     return `${this.name}: ${next.title === started || !started ? "continue" : "start"} ${next.title}${task ? ` — ${task}` : ""}`;
   }
 
+  /** While a helper builds the phase, a failure is refused once and then let pass: undefined when the failure is judged as usual. */
+  reportedWhileAwaitingHelper(previous: StageRecordParams, findings: string[]): { record: StageRecordParams; refused: string[]; handed: string[] } | undefined {
+    const awaiting = previous.awaiting;
+    if (awaiting?.waitsOn !== "a helper" || !this.isAwaiting(awaiting)) return undefined;
+
+    const headlines = BuildingStageEntity.headlinesOf(findings);
+    const reported = headlines.length === awaiting.reported.length && headlines.every((headline, index) => headline === awaiting.reported[index]);
+
+    if (reported) return { record: previous, refused: [], handed: [this.awaitingNotice(awaiting)] };
+
+    return {
+      record: { ...previous, findings, awaiting: { ...awaiting, reported: headlines } },
+      refused: [`${this.name} is in implementation and cannot be left like this while a helper builds ${awaiting.phase}; this is reported once:`, ...findings],
+      handed: [],
+    };
+  }
+
   failed(previous: StageRecordParams, findings: string[]): { record: StageRecordParams; refused: string[]; handed: string[]; escalated: boolean } {
     const failures = previous.failures + 1;
     const exhausted = failures >= ATTEMPTS;
-    const record: StageRecordParams = { phase: previous.phase, failures, findings, waitingFor: exhausted ? "the person" : "the agent" };
+    const record: StageRecordParams = { ...this.carried(previous), phase: previous.phase, failures, findings, waitingFor: exhausted ? "the person" : "the agent" };
 
     if (exhausted) return {
       record, refused: [], escalated: true,

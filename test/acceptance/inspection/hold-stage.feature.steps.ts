@@ -2,12 +2,13 @@
 
 import { expect } from "vitest";
 import { HoldStageUseCase } from "../../../factory/inspection/application/use-cases/hold-stage.use-case.ts";
-import type { StageRecordParams, StageWorkstream } from "../../../factory/inspection/domain/schemas/stage-hold.schema.ts";
+import type { StageAwaitingParams, StageRecordParams, StageWorkstream } from "../../../factory/inspection/domain/schemas/stage-hold.schema.ts";
 import type { StageHoldValueObject } from "../../../factory/inspection/domain/value-objects/stage-hold.value-object.ts";
 import { InMemoryStageHoldRepository } from "./repositories/in-memory-stage-hold.repository.ts";
 
 const CHANGE = "add-orders";
 const PHASE = "phase one";
+const FIRST_TASK = "app-domain: write the invoice entity";
 const streams: StageWorkstream[] = [
   { id: "app-domain", upstream: [], tests: ["acceptance", "unit"] },
   { id: "modules", upstream: ["app-domain"], tests: [] },
@@ -27,6 +28,11 @@ export function createSteps() {
   let productFails = false;
   let outcome: StageHoldValueObject;
   let currentStage = "task pending in phase one";
+  let waitsOn: StageAwaitingParams["waitsOn"] | undefined;
+  let alreadyReported = false;
+  let happened = "nothing";
+  let startedBy: string | undefined;
+  let finishedBy: string | undefined;
 
   return {
     // Context
@@ -61,20 +67,46 @@ export function createSteps() {
     productChecksFail(failing: string): void {
       failingProduct = failing;
     },
+    phaseAwaits(awaiting: string): void {
+      expect(["nothing", "a helper", "the person"]).toContain(awaiting);
+      waitsOn = awaiting === "nothing" ? undefined : awaiting as StageAwaitingParams["waitsOn"];
+    },
+    findingsAlreadyReported(reported: string): void {
+      alreadyReported = reported === "yes";
+    },
+    awaitedEventHappened(event: string): void {
+      happened = event;
+    },
+    stageStartedBy(owner: string): void {
+      startedBy = owner === "nobody" ? undefined : owner.replace(/^session /, "");
+    },
+    sessionFinishing(session: string): void {
+      finishedBy = session.replace(/^session /, "");
+    },
 
     // Action
     async aboutToFinish(agentKind: string): Promise<void> {
       expect(["main", "helper"]).toContain(agentKind);
       const records = new Map<string, StageRecordParams>();
-      if (failed || currentStage !== "task pending in phase one") records.set(CHANGE, { phase: PHASE, failures: failed, waitingFor: "the agent", findings: [] });
+      const ticked = happened === "the awaited task was ticked";
+      if (failed || waitsOn || startedBy || currentStage !== "task pending in phase one") records.set(CHANGE, {
+        phase: PHASE, failures: failed, waitingFor: "the agent", findings: [],
+        ...(startedBy ? { owner: startedBy } : {}),
+        ...(waitsOn ? { awaiting: { waitsOn, phase: PHASE, task: FIRST_TASK, reported: [] } } : {}),
+      });
+      const failing = new Set(failingProduct === undefined ? (productFails || findings.length ? [built ?? ""] : []) : [failingProduct]);
       repository.seed({
         stages: Array.from({ length: building }, (_, index) => ({
           name: index === 0 ? CHANGE : `${CHANGE}-${index + 1}`,
           process: made,
           line: built,
           pendingFeedback: currentStage === "feedback awaiting a decision",
+          ...(startedBy ? { owner: startedBy } : {}),
           phases: [
-            { title: PHASE, tasks: [{ done: currentStage !== "task pending in phase one", workstream: "app-domain" }, { done: currentStage !== "task pending in phase one", workstream: "modules" }] },
+            { title: PHASE, tasks: [
+              { done: currentStage !== "task pending in phase one" || ticked, text: FIRST_TASK, workstream: "app-domain" },
+              { done: currentStage !== "task pending in phase one", text: "modules: wire the invoices", workstream: "modules" },
+            ] },
             { title: "phase two", tasks: [{ done: currentStage !== "phase one done, phase two pending", workstream: "modules" }] },
           ],
         })),
@@ -82,10 +114,20 @@ export function createSteps() {
         workstreams: made === "spec-plan" ? [] : streams,
         harnessFindings: altered ? [`${altered}: its installed files were changed`] : [],
         records,
-        failedLines: new Set(failingProduct === undefined ? (productFails || findings.length ? [built ?? ""] : []) : [failingProduct]),
+        failedLines: failing,
       });
       const stages = await Promise.all((await repository.listBuilding()).map(async (stage) => ({ stage, workstreams: await repository.listWorkstreams() })));
-      outcome = (await check.execute(agentKind === "helper", stages)).hold;
+
+      if (happened === "a helper finished with checks passing") {
+        const failedBefore = [...failing];
+        failing.clear();
+        await check.execute(true, stages, finishedBy);
+        for (const line of failedBefore) failing.add(line);
+      }
+
+      if (alreadyReported) await check.execute(false, stages, finishedBy);
+
+      outcome = (await check.execute(agentKind === "helper", stages, finishedBy)).hold;
       if (built && repository.runs.length) expect(repository.runs.every(({ line }) => line === built)).toBe(true);
     },
 

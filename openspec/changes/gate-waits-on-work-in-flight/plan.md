@@ -67,9 +67,9 @@ The hold record gains the owner and the wait. Every writer of the record keeps b
 
 ```ts
 // factory/inspection/domain/schemas/stage-hold.schema.ts
-export const StageAwaitingSchema = z.object({
+const StageAwaitingSchema = z.object({
   /** Who the phase waits on. */
-  on: z.enum(["a helper", "the person"]),
+  waitsOn: z.enum(["a helper", "the person"]),
   /** The phase being built when the wait was declared. */
   phase: z.string(),
   /** The first pending task when the wait was declared. */
@@ -91,8 +91,8 @@ export const StageRecordSchema = z.object({
 
 These two tasks go in series:
 
-- [ ] app-domain: add `StageAwaitingSchema`, `StageAwaitingParams` and the optional `owner` and `awaiting` fields of `StageRecordSchema` in `factory/inspection/domain/schemas/stage-hold.schema.ts`, with `owner?: string` added to `BuildingStageSchema` too.
-- [ ] infrastructure: keep `owner` and `awaiting` in `GateRecordResponseSchema` of `factory/inspection/infrastructure/adapter-interfaces/stage-hold.adapter-interface.ts`, so that a record written with them reads back whole.
+- [x] app-domain: add `StageAwaitingSchema`, `StageAwaitingParams` and the optional `owner` and `awaiting` fields of `StageRecordSchema` in `factory/inspection/domain/schemas/stage-hold.schema.ts`, with `owner?: string` added to `BuildingStageSchema` too.
+- [x] infrastructure: keep `owner` and `awaiting` in `GateRecordResponseSchema` of `factory/inspection/infrastructure/adapter-interfaces/stage-hold.adapter-interface.ts`, so that a record written with them reads back whole.
 
 `stage start` learns the session from the environment the agent gives the commands it runs. The controller reads it, so that the use case and the adapter stay free of any agent's names.
 
@@ -101,15 +101,15 @@ These two tasks go in series:
 export type StagePreparation = { code: boolean; line?: string; owner?: string };
 ```
 
-- [ ] infrastructure: add `owner?: string` to `StagePreparation` in `factory/floor/infrastructure/adapter-interfaces/stage-start.adapter-interface.ts`.
-- [ ] adapters: write `owner` into `hold.json` in `StageStartAdapter.prepareStage` of `factory/floor/infrastructure/adapters/stage-start.adapter.ts` when the preparation carries one, and write no `owner` key otherwise.
-- [ ] backend-framework: read the session in `FloorController` of `factory/floor/framework/controllers/floor.controller.ts` from `CLAUDE_CODE_SESSION_ID` and pass it as `owner` to the stage preparation; without it, pass none.
-- [ ] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/floor/start-stage.feature.test.ts` from the delta spec.
-- [ ] app-domain: write the steps `agentExposesSession` and `stageRecordsOwner` in `test/acceptance/floor/start-stage.feature.steps.ts`: the agent exposes `session s-1` or nothing, and the hold record names `s-1` or no owner.
+- [x] infrastructure: add `owner?: string` to `StagePreparation` in `factory/floor/infrastructure/adapter-interfaces/stage-start.adapter-interface.ts`.
+- [x] adapters: write `owner` into `hold.json` in `StageStartAdapter.prepareStage` of `factory/floor/infrastructure/adapters/stage-start.adapter.ts` when the preparation carries one, and write no `owner` key otherwise.
+- [x] backend-framework: read the session in `FloorController` of `factory/floor/framework/controllers/floor.controller.ts` from `CLAUDE_CODE_SESSION_ID` and pass it as `owner` to the stage preparation; without it, pass none.
+- [x] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/floor/start-stage.feature.test.ts` from the delta spec.
+- [x] app-domain: write the steps `agentExposesSession` and `stageRecordsOwner` in `test/acceptance/floor/start-stage.feature.steps.ts`: the agent exposes `session s-1` or nothing, and the hold record names `s-1` or no owner.
 
 Run `pnpm run test:changed` after each task, then close the phase with the factory check.
 
-- [ ] Verify the phase with `pnpm run check:factory`.
+- [x] Verify the phase with `pnpm run check:factory`.
 
 ### Phase 2: The agent declares what a phase waits on, and the gate respects it
 
@@ -121,15 +121,15 @@ Run `pnpm run test:changed` after each task, then close the phase with the facto
 // factory/inspection/application/use-cases/await-stage.use-case.ts
 export class AwaitStageUseCase {
   constructor(records: StageHoldRepositoryInterface);
-  /** Records that the started phase of `stage` waits on `on`; throws QualityException when the stage has no pending task. */
-  execute(stage: BuildingStageParams, on: "a helper" | "the person"): Promise<StageAwaitingParams>;
+  /** Records that the started phase of `stage` waits on `waitsOn`; throws QualityException when the stage has no pending task. */
+  execute(stage: BuildingStageParams, waitsOn: "a helper" | "the person"): Promise<StageAwaitingParams>;
 }
 ```
 
-- [ ] app-domain: add `awaitingOf(on)` to `BuildingStageEntity` in `factory/inspection/domain/entities/building-stage.entity.ts`, returning the wait on the next phase and its first pending task, and throwing `QualityException` when no task is pending.
-- [ ] app-domain: write `AwaitStageUseCase` in `factory/inspection/application/use-cases/await-stage.use-case.ts`: it reads the record, sets `awaiting` from `awaitingOf` and saves it, keeping `owner`.
-- [ ] backend-framework: add the source `wait: { command: "stage wait", usage: "stage wait <change> --on <helper|person>: records that the phase being built waits on a helper or on the person" }` and its route to `factory/inspection/framework/handlers/inspection.routes.ts`.
-- [ ] backend-framework: add `InspectionController.wait` in `factory/inspection/framework/controllers/inspection.controller.ts`. It finds the change among `loadStages`, refuses as `invalid` when the change is not in implementation or `--on` is neither `helper` nor `person`, and prints `<change>: <phase> waits on <a helper|the person> until <its end>`.
+- [x] app-domain: add `awaitingOf(waitsOn)` to `BuildingStageEntity` in `factory/inspection/domain/entities/building-stage.entity.ts`, returning the wait on the next phase and its first pending task, and throwing `QualityException` when no task is pending.
+- [x] app-domain: write `AwaitStageUseCase` in `factory/inspection/application/use-cases/await-stage.use-case.ts`: it reads the record, sets `awaiting` from `awaitingOf` and saves it, keeping `owner`.
+- [x] backend-framework: add the source `wait: { command: "stage wait", usage: "stage wait <change> --on <helper|person>: records that the phase being built waits on a helper or on the person" }` and its route to `factory/inspection/framework/handlers/inspection.routes.ts`.
+- [x] backend-framework: add `InspectionController.wait` in `factory/inspection/framework/controllers/inspection.controller.ts`. It finds the change among `loadStages`, refuses as `invalid` when the change is not in implementation or `--on` is neither `helper` nor `person`, and prints `<change>: <phase> waits on <a helper|the person> until <its end>`.
 
 The gate decides per change, in this order: a change owned by another session is skipped; the harness and feedback rules stay as they are; then the wait shapes the verdict.
 
@@ -148,7 +148,7 @@ awaitingNotice(awaiting: StageAwaitingParams): string;
 isOwnedElsewhere(session: string | undefined): boolean;
 ```
 
-- [ ] app-domain: add `isAwaiting`, `awaitingNotice` and `isOwnedElsewhere` to `BuildingStageEntity` in `factory/inspection/domain/entities/building-stage.entity.ts`. `isOwnedElsewhere` is true only when both the stage's `owner` and the session are known and differ.
+- [x] app-domain: add `isAwaiting`, `awaitingNotice` and `isOwnedElsewhere` to `BuildingStageEntity` in `factory/inspection/domain/entities/building-stage.entity.ts`. `isOwnedElsewhere` is true only when both the stage's `owner` and the session are known and differ.
 
 `HoldStageUseCase.execute` changes in these places, all in one file:
 
@@ -159,18 +159,20 @@ isOwnedElsewhere(session: string | undefined): boolean;
 5. With checks failing and a wait on `the person`, the three-attempt handoff applies as today.
 6. Every `saveRecord` keeps `owner` and, unless cleared above, `awaiting`.
 
-- [ ] app-domain: apply those six rules in `HoldStageUseCase` of `factory/inspection/application/use-cases/hold-stage.use-case.ts`.
-- [ ] backend-framework: pass `request.input.session_id`, when it is a string, as `session` from `InspectionController.gate` in `factory/inspection/framework/controllers/inspection.controller.ts`, and add the record's `owner` to each stage that `loadStages` builds.
-- [ ] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/inspection/hold-stage.feature.test.ts` and `test/acceptance/inspection/await-stage.feature.test.ts` from the delta specs.
-- [ ] app-domain: write the steps `phaseAwaits`, `findingsAlreadyReported`, `awaitedEventHappened`, `stageStartedBy` and `sessionFinishing` in `test/acceptance/inspection/hold-stage.feature.steps.ts`, seeding the record's `awaiting` and `owner` in `InMemoryStageHoldRepository` and passing the session to `execute`.
-- [ ] app-domain: write the steps of `test/acceptance/inspection/await-stage.feature.steps.ts`: `changeInState`, `declareWait` and `waitOutcome`, over `AwaitStageUseCase` and the in-memory repository.
-- [ ] Add `stage wait` to `docs/flow.md` beside the completion gate: what it records, when each wait ends, and that the gate holds only the session that ran `stage start`.
+- [x] app-domain: apply those six rules in `HoldStageUseCase` of `factory/inspection/application/use-cases/hold-stage.use-case.ts`.
+- [x] backend-framework: pass `request.input.session_id`, when it is a string, as `session` from `InspectionController.gate` in `factory/inspection/framework/controllers/inspection.controller.ts`, and add the record's `owner` to each stage that `loadStages` builds.
+- [x] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/inspection/hold-stage.feature.test.ts` and `test/acceptance/inspection/await-stage.feature.test.ts` from the delta specs.
+- [x] app-domain: write the steps `phaseAwaits`, `findingsAlreadyReported`, `awaitedEventHappened`, `stageStartedBy` and `sessionFinishing` in `test/acceptance/inspection/hold-stage.feature.steps.ts`, seeding the record's `awaiting` and `owner` in `InMemoryStageHoldRepository` and passing the session to `execute`.
+- [x] app-domain: write the steps of `test/acceptance/inspection/await-stage.feature.steps.ts`: `changeInState`, `declareWait` and `waitOutcome`, over `AwaitStageUseCase` and the in-memory repository.
+- [x] Add `stage wait` to `docs/flow.md` beside the completion gate: what it records, when each wait ends, and that the gate holds only the session that ran `stage start`.
 
 Run `pnpm run test:changed` after each task, then close the phase with the factory check.
 
-- [ ] Verify the phase with `pnpm run check:factory`.
+- [x] Verify the phase with `pnpm run check:factory`.
 
 ## Feedback
+
+- **the verify phase**: The modules and backend-framework checks failed on the new code: blank lines around multi-line statements, identifiers shorter than three letters, one use case per controller method, an unused export. Fixed in the code with no change to a decision or to a delta spec: the awaited party is named waitsOn instead of on, the session reaches the check through HoldStageSaga so that InspectionController.gate executes one saga, and StageAwaitingSchema is not exported.
 
 ## Next step
 

@@ -46,4 +46,34 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.printsModuleChecks('none')
     })
   })
+
+  describe('Rule: A stage records the session that starts it', () => {
+    // Line 29
+    test('starting a stage while the agent exposes `session s-1` records `s-1`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a product whose module packages setting is `off`
+      await steps.changeProductModulePackages('off')
+      // And the agent exposes `session s-1`
+      await steps.agentExposesSession('session s-1')
+      // When the stage is started
+      await steps.stageStarted()
+      // Then the stage records the owner `s-1`
+      await steps.stageRecordsOwner('s-1')
+    })
+
+    // Line 29
+    test('starting a stage while the agent exposes `nothing` records `nobody`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a product whose module packages setting is `off`
+      await steps.changeProductModulePackages('off')
+      // And the agent exposes `nothing`
+      await steps.agentExposesSession('nothing')
+      // When the stage is started
+      await steps.stageStarted()
+      // Then the stage records the owner `nobody`
+      await steps.stageRecordsOwner('nobody')
+    })
+  })
 })
