@@ -45,21 +45,23 @@ This change touches the schemas side.
 
 `specsProved` resolves each name before counting it: the name itself when it is a delta spec, else `<product>/<name>` when the change has a product and that is a delta spec. The names that resolve to nothing are gathered per phase.
 
-- [ ] In `specsProved` of `schemas/spec-plan/validators/standard/validator.ts`, resolve each name of a phase's `proves` as said, count the resolved spec, and report the unresolved names of a phase in one finding: `` `${phase.title} proves ${names}, which names no delta spec of the change: name each as its path under specs/ without /spec.md (<product>/<module>/<use-case> in a project with products; the product may be left out), or remove the line when the phase proves none` ``.
-- [ ] Run `pnpm run factory:dev gauge make` to regenerate `schemas/spec-plan/validators/standard/plan-validation.feature.test.ts` from the delta spec.
-- [ ] Write the steps `deltaSpecAndProvesLine` and `specsProvedFindings` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts`: the first writes the delta spec at its path and the phase's `**Proves**` line as the row reads it; the second counts the findings whose rule is `specs-proved`.
+- [x] In `specsProved` of `schemas/spec-plan/validators/standard/validator.ts`, resolve each name of a phase's `proves` as said, count the resolved spec, and report the unresolved names of a phase in one finding: `` `${phase.title} proves ${names}, which names no delta spec of the change: name each as its path under specs/ without /spec.md (<product>/<module>/<use-case> in a project with products; the product may be left out), or remove the line when the phase proves none` ``.
+- [x] Run `pnpm run factory:dev gauge make` to regenerate `schemas/spec-plan/validators/standard/plan-validation.feature.test.ts` from the delta spec.
+- [x] Write the steps `deltaSpecAndProvesLine` and `specsProvedFindings` in `schemas/spec-plan/validators/standard/plan-validation.feature.steps.ts`: the first writes the delta spec at its path and the phase's `**Proves**` line as the row reads it; the second counts the findings whose rule is `specs-proved`.
 
 The instruction and the template say the same.
 
-- [ ] In `planInstruction` of `schemas/spec-plan/schema.ts`, replace the sentence on `**Proves**` with: "After each phase heading, name on a `**Proves**` line the delta specs the phase makes pass, each as its path under `specs/` without `/spec.md`: `<product>/<module>/<use-case>` in a project with products, where the product may be left out. List each delta spec exactly once when the plan has phases, and leave the line out of a phase that proves none."
-- [ ] In `schemas/spec-plan/templates/plan.md`, write the line as `**Proves** <path of each delta spec under specs/, without /spec.md>`.
-- [ ] Add a test "the plan instruction names a delta spec by its path" to `test/schemas/flow/plan-instruction.ts` that expects, for each of `clean-backend`, `clean-react` and `spec-plan`, "each as its path under `specs/` without `/spec.md`" and "leave the line out of a phase that proves none", and no longer `**Proves** <module>/<use-case>`.
+- [x] In `planInstruction` of `schemas/spec-plan/schema.ts`, replace the sentence on `**Proves**` with: "After each phase heading, name on a `**Proves**` line the delta specs the phase makes pass, each as its path under specs/ without /spec.md: `<product>/<module>/<use-case>` in a project with products, where the product may be left out. List each delta spec exactly once when the plan has phases, and leave the line out of a phase that proves none." (the instruction writes specs/ and /spec.md in code spans)
+- [x] In `schemas/spec-plan/templates/plan.md`, write the line as `**Proves** <path of each delta spec under specs/, without /spec.md>`.
+- [x] Add a test "the plan instruction names a delta spec by its path" to `test/schemas/flow/plan-instruction.ts` that expects, for each of `clean-backend`, `clean-react` and `spec-plan`, "each as its path under specs/ without /spec.md" (the instruction writes both in code spans) and "leave the line out of a phase that proves none", and no longer `**Proves** <module>/<use-case>`.
 
 Run `pnpm run test:changed` after each task, then close the phase with the schemas check.
 
-- [ ] Verify the phase with `pnpm run check:schemas`.
+- [x] Verify the phase with `pnpm run check:schemas`.
 
 ## Feedback
+
+- **the verify phase**: Two ticked tasks wrote /spec.md in backticks inside the sentences they quote, and verify reads a backticked file name as a target the task changes; no file named spec.md changes. The tasks now write the quoted sentence's /spec.md and specs/ without backticks, saying that the code spans them; no phase is undone and the behaviour is unchanged.
 
 ## Next step
 

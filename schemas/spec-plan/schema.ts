@@ -51,7 +51,7 @@ When a change creates a product's modules, adds a module or renames one, run a l
 
 ${phases}
 
-After each phase heading, use \`**Proves** <module>/<use-case>\` to name the delta specs the phase makes pass. List each delta spec exactly once when the plan has phases.
+After each phase heading, name on a \`**Proves**\` line the delta specs the phase makes pass, each as its path under \`specs/\` without \`/spec.md\`: \`<product>/<module>/<use-case>\` in a project with products, where the product may be left out. List each delta spec exactly once when the plan has phases, and leave the line out of a phase that proves none.
 
 A change that changes no behaviour a user notices has no delta spec and says so with \`skip_specs: true\` in its \`.openspec.yaml\`.
 

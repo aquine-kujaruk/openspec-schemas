@@ -97,3 +97,18 @@ describe("Rule: A change that creates or renames modules discovers the domain wi
     expect(skill).toContain("A change inside standing modules runs no discovery.");
   });
 });
+
+describe("Rule: The plan instruction names a delta spec by its path", () => {
+  it("the plan instruction names a delta spec by its path", async () => {
+    for (const name of SCHEMAS) {
+      const instruction = await planInstructionOf(name);
+
+      // it says to name each delta spec by its path under specs/ without /spec.md
+      expect(instruction, name).toContain("each as its path under `specs/` without `/spec.md`");
+      // it says to leave the line out when the phase proves no delta spec
+      expect(instruction, name).toContain("leave the line out of a phase that proves none");
+      // it no longer teaches a path that is wrong in a project with products
+      expect(instruction, name).not.toContain("**Proves** <module>/<use-case>");
+    }
+  });
+});
