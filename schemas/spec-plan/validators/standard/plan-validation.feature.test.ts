@@ -1820,4 +1820,132 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
   })
+
+  describe('Rule: A removed requirement holds only its name', () => {
+    // Line 492
+    test('a removed requirement `List orders` written `with its heading alone` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a delta spec that removes the requirement `List orders`, written `with its heading alone`
+      await steps.deltaSpecRemovingRequirement('List orders', 'with its heading alone')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `0` finding(s) of the rule `removed-requirement-holds-only-its-name` name `List orders` and say that a REMOVED requirement holds only its name
+      await steps.removedRequirementFindings('0', 'List orders')
+    })
+
+    // Line 492
+    test('a removed requirement `List orders` written `with a tag line above its heading` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a delta spec that removes the requirement `List orders`, written `with a tag line above its heading`
+      await steps.deltaSpecRemovingRequirement('List orders', 'with a tag line above its heading')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `0` finding(s) of the rule `removed-requirement-holds-only-its-name` name `List orders` and say that a REMOVED requirement holds only its name
+      await steps.removedRequirementFindings('0', 'List orders')
+    })
+
+    // Line 492
+    test('a removed requirement `List orders` written `with a reason under its heading` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a delta spec that removes the requirement `List orders`, written `with a reason under its heading`
+      await steps.deltaSpecRemovingRequirement('List orders', 'with a reason under its heading')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `removed-requirement-holds-only-its-name` name `List orders` and say that a REMOVED requirement holds only its name
+      await steps.removedRequirementFindings('1', 'List orders')
+    })
+
+    // Line 492
+    test('a removed requirement `List orders` written `with a reason and a migration under its heading` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a delta spec that removes the requirement `List orders`, written `with a reason and a migration under its heading`
+      await steps.deltaSpecRemovingRequirement('List orders', 'with a reason and a migration under its heading')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `removed-requirement-holds-only-its-name` name `List orders` and say that a REMOVED requirement holds only its name
+      await steps.removedRequirementFindings('1', 'List orders')
+    })
+
+    // Line 492
+    test('a removed requirement `List orders` written `with a tag line under its heading` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a delta spec that removes the requirement `List orders`, written `with a tag line under its heading`
+      await steps.deltaSpecRemovingRequirement('List orders', 'with a tag line under its heading')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `removed-requirement-holds-only-its-name` name `List orders` and say that a REMOVED requirement holds only its name
+      await steps.removedRequirementFindings('1', 'List orders')
+    })
+
+    // Line 492
+    test('a removed requirement `List orders` written `with a comment under its heading` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a delta spec that removes the requirement `List orders`, written `with a comment under its heading`
+      await steps.deltaSpecRemovingRequirement('List orders', 'with a comment under its heading')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `removed-requirement-holds-only-its-name` name `List orders` and say that a REMOVED requirement holds only its name
+      await steps.removedRequirementFindings('1', 'List orders')
+    })
+
+    // Line 492
+    test('a removed requirement `List orders` written `with a scenario under its heading` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a delta spec that removes the requirement `List orders`, written `with a scenario under its heading`
+      await steps.deltaSpecRemovingRequirement('List orders', 'with a scenario under its heading')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `removed-requirement-holds-only-its-name` name `List orders` and say that a REMOVED requirement holds only its name
+      await steps.removedRequirementFindings('1', 'List orders')
+    })
+
+    // Line 492
+    test('a removed requirement `List orders` written `with a reason, after an added requirement` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a delta spec that removes the requirement `List orders`, written `with a reason, after an added requirement`
+      await steps.deltaSpecRemovingRequirement('List orders', 'with a reason, after an added requirement')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `removed-requirement-holds-only-its-name` name `List orders` and say that a REMOVED requirement holds only its name
+      await steps.removedRequirementFindings('1', 'List orders')
+    })
+
+    // Line 492
+    test('a removed requirement `Cancel orders` written `with a reason, after a removed requirement that holds none` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a delta spec that removes the requirement `Cancel orders`, written `with a reason, after a removed requirement that holds none`
+      await steps.deltaSpecRemovingRequirement('Cancel orders', 'with a reason, after a removed requirement that holds none')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `removed-requirement-holds-only-its-name` name `Cancel orders` and say that a REMOVED requirement holds only its name
+      await steps.removedRequirementFindings('1', 'Cancel orders')
+    })
+  })
 })

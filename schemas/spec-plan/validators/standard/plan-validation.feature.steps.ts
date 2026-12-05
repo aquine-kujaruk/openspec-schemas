@@ -324,6 +324,27 @@ export function createSteps() {
       expect(["yes", "no"]).toContain(ticked);
       firstTaskTicked = ticked === "yes";
     },
+    deltaSpecRemovingRequirement(name: string, written: string): void {
+      const reason = "**Reason**: It is replaced.";
+      const removing = (...lines: string[]) =>
+        ["## REMOVED Requirements", ...lines].join("\n\n") + "\n";
+      const underHeading = (...lines: string[]) => removing(`### Requirement: ${name}`, ...lines);
+      const added = "## ADDED Requirements\n\n### Requirement: Show orders\n\n`@by:person`\n\nThe system SHALL show the orders.\n\n";
+      const specs: Record<string, string> = {
+        "with its heading alone": underHeading(),
+        "with a tag line above its heading": removing("`@by:person`", `### Requirement: ${name}`),
+        "with a reason under its heading": underHeading(reason),
+        "with a reason and a migration under its heading": underHeading(reason, "**Migration**: See the new list."),
+        "with a tag line under its heading": underHeading("`@by:person`"),
+        "with a comment under its heading": underHeading("<!-- It is replaced. -->"),
+        "with a scenario under its heading": underHeading("#### Scenario: it is listed", "- **GIVEN** the orders exist"),
+        "with a reason, after an added requirement": added + underHeading(reason),
+        "with a reason, after a removed requirement that holds none": removing("### Requirement: Retire orders", `### Requirement: ${name}`, reason),
+      };
+      const spec = specs[written];
+      if (spec === undefined) throw new Error(`unknown written: ${written}`);
+      extraSpecs["orders/list/spec.md"] = spec;
+    },
 
     // Action
     async validateChange(): Promise<void> {
@@ -352,6 +373,14 @@ export function createSteps() {
     specsProvedFindings(findings: string): void {
       const proved = verdict!.findings.filter(({ rule }) => rule === "specs-proved");
       expect(proved, proved.map(({ message }) => message).join("\n")).toHaveLength(Number(findings));
+    },
+    removedRequirementFindings(findings: string, name: string): void {
+      const removed = verdict!.findings.filter(({ rule }) => rule === "removed-requirement-holds-only-its-name");
+      expect(removed, removed.map(({ message }) => message).join("\n")).toHaveLength(Number(findings));
+      for (const { message } of removed) {
+        expect(message).toContain(`"${name}"`);
+        expect(message).toContain("a REMOVED requirement holds only its name");
+      }
     },
   };
 }

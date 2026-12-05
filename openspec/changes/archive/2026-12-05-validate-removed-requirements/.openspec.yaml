@@ -1,0 +1,4 @@
+schema: spec-plan
+created: 2026-12-05
+x-stage: "Phase 2: The delta spec instruction says what a removal holds"
+x-verified: 3acea28f8dd1c150b7239d338056640b81e77cb306b23daee7aa61a70e1e2685
