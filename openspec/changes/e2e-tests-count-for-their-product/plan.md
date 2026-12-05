@@ -26,7 +26,7 @@ A root end-to-end test belongs to the web product it exercises. The whole-produc
 
 - The end-to-end folder is attributed by platform: it counts for a web product and for no other. The discarded options were to leave it out of the duplication check of every product, which lets a web product's own end-to-end tests grow clones unchecked, and to move each product's end-to-end tests under its own root, which breaks the projects that share one runner and one folder at the root, as mau does. @by:agent
 - The folder is left out of every whole-product check of a non-web product, not only the duplication check, because none of them should judge a backend by files it does not run. The discarded option was to leave it out of the duplication check alone, which keeps a backend's `no-unused-files` reading files that import only the web product. @by:agent
-- The proof is an integration test of the line check in a scratch project with two products, on the factory side. The discarded option was a schemas-side test beside `test/schemas/implementer/duplication.ts`, which would make this change touch both sides. @by:agent
+- The proof is a test of the line check in a scratch project with two products, written beside the other proofs of `implementer` in `test/schemas/implementer/` and imported by `test/schemas/implementer.test.ts`, because verify reads the scenarios of a delta spec from `test/schemas/<spec>.test.ts`. The discarded option was an integration test on the factory side, which verify cannot match to the scenarios of `implementer` and which the infrastructure check ties to a repository implementation. The change touches both sides. @by:agent
 - The threshold itself stays at 2%. Making it configurable is a separate pending request in this repository's AGENTS.md. @by:agent
 - The person does not review the pull request: it merges once `pnpm run check` passes and the change is archived. @by:person
 
@@ -44,22 +44,27 @@ A root end-to-end test belongs to the web product it exercises. The whole-produc
 
 **Proves** implementer
 
-This change touches the factory side.
+This change touches both sides: the fix is factory code, and the proof and the test it changes sit with the schemas tests.
 
 `scopeCheck` already adds the other products' folders and the configuration's `ignore` to every whole-product check. It adds the end-to-end folder the same way when the product is not a web product. The product's configuration holds both facts: `config.platform.name` and `config.e2e`.
 
-- [ ] adapters: in `scopeCheck` of `factory/inspection/infrastructure/adapters/lint.adapter.ts`, add `` `${config.e2e}/**` `` to the excluded patterns when `config.platform.name` is not `web`.
+- [x] adapters: in `scopeCheck` of `factory/inspection/infrastructure/adapters/lint.adapter.ts`, add `` `${config.e2e}/**` `` to the excluded patterns when `config.platform.name` is not `web`.
 
 The proof builds a scratch project with a node product `api` and a web product `web`, and a root `test/e2e/desk/repeated.e2e.ts` that repeats the same 12-line block of steps in four functions. `factory line check --whole --product api` keeps `duplication-below-threshold`, and `--product web` breaks it.
 
-- [ ] infrastructure: write `test/integration/inspection/e2e-attribution.test.ts` with one case per row of the delta spec, built with `scratchProject`, `write` and `linkTypeTooling` from `test/schemas/support/factory-fixtures.ts`, running `factory line check --whole --product <name>` through `ProcessAdapter.self`, with a comment naming the spec `implementer`, "End-to-end tests count only in the products that run them".
-- [ ] Add to `docs/products.md`, after the line that says a product's roots are read inside its folder, that the end-to-end folder stays at the repository root and counts only in the checks of a web product.
+- [x] Write `test/schemas/implementer/e2e-attribution.ts` with one case per row of the delta spec, built with `scratchProject`, `write` and `linkTypeTooling` from the shared fixtures of the schemas tests, running `factory line check --whole --product <name>` through `ProcessAdapter.self`, with a comment naming the spec `implementer`, "End-to-end tests count only in the products that run them", and import it in `test/schemas/implementer.test.ts`.
+- [x] Update the case `scope each check` of `test/schemas/check.test.ts`: a product that is not a web product also leaves the end-to-end folder out of the patterns it writes for `no-unused-files` and `duplication-below-threshold`.
+- [x] Add to `docs/products.md`, after the line that says a product's roots are read inside its folder, that the end-to-end folder stays at the repository root and counts only in the checks of a web product.
 
-Run `pnpm run test:changed` after each task, then close the phase with the factory check.
+Run `pnpm run test:changed` after each task, then close the phase with the whole check, since both sides changed.
 
-- [ ] Verify the phase with `pnpm run check:factory`.
+- [x] Verify the phase with `pnpm run check`.
 
 ## Feedback
+
+- **the implement phase**: The infrastructure check (integration-test-targets-repository-implementation) rejects test/integration/inspection/e2e-attribution.test.ts because every integration test must be test/integration/<module>/<x>-repository.test.ts for an existing repository implementation. The cases move into the existing test/integration/inspection/inspection-repository.test.ts (inspection.repository-implementation.ts); only the task's target path changes, no decision.
+- **the verify phase**: Verify reads the scenarios of a delta spec from test/schemas/<spec>.test.ts, so the two scenarios of implementer matched no test while the proof sat in test/integration/inspection/inspection-repository.test.ts. The proof moves to test/schemas/implementer/e2e-attribution.ts, imported by test/schemas/implementer.test.ts; the decision on where the proof lives changes, the behaviour does not. The existing scope test in test/schemas/check.test.ts also needs the end-to-end folder in its expected patterns; and the check after the phase is pnpm run check, since the change now touches both sides.
+- **the verify phase**: The task that writes the proof names test/schemas/support/factory-fixtures.ts, a helper it only reads, so verify counts it as a file the task must change. The task now names the fixtures without their path; the work is unchanged.
 
 ## Next step
 

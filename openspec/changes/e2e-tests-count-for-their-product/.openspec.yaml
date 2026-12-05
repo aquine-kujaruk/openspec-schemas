@@ -1,2 +1,4 @@
 schema: clean-backend
 created: 2026-12-05
+x-stage: "Phase 1: A backend's checks leave the end-to-end folder out"
+x-verified: 6882a59ef4d52154c703abd06e786a7a384ec64f3848b3671b7642d7a8dca197
