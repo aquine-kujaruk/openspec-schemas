@@ -18,11 +18,11 @@ A schema whose platform is `web` SHALL declare a spike workstream. The plan of a
 
 ### Decision: phases-in-one-run · A started implementation builds every pending phase in one run
 
-@origin:2026-11-17-carry-approved-plans-through-verification @applies:phases @enforced:implement-skill,completion-gate @by:agent
+@origin:2026-12-05-gate-waits-on-work-in-flight @applies:phases @enforced:implement-skill,completion-gate @by:agent
 
-The main agent SHALL start in the checkout of the approved plan, build its pending phases in order, close each with its verification task and continue through verification. On an attempted stop, a passing phase with pending work SHALL return the next action. Feedback, a check that repeatedly fails and input only the person can give remain valid stops.
+The main agent SHALL start in the checkout of the approved plan, build its pending phases in order, close each with its verification task and continue through verification. On an attempted stop, a passing phase with pending work SHALL return the next action, unless the main agent declared with `factory stage wait` that the phase waits on a helper building it or on the person. Feedback, a check that repeatedly fails, input only the person can give and a phase a helper is building remain valid stops. The completion gate SHALL hold only the session that started the stage, when the stage records one.
 
-**Why** The person already approved the ordered work. The recorded incident required a further prompt after a passing phase.
+**Why** The person already approved the ordered work. The recorded incident required a further prompt after a passing phase. A main agent that hands a phase to a helper, or waits on the person, was re-prompted on every turn while the work was in hand, and a session was held by another session's change in the same checkout (mau, 2026-12-03 and 2026-12-04).
 
 ### Decision: decisions-name-who-took-them · Every decision a change writes says whether the person or the agent took it
 
