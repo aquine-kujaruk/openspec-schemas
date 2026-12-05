@@ -16,6 +16,7 @@ Every `clean-backend` product lists the transports that reach it under `transpor
 
 - Declare a legacy product with `root` and `legacy: true`. Factory skips its checks, test generation, tests, preparation and review. A fix must name it and use a schema that builds no product code. See [Migrating an app the Strangler Fig way](upgrading.md#migrating-an-app-the-strangler-fig-way).
 - An active product's settings come from its schema's defaults, then the top level of `factory.config.ts`, then its own entry. Its roots (`modules`, `acceptance`, `integration`, `unit`, `entry`) are read inside its folder.
+- The end-to-end folder (`e2e`, `test/e2e` by default) stays at the repository root and is shared by every product. Only a web product runs end-to-end tests, so only its whole-product checks (`duplication-below-threshold`, `no-unused-files`, `no-unused-exports`) read that folder; the checks of any other product leave it out.
 - Its specs live at `openspec/specs/<product>/<module>/<use-case>/spec.md`, and the decisions its changes consolidate at `openspec/adr/<product>/`. There is one `openspec/` at the repository root.
 - Every change names one product as `x-product` in its `.openspec.yaml`. A change to an active product uses that product's schema. The changes of one intention name each other under `x-linked`. `factory work-order validate` checks both.
 - The write guard opens a product's folder only to a change of that product. The gate, `factory work-order inspect` and `factory stage start` judge a change by its own product alone.
