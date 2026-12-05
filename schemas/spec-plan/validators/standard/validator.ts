@@ -277,7 +277,8 @@ const taskNamesTarget: Rule = (c) =>
     })),
   );
 
-const PHASE_COMMAND = /^(?:pnpm|node|npx|git|apm)(?:\s|$)/;
+/** A command, possibly after environment assignments: `MAU_ACCESS_PASSWORD=test pnpm build:cloud`. */
+const PHASE_COMMAND = /^(?:[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|\S)*\s+)*(?:pnpm|node|npx|git|apm)(?:\s|$)/;
 
 const phaseClosesWithCommand: Rule = (c) =>
   c.plan.phases.flatMap((phase) =>
@@ -287,6 +288,19 @@ const phaseClosesWithCommand: Rule = (c) =>
           rule: "phase-closes-with-command",
           message: `${phase.title} has no verifying command in its last task: name the command in backticks`,
         }],
+  );
+
+/** A task that ends with this tag may leave every file it names as it is. */
+const UNCHANGED_TAG = /@unchanged\s*$/;
+
+const unchangedTaskNamesCommand: Rule = (c) =>
+  c.plan.phases.flatMap((phase) =>
+    phase.tasks
+      .filter((task) => UNCHANGED_TAG.test(task.text) && !taskTargets(task.text).some((target) => PHASE_COMMAND.test(target)))
+      .map((task) => ({
+        rule: "unchanged-task-names-command",
+        message: `the task "${task.text}" of ${phase.title} is tagged @unchanged and names no command: name in backticks the command that checks it`,
+      })),
   );
 
 const deltaSpecsOrNoBehaviour: Rule = (c) => {
@@ -528,6 +542,7 @@ const RULES: Rule[] = [
   tasksBelong,
   taskNamesTarget,
   phaseClosesWithCommand,
+  unchangedTaskNamesCommand,
   taskIsOneStep,
   deltaSpecsOrNoBehaviour,
   decisionAuthored,

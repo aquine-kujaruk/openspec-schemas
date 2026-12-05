@@ -1,3 +1,4 @@
 schema: spec-plan
 created: 2026-12-05
-x-linked: [verify-proves-what-a-task-changes]
+x-linked: [ verify-proves-what-a-task-changes ]
+x-stage: "Phase 1: Plans name what they leave unchanged, and validation holds it"

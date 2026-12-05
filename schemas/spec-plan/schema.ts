@@ -53,6 +53,8 @@ ${phases}
 
 After each phase heading, name on a \`**Proves**\` line the delta specs the phase makes pass, each as its path under \`specs/\` without \`/spec.md\`: \`<product>/<module>/<use-case>\` in a project with products, where the product may be left out. List each delta spec exactly once when the plan has phases, and leave the line out of a phase that proves none.
 
+A task names in backticks what it changes, and may name what it follows or reads. Verify proves a ticked task when one path it names changed on the branch, or when every path it names is deleted by the task, ignored by git or outside the repository. A task that may change nothing (a check, a read, a run) ends with \`@unchanged\` and names in backticks the command that checks it.
+
 A change that changes no behaviour a user notices has no delta spec and says so with \`skip_specs: true\` in its \`.openspec.yaml\`.
 
 The plan is done when \`pnpm exec factory work-order validate <change>\` reports the change ready.
