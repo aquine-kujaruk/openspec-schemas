@@ -21,14 +21,14 @@ export class StageStartAdapter implements StageStartAdapterInterface {
     this.run = run;
   }
 
-  async prepareStage(name: string, phase: string, { code, line }: StagePreparation): Promise<{ success: boolean; output: string }> {
+  async prepareStage(name: string, phase: string, { code, line, owner }: StagePreparation): Promise<{ success: boolean; output: string }> {
     const hold = new FactoryStateAdapter().fileOf(this.root, name, "hold.json");
     const before = existsSync(hold) ? readFileSync(hold, "utf8") : undefined;
     const previousPhase = this.orders.readStage(this.root, name);
 
     this.orders.writeStage(this.root, name, phase);
     mkdirSync(dirname(hold), { recursive: true });
-    writeFileSync(hold, `${JSON.stringify({ phase, failures: 0, waitingFor: "the agent", findings: [] }, null, 2)}\n`);
+    writeFileSync(hold, `${JSON.stringify({ phase, failures: 0, waitingFor: "the agent", findings: [], ...(owner ? { owner } : {}) }, null, 2)}\n`);
 
     const prep = line ? ["line", "prepare", "--product", line] : ["line", "prepare"];
 

@@ -3,7 +3,16 @@ import { StageRecordSchema, type BuildingStageParams, type StageRecordParams } f
 
 export type BuildingRecord = BuildingStageParams;
 
-export const GateRecordResponseSchema = StageRecordSchema;
+/** The hold record as read back from the factory state: its owner session and the wait its main agent declared stay in it. */
+export const GateRecordResponseSchema = StageRecordSchema.pick({
+  phase: true,
+  failures: true,
+  waitingFor: true,
+  findings: true,
+  owner: true,
+  awaiting: true,
+});
+
 export type GateRecordResponse = StageRecordParams;
 
 export interface StageHoldAdapterInterface {

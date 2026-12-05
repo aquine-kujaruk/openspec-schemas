@@ -1,0 +1,5 @@
+schema: clean-backend
+created: 2026-12-05
+x-linked: [ implement-declares-work-in-flight ]
+x-stage: "Phase 2: The agent declares what a phase waits on, and the gate respects it"
+x-verified: a3fdef0098256cbd15b73b8dbdca855c1e6ba7c932bbf65b3f20ee147567cb22

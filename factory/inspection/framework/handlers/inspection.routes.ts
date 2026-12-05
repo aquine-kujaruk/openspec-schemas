@@ -9,6 +9,7 @@ export const sources = {
   generate: { command: "gauge make", usage: "gauge make [--check] [--product <name>]: makes acceptance gauges from the drawings", product: true },
   test: { command: "gauge run", usage: "gauge run <acceptance|integration|unit|e2e> [--report <file>] [--product <name>]: runs one kind of gauge", product: true },
   gate: { command: "stage hold", usage: "stage hold [--helper]: judges whether an operator can finish", input: true },
+  wait: { command: "stage wait", usage: "stage wait <change> --on <helper|person>: records that the phase being built waits on a helper or on the person" },
 } satisfies Record<string, CliSource>;
 
 export const routes = (controller: typeof InspectionController) => [
@@ -19,4 +20,5 @@ export const routes = (controller: typeof InspectionController) => [
   { source: sources.generate, controller, method: controller.generate.name },
   { source: sources.test, controller, method: controller.test.name },
   { source: sources.gate, controller, method: controller.gate.name },
+  { source: sources.wait, controller, method: controller.wait.name },
 ] satisfies readonly Route<CliSource>[];

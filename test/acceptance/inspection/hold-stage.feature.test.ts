@@ -408,4 +408,244 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('allowed')
     })
   })
+
+  describe('Rule: A phase that waits on a helper or on the person lets the main agent yield', () => {
+    // Line 146
+    test('finishing with checks that `pass` while the phase waits on `nothing` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `pass`
+      await steps.changeChecks('pass')
+      // And the phase being built waits on `nothing`
+      await steps.phaseAwaits('nothing')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+      // And the gate directs the agent to `continue phase one`
+      await steps.gateDirectsTo('continue phase one')
+    })
+
+    // Line 146
+    test('finishing with checks that `pass` while the phase waits on `a helper` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `pass`
+      await steps.changeChecks('pass')
+      // And the phase being built waits on `a helper`
+      await steps.phaseAwaits('a helper')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+      // And the gate directs the agent to `waits on a helper`
+      await steps.gateDirectsTo('waits on a helper')
+    })
+
+    // Line 146
+    test('finishing with checks that `pass` while the phase waits on `the person` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `pass`
+      await steps.changeChecks('pass')
+      // And the phase being built waits on `the person`
+      await steps.phaseAwaits('the person')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+      // And the gate directs the agent to `waits on the person`
+      await steps.gateDirectsTo('waits on the person')
+    })
+
+    // Line 146
+    test('finishing with checks that `fail` while the phase waits on `the person` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `fail`
+      await steps.changeChecks('fail')
+      // And the phase being built waits on `the person`
+      await steps.phaseAwaits('the person')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+      // And the gate directs the agent to `fix the reported check`
+      await steps.gateDirectsTo('fix the reported check')
+    })
+  })
+
+  describe('Rule: A failure is reported once while a helper builds the phase', () => {
+    // Line 166
+    test('failing checks already reported `no` while a helper builds make finishing `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `fail`
+      await steps.changeChecks('fail')
+      // And the phase being built waits on `a helper`
+      await steps.phaseAwaits('a helper')
+      // And the same findings were already reported during the wait: `no`
+      await steps.findingsAlreadyReported('no')
+      // And `2` failed attempt(s) at finishing in a row before this one
+      await steps.failedAttemptsBefore('2')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+      // And `2` failed attempt(s) in a row are counted
+      await steps.failedAttemptsCounted('2')
+    })
+
+    // Line 166
+    test('failing checks already reported `yes` while a helper builds make finishing `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `fail`
+      await steps.changeChecks('fail')
+      // And the phase being built waits on `a helper`
+      await steps.phaseAwaits('a helper')
+      // And the same findings were already reported during the wait: `yes`
+      await steps.findingsAlreadyReported('yes')
+      // And `2` failed attempt(s) at finishing in a row before this one
+      await steps.failedAttemptsBefore('2')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+      // And `2` failed attempt(s) in a row are counted
+      await steps.failedAttemptsCounted('2')
+    })
+  })
+
+  describe('Rule: A wait ends when what it waited on is done', () => {
+    // Line 186
+    test('after `nothing`, the main agent finishing is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `pass`
+      await steps.changeChecks('pass')
+      // And the phase being built waits on `a helper`
+      await steps.phaseAwaits('a helper')
+      // And since then `nothing`
+      await steps.awaitedEventHappened('nothing')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+    })
+
+    // Line 186
+    test('after `a helper finished with checks passing`, the main agent finishing is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `pass`
+      await steps.changeChecks('pass')
+      // And the phase being built waits on `a helper`
+      await steps.phaseAwaits('a helper')
+      // And since then `a helper finished with checks passing`
+      await steps.awaitedEventHappened('a helper finished with checks passing')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+    })
+
+    // Line 186
+    test('after `nothing`, the main agent finishing is `allowed` #2', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `pass`
+      await steps.changeChecks('pass')
+      // And the phase being built waits on `the person`
+      await steps.phaseAwaits('the person')
+      // And since then `nothing`
+      await steps.awaitedEventHappened('nothing')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+    })
+
+    // Line 186
+    test('after `the awaited task was ticked`, the main agent finishing is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `pass`
+      await steps.changeChecks('pass')
+      // And the phase being built waits on `the person`
+      await steps.phaseAwaits('the person')
+      // And since then `the awaited task was ticked`
+      await steps.awaitedEventHappened('the awaited task was ticked')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+    })
+  })
+
+  describe('Rule: The gate holds only the session that started the stage', () => {
+    // Line 206
+    test('a stage started by `session s-1` holds the session `session s-1`: `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `pass`
+      await steps.changeChecks('pass')
+      // And its stage was started by `session s-1`
+      await steps.stageStartedBy('session s-1')
+      // And the finishing agent belongs to `session s-1`
+      await steps.sessionFinishing('session s-1')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+    })
+
+    // Line 206
+    test('a stage started by `session s-1` holds the session `session s-2`: `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `pass`
+      await steps.changeChecks('pass')
+      // And its stage was started by `session s-1`
+      await steps.stageStartedBy('session s-1')
+      // And the finishing agent belongs to `session s-2`
+      await steps.sessionFinishing('session s-2')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+    })
+
+    // Line 206
+    test('a stage started by `nobody` holds the session `session s-2`: `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `pass`
+      await steps.changeChecks('pass')
+      // And its stage was started by `nobody`
+      await steps.stageStartedBy('nobody')
+      // And the finishing agent belongs to `session s-2`
+      await steps.sessionFinishing('session s-2')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+    })
+
+    // Line 206
+    test('a stage started by `session s-1` holds the session `session s-2`: `allowed` #2', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose checks `fail`
+      await steps.changeChecks('fail')
+      // And its stage was started by `session s-1`
+      await steps.stageStartedBy('session s-1')
+      // And the finishing agent belongs to `session s-2`
+      await steps.sessionFinishing('session s-2')
+      // When the `helper` agent is about to finish
+      await steps.aboutToFinish('helper')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+    })
+  })
 })

@@ -24,5 +24,6 @@ export function modulePackageProject(enabled = true) {
     root, modulePath, write,
     add(name: string) { mkdirSync(join(root, modulePath, name), { recursive: true }); },
     cli(...args: string[]) { return new ProcessAdapter().self(root, [...args, "--product", "api"]); },
+    cliWithEnvironment(env: NodeJS.ProcessEnv, ...args: string[]) { return new ProcessAdapter().self(root, [...args, "--product", "api"], env); },
   };
 }

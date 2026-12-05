@@ -1,6 +1,7 @@
 import { parsePlan, tagOf } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import { CheckModuleUseCase } from "../../application/use-cases/check-module.use-case.ts";
+import { AwaitStageUseCase } from "../../application/use-cases/await-stage.use-case.ts";
 import { HoldStageUseCase, type StageInspection } from "../../application/use-cases/hold-stage.use-case.ts";
 import { type InspectionOptions, type InspectionOutcome, InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
 import { MakeGaugesUseCase } from "../../application/use-cases/make-gauges.use-case.ts";
@@ -185,12 +186,39 @@ export class InspectionController extends BaseController {
   static async gate(request: CliRequest): Promise<ControllerResult> {
     const { repository, loadStages, raise } = this.hold(this.projectRoot(request));
     const check = new HoldStageUseCase(repository);
+    const session = typeof request.input.session_id === "string" ? request.input.session_id : undefined;
     const saga = new HoldStageSaga({ loadStages, check: check.execute.bind(check), raise });
-    const data = await saga.execute(request.args.includes("--helper"));
+    const data = await saga.execute(request.args.includes("--helper"), session);
 
     return data.held
       ? { data, warnings: data.reasons, failure: { kind: "refused", message: "" } }
       : { data, warnings: data.reasons };
+  }
+
+  static async wait(request: CliRequest): Promise<ControllerResult> {
+    const [name] = request.args;
+    const flag = request.args.indexOf("--on");
+    const waitsOn = flag === -1 ? undefined : request.args[flag + 1];
+
+    if (!name || name.startsWith("--")) return { failure: { kind: "invalid", message: "Name the change whose phase waits." } };
+    if (waitsOn !== "helper" && waitsOn !== "person") return { failure: { kind: "invalid", message: "Say what the phase waits on: --on helper or --on person." } };
+
+    const { repository, loadStages } = this.hold(request.workingDirectory);
+    const stages = await loadStages();
+    const found = stages.find(({ stage }) => stage.name === name);
+
+    if (!found) return { failure: { kind: "invalid", message: `${name} is not in implementation. Changes in implementation: ${stages.map(({ stage }) => stage.name).join(", ") || "none"}` } };
+
+    try {
+      const awaiting = await new AwaitStageUseCase(repository).execute(found.stage, waitsOn === "helper" ? "a helper" : "the person");
+      const end = awaiting.waitsOn === "a helper" ? "a helper finishes with the checks passing" : `the task "${awaiting.task}" is ticked`;
+
+      return { data: awaiting, lines: [`${name}: ${awaiting.phase} waits on ${awaiting.waitsOn} until ${end}`] };
+    } catch (cause) {
+      if (cause instanceof QualityException) return { failure: { kind: "invalid", message: cause.message } };
+
+      throw cause;
+    }
   }
 
   private static workOrders(root: string): OpenSpecAdapter {
@@ -425,12 +453,12 @@ export class InspectionController extends BaseController {
 
     return {
       repository,
-      loadStages: () => this.loadStages(root),
+      loadStages: () => this.loadStages(root, repository),
       async raise(change, findings) { recordFeedback(root, change, { source: "the completion gate", names: change, findings }); },
     };
   }
 
-  private static async loadStages(root: string): Promise<StageInspection[]> {
+  private static async loadStages(root: string, records: StageHoldRepositoryInterface): Promise<StageInspection[]> {
     const workOrders = this.workOrders(root);
     const products = this.products;
     const schema = this.schema;
@@ -441,9 +469,10 @@ export class InspectionController extends BaseController {
       const workOrderProcess = await schema.loadSchema(processName);
       const workstreams = Object.entries(workOrderProcess.workstreams);
       const line = workstreams.length ? await products.productOf(root, product) : undefined;
+      const { owner } = await records.readRecord(name);
 
       return {
-        stage: { name, process: processName, line: product, phases: plan.phases, pendingFeedback: workOrders.raised(root, name).length > 0 },
+        stage: { name, process: processName, line: product, phases: plan.phases, pendingFeedback: workOrders.raised(root, name).length > 0, ...(owner ? { owner } : {}) },
         workstreams: workstreams.map(([id, workstream]) => ({
           id, upstream: line?.config.workstreams[id]?.dependsOn ?? [], tests: workstream.tests ?? [],
         })),

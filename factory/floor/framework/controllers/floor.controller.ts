@@ -66,7 +66,7 @@ export class FloorController extends BaseController {
     const { name } = order;
 
     const findings = await this.findings(name);
-    const preparation = findings.length ? { code: false } : await this.preparation(root, name);
+    const preparation = findings.length ? { code: false } : { ...await this.preparation(root, name), ...this.sessionOwner() };
 
     const start = new StartStageUseCase(
       new WorkOrderRepositoryImplementation(this.orders(root)),
@@ -147,6 +147,13 @@ export class FloorController extends BaseController {
         modulesFolder: product.config.modules,
       } } : {}),
     };
+  }
+
+  /** The agent session that runs the command, when the agent exposes one to the commands it runs. */
+  private static sessionOwner(): { owner?: string } {
+    const session = runtime.environment().CLAUDE_CODE_SESSION_ID;
+
+    return session ? { owner: session } : {};
   }
 
   private static productOf(root: string, name: string): string | undefined {
