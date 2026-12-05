@@ -31,3 +31,5 @@ pnpm exec factory feedback manage <change> raise --from "the implement phase" --
 Follow the `feedback` skill. Route a reproduced reviewer defect through its repair procedure.
 
 When you end a turn, the completion gate runs the checks of the phase being built and sends you back with what fails. Fix a reported failure and go on. When the gate names an unfinished phase, continue there. When it requests verification, run verify and check that the evidence is current.
+
+When you end a turn because a helper is building the phase, first run `pnpm exec factory stage wait <change> --on helper`. When the next task is one only the person can take (a step in an outside service, a key, a decision), ask them for it, then run `pnpm exec factory stage wait <change> --on person` before you end the turn. The gate then stops sending you back to the pending work, but it still reports a failing check: a new failure is reported once while a helper builds, and a failure while the person is awaited is yours to fix. The wait ends by itself when a helper finishes with the checks passing or when the person's task is ticked, and the gate then sends you back to the pending work.
