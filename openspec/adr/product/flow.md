@@ -87,3 +87,11 @@ A plan's tasks SHALL be the route the planner leaves the implementer: one step p
 When a change moves a product to a schema, or a schema version, that breaks much of its code, the plan SHALL ask the person whether to adapt the product in place or to rebuild it beside a legacy product, and, when the migration ends, whether the legacy product is deleted or kept.
 
 **Why** A rewrite is high risk: it decides what runs in production while it lasts, and only the person knows whether the old app must stay.
+
+### Decision: change-in-own-worktree · Each session works its change in a worktree of its own
+
+@origin:2026-12-05-each-session-its-own-worktree @applies:phases,schemas @enforced:flow-instruction @by:person
+
+An agent session SHALL plan and build each change in a git worktree of its own, on that change's branch, and SHALL work only there. It SHALL NOT switch the branch of a checkout another session may be using. When the checkout it started in is not on its change's branch, it SHALL create a worktree instead. In a new worktree it SHALL run `pnpm install` and `pnpm exec factory equipment inspect --fix` before anything else.
+
+**Why** Sessions that shared one checkout switched each other's branch, left uncommitted changes in each other's way, orphaned a plan, and were held by each other's completion gate (mau, 2026-12-04).

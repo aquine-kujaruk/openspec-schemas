@@ -1,0 +1,4 @@
+schema: spec-plan
+created: 2026-12-05
+x-stage: "Phase 1: The flow instruction keeps each session in its own worktree"
+x-verified: d2022ad44d26dcd3706e2f06d92e190df06868630bf7f72dd4728b0c4bd3b584

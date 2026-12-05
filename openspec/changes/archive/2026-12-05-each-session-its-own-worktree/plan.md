@@ -60,13 +60,13 @@ The new paragraph goes after the list of the five skills, before "A question tha
 
 > Plan and build each change in a git worktree of its own, on the change's branch, and work only there. Never switch the branch of a checkout another session may be using: when the checkout you started in is not on your change's branch, create a worktree instead. In a new worktree, run `pnpm install` and `pnpm exec factory equipment inspect --fix` first; they restore what git does not carry.
 
-- [ ] Add that paragraph to `schemas/shared/instructions/flow.md`.
-- [ ] Add a test "the flow instruction keeps each session in its own worktree" to `test/schemas/flow/plan.test.ts` that reads `schemas/shared/instructions/flow.md` and expects "a git worktree of its own", "Never switch the branch of a checkout another session may be using" and "`pnpm exec factory equipment inspect --fix`", with a comment naming the spec `flow/plan`.
-- [ ] Add the same rule, in one sentence, to `docs/flow.md`, before the paragraph that begins "A command runner starts in the approved checkout".
+- [x] Add that paragraph to `schemas/shared/instructions/flow.md`.
+- [x] Add a test "the flow instruction keeps each session in its own worktree" to `test/schemas/flow/plan.test.ts` that reads `schemas/shared/instructions/flow.md` and expects "a git worktree of its own", "Never switch the branch of a checkout another session may be using" and "`pnpm exec factory equipment inspect --fix`", with a comment naming the spec `flow/plan`.
+- [x] Add the same rule, in one sentence, to `docs/flow.md`, before the paragraph that begins "A command runner starts in the approved checkout".
 
 Run `pnpm run test:changed` after each task, then close the phase with the schemas check.
 
-- [ ] Verify the phase with `pnpm run check:schemas`.
+- [x] Verify the phase with `pnpm run check:schemas`.
 
 ## Feedback
 
