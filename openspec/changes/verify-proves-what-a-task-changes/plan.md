@@ -69,23 +69,23 @@ get namedPaths(): string[];
 
 These tasks go in series:
 
-- [ ] infrastructure: add `ignoredPaths(paths)` and `presentPaths(paths)` to `FinalInspectionAdapterInterface` in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts`.
-- [ ] adapters: implement them in `FinalInspectionAdapter` of `factory/inspection/infrastructure/adapters/final-inspection.adapter.ts`: `ignoredPaths` runs `git check-ignore --stdin -z` in the project root over the paths that do not leave the repository, and returns none when git fails; `presentPaths` keeps the paths that exist under the project root.
-- [ ] infrastructure: add both reads to `FinalInspectionRepositoryInterface` in `factory/inspection/application/repository-interfaces/final-inspection.repository-interface.ts` and pass them through in `factory/inspection/infrastructure/repository-implementations/final-inspection.repository-implementation.ts`.
-- [ ] app-domain: add `namedPaths` and the new `taskProofs(facts)` to `FinalInspectionEntity` in `factory/inspection/domain/entities/final-inspection.entity.ts`. A task tagged `@unchanged` gets a proof with an empty `unchanged`. A named path is exempt when it starts with `/`, `~` or `../`, when it is in `ignored`, or when the task says it deletes or removes it and it is not in `present`. A task is proved when one named path was touched or every named path is exempt. Its `unchanged` lists the paths that are neither touched nor exempt when it is not proved, and is empty when it is.
-- [ ] app-domain: pass the facts in `InspectWorkOrderUseCase` of `factory/inspection/application/use-cases/inspect-work-order.use-case.ts`, reading `ignoredPaths` and `presentPaths` for `inspection.namedPaths`.
-- [ ] app-domain: keep `FinalInspectionEntity.pathsNamedIn` in `factory/inspection/domain/entities/final-inspection.entity.ts` from reading the tag `@unchanged` as a path.
+- [x] infrastructure: add `ignoredPaths(paths)` and `presentPaths(paths)` to `FinalInspectionAdapterInterface` in `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts`.
+- [x] adapters: implement them in `FinalInspectionAdapter` of `factory/inspection/infrastructure/adapters/final-inspection.adapter.ts`: `ignoredPaths` runs `git check-ignore --stdin -z` in the project root over the paths that do not leave the repository, and returns none when git fails; `presentPaths` keeps the paths that exist under the project root.
+- [x] infrastructure: add both reads to `FinalInspectionRepositoryInterface` in `factory/inspection/application/repository-interfaces/final-inspection.repository-interface.ts` and pass them through in `factory/inspection/infrastructure/repository-implementations/final-inspection.repository-implementation.ts`.
+- [x] app-domain: add `namedPaths` and the new `taskProofs(facts)` to `FinalInspectionEntity` in `factory/inspection/domain/entities/final-inspection.entity.ts`. A task tagged `@unchanged` gets a proof with an empty `unchanged`. A named path is exempt when it starts with `/`, `~` or `../`, when it is in `ignored`, or when the task says it deletes or removes it and it is not in `present`. A task is proved when one named path was touched or every named path is exempt. Its `unchanged` lists the paths that are neither touched nor exempt when it is not proved, and is empty when it is.
+- [x] app-domain: pass the facts in `InspectWorkOrderUseCase` of `factory/inspection/application/use-cases/inspect-work-order.use-case.ts`, reading `ignoredPaths` and `presentPaths` for `inspection.namedPaths`.
+- [x] app-domain: keep `FinalInspectionEntity.pathsNamedIn` in `factory/inspection/domain/entities/final-inspection.entity.ts` from reading the tag `@unchanged` as a path.
 
 With the domain in place, the acceptance test follows the delta spec.
 
-- [ ] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/inspection/inspect-work-order.feature.test.ts` from the delta spec.
-- [ ] app-domain: write the steps `tickedTask` and `namedPathsState` in `test/acceptance/inspection/inspect-work-order.feature.steps.ts`, seeding `changed`, `known`, `ignored` and `present` in `InMemoryFinalInspectionRepository` for each state of the Examples.
-- [ ] infrastructure: add `ignored` and `present` to the seed of `test/acceptance/inspection/repositories/in-memory-final-inspection.repository.ts`, defaulting to none, so the other scenarios keep their results.
-- [ ] infrastructure: add a case to `test/integration/inspection/final-inspection-repository.test.ts`, beside the cases of `changedPaths`, that `ignoredPaths` names a path listed in a temporary repository's `.gitignore` and not a tracked one.
+- [x] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/inspection/inspect-work-order.feature.test.ts` from the delta spec.
+- [x] app-domain: write the steps `tickedTask` and `namedPathsState` in `test/acceptance/inspection/inspect-work-order.feature.steps.ts`, seeding `changed`, `known`, `ignored` and `present` in `InMemoryFinalInspectionRepository` for each state of the Examples.
+- [x] infrastructure: add `ignored` and `present` to the seed of `test/acceptance/inspection/repositories/in-memory-final-inspection.repository.ts`, defaulting to none, so the other scenarios keep their results.
+- [x] infrastructure: add a case to `test/integration/inspection/final-inspection-repository.test.ts`, beside the cases of `changedPaths`, that `ignoredPaths` names a path listed in a temporary repository's `.gitignore` and not a tracked one.
 
 Run `pnpm run test:changed` after each task, then close the phase with the factory check.
 
-- [ ] Verify the phase with `pnpm run check:factory`.
+- [x] Verify the phase with `pnpm run check:factory`.
 
 ## Feedback
 

@@ -1,3 +1,4 @@
 schema: clean-backend
 created: 2026-12-05
-x-linked: [tasks-say-what-they-leave-unchanged]
+x-linked: [ tasks-say-what-they-leave-unchanged ]
+x-stage: "Phase 1: Verify proves a task by what it changes"

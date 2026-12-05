@@ -28,6 +28,10 @@ export interface FinalInspectionAdapterInterface {
   digest(name: string): Promise<string>;
   changedPaths(): string[] | undefined;
   knownPaths(): string[] | undefined;
+  /** The given paths that git ignores. */
+  ignoredPaths(paths: string[]): string[];
+  /** The given paths that exist in the working tree now. */
+  presentPaths(paths: string[]): string[];
   save(record: InspectionCertificateRecordResponse): Promise<void>;
 }
 

@@ -59,6 +59,8 @@ describe("the final inspection repository", () => {
         digest: (name) => files.digestOf(name),
         changedPaths: () => [],
         knownPaths: () => [],
+        ignoredPaths: () => [],
+        presentPaths: () => [],
         async save(record) { files.writeEvidence(record); },
       };
       const inspections = new FinalInspectionRepositoryImplementation(adapter);
@@ -137,6 +139,38 @@ describe("the final inspection repository", () => {
 
       expect((await inspections.changedPaths())?.sort()).toEqual(["base.ts", "branch.ts", "renamed.ts", "untracked.ts"]);
       expect((await inspections.knownPaths())?.sort()).toEqual(["base.ts", "branch.ts", "renamed.ts"]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("names a path git ignores and not a tracked one, and the paths that exist", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ignored-paths-"));
+    const git = (...args: string[]) => expect(spawnSync("git", args, { cwd: root, encoding: "utf8" }).status).toBe(0);
+
+    try {
+      git("init", "--quiet", "--initial-branch=main");
+      writeFileSync(join(root, ".gitignore"), ".vercel/\n");
+      writeFileSync(join(root, "tracked.json"), "{}\n");
+      mkdirSync(join(root, ".vercel/output"), { recursive: true });
+      writeFileSync(join(root, ".vercel/output/config.json"), "{}\n");
+
+      const files = new QualityCertificateFileAdapter(root, ORDERS, async () => []);
+      const adapter = new FinalInspectionAdapter(root, {
+        snapshot: {
+          name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],
+          platform: "node", review: { hasRubric: false, keyVariable: "REVIEW_API_KEY", configured: false },
+        },
+        auditEnvironment: {},
+        findWorkstream: () => undefined,
+      }, files);
+
+      const inspections = new FinalInspectionRepositoryImplementation(adapter);
+      const named = [".vercel/output/config.json", "tracked.json", "~/.claude/settings.json", "../outside.json", "gone.json"];
+
+      expect(await inspections.ignoredPaths(named)).toEqual([".vercel/output/config.json"]);
+      expect(await inspections.presentPaths(named)).toEqual([".vercel/output/config.json", "tracked.json"]);
+      expect(await inspections.ignoredPaths([])).toEqual([]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

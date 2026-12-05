@@ -756,4 +756,174 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.filesWrittenIntoChange('0')
     })
   })
+
+  describe('Rule: Verify proves each ticked task by what it changes', () => {
+    // Line 265
+    test('a ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts`` whose paths are `changed` makes the change `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts``
+      await steps.tickedTask('write `MoneyValueObject` in `src/orders/money.value-object.ts`')
+      // And on the branch, the paths it names are `changed`
+      await steps.namedPathsState('changed')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 265
+    test('a ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts`` whose paths are `unchanged` makes the change `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts``
+      await steps.tickedTask('write `MoneyValueObject` in `src/orders/money.value-object.ts`')
+      // And on the branch, the paths it names are `unchanged`
+      await steps.namedPathsState('unchanged')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 265
+    test('a ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts`` whose paths are `absent` makes the change `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts``
+      await steps.tickedTask('write `MoneyValueObject` in `src/orders/money.value-object.ts`')
+      // And on the branch, the paths it names are `absent`
+      await steps.namedPathsState('absent')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 265
+    test('a ticked task `write `src/mcp/router.ts` following `src/api/router.ts`` whose paths are `the first changed, the second not` makes the change `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `write `src/mcp/router.ts` following `src/api/router.ts``
+      await steps.tickedTask('write `src/mcp/router.ts` following `src/api/router.ts`')
+      // And on the branch, the paths it names are `the first changed, the second not`
+      await steps.namedPathsState('the first changed, the second not')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 265
+    test('a ticked task `write `src/mcp/router.ts` following `src/api/router.ts`` whose paths are `both unchanged` makes the change `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `write `src/mcp/router.ts` following `src/api/router.ts``
+      await steps.tickedTask('write `src/mcp/router.ts` following `src/api/router.ts`')
+      // And on the branch, the paths it names are `both unchanged`
+      await steps.namedPathsState('both unchanged')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 265
+    test('a ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads` whose paths are `gone, never in the base` makes the change `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads`
+      await steps.tickedTask('delete `src/desk/system-map.stub.ts`, which nothing reads')
+      // And on the branch, the paths it names are `gone, never in the base`
+      await steps.namedPathsState('gone, never in the base')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 265
+    test('a ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads` whose paths are `still present` makes the change `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads`
+      await steps.tickedTask('delete `src/desk/system-map.stub.ts`, which nothing reads')
+      // And on the branch, the paths it names are `still present`
+      await steps.namedPathsState('still present')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 265
+    test('a ticked task `confirm `.vercel/output/config.json` holds the redirect` whose paths are `ignored by git` makes the change `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `confirm `.vercel/output/config.json` holds the redirect`
+      await steps.tickedTask('confirm `.vercel/output/config.json` holds the redirect')
+      // And on the branch, the paths it names are `ignored by git`
+      await steps.namedPathsState('ignored by git')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 265
+    test('a ticked task `add the plugin to `~/.claude/settings.json`` whose paths are `outside the repository` makes the change `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `add the plugin to `~/.claude/settings.json``
+      await steps.tickedTask('add the plugin to `~/.claude/settings.json`')
+      // And on the branch, the paths it names are `outside the repository`
+      await steps.namedPathsState('outside the repository')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 265
+    test('a ticked task `check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged` whose paths are `unchanged` makes the change `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged`
+      await steps.tickedTask('check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged')
+      // And on the branch, the paths it names are `unchanged`
+      await steps.namedPathsState('unchanged')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 265
+    test('a ticked task `follow `S29/spelled-names`` whose paths are `absent` makes the change `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `follow `S29/spelled-names``
+      await steps.tickedTask('follow `S29/spelled-names`')
+      // And on the branch, the paths it names are `absent`
+      await steps.namedPathsState('absent')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 265
+    test('a ticked task `write the page under `spikes/`` whose paths are `absent` makes the change `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `write the page under `spikes/``
+      await steps.tickedTask('write the page under `spikes/`')
+      // And on the branch, the paths it names are `absent`
+      await steps.namedPathsState('absent')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+  })
 })

@@ -28,6 +28,8 @@ export class InspectWorkOrderUseCase {
     const e2e = inspection.runsEndToEnd ? await this.records.runEndToEnd() : [];
     failing.push(...inspection.endToEndFailures(e2e));
 
+    const named = inspection.namedPaths;
+
     const certificate = new QualityCertificateAggregate({
       workOrder: name,
       digest: await this.records.readDigest(name),
@@ -36,7 +38,12 @@ export class InspectWorkOrderUseCase {
       review: await this.audit(inspection),
       procedures: inspection.procedureEvidence(options.procedures),
       e2e,
-      tasks: inspection.taskProofs(await this.records.changedPaths(), await this.records.knownPaths()),
+      tasks: inspection.taskProofs({
+        changed: await this.records.changedPaths(),
+        known: await this.records.knownPaths(),
+        ignored: await this.records.ignoredPaths(named),
+        present: await this.records.presentPaths(named),
+      }),
     });
 
     await this.records.saveCertificate(certificate);

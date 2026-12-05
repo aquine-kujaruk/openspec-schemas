@@ -16,6 +16,8 @@ type Seed = {
   warnings: string[];
   changed?: string[];
   known?: string[];
+  ignored?: string[];
+  present?: string[];
 };
 const pass: ResourceRunParams = { status: 0, output: "" };
 
@@ -75,6 +77,14 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
 
   async knownPaths(): Promise<string[] | undefined> {
     return this.data.known;
+  }
+
+  async ignoredPaths(paths: string[]): Promise<string[]> {
+    return paths.filter((path) => this.data.ignored?.includes(path));
+  }
+
+  async presentPaths(paths: string[]): Promise<string[]> {
+    return paths.filter((path) => this.data.present?.includes(path));
   }
 
   async readDigest(name: string): Promise<string> {
