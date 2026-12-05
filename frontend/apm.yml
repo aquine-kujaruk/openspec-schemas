@@ -1,5 +1,5 @@
 name: frontend
-version: 2.5.0
+version: 2.6.0
 description: The factory's phases over the clean-react and spec-plan schemas
 targets:
   - claude
