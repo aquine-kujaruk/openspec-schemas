@@ -206,6 +206,7 @@ export class HttpInvoiceAdapter implements InvoiceAdapterInterface {
 ```
 
 ```ts src/module/infrastructure/adapters/in-memory-invoice.adapter.ts
+import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions";
 import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../adapter-interfaces/invoice.adapter-interface";
 
 const SEED: InvoiceRecordResponse[] = InvoiceRecordResponseSchema.array().parse([
@@ -216,19 +217,31 @@ const SEED: InvoiceRecordResponse[] = InvoiceRecordResponseSchema.array().parse(
 export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
   private readonly rows = SEED.map((row) => ({ ...row }));
 
+  constructor(private readonly failing: ReadonlySet<string> = new Set()) {}
+
   async listInvoices(): Promise<InvoiceRecordResponse[]> {
+    this.failIfListed("listInvoices");
+
     return [...this.rows];
   }
 
   async findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null> {
+    this.failIfListed("findInvoice");
+
     return this.rows.find((row) => row.id === invoiceId) ?? null;
   }
 
   async saveInvoice(invoice: InvoiceRecordResponse): Promise<void> {
+    this.failIfListed("saveInvoice");
     const at = this.rows.findIndex((row) => row.id === invoice.id);
 
     if (at < 0) this.rows.push({ ...invoice });
     else this.rows[at] = { ...invoice };
+  }
+
+  private failIfListed(operation: string): void {
+    if (this.failing.has(operation))
+      throw new InvoiceUnavailableException({ cause: new Error(`${operation} is switched to fail`) });
   }
 }
 ```
@@ -238,8 +251,12 @@ import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adap
 import { HttpInvoiceAdapter } from "./http-invoice.adapter";
 import { InMemoryInvoiceAdapter } from "./in-memory-invoice.adapter";
 
-export const invoiceAdapter: InvoiceAdapterInterface = import.meta.env.DEV
-  ? new InMemoryInvoiceAdapter()
+declare global {
+  var failingOperations: readonly string[] | undefined;
+}
+
+export const invoiceAdapter: InvoiceAdapterInterface = import.meta.env.MODE === "e2e"
+  ? new InMemoryInvoiceAdapter(new Set(globalThis.failingOperations ?? []))
   : new HttpInvoiceAdapter();
 ```
 

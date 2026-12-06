@@ -64,9 +64,11 @@ describe("Rule: A decision better seen than read is decided on its spike", () =>
 
 describe("Rule: A change that creates or renames modules discovers the domain with the person first", () => {
   const skill = readFileSync("schemas/shared/phases/plan/SKILL.md", "utf8");
+  /** The schemas whose products are not web: their discovery asks for events. */
+  const BACKENDS = ["clean-backend", "spec-plan"];
 
   async function teachesDiscovery(trigger: string): Promise<void> {
-    for (const name of SCHEMAS) {
+    for (const name of BACKENDS) {
       const instruction = await planInstructionOf(name);
       const discovery = instruction.split("\n").find((paragraph) => paragraph.startsWith("When a change creates a product's modules"));
 
@@ -94,6 +96,44 @@ describe("Rule: A change that creates or renames modules discovers the domain wi
       expect(instruction, name).toContain("A change that only works inside standing modules runs no discovery.");
     }
 
+    expect(skill).toContain("A change inside standing modules runs no discovery.");
+  });
+});
+
+describe("Rule: A web change that creates or renames modules asks the person the page map first", () => {
+  const skill = readFileSync("schemas/shared/phases/plan/SKILL.md", "utf8");
+
+  async function teachesPages(trigger: string): Promise<void> {
+    const instruction = await planInstructionOf("clean-react");
+    const pages = instruction.split("\n").find((paragraph) => paragraph.startsWith("When a change creates a product's modules"));
+
+    // it asks the page map before any module is named, one question at a time
+    expect(pages).toContain(trigger);
+    expect(pages).toContain("ask the person for the page map before naming any module in the plan");
+    expect(pages).toMatch(/What pages does the product have\?.*What does each one show, and what does it let the person do\?.*Which pages show the same data\?/);
+    // it cuts one module per family of views, named after what they show, and keeps the shell, the router and the notices in shared
+    expect(pages).toContain("Cut one module per family of views over the same data, and name it after what those views show, never after a layer");
+    expect(pages).toContain("The shell with its navigation and quick actions, the router and the notices live in `shared`, never in a module.");
+    expect(pages).toContain("record each family agreed with the person as a module, tagged `@by:person`");
+    expect(pages).toContain("Never cut one module for the whole app.");
+    // it leaves the events of a backend out, and the backend schemas keep theirs
+    expect(pages).not.toContain("events of the process");
+    for (const name of ["clean-backend", "spec-plan"]) expect(await planInstructionOf(name), name).not.toContain("page map");
+
+    // the plan skill points a web product to the page map in step 9
+    expect(skill).toMatch(/^9\. .*In a web product, ask the page map instead: the pages, what each one shows and lets the person do, and which pages show the same data.*`shared`.*tagged `@by:person`, never one module for the whole app/m);
+  }
+
+  it("a web change that `starts a web product with no module yet` asks `the pages, what each shows and does, and which show the same data` and records its modules `one per family of views, each one tagged @by:person`", async () => {
+    await teachesPages("creates a product's modules");
+  });
+
+  it("a web change that `splits the one module of a web app by its pages` asks `the pages, what each shows and does, and which show the same data` and records its modules `one per family of views, each one tagged @by:person`", async () => {
+    await teachesPages("adds a module or renames one");
+  });
+
+  it("a web change that `adds a page to the standing family tasks` asks `nothing` and records its modules `not at all`", async () => {
+    expect(await planInstructionOf("clean-react")).toContain("A change that only works inside standing modules runs no discovery.");
     expect(skill).toContain("A change inside standing modules runs no discovery.");
   });
 });

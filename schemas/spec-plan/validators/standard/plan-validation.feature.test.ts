@@ -1948,4 +1948,118 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.removedRequirementFindings('1', 'Cancel orders')
     })
   })
+
+  describe('Rule: A web change that lists screens carries the walk of the app', () => {
+    // Line 516
+    test('a `clean-react` change with `1` screen(s) and a walk `tagged @topic:local-walk @env:local` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change made with the schema `clean-react`
+      await steps.changeWithSchema('clean-react')
+      // And its plan lists `1` approved screen(s)
+      await steps.planScreens('1')
+      // And its plan carries a walk procedure `tagged @topic:local-walk @env:local`
+      await steps.planWalkProcedure('tagged @topic:local-walk @env:local')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 516
+    test('a `clean-react` change with `2` screen(s) and a walk `tagged @topic:local-walk @env:local` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change made with the schema `clean-react`
+      await steps.changeWithSchema('clean-react')
+      // And its plan lists `2` approved screen(s)
+      await steps.planScreens('2')
+      // And its plan carries a walk procedure `tagged @topic:local-walk @env:local`
+      await steps.planWalkProcedure('tagged @topic:local-walk @env:local')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 516
+    test('a `clean-react` change with `1` screen(s) and a walk `absent` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change made with the schema `clean-react`
+      await steps.changeWithSchema('clean-react')
+      // And its plan lists `1` approved screen(s)
+      await steps.planScreens('1')
+      // And its plan carries a walk procedure `absent`
+      await steps.planWalkProcedure('absent')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 516
+    test('a `clean-react` change with `1` screen(s) and a walk `tagged @topic:local-walk @env:prod` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change made with the schema `clean-react`
+      await steps.changeWithSchema('clean-react')
+      // And its plan lists `1` approved screen(s)
+      await steps.planScreens('1')
+      // And its plan carries a walk procedure `tagged @topic:local-walk @env:prod`
+      await steps.planWalkProcedure('tagged @topic:local-walk @env:prod')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 516
+    test('a `clean-react` change with `1` screen(s) and a walk `tagged @topic:local-run @env:local` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change made with the schema `clean-react`
+      await steps.changeWithSchema('clean-react')
+      // And its plan lists `1` approved screen(s)
+      await steps.planScreens('1')
+      // And its plan carries a walk procedure `tagged @topic:local-run @env:local`
+      await steps.planWalkProcedure('tagged @topic:local-run @env:local')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 516
+    test('a `clean-react` change with `0` screen(s) and a walk `absent` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change made with the schema `clean-react`
+      await steps.changeWithSchema('clean-react')
+      // And its plan lists `0` approved screen(s)
+      await steps.planScreens('0')
+      // And its plan carries a walk procedure `absent`
+      await steps.planWalkProcedure('absent')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 516
+    test('a `clean-backend` change with `0` screen(s) and a walk `absent` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change made with the schema `clean-backend`
+      await steps.changeWithSchema('clean-backend')
+      // And its plan lists `0` approved screen(s)
+      await steps.planScreens('0')
+      // And its plan carries a walk procedure `absent`
+      await steps.planWalkProcedure('absent')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
 })

@@ -3,7 +3,7 @@ import { moduleRoots } from "factory/sdk";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
 
-/** Integration: one test per repository implementation, over an in-memory adapter typed by the real adapter interface. Spec: `openspec/specs/architecture/integration`. */
+/** Integration: one test per repository implementation, over an in-memory adapter typed by the real adapter interface, and one contract test per adapter, against the real system. Spec: `openspec/specs/architecture/integration`. */
 export const integration = (o: Options): Layer => {
   const roots = moduleRoots.of(o);
   const layout = roots.testRoot("integration", "<module>");
@@ -21,6 +21,9 @@ export const integration = (o: Options): Layer => {
     archunit: (ctx) => {
       const root = o.modules.replace(/\/\*$/, "");
       const path = new RegExp(roots.testPath("integration", "([^/]+)-repository\\.test\\.ts"));
+      const contractPath = new RegExp(roots.testPath("integration", "([^/]+)-adapter\\.test\\.ts"));
+      /** A contract test proves an adapter against the real system, so the repository rule leaves it out. */
+      const isContractTest = (file: string) => file.endsWith("-adapter.test.ts");
       return [
         {
           id: "integration-test-targets-repository-implementation",
@@ -31,6 +34,7 @@ export const integration = (o: Options): Layer => {
               .inFolder(zone)
               .should()
               .adhereTo((f) => {
+                if (isContractTest(f.path)) return true;
                 const m = path.exec(f.path);
                 return (
                   !!m &&
@@ -39,6 +43,21 @@ export const integration = (o: Options): Layer => {
                   )
                 );
               }, `[integration-test-targets-repository-implementation] the path is ${layout}/<x>-repository.test.ts and that repository implementation exists in ${root}`)
+              .check(ctx.opts),
+        },
+        {
+          id: "contract-test-targets-adapter",
+          title: `every contract test targets an existing adapter: ${layout}/<x>-adapter.test.ts ↔ ${root}/<module>/infrastructure/adapters/<x>.adapter.ts`,
+          check: () =>
+            ctx
+              .files()
+              .inFolder(zone)
+              .should()
+              .adhereTo((f) => {
+                if (!isContractTest(f.path)) return true;
+                const m = contractPath.exec(f.path);
+                return !!m && existsSync(`${root}/${m[1]}/infrastructure/adapters/${m[2]}.adapter.ts`);
+              }, `[contract-test-targets-adapter] the path is ${layout}/<x>-adapter.test.ts and that adapter exists in ${root}`)
               .check(ctx.opts),
         },
       ];
