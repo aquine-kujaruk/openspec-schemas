@@ -1,4 +1,4 @@
-import { defineFactory } from "factory";
+import { defineFactory } from 'factory';
 
 /**
  * The factory is a line of this plant, manufactured with the clean-backend process through its cli transport: its modules are
@@ -6,26 +6,46 @@ import { defineFactory } from "factory";
  * what belongs to the rest of the repository (schemas, packages, tools, their tests) is ignored.
  */
 export default defineFactory({
-  schema: "clean-backend",
-  transports: ["cli"],
-  modules: "factory/*",
+  schema: 'clean-backend',
+  transports: ['cli'],
+  modules: 'factory/*',
   modulePackages: false,
-  entry: ["factory/*.ts"],
-  productSpecs: "openspec/specs/factory/*/*/spec.md",
+  entry: ['factory/*.ts'],
+  productSpecs: 'openspec/specs/factory/*/*/spec.md',
   ignore: [
-    "schemas/**",
-    "packages/**",
-    "tools/**",
-    "openspec/**",
-    "docs/**",
-    "dist/**",
-    "test/schemas/**",
-    ".github/**",
+    'schemas/**',
+    'packages/**',
+    'tools/**',
+    'openspec/**',
+    'docs/**',
+    'dist/**',
+    'test/schemas/**',
+    '.github/**',
   ],
   restrictedAreas: [
-    { name: "rules", paths: ["schemas"], guidance: "a rule changes through a change: plan it first" },
-    { name: "packages", paths: ["packages"], guidance: "a package changes through a change: plan it first" },
-    { name: "build tools", paths: ["tools", "install.sh"], guidance: "the build changes through a change: plan it first" },
-    { name: "release", paths: [".github"], guidance: "the release changes through a change: plan it first" },
+    {
+      name: 'rules',
+      paths: ['schemas'],
+      guidance: 'a rule changes through a change: plan it first',
+    },
+    {
+      name: 'packages',
+      paths: ['packages'],
+      guidance: 'a package changes through a change: plan it first',
+    },
+    {
+      name: 'build tools',
+      paths: ['tools', 'install.sh'],
+      guidance: 'the build changes through a change: plan it first',
+    },
+    {
+      name: 'release',
+      paths: ['.github'],
+      guidance: 'the release changes through a change: plan it first',
+    },
+  ],
+  committableAreas: [
+    { name: 'documentation', paths: ['docs', 'CONTRIBUTING.md'] },
+    { name: 'tests', paths: ['test'] },
   ],
 });
