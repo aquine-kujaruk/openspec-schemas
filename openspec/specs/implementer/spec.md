@@ -423,9 +423,9 @@ A layer's examples MAY hold scaffolds, one per kind, in a section of their own. 
 
 ### Requirement: A project declares its products by folder
 
-`@by:agent`
+`@by:person`
 
-Each entry of `products` in `factory.config.ts` SHALL declare one product with its folder (`root`), its schema and its own settings. A product's configuration SHALL resolve from its schema's defaults, then the project's top level, then its own entry, with its roots relative to its folder. Without `products`, the project SHALL have one product at the repository root.
+Each entry of `products` in `factory.config.ts` SHALL declare one product with its folder (`root`), its schema and its own settings. A product's configuration SHALL resolve from its schema's defaults, then the project's top level, then its own entry, with its roots relative to its folder, the end-to-end root among them. Without `products`, the project SHALL have one product at the repository root.
 
 #### Scenario Outline: the product `<product>` resolves `<setting>` to `<resolved>`
 
@@ -441,6 +441,8 @@ Each entry of `products` in `factory.config.ts` SHALL declare one product with i
   | api     | apps/api    | clean-backend | modules    | src/*           | apps/api/src/*               |
   | worker  | apps/worker | clean-backend | modules    | lib/*           | apps/worker/lib/*            |
   | api     | apps/api    | clean-backend | acceptance | test/acceptance | apps/api/test/acceptance     |
+  | web     | apps/web    | clean-react   | e2e        | test/e2e        | apps/web/test/e2e            |
+  | shop    | apps/shop   | clean-react   | e2e        | journeys        | apps/shop/journeys           |
 
 #### Scenario Outline: without products the project has the one product `<root>`
 
@@ -592,7 +594,7 @@ The checks that only make sense once every workstream's work is joined (`no-unus
 
 `@by:person`
 
-For a `web` product, `factory gauge run e2e [--report <file>]` SHALL run the pinned test tool with telemetry off. It uses the configured `e2e` root, with `test/e2e/**/*.e2e.ts` as the default. It SHALL exit 0 on success, 1 on test failure, or 2 with the cause when the run cannot start. For other platforms it SHALL report that they have no end-to-end tests and exit 2.
+For a `web` product, `factory gauge run e2e [--report <file>]` SHALL run the pinned test tool with telemetry off. It SHALL run the tool in the product's folder, where its `e2e.config.ts` sits, over the product's end-to-end root, `test/e2e` inside that folder by default. It SHALL exit 0 on success, 1 on test failure, or 2 with the cause when the run cannot start. For other platforms it SHALL report that they have no end-to-end tests and exit 2.
 
 #### Scenario Outline: on a `<platform>` product, the tool exiting `<tool>` makes `factory gauge run e2e` exit `<status>`
 
@@ -610,6 +612,20 @@ For a `web` product, `factory gauge run e2e [--report <file>]` SHALL run the pin
   | web      | 2    | 2      |
   | web      | 3    | 2      |
   | node     | 0    | 2      |
+
+#### Scenario Outline: the web product at `<root>` with its end-to-end root at `<setting>` runs the tool over `<folder>`
+
+- **GIVEN** a web product at `<root>` whose `e2e` is `<setting>` <!-- webProductWithE2eRoot -->
+- **WHEN** `factory gauge run e2e` runs <!-- e2eCommandRuns -->
+- **THEN** the tool runs in `<root>` over `<folder>` <!-- toolRunsIn -->
+
+##### Examples:
+
+  | root     | setting  | folder   |
+  | -------- | -------- | -------- |
+  | .        | test/e2e | test/e2e |
+  | apps/web | test/e2e | test/e2e |
+  | apps/web | journeys | journeys |
 
 ### Requirement: Whole-product checks see the same product the zones see
 
@@ -750,16 +766,16 @@ The type check SHALL apply the compiler options of the product's schema. When th
   | clean-react   | nothing               | import.meta.env         | passes  |
   | clean-react   | nothing               | a JSX element           | passes  |
 
-### Requirement: End-to-end tests count only in the products that run them
+### Requirement: The end-to-end tests of a web product count only in its own checks
 
-`@by:agent`
+`@by:person`
 
-Only a web product runs end-to-end tests, so the files of the end-to-end folder (`test/e2e/` at the repository root unless the project configures another) SHALL count only in the whole-product checks of a web product. The whole-product checks of any other product, `duplication-below-threshold` among them, SHALL leave those files out, also when the folder is shared by several products at the repository root.
+The end-to-end tests of a web product, their helpers and their `e2e.config.ts` SHALL live in that product's folder and SHALL count only in its whole-product checks. `no-unused-files` and `no-unused-exports` of a web product SHALL count its end-to-end tests and its `e2e.config.ts` as reached, and SHALL report an end-to-end test left at the repository root of a project with products. The whole-product checks of any other product, `duplication-below-threshold` among them, SHALL leave the web product's end-to-end tests out.
 
-#### Scenario Outline: clones in a root end-to-end test make `duplication-below-threshold` of the `<platform>` product `<result>`
+#### Scenario Outline: clones in an end-to-end test of the web product make `duplication-below-threshold` of the `<platform>` product `<result>`
 
 - **GIVEN** a project with a node product `api` and a web product `web` <!-- projectWithNodeAndWebProducts -->
-- **AND** a root end-to-end test that repeats the same steps in several clone groups <!-- rootEndToEndTestWithClones -->
+- **AND** an end-to-end test of `web` that repeats the same steps in several clone groups <!-- webEndToEndTestWithClones -->
 - **WHEN** the whole-product checks of the `<platform>` product run <!-- wholeProductChecksOfPlatformRun -->
 - **THEN** `duplication-below-threshold` is `<result>` <!-- duplicationCheckResult -->
 
@@ -769,3 +785,19 @@ Only a web product runs end-to-end tests, so the files of the end-to-end folder 
   | -------- | ------ |
   | node     | kept   |
   | web      | broken |
+
+#### Scenario Outline: `no-unused-files` of the web product at `apps/web` reports `<path>` as `<reported>`
+
+- **GIVEN** a project with a node product `api` and a web product `web` <!-- projectWithNodeAndWebProducts -->
+- **AND** the end-to-end file `<path>` <!-- endToEndFile -->
+- **WHEN** the whole-product checks of the web product run <!-- wholeProductChecksOfWebRun -->
+- **THEN** `no-unused-files` reports `<path>` as `<reported>` <!-- unusedFilesReports -->
+
+##### Examples:
+
+  | path                                  | reported |
+  | ------------------------------------- | -------- |
+  | apps/web/test/e2e/desk/morning.e2e.ts | no       |
+  | apps/web/e2e.config.ts                | no       |
+  | apps/web/test/e2e/forgotten.ts        | yes      |
+  | test/e2e/desk/morning.e2e.ts          | yes      |
