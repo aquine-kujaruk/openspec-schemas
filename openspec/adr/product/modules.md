@@ -15,3 +15,11 @@ The factory's modules SHALL be its bounded contexts, each a model with its own u
 In a product whose configuration turns `modulePackages` on, every module SHALL be a package of the project's single root pnpm workspace, at `<modules folder>/<module>/package.json` named `@<scope>/<module>`, holding its tests under `<module>/test/<kind>/` and a `vite.config.ts` whose `check` task runs `factory module check <module>`. factory SHALL write those two files and the workspace entry, declaring as dependencies the modules the module's source imports, and `factory line check` SHALL fail while they differ from what it would write. No project SHALL nest a workspace inside another.
 
 **Why** The person works in slices: a change usually touches one bounded context, and its tests and builds must not rerun the whole product.
+
+### Decision: web-modules-are-view-families · A web product is cut into one module per family of views
+
+@origin:2026-12-06-clean-react-pages @applies:schemas,phases @enforced:plan-instruction,plan-skill @by:person
+
+A plan of a web product that creates, adds or renames modules SHALL first ask the person for the page map: the pages, what each one shows and lets the person do, and which pages show the same data. Each module SHALL be one family of views over the same data, named after what those views show. The shell, the router and the notices SHALL live in `shared`. The plan SHALL NOT cut one module for the whole app.
+
+**Why** One module for the whole app grew into a single overview call and one controller that every page shared, so a failure in one section broke every page. A frontend's natural seam is the data its views share, not the events of a backend process.
