@@ -109,3 +109,113 @@ describe("Rule: Each session works its change in a worktree of its own", () => {
     expect(instruction).toContain("`pnpm exec factory equipment inspect --fix`");
   });
 });
+
+// Spec flow/plan: Requirement "A web change's screens are spiked while planning".
+describe("Rule: A web change's screens are spiked while planning", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const spike = readFileSync(new URL("../../../schemas/shared/phases/plan/references/spike.md", import.meta.url), "utf8");
+
+  async function webInstruction(): Promise<string> {
+    const { definition } = await schema.loadSchema("clean-react");
+    return definition.artifacts.find(({ id }) => id === "plan")?.instruction ?? "";
+  }
+
+  it("a screen `a standing screen of the product` is approved by `the agent` and leaves `0` open question(s)", async () => {
+    const instruction = await webInstruction();
+
+    expect(instruction).toContain("the agent approves one a convention or a standing screen settles, and says so under Decisions");
+    expect(skill).toContain("approve it yourself (`@approved:<today>`) from a spike with one variant and say so under Decisions");
+  });
+
+  it("a screen `the person's judgment` is approved by `nobody yet` and leaves `1` open question(s)", async () => {
+    const instruction = await webInstruction();
+
+    expect(instruction).toContain("the person approves the others, as open questions, with the spike open");
+    expect(skill).toContain("otherwise give its spike variants and ask the person, with the spike open, as an open question");
+  });
+
+  it("a screen settled by `a standing screen of the product` is spiked with `1` variant(s), and `that variant` kept once approved", () => {
+    expect(spike).toContain("A screen a convention or a standing screen settles gets one variant.");
+    expect(skill).toContain("from a spike with one variant");
+  });
+
+  it("a screen settled by `the person's judgment` is spiked with `3` variant(s), and `the variant the person chose` kept once approved", () => {
+    expect(spike).toContain("A screen that is the person's decision gets 3 variants by default, at most 5, each structurally different");
+    expect(spike).toContain("Once the person approves one, the spike keeps only that variant");
+    expect(skill).toContain("keeping only the variant they approved");
+  });
+
+  it("spiking `orders-list` in a product that `already serves other screens` writes `spikes/orders.html` and no product file", () => {
+    expect(skill).toContain("A spike is a throwaway HTML page in the change; the plan writes no product code and no end-to-end test");
+    expect(skill).toContain("Write each spike under `openspec/changes/<name>/spikes/`");
+    expect(skill).toContain("and its journeys in plain words");
+  });
+
+  it("spiking `invoices-list` in a product that `has no source yet` writes `spikes/invoices.html` and no product file", () => {
+    expect(skill).toContain("a product with no source yet is spiked like any other");
+    expect(spike).toContain("A product with no source yet gets a plain, restrained page");
+  });
+
+  it("a screen whose page calls `1` operation(s) lists `1` failure state(s)", async () => {
+    await listsFailureStates();
+  });
+
+  it("a screen whose page calls `3` operation(s) lists `3` failure state(s)", async () => {
+    await listsFailureStates();
+  });
+
+  async function listsFailureStates(): Promise<void> {
+    const instruction = await webInstruction();
+
+    // each screen lists, after its journeys, what its page shows when each operation fails, and its spike paints each state
+    expect(instruction).toContain("Each screen lists, after its journeys, what its page shows when each operation it calls fails, and its spike paints each of those states.");
+    expect(skill).toContain("After its journeys, list what its page shows when each operation it calls fails, and paint each of those failure states in its spike.");
+  }
+});
+
+// Spec flow/plan: Requirement "A web change carries the walk of every action of the app".
+describe("Rule: A web change carries the walk of every action of the app", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+
+  async function webInstruction(): Promise<string> {
+    const { definition } = await schema.loadSchema("clean-react");
+    return definition.artifacts.find(({ id }) => id === "plan")?.instruction ?? "";
+  }
+
+  async function teachesTheWalk(): Promise<string> {
+    const instruction = await webInstruction();
+
+    // the procedure, its tags and what its steps list
+    expect(instruction).toContain("`@purpose:operate @topic:local-walk @env:local`");
+    expect(instruction).toContain("whose steps are every action of every page of the app with the result each one leaves");
+    expect(instruction).toContain("in development mode against the local API; verify carries it out on the real local app");
+    expect(skill).toContain("the product's procedure of purpose `operate`, topic `local-walk` and `@env:local`");
+    expect(skill).toContain("against the local API and the data it already holds, never in `e2e`");
+
+    return instruction;
+  }
+
+  it("a change with `1` screen(s) in a product whose runbooks `hold no local-walk procedure` carries `the local-walk procedure tagged @adds`", async () => {
+    const instruction = await teachesTheWalk();
+
+    expect(instruction).toContain("(`@adds` on the first web change, `@modifies` after)");
+    expect(skill).toContain("tagged `@adds` when `openspec/runbooks` holds none");
+  });
+
+  it("a change with `2` screen(s) in a product whose runbooks `hold the local-walk procedure` carries `the local-walk procedure tagged @modifies:local-walk`", async () => {
+    const instruction = await teachesTheWalk();
+
+    expect(instruction).toContain("(`@adds` on the first web change, `@modifies` after)");
+    expect(skill).toContain("`@modifies:<slug>` with its `@base` otherwise");
+    expect(skill).toContain("with the actions of this change's screens added or changed");
+  });
+
+  it("a change with `0` screen(s) in a product whose runbooks `hold the local-walk procedure` carries `no local-walk procedure`", async () => {
+    const instruction = await webInstruction();
+
+    // only a change that lists screens carries it
+    expect(instruction).toContain("Every change that lists screens carries the product's procedure");
+    expect(skill).toContain("12. For a change spiked in step 11");
+    expect(skill).toContain("Validation reports the change not ready while a plan that lists screens lacks it");
+  });
+});

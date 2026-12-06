@@ -224,6 +224,28 @@ const screenApproved: Rule = (c) => {
   return found;
 };
 
+/** The environments a block says it runs in: `@env:local,prod` names two. */
+const envsOf = (block: BlockParams): string[] =>
+  (tagOf(block, "env")?.value ?? "").split(",").map((env) => env.trim()).filter(Boolean);
+
+/**
+ * A web change that lists screens carries the walk of the whole app: a procedure of topic
+ * `local-walk` that runs in `local`, which verify carries out on the real local app.
+ */
+const screensWalked: Rule = (c) => {
+  if (!c.spike || !c.plan.screens.length) return [];
+  const walks = c.plan.procedures.filter((block) => operationOf(block)?.name !== "removes" && tagOf(block, "topic")?.value === "local-walk");
+  if (walks.some((block) => envsOf(block).includes("local"))) return [];
+  return [
+    {
+      rule: "screens-walked",
+      message: walks.length
+        ? `the plan lists ${c.plan.screens.length} screen(s) and its procedure ${walks[0]!.slug} of topic local-walk does not run in local: tag it @env:local, since verify walks the real local app`
+        : `the plan lists ${c.plan.screens.length} screen(s) and carries no procedure of topic local-walk: add the procedure tagged @purpose:operate @topic:local-walk @env:local (@adds when openspec/runbooks holds none, @modifies:local-walk otherwise), whose steps are every action of every page of the app and the result each one leaves`,
+    },
+  ];
+};
+
 /** A decision written as a spike names a file the change holds under its `spikes/` folder, in any medium. */
 const decisionSpikeHeld: Rule = (c) =>
   c.plan.changeDecisions.flatMap((decision) => {
@@ -601,6 +623,7 @@ const RULES: Rule[] = [
   carries("procedure", "procedure-tags", ["purpose", "topic", "env"], { purpose: PURPOSES }),
   procedureProbed,
   screenApproved,
+  screensWalked,
   decisionSpikeHeld,
   noCredentialInProcedure,
   tasksBelong,

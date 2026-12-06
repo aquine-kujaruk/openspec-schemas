@@ -11,8 +11,11 @@ import type {
 /** What a plan says about its phases when its tasks name no workstream. */
 const PHASES = `A phase is a part of the change worth having on its own, and it reads as one piece: the context and the decisions behind that part in prose, with each task inserted where its step belongs, never gathered in a list at the end. The tasks are the route you leave the implementer, which may be a smaller model than you: write every step it would otherwise have to work out, of every kind the change needs (code, a test, a workflow, a linter rule, a setting, a refactor, a deletion), whether or not a test covers it. Only tasks are checkboxes. Write one task per file, object, setting or command. Each task names in backticks the one thing it changes and says what is true once it is done. Say in plain words which tasks go in series and which may go in parallel. The last task of a phase names in backticks the command that verifies it. A task that would change several objects is split into one task per object: "Model Plant, Line and WorkOrder" is too broad, and becomes "write \`PlantEntity\` in \`…/plant.entity.ts\`", "write \`LineEntity\` in \`…/line.entity.ts\`" and "write \`WorkOrderEntity\` in \`…/work-order.entity.ts\`". A change that builds nothing has no phase.`;
 
-/** The instruction of the plan, around the paragraph on phases a schema writes for itself. */
-export const planInstruction = (phases = PHASES): string => `
+/** What a plan says about discovering the modules of a product: the questions of a backend, which a web schema replaces with its own. */
+export const DISCOVERY = `When a change creates a product's modules, adds a module or renames one, run a light domain discovery with the person before naming any module in the plan. Ask one question at a time, in this order. What are the events of the process the product serves? What commands cause them? What concepts change together? What bounded contexts do they group into? Record each module under Decisions as one of the contexts agreed with the person, tagged \`@by:person\`. Never name a module after a layer (\`framework\`, \`domain\`, \`application\`, \`infrastructure\`). A change that only works inside standing modules runs no discovery.`;
+
+/** The instruction of the plan, around the paragraph on phases and the one on discovery a schema writes for itself. */
+export const planInstruction = (phases = PHASES, discovery = DISCOVERY): string => `
 Write the plan from your own decisions before asking the person anything, then update it once per answer. Keep every section of the template, in order; a section with nothing to say keeps its heading.
 
 Write each decision where its scope sends it:
@@ -47,7 +50,7 @@ A decision better seen or heard than read (a screen, a layout, a diagram, a soun
 
 When the schema has a spike workstream, each screen the change adds or changes is a block under Screens: \`### Screen: <slug> · <title>\`, tagged \`@approved\` (the date it was approved, or \`declined\` when the person chose not to see it), \`@page\` (the page the implementation will build) and \`@spike\` (its spike, a throwaway HTML file under the change's \`spikes/\` folder), followed by the journeys through it, one numbered list of plain-language steps each. A screen is a visual decision: the agent approves one a convention or a standing screen settles, and says so under Decisions; the person approves the others, as open questions, with the spike open. Validation reports the change not ready while a screen lacks \`@approved\` or names no spike the change holds, or while the plan has tasks of the spike workstream and lists no screen.
 
-When a change creates a product's modules, adds a module or renames one, run a light domain discovery with the person before naming any module in the plan. Ask one question at a time, in this order. What are the events of the process the product serves? What commands cause them? What concepts change together? What bounded contexts do they group into? Record each module under Decisions as one of the contexts agreed with the person, tagged \`@by:person\`. Never name a module after a layer (\`framework\`, \`domain\`, \`application\`, \`infrastructure\`). A change that only works inside standing modules runs no discovery.
+${discovery}
 
 ${phases}
 

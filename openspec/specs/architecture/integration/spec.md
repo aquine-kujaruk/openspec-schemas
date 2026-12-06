@@ -10,7 +10,7 @@ Exercise each repository implementation over an in-memory adapter that implement
 
 `@by:person`
 
-Every file under `test/integration` SHALL be at `test/integration/<module>/<x>-repository.test.ts`, and `src/<module>/infrastructure/repository-implementations/<x>.repository-implementation.ts` SHALL exist: the test proves the glue between interface and adapter interface, so it names the implementation it proves.
+Every file under `test/integration` other than an adapter's contract test (`*-adapter.test.ts`) SHALL be at `test/integration/<module>/<x>-repository.test.ts`, and `src/<module>/infrastructure/repository-implementations/<x>.repository-implementation.ts` SHALL exist: the test proves the glue between interface and adapter interface, so it names the implementation it proves.
 
 #### Scenario Outline: `<example>` breaks integration-test-targets-repository-implementation
 
@@ -35,3 +35,22 @@ The reference module of the workstream that owns this layer, assembled from the 
 - **GIVEN** the example `reference` <!-- referenceFolder -->
 - **WHEN** every rule of the workstream is checked <!-- workstreamChecked -->
 - **THEN** no file breaks any rule <!-- noBrokenFiles -->
+
+### Requirement: contract-test-targets-adapter · contract tests target an existing adapter
+
+`@by:agent`
+
+Every file under `test/integration` named `*-adapter.test.ts` SHALL be at `test/integration/<module>/<x>-adapter.test.ts`, and `src/<module>/infrastructure/adapters/<x>.adapter.ts` SHALL exist: the contract test proves that adapter against the real system, so it names the adapter it proves.
+
+#### Scenario Outline: `<example>` breaks contract-test-targets-adapter
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                              | rule                          |
+  | ------------------------------------ | ----------------------------- |
+  | contract-test-without-adapter        | contract-test-targets-adapter |
+  | contract-test-outside-module-folder  | contract-test-targets-adapter |

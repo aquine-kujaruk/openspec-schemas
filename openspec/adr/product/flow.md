@@ -95,3 +95,11 @@ When a change moves a product to a schema, or a schema version, that breaks much
 An agent session SHALL plan and build each change in a git worktree of its own, on that change's branch, and SHALL work only there. It SHALL NOT switch the branch of a checkout another session may be using. When the checkout it started in is not on its change's branch, it SHALL create a worktree instead. In a new worktree it SHALL run `pnpm install` and `pnpm exec factory equipment inspect --fix` before anything else.
 
 **Why** Sessions that shared one checkout switched each other's branch, left uncommitted changes in each other's way, orphaned a plan, and were held by each other's completion gate (mau, 2026-12-04).
+
+### Decision: web-proves-each-workstream-apart · Each workstream of a web change proves itself before verify joins them
+
+@origin:2026-12-06-clean-react-pages @applies:schemas,phases @enforced:screens-walked,contract-test-targets-adapter,verify-skill @by:person
+
+In a web change, `react-framework` SHALL test every page in each of its failure states over the in-memory adapters, with each operation switchable to fail by the end-to-end test. `adapters` SHALL test every HTTP adapter against the real API, composed in-process when the repository holds it. The core SHALL keep its acceptance tests. Before delivery, verify SHALL walk every action of the app in the real local app, against the local API and the data it already holds.
+
+**Why** Stubs and in-memory adapters passed while the real app failed: the joins between the screens, the adapters and the API were proven by nothing until someone opened the app.

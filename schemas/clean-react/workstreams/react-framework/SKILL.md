@@ -13,6 +13,8 @@ description: Build the react-framework workstream of the implementer: the React 
 
 **Fakes:** the controller, and only until the phase that replaces it. Its seam with the core is the composition root: each query or mutation does `new XUseCase(new XRepositoryImplementation(xAdapter))` exactly once, and nothing else in the framework reaches the core.
 
+Each module is one family of views over the same data, named after what those views show (`orders`, `invoices`), never after a layer and never one module for the whole app. The shell with its navigation and quick actions, the router and the notices live in `shared`: a module does not own them and does not import another module. A page that shows data of two families reaches the second through its own module's adapters or through `shared`.
+
 The work comes in two parts, in the phases the plan gives them. Take the plan's tasks in order: in the phase that replaces the stubs, this workstream's task comes after the core's.
 
 ## Screens, against stubs
@@ -68,9 +70,21 @@ The body of each stub is replaced by queries, mutations, stores and view-models,
 4. Per URL page whose state changes (a filter, a step, a draft, a selection, a message): one store, `stores/<page>.store.ts` named after the page, that holds every such state of that page and nothing that came from a fetch or a mutation. Where the stub kept local state (`useState`, `useReducer`), the real controller reads the page's store instead; keep local state only where the store cannot hold it, and expect the review to ask why (S23).
 5. Per stub controller: the real one. It imports domain, queries, mutations, stores, view-models and other controllers; never the JSX, never the query client, never a platform global. It exports no type.
 
+## Failure tests, over the in-memory adapters
+
+In the phase that replaces the stubs, after the real controllers are in, write for every page the change adds or changes its failure tests, at `test/e2e/<module>/<page>.failures.e2e.ts`: one test per operation the page calls. A stub has no failure path, so these tests belong to that phase and not to the first. Each test switches its operation to fail before the page loads, and checks the state the screen lists for that failure, such as the section that says it could not load with its Retry, or the order that stays Pending with a notice that says why:
+
+```ts
+await browser.addInitScript((operations) => { globalThis.failingOperations = operations; }, ["listOrders"]);
+await browser.goto("/orders");
+await expect(screen.getByRole("region", { name: "Orders" })).toContainText("could not load");
+```
+
+The in-memory adapters take the set of operations that fail, and the instance module builds it from `globalThis.failingOperations`, which only the end-to-end test sets (see `framework.examples.md`, the instance module `invoice.adapter.ts`). Write the failure tests with the page, never against a stub.
+
 ## End to end
 
-The end-to-end tests written against the stubs are the proof of both parts. In the environment `e2e` the adapters are the in-memory ones, seeded with the literal data the stubs painted, so the same rows, totals and messages show once the real controllers are behind the screens. Keep the roles, labels and texts the tests check. `pnpm exec factory gauge run e2e` runs them: at the close of each phase that touches the screens, and at verify.
+The end-to-end tests written against the stubs are the proof of both parts. The instance modules pick the in-memory adapters only in mode `e2e`, seeded with the literal data the stubs painted, so the same rows, totals and messages show once the real controllers are behind the screens; in every other mode, development included, they pick the HTTP adapters, so the dev server reaches the real API and the walk of verify exercises the real app. Keep the roles, labels and texts the tests check. `pnpm exec factory gauge run e2e` runs them, failure tests included: at the close of each phase that touches the screens, and at verify.
 
 **Spike:** `react-framework` is `clean-react`'s spike workstream: the plan spikes the screens as throwaway HTML and the person approves them; `react-framework` builds them first, from those spikes, against its stubs.
 
@@ -80,4 +94,4 @@ The end-to-end tests written against the stubs are the proof of both parts. In t
 - `web-design-guidelines`: after the pages exist, review `framework/ui` with it. It fetches the current guidelines at run time, so it needs the network; offline, skip it and say so.
 - Where they disagree with this factory, the factory's rules win. Comparisons and counts stay in the controller (`jsx-neither-compares-nor-counts`). A controller's `isEmpty` or `isSelected` is a value the JSX reads, not a "boolean prop" of a component API.
 
-**Check:** `pnpm exec factory line check --workstream react [--module <module>]` and the project's type check, then the web-design review. The end-to-end tests are not part of this check: halfway through a phase the core may not be built yet. `renderHook` tests over an in-memory adapter are a later decision.
+**Check:** `pnpm exec factory line check --workstream react-framework [--module <module>]` and the project's type check, then the web-design review. The end-to-end tests are not part of this check: halfway through a phase the core may not be built yet. `renderHook` tests over an in-memory adapter are a later decision.

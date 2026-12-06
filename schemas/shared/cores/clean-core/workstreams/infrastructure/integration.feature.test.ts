@@ -54,4 +54,30 @@ describe('Feature: Write the integration tests', () => {
       await steps.noBrokenFiles()
     })
   })
+
+  describe('Rule: contract-test-targets-adapter · contract tests target an existing adapter', () => {
+    // Line 37
+    test('`contract-test-without-adapter` breaks contract-test-targets-adapter', async () => {
+      const steps = createSteps()
+
+      // Given the example `contract-test-without-adapter`
+      await steps.exampleFolder('contract-test-without-adapter')
+      // When rule `contract-test-targets-adapter` is checked
+      await steps.ruleChecked('contract-test-targets-adapter')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 37
+    test('`contract-test-outside-module-folder` breaks contract-test-targets-adapter', async () => {
+      const steps = createSteps()
+
+      // Given the example `contract-test-outside-module-folder`
+      await steps.exampleFolder('contract-test-outside-module-folder')
+      // When rule `contract-test-targets-adapter` is checked
+      await steps.ruleChecked('contract-test-targets-adapter')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
 })

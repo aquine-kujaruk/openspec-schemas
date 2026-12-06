@@ -59,7 +59,7 @@ export function createSteps() {
   let openQuestions = 0;
   const decisions: string[] = [];
   const procedures: string[] = [];
-  const screens: Array<{ name: string; tags: string[] }> = [];
+  const screenBlocks: Array<{ name: string; tags: string[] }> = [];
   let made = "clean-backend";
   const verify = "verify the phase: `pnpm run test`";
   const useCase = "write `ListOrdersUseCase`";
@@ -111,7 +111,7 @@ export function createSteps() {
       ["## Open questions", ...Array.from({ length: openQuestions }, (_, i) => `- Question ${i + 1}?`)].join("\n\n"),
       ["## Architecture decisions", ...decisions].join("\n\n"),
       ["## Procedures", ...procedures].join("\n\n"),
-      ["## Screens", ...screens.map((s) => `### Screen: ${s.name} · The orders list\n\n${s.tags.join(" ")}\n\nThe orders, newest first.\n`)].join("\n\n"),
+      ["## Screens", ...screenBlocks.map((s) => `### Screen: ${s.name} · The orders list\n\n${s.tags.join(" ")}\n\nThe orders, newest first.\n`)].join("\n\n"),
       "## Phases",
       "### Phase 1: Orders are listed",
       provesLine === undefined ? proves(proof?.phases === 0 ? [] : specs()) : `**Proves** ${provesLine}`,
@@ -233,12 +233,15 @@ export function createSteps() {
     async planScreenApproved(screen: string, approved: string): Promise<void> {
       if (screen === "no screen") return;
       const tags = [...(approved === "none" ? [] : [`@approved:${approved}`]), `@page:src/orders/framework/ui/${screen}/${screen}.page.tsx`, "@by:person"];
-      screens.push({ name: screen, tags });
+      screenBlocks.push({ name: screen, tags });
+      // Every screen of a web change comes with the walk of the app.
+      if (!procedures.some((block) => block.includes("@topic:local-walk")))
+        procedures.push(procedure("local-walk", ["@adds", "@purpose:operate", "@topic:local-walk", "@env:local", "@by:agent"], "Open the page and use every action."));
     },
     // The spike of the last screen: written in the change's spikes/ folder, named and absent, not
     // named at all, or written outside the change's folder.
     async screenSpike(spike: string): Promise<void> {
-      const screen = screens.at(-1);
+      const screen = screenBlocks.at(-1);
       if (!screen || spike === "is not named") return;
       const page = "<!doctype html><title>Orders</title>\n";
       if (spike === "exists") {
@@ -261,7 +264,7 @@ export function createSteps() {
       else if (kind === "architecture decision") decisions.push(decision(name, ["@adds", ...without(DECISION_TAGS, "@by"), ...tags]));
       else if (kind === "procedure") procedures.push(procedure(name, ["@adds", ...without(PROCEDURE_TAGS, "@by"), ...tags]));
       else if (kind === "screen")
-        screens.push({ name, tags: ["@approved:2026-11-16", `@page:src/orders/framework/ui/${name}/${name}.page.tsx`, ...tags] });
+        screenBlocks.push({ name, tags: ["@approved:2026-11-16", `@page:src/orders/framework/ui/${name}/${name}.page.tsx`, ...tags] });
       else if (kind === "added requirement") extraSpecs["orders/list/spec.md"] = requirement("ADDED");
       else if (kind === "modified requirement") extraSpecs["orders/list/spec.md"] = requirement("MODIFIED");
       else throw new Error(`unknown kind: ${kind}`);
@@ -344,6 +347,23 @@ export function createSteps() {
       const spec = specs[written];
       if (spec === undefined) throw new Error(`unknown written: ${written}`);
       extraSpecs["orders/list/spec.md"] = spec;
+    },
+    // Approved screens, each with its page and the spike it names, which exists.
+    planScreens(screens: string): void {
+      for (let n = 1; n <= Number(screens); n++) {
+        const screen = `orders-${n}`;
+        const page = `@page:src/orders/framework/ui/${screen}/${screen}.page.tsx`;
+        screenBlocks.push({ name: screen, tags: ["@approved:2026-11-16", page, `@spike:spikes/${screen}.html`, "@by:person"] });
+        files[`openspec/changes/${name}/spikes/${screen}.html`] = "<!doctype html><title>Orders</title>\n";
+      }
+    },
+    // The walk of the app: absent, or a procedure written with the tags the row names.
+    planWalkProcedure(walk: string): void {
+      if (walk === "absent") return;
+      const tags = /^tagged (.+)$/.exec(walk)?.[1]?.split(" ");
+      const topic = tags?.find((tag) => tag.startsWith("@topic:"))?.slice("@topic:".length);
+      if (!tags || !topic) throw new Error(`unknown walk: ${walk}`);
+      procedures.push(procedure(topic, ["@adds", "@purpose:operate", ...tags, "@by:agent"]));
     },
 
     // Action
