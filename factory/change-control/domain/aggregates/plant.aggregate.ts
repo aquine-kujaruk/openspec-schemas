@@ -1,5 +1,7 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import type { RefusalParams } from "../schemas/authorization.schema.ts";
+import type { CommitPlacesParams, IncomingFileParams } from "../schemas/commit.schema.ts";
+import { ChangeFileService } from "../services/change-file.service.ts";
 
 import {
   PathKind,
@@ -52,6 +54,41 @@ export class PlantAggregate {
     const blockedBy = this.protectedAreas.find(({ name }) => name === part);
 
     return new AuthorizationValueObject({ blockedBy, refusals });
+  }
+
+  /** One refusal per incoming file that is scratch, forced, or in no place; files under `openspec/changes/<name>/` outside `archive/` are left to the use case. */
+  admitToHistory(files: IncomingFileParams[], places: CommitPlacesParams): AuthorizationValueObject {
+    const changeFiles = new ChangeFileService();
+
+    const refusals = files.flatMap(({ path, forced }): RefusalParams[] => {
+      if (PlantAggregate.isScratch(path, places.scratch))
+        return [{ path, reason: `\`${path}\` is tool scratch output and never enters the history: leave it out of the commit (\`git restore --staged ${path}\`) and delete it. Never bypass this guard.` }];
+
+      if (forced)
+        return [{ path, reason: `\`${path}\` is ignored by the project and never enters the history: leave it out of the commit (\`git restore --staged ${path}\`) and never add it by force. Never bypass this guard.` }];
+
+      if (changeFiles.fileOf(path) || this.places(path, places)) return [];
+
+      return [changeFiles.unplaced(path)];
+    });
+
+    return new AuthorizationValueObject({ refusals });
+  }
+
+  private places(path: string, places: CommitPlacesParams): boolean {
+    if (this.resolve(path).kind !== PathKind.Outside) return true;
+    const name = path.split("/").at(-1);
+
+    const standard = places.standard.some((entry) => entry.includes("/") ? path === entry : name === entry);
+    const within = (root: string) => path === root || path.startsWith(`${root}/`);
+
+    return standard || places.committable.some(({ paths }) => paths.some((root) => within(root.replace(/\/+$/, ""))));
+  }
+
+  private static isScratch(path: string, scratch: string[]): boolean {
+    const segments = path.split("/");
+
+    return scratch.some((entry) => segments.includes(entry.replace(/\/+$/, "")));
   }
 
   private refusalOf(path: string, started: WorkOrderEntity[]): RefusalParams | undefined {

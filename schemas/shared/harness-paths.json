@@ -7,6 +7,10 @@
   "specifications": "openspec/specs",
   "decisions": "openspec/adr",
   "procedures": "openspec/runbooks",
+  "commits": {
+    "scratch": [".playwright-cli/", ".impeccable/", "playwright-report/", "test-results/", "blob-report/", ".fallow/"],
+    "standard": ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "package-lock.json", "yarn.lock", "apm.yml", "apm.lock.yaml", "AGENTS.md", "CLAUDE.md", "README.md", ".gitignore", "openspec/config.yaml", ".claude/apm-hooks.json"]
+  },
   "agents": {
     "claude": {
       "skills": ".claude/skills",

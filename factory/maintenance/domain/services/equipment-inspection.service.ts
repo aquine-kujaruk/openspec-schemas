@@ -8,6 +8,7 @@ import {
 } from "../schemas/equipment-reading.schema.ts";
 
 import { MaintenanceKind } from "../schemas/maintenance-item.schema.ts";
+import { EquipmentInstallationService } from "./equipment-installation.service.ts";
 
 export class EquipmentInspectionService {
   findings(equipment: EquipmentEntity, reading: EquipmentReadingParams): EquipmentFinding[] {
@@ -51,6 +52,20 @@ export class EquipmentInspectionService {
     if (roots.length)
       missing("the consolidated roots", `${roots.join(", ")} ${roots.length > 1 ? "do" : "does"} not exist`, {
         repair: { kind: RepairKind.Roots, paths: roots },
+      });
+
+    const { scratch } = reading;
+    const section = new EquipmentInstallationService().ignoreSectionOf(scratch.text);
+    const ignoreRepair = { kind: RepairKind.Ignore, file: scratch.file, before: scratch.text };
+
+    if (!section)
+      missing("the scratch ignore block", `\`${scratch.file}\` does not hold the package's scratch section`, { repair: ignoreRepair });
+    else if (section.join("\n") !== scratch.expected.join("\n"))
+      found.push({
+        kind: MaintenanceKind.Drift,
+        requirement: "the scratch ignore block",
+        detail: `the scratch section of \`${scratch.file}\` differs from the package's list`,
+        repair: ignoreRepair,
       });
 
     const { e2e, workspace, testRunner, typeChecker, types } = equipment.project;

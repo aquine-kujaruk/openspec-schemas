@@ -1,0 +1,5 @@
+schema: clean-backend
+created: 2026-12-06
+x-linked: [ install-commit-guard ]
+x-stage: "Phase 2: An agent's commit or push carries only placed files"
+x-verified: dc318a22780e2f0a28999d9dcee046f16257ac267982a43bed01a4b70e24da82

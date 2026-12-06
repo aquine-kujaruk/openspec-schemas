@@ -1,12 +1,18 @@
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
-import { filesOfHook } from "../../../shared/framework/hook-input.ts";
+import { resolve } from "node:path";
+import { filesOfHook, projectOf } from "../../../shared/framework/hook-input.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { FactoryConfig } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { ProjectConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
+import { AuthorizeCommitUseCase } from "../../application/use-cases/authorize-commit.use-case.ts";
 import { AuthorizeWriteUseCase } from "../../application/use-cases/authorize-write.use-case.ts";
 import type { WorkOrderParams } from "../../domain/schemas/work-order.schema.ts";
+import { GitCommandValueObject } from "../../domain/value-objects/git-command.value-object.ts";
+import { HistoryAdapter } from "../../infrastructure/adapters/history.adapter.ts";
 import { PlantAdapter } from "../../infrastructure/adapters/plant.adapter.ts";
+import { HistoryRepositoryImplementation } from "../../infrastructure/repository-implementations/history.repository-implementation.ts";
 import { PlantRepositoryImplementation } from "../../infrastructure/repository-implementations/plant.repository-implementation.ts";
+import { AuthorizeCommitSaga } from "../sagas/authorize-commit.saga.ts";
 import { AuthorizeWriteSaga } from "../sagas/authorize-write.saga.ts";
 
 type Products = {
@@ -20,20 +26,55 @@ type Building = (root: string) => Promise<Array<{ name: string; schema: string; 
 
 export class ChangeControlController extends BaseController {
   static async authorizeWrite(request: CliRequest): Promise<ControllerResult<{ refusals: string[] }>> {
-    const cwd = this.workingDirectory(request);
     const root = this.projectOf(request);
+    const plant = this.plantOf(root, this.workingDirectory(request));
     const paths = this.filesOf(request);
 
     const saga = new AuthorizeWriteSaga({
-      prepare: async () => {
-        const plant = new PlantRepositoryImplementation(new PlantAdapter(root, cwd, await this.configuration(root)));
-
-        return new AuthorizeWriteUseCase(plant).prepare(paths);
-      },
+      prepare: () => new AuthorizeWriteUseCase(plant()).prepare(paths),
       listReleased: () => this.released(root),
     });
 
-    const refusals = (await saga.execute()).refusals.map(({ reason }) => reason);
+    return this.verdict(await saga.execute());
+  }
+
+  /** Judges the command in the repository it commits or pushes in, never in `CLAUDE_PROJECT_DIR`'s, and refuses it when judging fails. */
+  static async authorizeCommit(request: CliRequest): Promise<ControllerResult<{ refusals: string[] }>> {
+    const cwd = this.workingDirectory(request);
+    const command = this.commandOf(request);
+    const history = new HistoryAdapter(cwd);
+
+    const commitSaga = new AuthorizeCommitSaga({
+      prepare: () => {
+        const { directory } = GitCommandValueObject.of(command);
+        const top = history.repository(directory) ?? resolve(cwd, directory ?? ".");
+
+        return new AuthorizeCommitUseCase(this.plantOf(projectOf(top), top)(), new HistoryRepositoryImplementation(history)).prepare(command);
+      },
+    });
+
+    try {
+      return this.verdict(await commitSaga.execute());
+    } catch (error) {
+      return this.verdict({ refusals: [{ reason: this.unjudged(command, error) }] });
+    }
+  }
+
+  /** The plant of a project, which reads the configuration only when a use case first needs it. */
+  private static plantOf(root: string, cwd: string) {
+    return () => new PlantRepositoryImplementation(new PlantAdapter(root, cwd, () => this.configuration(root)));
+  }
+
+  private static unjudged(command: string | string[], error: unknown): string {
+    const messages: string[] = [];
+    for (let cause = error; cause instanceof Error && messages.length < 4; cause = cause.cause) messages.push(cause.message);
+    const text = Array.isArray(command) ? command.join(" ") : command;
+
+    return `The commit guard could not judge \`${text}\`: ${messages.join(": ") || String(error)}. Fix what failed, or ask the person to run the command by hand. Never bypass this guard.`;
+  }
+
+  private static verdict({ refusals: refused }: { refusals: Array<{ reason: string }> }): ControllerResult<{ refusals: string[] }> {
+    const refusals = refused.map(({ reason }) => reason);
 
     return refusals.length
       ? { data: { refusals }, warnings: refusals, failure: { kind: "refused", message: "" } }
@@ -59,6 +100,7 @@ export class ChangeControlController extends BaseController {
       ],
       additions: config?.protectedAreas,
       restrictedAreas: config?.restrictedAreas ?? [],
+      committableAreas: config?.committableAreas ?? [],
     };
   }
 
@@ -70,6 +112,14 @@ export class ChangeControlController extends BaseController {
 
   private static hookInput(request: CliRequest): Record<string, unknown> {
     return request.args.length ? {} : request.input;
+  }
+
+  private static commandOf(request: CliRequest): string | string[] {
+    if (request.args.length) return request.args.join(" ");
+    const tool = this.hookInput(request).tool_input;
+    const command = typeof tool === "object" && tool !== null && "command" in tool ? tool.command : undefined;
+
+    return typeof command === "string" || (Array.isArray(command) && command.every((part) => typeof part === "string")) ? command : "";
   }
 
   private static filesOf(request: CliRequest): string[] {

@@ -7,6 +7,7 @@ export const RepairKind = {
   Default: "default",
   Roots: "roots",
   Instruction: "instruction",
+  Ignore: "ignore",
 } as const;
 
 const RepairKindSchema = z.enum(RepairKind);
@@ -17,6 +18,7 @@ const EquipmentRepairSchema = z.discriminatedUnion("kind", [
   z.object({ kind: RepairKindSchema.extract(["Default"]) }),
   z.object({ kind: RepairKindSchema.extract(["Roots"]), paths: z.array(z.string()) }),
   z.object({ kind: RepairKindSchema.extract(["Instruction"]), file: z.string(), before: z.string().optional() }),
+  z.object({ kind: RepairKindSchema.extract(["Ignore"]), file: z.string(), before: z.string().optional() }),
 ]);
 
 export type EquipmentRepairParams = z.infer<typeof EquipmentRepairSchema>;
@@ -45,6 +47,7 @@ const EquipmentReadingSchema = z.object({
   modulePackages: z.boolean(),
   node: z.string(),
   agents: z.array(AgentReadingSchema),
+  scratch: z.object({ file: z.string(), expected: z.array(z.string()), text: z.string().optional() }),
 });
 
 export type EquipmentReadingParams = z.infer<typeof EquipmentReadingSchema>;

@@ -1,0 +1,5 @@
+schema: spec-plan
+created: 2026-12-06
+x-linked: [ commit-guard ]
+x-stage: "Phase 1: Every agent's git commands pass the commit guard"
+x-verified: 5b151406507e91dab61527df1c43499b22ded8547645df6c9879f399595b99c2

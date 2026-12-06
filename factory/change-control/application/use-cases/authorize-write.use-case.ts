@@ -1,11 +1,12 @@
 import { PlantAggregate } from "../../domain/aggregates/plant.aggregate.ts";
 import { AuthorizationValueObject } from "../../domain/value-objects/authorization.value-object.ts";
-import { ChangeContentsValueObject } from "../../../shared/domain/value-objects/change-contents.value-object.ts";
+import { ChangeFileService } from "../../domain/services/change-file.service.ts";
 import type { WorkOrderParams } from "../../domain/schemas/work-order.schema.ts";
 import type { PlantRepositoryInterface } from "../repository-interfaces/plant.repository-interface.ts";
 
 export class AuthorizeWriteUseCase {
   private readonly plants: PlantRepositoryInterface;
+  private readonly changeFiles = new ChangeFileService();
 
   constructor(plants: PlantRepositoryInterface) {
     this.plants = plants;
@@ -19,7 +20,7 @@ export class AuthorizeWriteUseCase {
     const response = await this.plants.readPlant();
     const plant = PlantAggregate.from(response);
     const paths = this.projectPaths(files);
-    const undeclared = paths.flatMap((path) => this.changeRefusal(path) ?? []);
+    const undeclared = paths.flatMap((path) => this.changeFiles.refusalOf(path, (change) => this.plants.changeDeclaration(change), false) ?? []);
 
     return {
       needsReleasedWorkOrders: plant.needsReleasedWorkOrders(paths),
@@ -31,18 +32,6 @@ export class AuthorizeWriteUseCase {
           refusals: [...authorization.refusals, ...undeclared],
         });
       },
-    };
-  }
-
-  private changeRefusal(path: string) {
-    const file = /^openspec\/changes\/(?!archive\/)([^/]+)\/(.+)$/.exec(path);
-    if (!file) return undefined;
-    const declaration = this.plants.changeDeclaration(file[1]!);
-    if (!declaration || new ChangeContentsValueObject(declaration).declares(file[2]!)) return undefined;
-
-    return {
-      path,
-      reason: `${path} is undeclared. The change's schema declares ${[...declaration.artifacts, ...declaration.records].join(", ")}. Ask the person where the new file belongs.`,
     };
   }
 

@@ -19,6 +19,9 @@ import { InMemoryEquipmentRepository } from "./repositories/in-memory-equipment.
 const FLOW = "Every intention that changes something enters through the plan skill.";
 const E2E = { e2e: "0.22.0", "@e2e-dev/web": "0.15.4", "@e2e-dev/acp": "0.1.0" };
 const PHASES = ["plan", "implement", "verify", "archive", "feedback"];
+const SCRATCH = [".playwright-cli/", ".impeccable/", "test-results/"];
+const SCRATCH_BLOCK = new EquipmentInstallationService().withIgnoreSection(undefined, SCRATCH).trim();
+const OWN_IGNORE = /^own-\d+\/$/;
 
 export function createSteps() {
   const repository = new InMemoryEquipmentRepository();
@@ -39,6 +42,8 @@ export function createSteps() {
   let projectPackages: Record<string, string> = {};
   let outcome: MaintenanceReportAggregate | null = null;
   let instructionAgent = "codex";
+  let ignoreOwn = 0;
+  let ignoreBlock = "current";
 
   const project = () => {
     repository.equipment = new EquipmentEntity({
@@ -99,8 +104,18 @@ export function createSteps() {
         unwiredGuards: lacks("the guards", name) ? ["factory write authorize"] : [],
         hooks: `.${name}/hooks.json`,
       })),
+      scratch: { file: ".gitignore", expected: SCRATCH, text: ignoreText() },
     };
   };
+  const ignoreText = (): string | undefined => {
+    const own = Array.from({ length: ignoreOwn }, (_, i) => `own-${i + 1}/`).join("\n");
+    const block = lacking.has("the scratch ignore block") ? "absent" : ignoreBlock;
+    if (block === "absent") return own ? `${own}\n` : undefined;
+    const installation = new EquipmentInstallationService();
+
+    return installation.withIgnoreSection(own, block === "outdated" ? SCRATCH.slice(0, 1) : SCRATCH);
+  };
+  const ignored = () => repository.reading.scratch.text ?? "";
   const instruction = () =>
     repository.reading.agents.find(({ name }) => name === instructionAgent)?.instructionText ?? "";
 
@@ -199,6 +214,13 @@ export function createSteps() {
     productModulePackagesSetting(packages: string) {
       modulePackages = packages === "on";
     },
+    ignoreFileWithOwnLines(ownLines: string): void {
+      ignoreOwn = Number(ownLines);
+    },
+    scratchBlockIs(section: string): void {
+      expect(["absent", "current", "outdated"]).toContain(section);
+      ignoreBlock = section;
+    },
 
     // Action
     async runSetupWithRepair(): Promise<void> {
@@ -256,6 +278,13 @@ export function createSteps() {
       const notes = outcome!.items.filter(({ kind }) => kind === MaintenanceKind.Note).map(({ detail }) => detail);
       if (note === "nothing about a legacy product") expect(notes.join("\n")).not.toContain("is legacy");
       else expect(notes.join("\n")).toContain(note);
+    },
+    ignoreFileHoldsScratchBlock(copies: string): void {
+      expect(ignored().split(SCRATCH_BLOCK)).toHaveLength(Number(copies) + 1);
+      expect(ignored().split("# factory:start")).toHaveLength(Number(copies) + 1);
+    },
+    ignoreFileOwnLines(ownLinesAfter: string): void {
+      expect(ignored().split("\n").filter((line) => OWN_IGNORE.test(line))).toHaveLength(Number(ownLinesAfter));
     },
   };
 }

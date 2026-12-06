@@ -80,6 +80,7 @@ function repository(overrides: Partial<EquipmentAuthority> = {}) {
     run: (command, args, cwd) =>
       command === "pnpm" ? pnpm(command, args, cwd) : { status: 0, stdout: "", stderr: "" },
     withSection: (own, instructions) => installation.withSection(own, instructions),
+    withIgnoreSection: (own, entries) => installation.withIgnoreSection(own, entries),
     pinnedVersion: (command, manifest, lock) => installation.pinnedVersion(command, manifest, lock),
     readRules: async () => [],
     ...overrides,
@@ -123,6 +124,7 @@ it.each([
     loadEnv: (_root, env) => env,
     run: () => ({ status: 0, stdout: "", stderr: "" }),
     withSection: (own, instructions) => installation.withSection(own, instructions),
+    withIgnoreSection: (own, entries) => installation.withIgnoreSection(own, entries),
     pinnedVersion: (command, manifest, lockfile) => installation.pinnedVersion(command, manifest, lockfile),
     readRules: async () => [],
   });
@@ -160,7 +162,7 @@ it.each([undefined, "1.1.0"])(
 
     expect(report!.status, JSON.stringify(report!.items)).toBe(0);
     expect(report!.items.filter((item) => item.isLack).map((item) => item.report)).toEqual(
-      Array.from({ length: 5 }, () => "repaired"),
+      Array.from({ length: 6 }, () => "repaired"),
     );
     expect(JSON.parse(read("node_modules/factory/package.json")).version).toBe(VERSION);
     expect(JSON.parse(read("package.json")).devDependencies.factory).toMatch(
@@ -173,6 +175,7 @@ it.each([undefined, "1.1.0"])(
     for (const directory of ["openspec/specs", "openspec/adr", "openspec/runbooks"])
       expect(read(`${directory}/.gitkeep`)).toBe("");
     expect(read("AGENTS.md")).toBe(`Project rule.\n\n<!-- apm:start -->\n${FLOW}\n<!-- apm:end -->\n`);
+    expect(read(".gitignore")).toContain("# factory:start\n.playwright-cli/\n");
     expect(parse(read("apm.yml")).compilation.agents_md).toEqual({
       mode: "managed_section",
       start_marker: "<!-- apm:start -->",

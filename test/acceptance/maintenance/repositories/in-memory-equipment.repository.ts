@@ -17,6 +17,7 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     modulePackages: false,
     node: "22.22.3",
     agents: [],
+    scratch: { file: ".gitignore", expected: [] },
   };
   defaultSchema?: string;
   lockfileVersion?: string;
@@ -75,6 +76,9 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
           );
         break;
       }
+      case RepairKind.Ignore:
+        reading.scratch.text = new EquipmentInstallationService().withIgnoreSection(repair.before, reading.scratch.expected);
+        break;
     }
   }
 
