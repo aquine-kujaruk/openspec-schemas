@@ -279,6 +279,7 @@ Run `pnpm run test:changed` after each task, then close the phase with both chec
 ## Feedback
 
 - **the implement phase**: the plain scenario 'committing an ignored file an earlier command staged by force is refused' becomes a one-row Scenario Outline with the same values, so its steps take the placeholders the outlines give them; behaviour unchanged, no phase undone
+- **the verify phase**: whole-product checks failed: IGNORE_SECTION was exported with no consumer, and the new code lifted duplication to 2.1% (over 2.0%). IGNORE_SECTION is now module-private; CommittableAreaSchema and AdditionalAreaSchema share one shape, the change-file judgement of both use cases moved into ChangeFileService.refusalOf, the controller builds its plant through one helper, and the redirection filter of GitCommandValueObject no longer clones its push loop (duplication 1.92%). No phase undone
 
 ## Next step
 

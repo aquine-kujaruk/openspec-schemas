@@ -12,7 +12,17 @@ export class ChangeFileService {
     return found ? { change: found[1]!, file: found[2]! } : undefined;
   }
 
-  undeclared(path: string, file: string, declaration: ChangeContentsParams): RefusalParams | undefined {
+  /** The refusal of a file under an open change's folder that the change's schema does not declare; one under a change that does not exist is refused as having no place only when `unplacedWithoutChange`. */
+  refusalOf(path: string, declarationOf: (change: string) => ChangeContentsParams | undefined, unplacedWithoutChange: boolean): RefusalParams | undefined {
+    const found = this.fileOf(path);
+    if (!found) return undefined;
+    const declaration = declarationOf(found.change);
+    if (!declaration) return unplacedWithoutChange ? this.unplaced(path) : undefined;
+
+    return this.undeclared(path, found.file, declaration);
+  }
+
+  private undeclared(path: string, file: string, declaration: ChangeContentsParams): RefusalParams | undefined {
     if (new ChangeContentsValueObject(declaration).declares(file)) return undefined;
 
     return {

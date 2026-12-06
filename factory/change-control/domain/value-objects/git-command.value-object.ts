@@ -131,16 +131,14 @@ export class GitCommandValueObject {
   }
 
   private static withoutRedirections(words: string[]): string[] {
-    const kept: string[] = [];
+    let target = false;
 
-    for (let index = 0; index < words.length; index++) {
-      const word = words[index]!;
+    return words.filter((word) => {
+      const kept = !target && !/^\d*[<>]/.test(word) && !REDIRECTION.test(word);
+      target = REDIRECTION.test(word) && !/\d$/.test(word);
 
-      if (REDIRECTION.test(word)) index += /\d$/.test(word) ? 0 : 1;
-      else if (!/^\d*[<>]/.test(word)) kept.push(word);
-    }
-
-    return kept;
+      return kept;
+    });
   }
 
   private static joined(base: string | undefined, path: string | undefined): string | undefined {

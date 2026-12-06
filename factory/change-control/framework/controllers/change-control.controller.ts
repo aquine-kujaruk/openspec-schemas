@@ -24,16 +24,11 @@ type Building = (root: string) => Promise<Array<{ name: string; schema: string; 
 
 export class ChangeControlController extends BaseController {
   static async authorizeWrite(request: CliRequest): Promise<ControllerResult<{ refusals: string[] }>> {
-    const cwd = this.workingDirectory(request);
-    const root = this.projectOf(request);
+    const { root, plant } = this.plantOf(request);
     const paths = this.filesOf(request);
 
     const saga = new AuthorizeWriteSaga({
-      prepare: async () => {
-        const plant = new PlantRepositoryImplementation(new PlantAdapter(root, cwd, await this.configuration(root)));
-
-        return new AuthorizeWriteUseCase(plant).prepare(paths);
-      },
+      prepare: () => new AuthorizeWriteUseCase(plant()).prepare(paths),
       listReleased: () => this.released(root),
     });
 
@@ -41,20 +36,22 @@ export class ChangeControlController extends BaseController {
   }
 
   static async authorizeCommit(request: CliRequest): Promise<ControllerResult<{ refusals: string[] }>> {
-    const cwd = this.workingDirectory(request);
-    const root = this.projectOf(request);
+    const { cwd, plant } = this.plantOf(request);
     const command = this.commandOf(request);
 
     const commitSaga = new AuthorizeCommitSaga({
-      prepare: () => {
-        const plant = new PlantRepositoryImplementation(new PlantAdapter(root, cwd, () => this.configuration(root)));
-        const history = new HistoryRepositoryImplementation(new HistoryAdapter(cwd));
-
-        return new AuthorizeCommitUseCase(plant, history).prepare(command);
-      },
+      prepare: () => new AuthorizeCommitUseCase(plant(), new HistoryRepositoryImplementation(new HistoryAdapter(cwd))).prepare(command),
     });
 
     return this.verdict(await commitSaga.execute());
+  }
+
+  /** The plant of the request's project, which reads the configuration only when a use case first needs it. */
+  private static plantOf(request: CliRequest) {
+    const cwd = this.workingDirectory(request);
+    const root = this.projectOf(request);
+
+    return { cwd, root, plant: () => new PlantRepositoryImplementation(new PlantAdapter(root, cwd, () => this.configuration(root))) };
   }
 
   private static verdict({ refusals: refused }: { refusals: Array<{ reason: string }> }): ControllerResult<{ refusals: string[] }> {

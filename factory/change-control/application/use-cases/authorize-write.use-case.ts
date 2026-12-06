@@ -20,7 +20,7 @@ export class AuthorizeWriteUseCase {
     const response = await this.plants.readPlant();
     const plant = PlantAggregate.from(response);
     const paths = this.projectPaths(files);
-    const undeclared = paths.flatMap((path) => this.changeRefusal(path) ?? []);
+    const undeclared = paths.flatMap((path) => this.changeFiles.refusalOf(path, (change) => this.plants.changeDeclaration(change), false) ?? []);
 
     return {
       needsReleasedWorkOrders: plant.needsReleasedWorkOrders(paths),
@@ -33,14 +33,6 @@ export class AuthorizeWriteUseCase {
         });
       },
     };
-  }
-
-  private changeRefusal(path: string) {
-    const found = this.changeFiles.fileOf(path);
-    if (!found) return undefined;
-    const declaration = this.plants.changeDeclaration(found.change);
-
-    return declaration ? this.changeFiles.undeclared(path, found.file, declaration) : undefined;
   }
 
   private projectPaths(files: string[]): string[] {

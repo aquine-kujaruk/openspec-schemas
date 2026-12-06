@@ -1,5 +1,5 @@
 export const SECTION = { start: "<!-- apm:start -->", end: "<!-- apm:end -->" };
-export const IGNORE_SECTION = { start: "# factory:start", end: "# factory:end" };
+const IGNORE_SECTION = { start: "# factory:start", end: "# factory:end" };
 
 type PinLock = {
   importers?: Record<string, { devDependencies?: Record<string, { version: string }> }>;

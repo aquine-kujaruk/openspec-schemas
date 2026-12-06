@@ -1,6 +1,4 @@
 import { PlantAggregate } from "../../domain/aggregates/plant.aggregate.ts";
-import type { RefusalParams } from "../../domain/schemas/authorization.schema.ts";
-import type { IncomingFileParams } from "../../domain/schemas/commit.schema.ts";
 import { ChangeFileService } from "../../domain/services/change-file.service.ts";
 import { AuthorizationValueObject } from "../../domain/value-objects/authorization.value-object.ts";
 import { GitCommandValueObject } from "../../domain/value-objects/git-command.value-object.ts";
@@ -38,16 +36,8 @@ export class AuthorizeCommitUseCase {
 
     const admitted = PlantAggregate.from(response).admitToHistory(files, places);
     const refused = new Set(admitted.refusals.map(({ path }) => path));
-    const undeclared = files.flatMap((file) => refused.has(file.path) ? [] : this.changeRefusal(file) ?? []);
+    const undeclared = files.flatMap(({ path }) => refused.has(path) ? [] : this.changeFiles.refusalOf(path, (change) => this.plants.changeDeclaration(change), true) ?? []);
 
     return new AuthorizationValueObject({ refusals: [...admitted.refusals, ...undeclared] });
-  }
-
-  private changeRefusal({ path }: IncomingFileParams): RefusalParams | undefined {
-    const found = this.changeFiles.fileOf(path);
-    if (!found) return undefined;
-    const declaration = this.plants.changeDeclaration(found.change);
-
-    return declaration ? this.changeFiles.undeclared(path, found.file, declaration) : this.changeFiles.unplaced(path);
   }
 }

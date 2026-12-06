@@ -31,19 +31,15 @@ const LayoutAreaSchema = z.object({
 export const LayoutResponseSchema = z.array(LayoutAreaSchema);
 export type LayoutResponse = z.infer<typeof LayoutResponseSchema>;
 
-export const AdditionalAreaSchema = z.strictObject({
-  name: z.string().trim().min(1),
-  paths: z.array(z.string().trim().min(1)).min(1),
-  guidance: z.string().trim().min(1),
-});
-
-export const CommitPlacesResponseSchema = CommitPlacesSchema;
-export type CommitPlacesResponse = z.infer<typeof CommitPlacesResponseSchema>;
-
 export const CommittableAreaSchema = z.strictObject({
   name: z.string().trim().min(1),
   paths: z.array(z.string().trim().min(1)).min(1),
 });
+
+export const AdditionalAreaSchema = CommittableAreaSchema.extend({ guidance: z.string().trim().min(1) });
+
+export const CommitPlacesResponseSchema = CommitPlacesSchema;
+export type CommitPlacesResponse = z.infer<typeof CommitPlacesResponseSchema>;
 
 export interface PlantAdapterInterface {
   readLayout(): Promise<LayoutResponse>;
