@@ -28,8 +28,8 @@ export class EquipmentInstallationService {
   ignoreSectionOf(own: string | undefined): string[] | undefined {
     const before = own ?? "";
     const start = before.indexOf(IGNORE_SECTION.start);
-    const end = before.indexOf(IGNORE_SECTION.end);
-    if (start === -1 || end <= start) return undefined;
+    const end = start === -1 ? -1 : before.indexOf(IGNORE_SECTION.end, start);
+    if (end === -1) return undefined;
 
     return before.slice(start + IGNORE_SECTION.start.length, end)
       .split("\n").map((line) => line.trim()).filter(Boolean);
@@ -39,9 +39,9 @@ export class EquipmentInstallationService {
     const section = `${markers.start}\n${body}\n${markers.end}`;
     const before = own ?? "";
     const start = before.indexOf(markers.start);
-    const end = before.indexOf(markers.end);
+    const end = start === -1 ? -1 : before.indexOf(markers.end, start);
 
-    if (start !== -1 && end > start) {
+    if (end !== -1) {
       return before.slice(0, start) + section + before.slice(end + markers.end.length);
     }
 

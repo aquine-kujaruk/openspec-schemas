@@ -50,3 +50,11 @@ it("reads the entries of the scratch section, or none when the file lacks it", (
   expect(service.ignoreSectionOf("dist/\n")).toBeUndefined();
   expect(service.ignoreSectionOf(undefined)).toBeUndefined();
 });
+
+it("finds the section after an end marker the project wrote before it, and keeps it once", () => {
+  const before = `# factory:end (old)\nnode_modules/\n\n${BLOCK}`;
+
+  expect(service.ignoreSectionOf(before)).toEqual(SCRATCH);
+  expect(service.withIgnoreSection(before, SCRATCH)).toBe(before);
+  expect(service.withIgnoreSection(service.withIgnoreSection("# factory:end (old)\n", SCRATCH), SCRATCH).split("# factory:start")).toHaveLength(2);
+});
