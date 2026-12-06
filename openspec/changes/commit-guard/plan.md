@@ -144,7 +144,7 @@ export type CommittableAreaAddition = { name: string; paths: string[] };
 committableAreas?: CommittableAreaAddition[];
 ```
 
-- [ ] app-domain: add `CommittableAreaAddition` and the optional `committableAreas` field of `ProjectConfig` in `factory/shared/domain/schemas/configuration.schema.ts`.
+- [x] app-domain: add `CommittableAreaAddition` and the optional `committableAreas` field of `ProjectConfig` in `factory/shared/domain/schemas/configuration.schema.ts`.
 
 The domain names what enters the history, what the package and the project declare, and what a shell command does with git. `GitCommandValueObject` reads the command text only; it never runs git.
 
@@ -190,9 +190,9 @@ admitToHistory(files: IncomingFileParams[], places: CommitPlacesParams): Authori
 
 A file is refused, in this order: under a scratch place (any path segment equal to an entry without its slash) or forced, with "`<path>` is tool scratch output and never enters the history: leave it out of the commit (`git restore --staged <path>`) and delete it"; then, when `resolve` finds it outside and no standard entry or committable area covers it, with "`<path>` has no place in this project: it is outside the products, `openspec/` and the committable areas of `factory.config.ts`. Leave it out of the commit, or ask the person to declare its place in `committableAreas` or to commit it by hand. Never bypass this guard." Harness, restricted and product paths pass, and so do the agents' places. The domain tasks go in series:
 
-- [ ] app-domain: write `GitAction`, `IncomingFileSchema`, `CommitPlacesSchema` and their `Params` types in `factory/change-control/domain/schemas/commit.schema.ts`.
-- [ ] app-domain: write `GitCommandValueObject` in `factory/change-control/domain/value-objects/git-command.value-object.ts`, splitting subcommands on `&&`, `||`, `;`, `|` and new lines outside quotes, reading a `sh|bash|zsh -c|-lc` wrapper through its script, and skipping leading `VAR=value` assignments and git's global options.
-- [ ] app-domain: add `admitToHistory` to `PlantAggregate` in `factory/change-control/domain/aggregates/plant.aggregate.ts`, with the two refusal texts above.
+- [x] app-domain: write `GitAction`, `IncomingFileSchema`, `CommitPlacesSchema` and their `Params` types in `factory/change-control/domain/schemas/commit.schema.ts`.
+- [x] app-domain: write `GitCommandValueObject` in `factory/change-control/domain/value-objects/git-command.value-object.ts`, splitting subcommands on `&&`, `||`, `;`, `|` and new lines outside quotes, reading a `sh|bash|zsh -c|-lc` wrapper through its script, and skipping leading `VAR=value` assignments and git's global options.
+- [x] app-domain: add `admitToHistory` to `PlantAggregate` in `factory/change-control/domain/aggregates/plant.aggregate.ts`, with the two refusal texts above.
 
 The application reads the incoming files through a new repository and the places through the plant repository.
 
@@ -220,9 +220,9 @@ export class AuthorizeCommitUseCase {
 
 `authorize` reads the incoming files, the plant and the places, and splits off the files under `openspec/changes/<name>/` outside `archive/`. It calls `admitToHistory` on the rest, and for each change file adds a refusal unless `<name>` is an active change whose schema declares it: the text `AuthorizeWriteUseCase.changeRefusal` writes when the change exists, the no-place text when it does not. Scratch and forced files under a change are refused as well. When the duplication check flags the copy, move that check into one domain service both use cases call.
 
-- [ ] app-domain: write `HistoryRepositoryInterface` in `factory/change-control/application/repository-interfaces/history.repository-interface.ts`.
-- [ ] app-domain: add `readCommitPlaces` to `PlantRepositoryInterface` in `factory/change-control/application/repository-interfaces/plant.repository-interface.ts`.
-- [ ] app-domain: write `AuthorizeCommitUseCase` in `factory/change-control/application/use-cases/authorize-commit.use-case.ts`; `prepare` returns `judged: false` and an allowing `authorize` that reads nothing when `GitCommandValueObject.of(command).actions` is empty.
+- [x] app-domain: write `HistoryRepositoryInterface` in `factory/change-control/application/repository-interfaces/history.repository-interface.ts`.
+- [x] app-domain: add `readCommitPlaces` to `PlantRepositoryInterface` in `factory/change-control/application/repository-interfaces/plant.repository-interface.ts`.
+- [x] app-domain: write `AuthorizeCommitUseCase` in `factory/change-control/application/use-cases/authorize-commit.use-case.ts`; `prepare` returns `judged: false` and an allowing `authorize` that reads nothing when `GitCommandValueObject.of(command).actions` is empty.
 
 Infrastructure asks git, in the command's `directory` resolved against the hook's `cwd`. For a commit: the files `git diff --cached --name-only --diff-filter=A` lists, plus for each `git add` of the command the paths `git add --dry-run <args>` prints that `git ls-files --error-unmatch` does not know; when the command is `uncertain`, or a dry run fails for any reason other than ignored paths, every path `git ls-files --others --exclude-standard` lists as well. For a push: every path `git log HEAD <pushed> --not --remotes --diff-filter=A --name-only --format=` lists. Each incoming file is `forced` when `git check-ignore -q --no-index` matches it. A command that commits and pushes gets both lists.
 
@@ -240,12 +240,12 @@ export interface HistoryAdapterInterface {
 
 These go in series:
 
-- [ ] infrastructure: write `IncomingResponseSchema` and `HistoryAdapterInterface` in `factory/change-control/infrastructure/adapter-interfaces/history.adapter-interface.ts`.
-- [ ] infrastructure: add `CommitPlacesResponseSchema` and `committableAreas` to the plant configuration in `factory/change-control/infrastructure/adapter-interfaces/plant.adapter-interface.ts`.
-- [ ] adapters: write `HistoryAdapter` in `factory/change-control/infrastructure/adapters/history.adapter.ts` over `ProcessAdapter.capture`, running git in the project root and parsing every output with `IncomingResponseSchema`.
-- [ ] adapters: add `readCommitPlaces` to `PlantAdapter` in `factory/change-control/infrastructure/adapters/plant.adapter.ts`, from `HarnessAdapter.paths.commits` and the configuration's `committableAreas`, dropping an area whose paths are empty, absolute, `..`, `.` or negated, as `addedArea` does, and adding the agents' places of `HarnessAdapter.paths.agents` (`skills`, `instruction.rules`, `instruction.file`, `hooks`) as one place.
-- [ ] infrastructure: write `HistoryRepositoryImplementation` in `factory/change-control/infrastructure/repository-implementations/history.repository-implementation.ts`, combining the adapter's calls by the command's action.
-- [ ] infrastructure: add `readCommitPlaces` to `PlantRepositoryImplementation` in `factory/change-control/infrastructure/repository-implementations/plant.repository-implementation.ts`.
+- [x] infrastructure: write `IncomingResponseSchema` and `HistoryAdapterInterface` in `factory/change-control/infrastructure/adapter-interfaces/history.adapter-interface.ts`.
+- [x] infrastructure: add `CommitPlacesResponseSchema` and `committableAreas` to the plant configuration in `factory/change-control/infrastructure/adapter-interfaces/plant.adapter-interface.ts`.
+- [x] adapters: write `HistoryAdapter` in `factory/change-control/infrastructure/adapters/history.adapter.ts` over `ProcessAdapter.capture`, running git in the project root and parsing every output with `IncomingResponseSchema`.
+- [x] adapters: add `readCommitPlaces` to `PlantAdapter` in `factory/change-control/infrastructure/adapters/plant.adapter.ts`, from `HarnessAdapter.paths.commits` and the configuration's `committableAreas`, dropping an area whose paths are empty, absolute, `..`, `.` or negated, as `addedArea` does, and adding the agents' places of `HarnessAdapter.paths.agents` (`skills`, `instruction.rules`, `instruction.file`, `hooks`) as one place.
+- [x] infrastructure: write `HistoryRepositoryImplementation` in `factory/change-control/infrastructure/repository-implementations/history.repository-implementation.ts`, combining the adapter's calls by the command's action.
+- [x] infrastructure: add `readCommitPlaces` to `PlantRepositoryImplementation` in `factory/change-control/infrastructure/repository-implementations/plant.repository-implementation.ts`.
 
 The framework reads the command from the hook input (`tool_input.command`, a string or Codex's array, passed to `GitCommandValueObject.of` as it comes) and the working directory from its `cwd`, and builds the plant only inside the saga's second stage, as `authorizeWrite` does inside `prepare`, so a command that neither commits nor pushes reads no configuration.
 
@@ -257,24 +257,24 @@ export class AuthorizeCommitSaga {
 }
 ```
 
-- [ ] backend-framework: write `AuthorizeCommitSaga` in `factory/change-control/framework/sagas/authorize-commit.saga.ts` with `stagedSaga`, like `AuthorizeWriteSaga`.
-- [ ] backend-framework: add the source `authorizeCommit: { command: "commit authorize", usage: "commit authorize: judges a commit or a push the operator is about to run", input: true }` and its route to `factory/change-control/framework/handlers/change-control.routes.ts`.
-- [ ] backend-framework: add `ChangeControlController.authorizeCommit` in `factory/change-control/framework/controllers/change-control.controller.ts`, returning the refusals as `authorizeWrite` does, and pass `committableAreas: config?.committableAreas ?? []` through `configuration`.
-- [ ] adapters: add `${COMMAND} commit authorize` to `GUARDS` in `factory/maintenance/infrastructure/adapters/equipment.adapter.ts`, so setup reports an agent whose hooks lack it.
+- [x] backend-framework: write `AuthorizeCommitSaga` in `factory/change-control/framework/sagas/authorize-commit.saga.ts` with `stagedSaga`, like `AuthorizeWriteSaga`.
+- [x] backend-framework: add the source `authorizeCommit: { command: "commit authorize", usage: "commit authorize: judges a commit or a push the operator is about to run", input: true }` and its route to `factory/change-control/framework/handlers/change-control.routes.ts`.
+- [x] backend-framework: add `ChangeControlController.authorizeCommit` in `factory/change-control/framework/controllers/change-control.controller.ts`, returning the refusals as `authorizeWrite` does, and pass `committableAreas: config?.committableAreas ?? []` through `configuration`.
+- [x] adapters: add `${COMMAND} commit authorize` to `GUARDS` in `factory/maintenance/infrastructure/adapters/equipment.adapter.ts`, so setup reports an agent whose hooks lack it.
 
 The tests come last, in parallel with each other.
 
-- [ ] app-domain: run `pnpm run factory:dev gauge make` to generate `test/acceptance/change-control/authorize-commit.feature.test.ts` from the delta spec.
-- [ ] app-domain: write `InMemoryHistoryRepository` in `test/acceptance/change-control/repositories/in-memory-history.repository.ts`, seeded with tracked, untracked, staged, ignored and unpushed files.
-- [ ] app-domain: write the steps of `test/acceptance/change-control/authorize-commit.feature.steps.ts` (`productRoots`, `committableAreas`, `aboutToCommit`, `ignoredByProject`, `aboutToForceCommit`, `trackedFile`, `aboutToCommitTracked`, `unpushedCommitsAdd`, `aboutToPush`, `strayFiles`, `aboutToRun`, `stagedByForce`, `commitVerdict`, `pushVerdict`, `commandVerdict`, `refusalAdvises`) over `AuthorizeCommitUseCase`, the in-memory history and `test/acceptance/change-control/repositories/in-memory-plant.repository.ts`.
-- [ ] app-domain: add unit tests for `GitCommandValueObject` in `test/unit/change-control/domain/value-objects/git-command.value-object.test.ts`: `git status`, `pnpm run check`, `git add -A && git commit -m x`, `FOO=1 git -C apps/web push`, `git commit --amend`, `echo git commit`, `git commit -m "a && b"`, `git -c user.name=x commit -m x`, `git stage . && git commit -m x`, `git commit -m x && git push` (both actions), `git push origin feature:main` (pushes `feature`), `bash -lc 'git add -A && git commit -m x'` and `["bash", "-lc", "git add -A && git commit -m x"]` (additions `-A`), `git ls-files -o | xargs git add && git commit -m x` and `git add $(cat list) && git commit -m x` (uncertain), `cd ../other && git commit -m x` (directory `../other`).
-- [ ] Write `test/integration/change-control/history-adapter.test.ts`: in a temporary git repository, `HistoryAdapter` lists a staged new file, a file `git add -A` would add, a forced ignored file (added by the command, and staged earlier with `git add -f`), an unpushed added file on a branch without an upstream in a clone without `origin/HEAD`, a file an unpushed commit adds and a later one deletes, and never a modified tracked file.
-- [ ] Add the commit guard and `committableAreas` to `docs/flow.md`, in the paragraph that begins "Two guards hold the flow", which becomes three: what it lets into the history, that tracked files and the person's own commits pass, and how a project declares a committable area.
+- [x] app-domain: run `pnpm run factory:dev gauge make` to generate `test/acceptance/change-control/authorize-commit.feature.test.ts` from the delta spec.
+- [x] app-domain: write `InMemoryHistoryRepository` in `test/acceptance/change-control/repositories/in-memory-history.repository.ts`, seeded with tracked, untracked, staged, ignored and unpushed files.
+- [x] app-domain: write the steps of `test/acceptance/change-control/authorize-commit.feature.steps.ts` (`productRoots`, `committableAreas`, `aboutToCommit`, `ignoredByProject`, `aboutToForceCommit`, `trackedFile`, `aboutToCommitTracked`, `unpushedCommitsAdd`, `aboutToPush`, `strayFiles`, `aboutToRun`, `stagedByForce`, `commitVerdict`, `pushVerdict`, `commandVerdict`, `refusalAdvises`) over `AuthorizeCommitUseCase`, the in-memory history and `test/acceptance/change-control/repositories/in-memory-plant.repository.ts`.
+- [x] app-domain: add unit tests for `GitCommandValueObject` in `test/unit/change-control/domain/value-objects/git-command.value-object.test.ts`: `git status`, `pnpm run check`, `git add -A && git commit -m x`, `FOO=1 git -C apps/web push`, `git commit --amend`, `echo git commit`, `git commit -m "a && b"`, `git -c user.name=x commit -m x`, `git stage . && git commit -m x`, `git commit -m x && git push` (both actions), `git push origin feature:main` (pushes `feature`), `bash -lc 'git add -A && git commit -m x'` and `["bash", "-lc", "git add -A && git commit -m x"]` (additions `-A`), `git ls-files -o | xargs git add && git commit -m x` and `git add $(cat list) && git commit -m x` (uncertain), `cd ../other && git commit -m x` (directory `../other`).
+- [x] Write `test/integration/change-control/history-adapter.test.ts`: in a temporary git repository, `HistoryAdapter` lists a staged new file, a file `git add -A` would add, a forced ignored file (added by the command, and staged earlier with `git add -f`), an unpushed added file on a branch without an upstream in a clone without `origin/HEAD`, a file an unpushed commit adds and a later one deletes, and never a modified tracked file.
+- [x] Add the commit guard and `committableAreas` to `docs/flow.md`, in the paragraph that begins "Two guards hold the flow", which becomes three: what it lets into the history, that tracked files and the person's own commits pass, and how a project declares a committable area.
 
 Run `pnpm run test:changed` after each task, then close the phase with both checks.
 
-- [ ] Verify the factory side of the phase with `pnpm run check:factory`.
-- [ ] Verify the schemas side of the phase with `pnpm run check:schemas`.
+- [x] Verify the factory side of the phase with `pnpm run check:factory`.
+- [x] Verify the schemas side of the phase with `pnpm run check:schemas`.
 
 ## Feedback
 

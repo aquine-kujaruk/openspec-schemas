@@ -24,7 +24,7 @@ const CONFIG = HarnessAdapter.paths.configuration;
 const IGNORE_FILE = ".gitignore";
 const ROOTS = [HarnessAdapter.paths.specifications, HarnessAdapter.paths.decisions, HarnessAdapter.paths.procedures];
 export const PLACES = HarnessAdapter.paths.agents;
-const GUARDS = [`${COMMAND} write authorize`, `${COMMAND} stage hold`];
+const GUARDS = [`${COMMAND} write authorize`, `${COMMAND} commit authorize`, `${COMMAND} stage hold`];
 
 const text = (path: string): string | undefined => existsSync(path) ? readFileSync(path, "utf8") : undefined;
 

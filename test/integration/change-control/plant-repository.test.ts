@@ -91,6 +91,18 @@ describe("the command as an agent's hook", () => {
     ]);
   }, 60_000);
 
+  it("refuses a commit that adds a file with no place, and lets a command that does not commit through", () => {
+    const root = project();
+    for (const args of [["init", "-q"], ["add", "factory.config.ts"]]) spawnSync("git", args, { cwd: root });
+    write(root, "notes/session-log.md", "log\n");
+    const run = (command: string) => hook("commit authorize", root, { cwd: root, tool_name: "Bash", tool_input: { command } });
+
+    const refused = run("git add -A && git commit -m x");
+    expect(refused.status, refused.stderr).toBe(2);
+    expect(refused.stderr).toContain("`notes/session-log.md` has no place in this project");
+    expect([run("git status").status, run("git add factory.config.ts && git commit -m x").status]).toEqual([0, 0]);
+  }, 60_000);
+
   it("lets an agent finish, saying nothing, when no change is in implementation", () => {
     const root = project();
     const r = hook("stage hold", root, {
@@ -175,5 +187,33 @@ describe("the plant repository", () => {
     const plant = new PlantRepositoryImplementation(new PlantAdapter(root, root, config));
 
     expect(await plant.readPlant()).toEqual({ ...config, restrictedAreas: expected });
+  });
+
+  it("reads the commit places of the package, the agents and the project, dropping an unsafe committable area", async () => {
+    const root = "/plant";
+    const committableAreas = [
+      { name: "scripts", paths: ["./scripts/"] },
+      { name: "outside", paths: ["../elsewhere"] },
+      { name: "negated", paths: ["!src"] },
+      { name: "whole", paths: ["."] },
+    ];
+    const loads: number[] = [];
+    const lines = [{ name: "", folder: ".", roots: ["src"], acceptance: "test/acceptance" }];
+    const plant = new PlantRepositoryImplementation(new PlantAdapter(root, root, async () => {
+      loads.push(1);
+
+      return { root, lines, protectedAreas: [], committableAreas };
+    }));
+
+    const places = await plant.readCommitPlaces();
+    await plant.readPlant();
+
+    expect(places.scratch).toContain(".playwright-cli/");
+    expect(places.standard).toContain("pnpm-lock.yaml");
+    expect(places.committable).toEqual([
+      { name: "agent places", paths: expect.arrayContaining([".claude/rules", "AGENTS.md", ".codex/hooks.json"]) },
+      { name: "scripts", paths: ["scripts"] },
+    ]);
+    expect(loads).toHaveLength(1);
   });
 });

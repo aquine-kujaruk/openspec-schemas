@@ -3,10 +3,14 @@ import { filesOfHook } from "../../../shared/framework/hook-input.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { FactoryConfig } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { ProjectConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
+import { AuthorizeCommitUseCase } from "../../application/use-cases/authorize-commit.use-case.ts";
 import { AuthorizeWriteUseCase } from "../../application/use-cases/authorize-write.use-case.ts";
 import type { WorkOrderParams } from "../../domain/schemas/work-order.schema.ts";
+import { HistoryAdapter } from "../../infrastructure/adapters/history.adapter.ts";
 import { PlantAdapter } from "../../infrastructure/adapters/plant.adapter.ts";
+import { HistoryRepositoryImplementation } from "../../infrastructure/repository-implementations/history.repository-implementation.ts";
 import { PlantRepositoryImplementation } from "../../infrastructure/repository-implementations/plant.repository-implementation.ts";
+import { AuthorizeCommitSaga } from "../sagas/authorize-commit.saga.ts";
 import { AuthorizeWriteSaga } from "../sagas/authorize-write.saga.ts";
 
 type Products = {
@@ -33,7 +37,28 @@ export class ChangeControlController extends BaseController {
       listReleased: () => this.released(root),
     });
 
-    const refusals = (await saga.execute()).refusals.map(({ reason }) => reason);
+    return this.verdict(await saga.execute());
+  }
+
+  static async authorizeCommit(request: CliRequest): Promise<ControllerResult<{ refusals: string[] }>> {
+    const cwd = this.workingDirectory(request);
+    const root = this.projectOf(request);
+    const command = this.commandOf(request);
+
+    const commitSaga = new AuthorizeCommitSaga({
+      prepare: () => {
+        const plant = new PlantRepositoryImplementation(new PlantAdapter(root, cwd, () => this.configuration(root)));
+        const history = new HistoryRepositoryImplementation(new HistoryAdapter(cwd));
+
+        return new AuthorizeCommitUseCase(plant, history).prepare(command);
+      },
+    });
+
+    return this.verdict(await commitSaga.execute());
+  }
+
+  private static verdict({ refusals: refused }: { refusals: Array<{ reason: string }> }): ControllerResult<{ refusals: string[] }> {
+    const refusals = refused.map(({ reason }) => reason);
 
     return refusals.length
       ? { data: { refusals }, warnings: refusals, failure: { kind: "refused", message: "" } }
@@ -59,6 +84,7 @@ export class ChangeControlController extends BaseController {
       ],
       additions: config?.protectedAreas,
       restrictedAreas: config?.restrictedAreas ?? [],
+      committableAreas: config?.committableAreas ?? [],
     };
   }
 
@@ -70,6 +96,14 @@ export class ChangeControlController extends BaseController {
 
   private static hookInput(request: CliRequest): Record<string, unknown> {
     return request.args.length ? {} : request.input;
+  }
+
+  private static commandOf(request: CliRequest): string | string[] {
+    if (request.args.length) return request.args.join(" ");
+    const tool = this.hookInput(request).tool_input;
+    const command = typeof tool === "object" && tool !== null && "command" in tool ? tool.command : undefined;
+
+    return typeof command === "string" || (Array.isArray(command) && command.every((part) => typeof part === "string")) ? command : "";
   }
 
   private static filesOf(request: CliRequest): string[] {

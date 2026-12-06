@@ -10,6 +10,7 @@ const plant = {
     protectedAreas: [],
     restrictedAreas: [],
   }),
+  readCommitPlaces: async () => ({ scratch: [], standard: [], committable: [] }),
   changeDeclaration: () => undefined,
   projectPath: (file: string) => file,
 };

@@ -20,6 +20,7 @@ export const isLegacy = (entry: ProductEntry): entry is LegacyProductEntry => en
 
 export type ProtectedAreaAddition = { name: string; paths: string[]; guidance: string };
 export type RestrictedAreaAddition = { name: string; paths: string[]; guidance: string };
+export type CommittableAreaAddition = { name: string; paths: string[] };
 
 export type ProjectConfig = Overrides & Record<string, unknown> & {
   schema?: string;
@@ -29,6 +30,8 @@ export type ProjectConfig = Overrides & Record<string, unknown> & {
   protectedAreas?: ProtectedAreaAddition[];
   /** Areas writable while a change is in implementation. */
   restrictedAreas?: RestrictedAreaAddition[];
+  /** Places outside the products where an agent may add new files to the history. */
+  committableAreas?: CommittableAreaAddition[];
   /** The language the agent shows the artifacts of `openspec/` in; `FACTORY_LANGUAGE` overrides it. */
   language?: string;
 };
@@ -62,6 +65,7 @@ export const resolveConfig = (
     language: _language,
     protectedAreas: _protectedAreas,
     restrictedAreas: _restrictedAreas,
+    committableAreas: _committableAreas,
     platform,
     ...over
   } = (product ? merge(project, product) as ProjectConfig : project) ?? {};
