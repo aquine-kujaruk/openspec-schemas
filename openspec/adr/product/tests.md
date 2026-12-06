@@ -15,3 +15,11 @@ In a schema built on the clean core, a unit test SHALL live at `<unit root of it
 Semantic acceptance cases SHALL declare the expected answer independently of any evaluator. The selected evaluator SHALL come from configuration. Model identity, raw probabilities and fingerprints SHALL belong to execution evidence.
 
 **Why** The expected verdict describes the rule. A change in evaluator calls for new measurements of the same cases.
+
+### Decision: every-test-inside-its-product · A product's tests live in its folder, the end-to-end ones too
+
+@origin:2026-12-06-e2e-inside-the-product @applies:schemas,factory @enforced:no-unused-files,implementer-spec @by:person
+
+In a project with products, every test of a product SHALL live in that product's folder: its acceptance, integration and unit tests under their roots, and the end-to-end tests of a web product, with their helpers and `e2e.config.ts`, under its end-to-end root. No test folder SHALL be shared by several products at the repository root.
+
+**Why** The person: every other test is already inside its module or its area, so the end-to-end tests of the web have no reason to sit outside it. Inside, the write guard, the checks and a reader find them with the product they prove.

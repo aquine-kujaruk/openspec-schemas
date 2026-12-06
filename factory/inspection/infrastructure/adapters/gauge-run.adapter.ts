@@ -1,6 +1,6 @@
 import { ModuleRootsValueObject } from "../../../shared/domain/value-objects/module-roots.value-object.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
-import { basename, join } from "node:path";
+import { basename, join, posix } from "node:path";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { cacheDir, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { E2eToolReportSchema, GaugeKindResponseSchema } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
@@ -136,7 +136,8 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
       const result = runE2e({
         platform: config.platform.name,
         cwd: join(PROJECT_ROOT, product.root),
-        root: config.e2e,
+        // The tool reads the folder relative to the `e2e.config.ts` of the product it runs in.
+        root: posix.relative(product.root, config.e2e),
       });
 
       console.log(result.output);

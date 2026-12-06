@@ -539,6 +539,7 @@ function createProductCatalog(
       acceptance: under(root, merged.acceptance),
       integration: under(root, merged.integration),
       unit: under(root, merged.unit),
+      e2e: under(root, merged.e2e),
       entry: merged.entry.map((entry) => under(root, entry)),
       productSpecs,
       allowUnmatched: [

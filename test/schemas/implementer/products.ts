@@ -29,6 +29,13 @@ const MONOREPO = {
   },
 };
 
+const WEB_PRODUCTS = {
+  products: {
+    web: { root: "apps/web", schema: "clean-react" },
+    shop: { root: "apps/shop", schema: "clean-react", e2e: "journeys" },
+  },
+};
+
 describe("Rule: A project declares its products by folder", () => {
   it.each([
     ["api", "modules", "apps/api/src/*"],
@@ -39,6 +46,15 @@ describe("Rule: A project declares its products by folder", () => {
     ["worker", "productSpecs", "openspec/specs/worker/*/*/spec.md"],
   ])("the product `%s` resolves `%s` to `%s`", async (name, setting, resolved) => {
     const products = await projectProducts(project(MONOREPO));
+    const product = products.find((p) => p.name === name)!;
+    expect((product.config as Record<string, unknown>)[setting]).toBe(resolved);
+  });
+
+  it.each([
+    ["web", "e2e", "apps/web/test/e2e"],
+    ["shop", "e2e", "apps/shop/journeys"],
+  ])("the product `%s` resolves `%s` to `%s`", async (name, setting, resolved) => {
+    const products = await projectProducts(project(WEB_PRODUCTS));
     const product = products.find((p) => p.name === name)!;
     expect((product.config as Record<string, unknown>)[setting]).toBe(resolved);
   });

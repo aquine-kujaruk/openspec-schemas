@@ -24,8 +24,7 @@ export function ${name}(totals: number[], limit: number) {
 `;
 
 /**
- * A project with a node product `api` and a web product `web`, and a root end-to-end test that repeats the same
- * steps in four functions, so its clone groups push the duplication of any product that reads it over the threshold.
+ * A project with a node product `api` and a web product `web`, where the tests below write the end-to-end files.
  */
 const projectWithNodeAndWebProducts = () => {
   const root = scratchProject("e2e-attribution-");
@@ -47,10 +46,11 @@ const projectWithNodeAndWebProducts = () => {
   return root;
 };
 
-const rootEndToEndTestWithClones = (root: string) =>
+/** Its four functions repeat the same steps, so its clone groups push any product that reads it over the threshold. */
+const webEndToEndTestWithClones = (root: string) =>
   write(
     root,
-    "test/e2e/desk/repeated.e2e.ts",
+    "apps/web/test/e2e/desk/repeated.e2e.ts",
     [
       journey("firstJourney", "subtotal", "selected"),
       journey("secondJourney", "balance", "retained"),
@@ -66,17 +66,17 @@ afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-/** Spec: `implementer`, "End-to-end tests count only in the products that run them". */
-describe("Rule: End-to-end tests count only in the products that run them", () => {
+/** Spec: `implementer`, "The end-to-end tests of a web product count only in its own checks". */
+describe("Rule: The end-to-end tests of a web product count only in its own checks", () => {
   const examples = [
     { platform: "node", product: "api", result: "kept" },
     { platform: "web", product: "web", result: "broken" },
   ];
 
   for (const { platform, product, result } of examples) {
-    it(`clones in a root end-to-end test make \`duplication-below-threshold\` of the \`${platform}\` product \`${result}\``, () => {
+    it(`clones in an end-to-end test of the web product make \`duplication-below-threshold\` of the \`${platform}\` product \`${result}\``, () => {
       const root = projectWithNodeAndWebProducts();
-      rootEndToEndTestWithClones(root);
+      webEndToEndTestWithClones(root);
 
       const checks = wholeProductChecksRun(root, product);
 
@@ -85,4 +85,20 @@ describe("Rule: End-to-end tests count only in the products that run them", () =
       expect(checks.status === 0).toBe(result === "kept");
     }, 120_000);
   }
+
+  it.each([
+    ["apps/web/test/e2e/desk/morning.e2e.ts", "no"],
+    ["apps/web/e2e.config.ts", "no"],
+    ["apps/web/test/e2e/forgotten.ts", "yes"],
+    ["test/e2e/desk/morning.e2e.ts", "yes"],
+  ])("`no-unused-files` of the web product at `apps/web` reports `%s` as `%s`", (path, reported) => {
+    const root = projectWithNodeAndWebProducts();
+    write(root, path, "export default {};\n");
+
+    const checks = wholeProductChecksRun(root, "web");
+
+    expect(checks.output).toContain("no-unused-files (whole product)");
+    expect(checks.output.includes(path)).toBe(reported === "yes");
+    expect(checks.status === 0).toBe(reported === "no");
+  }, 120_000);
 });
