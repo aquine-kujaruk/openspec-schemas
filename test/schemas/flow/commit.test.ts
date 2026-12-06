@@ -9,10 +9,14 @@ type Entry = { matcher?: string; hooks: Handler[] };
 const preToolUse = (): Entry[] =>
   (JSON.parse(read("schemas/shared/hooks/guards.json")) as { hooks: { PreToolUse: Entry[] } }).hooks.PreToolUse;
 
-const commandsOn = (matcher: string): string[] =>
+const handlersOn = (matcher: string): Handler[] =>
   preToolUse()
     .filter((entry) => entry.matcher === matcher)
-    .flatMap((entry) => entry.hooks.map((handler) => handler.command));
+    .flatMap((entry) => entry.hooks);
+
+// Claude Code checks `if` against each subcommand: `Bash(*git*)` also reaches `bash -lc 'git …'` and `xargs git add`, which `Bash(git *)` skips.
+// Codex has no `if` and runs the handler before every shell command.
+const filterOf = { shell: "Bash(*git*)", edit: undefined } as const;
 
 // Spec flow/commit: Requirement "Every agent's git commands pass the commit guard".
 // Claude Code and Codex both receive schemas/shared/hooks/guards.json (APM writes it to .claude/settings.json and .codex/hooks.json).
@@ -25,7 +29,10 @@ describe("Rule: Every agent's git commands pass the commit guard", () => {
     { agent: "claude", guard: "factory write authorize", tool: "edit" },
     { agent: "codex", guard: "factory write authorize", tool: "edit" },
   ] as const)("the guards for `$agent` call `$guard` on `$tool`", ({ guard, tool }) => {
-    expect(commandsOn(matcherOf[tool])).toContain(`pnpm exec ${guard}`);
+    const handler = handlersOn(matcherOf[tool]).find(({ command }) => command === `pnpm exec ${guard}`);
+
+    expect(handler).toBeDefined();
+    expect(handler?.if).toBe(filterOf[tool]);
   });
 });
 
