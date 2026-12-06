@@ -2,4 +2,4 @@ schema: clean-backend
 created: 2026-12-06
 x-linked: [ install-commit-guard ]
 x-stage: "Phase 2: An agent's commit or push carries only placed files"
-x-verified: 90b09b2781dfcb64c6109d12443fcef80178c717b87d6765e4b3b84689b6b3a5
+x-verified: dc318a22780e2f0a28999d9dcee046f16257ac267982a43bed01a4b70e24da82

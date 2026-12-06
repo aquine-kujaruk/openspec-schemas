@@ -161,7 +161,7 @@ When the guard refuses a commit or a push, it SHALL name each refused file and s
 
 `@by:agent`
 
-The guard SHALL allow, without reading the project, any command that does not commit or push. It SHALL read a command wrapped in a shell through its script, and when it cannot tell what a committing command stages, it SHALL judge every untracked file the ignore rules do not match. The person's own commits and pushes, made outside an agent, SHALL NOT pass through the guard.
+The guard SHALL allow, without reading the project, any command that does not commit or push, including one whose here-document holds git commands it only writes. It SHALL read a command wrapped in a shell, in `eval` or in a command that runs another (`sudo`, `timeout`, `xargs`…) through what it runs, and a git alias through what the alias runs. When it cannot tell what a committing command stages, it SHALL judge every untracked file the ignore rules do not match; a substitution that stages nothing, such as a commit message written through `$(…)`, SHALL NOT make it judge them. The person's own commits and pushes, made outside an agent, SHALL NOT pass through the guard.
 
 #### Scenario Outline: the command `<command>` is `<verdict>` with `<stray>` stray file(s)
 
@@ -181,3 +181,48 @@ The guard SHALL allow, without reading the project, any command that does not co
   | 2     | git -c user.name=x add -A && git commit -m x | refused |
   | 2     | git add $(cat list) && git commit -m x       | refused |
   | 2     | git commit -am x                             | allowed |
+  | 2     | git commit -m "$(cat message.txt)"           | allowed |
+  | 2     | git commit -m x && echo "git done"           | allowed |
+  | 2     | eval 'git add -A && git commit -m x'         | refused |
+  | 2     | bash -o pipefail -c 'git add -A && git commit -m x' | refused |
+  | 2     | timeout 60 git add -A && git commit -m x     | refused |
+  | 2     | pnpm test && cd src && git add -A && git commit -m x | refused |
+
+#### Scenario Outline: with the git alias `<alias>` for `<expansion>`, the command `<command>` is `<verdict>`
+
+- **GIVEN** `<stray>` untracked file(s) outside every place <!-- strayFiles -->
+- **AND** the git alias `<alias>` runs `<expansion>` <!-- gitAlias -->
+- **WHEN** an agent is about to run `<command>` <!-- aboutToRun -->
+- **THEN** the command is `<verdict>` <!-- commandVerdict -->
+
+##### Examples:
+
+  | stray | alias | expansion                       | command                   | verdict |
+  | ----- | ----- | ------------------------------- | ------------------------- | ------- |
+  | 2     | st    | status                          | git st                    | allowed |
+  | 2     | ci    | commit                          | git add -A && git ci -m x | refused |
+  | 2     | ship  | !git add -A && git commit -m x  | git ship                  | refused |
+
+### Requirement: A command whose repository the guard cannot tell is refused
+
+`@by:agent`
+
+When a command commits or pushes and the guard cannot tell which repository it works in, because a directory it moves to is a variable or a substitution, its git subcommands commit or push in more than one directory, or it names its repository through `--git-dir`, `--work-tree` or a `GIT_DIR` assignment, the guard SHALL refuse it, whatever files it would carry, and SHALL say how to write it so the guard can judge it. A `cd` anywhere in the command SHALL move the directory every later git subcommand runs in, and a `git -C` only its own.
+
+#### Scenario Outline: the command `<command>` is `<verdict>` with no stray file
+
+- **GIVEN** `<stray>` untracked file(s) outside every place <!-- strayFiles -->
+- **WHEN** an agent is about to run `<command>` <!-- aboutToRun -->
+- **THEN** the command is `<verdict>` <!-- commandVerdict -->
+
+##### Examples:
+
+  | stray | command                                                       | verdict |
+  | ----- | ------------------------------------------------------------- | ------- |
+  | 0     | cd "$WT" && git add -A && git commit -m x                      | refused |
+  | 0     | cd "$(git rev-parse --show-toplevel)" && git commit -m x       | refused |
+  | 0     | git -C apps/web commit -m x && git -C apps/api push            | refused |
+  | 0     | git --git-dir=../other/.git --work-tree=../other commit -m x   | refused |
+  | 0     | GIT_DIR=../other/.git git push                                 | refused |
+  | 0     | cd apps/web && git add -A && git commit -m x                   | allowed |
+  | 0     | git -C src add -A && git -C src commit -m x                    | allowed |
