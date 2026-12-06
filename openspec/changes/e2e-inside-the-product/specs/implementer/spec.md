@@ -1,3 +1,7 @@
+## REMOVED Requirements
+
+### Requirement: End-to-end tests count only in the products that run them
+
 ## MODIFIED Requirements
 
 ### Requirement: A project declares its products by folder
@@ -72,7 +76,9 @@ For a `web` product, `factory gauge run e2e [--report <file>]` SHALL run the pin
   | apps/web | test/e2e | test/e2e |
   | apps/web | journeys | journeys |
 
-### Requirement: End-to-end tests count only in the products that run them
+## ADDED Requirements
+
+### Requirement: The end-to-end tests of a web product count only in its own checks
 
 `@by:person`
 

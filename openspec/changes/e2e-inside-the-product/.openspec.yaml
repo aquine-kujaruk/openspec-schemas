@@ -1,2 +1,4 @@
 schema: clean-backend
 created: 2026-12-06
+x-stage: "Phase 1: The end-to-end root is read inside the product"
+x-verified: 0bf4ebdcef2f5a52efe8fee25deed13d6a07f17e6c91e131cc59bf7ac24cb3d9

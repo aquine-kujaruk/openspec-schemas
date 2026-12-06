@@ -21,6 +21,7 @@ In a project with products, the end-to-end root of a web product is read inside 
 - The tool (`e2e` 0.22.0) takes the nearest `e2e.config.ts` above the folder it runs in, and reads the folder it is given relative to that configuration. Run in `apps/web` with `apps/web/e2e.config.ts`, `e2e list test/e2e` lists the test of `apps/web/test/e2e`, and `e2e list apps/web/test/e2e` answers `NO_TESTS` (scratch project with mau's installed tool, 2026-12-06).
 - The react-framework skill already says that `e2e.config.ts` sits at the product's root (`schemas/clean-react/workstreams/react-framework/SKILL.md`, read 2026-12-06).
 - mau keeps `test/e2e` and `e2e.config.ts` at its root, shared by no product but `web`, with the tool's output and cache already in `apps/web/.e2e` (read 2026-12-06).
+- With this change built, a throwaway worktree of mau at 22f98c4 with `test/e2e` and `e2e.config.ts` moved to `apps/web` passes `factory line check --whole` for `web`, `api` and `mcp`, and `factory gauge run e2e --product web` passes its 79 tests over the cache it already had (2026-12-06).
 
 ## Decisions
 
@@ -29,6 +30,7 @@ In a project with products, the end-to-end root of a web product is read inside 
 - `e2e.config.ts` counts as reached wherever it sits in the product, through the pattern `**/e2e.config.ts`; the other products' folders are already left out of each check. The discarded option was to add the product's folder to the options every check receives, for one file. @by:agent
 - One change holds both sides. The proof of `implementer` sits in `test/schemas`, where verify reads it, and resolving the root (factory) without counting it as reached (schemas) would break the checks of every web product. The discarded option was two linked changes, as `bucle-corto` asks, the first of which could not ship alone. @by:agent
 - The change ships as a breaking one (`feat!`), because a project with a web product among its products has to move its folder when it updates. The discarded option was a minor version, which would hide the move. @by:agent
+- The requirement "End-to-end tests count only in the products that run them" is removed and "The end-to-end tests of a web product count only in its own checks" takes its place, because its scenario described the shared folder at the repository root and a modified requirement keeps every scenario it had. The discarded option was to keep that scenario, which no longer happens. @by:agent
 - Moving mau's tests is a change of mau, made once it installs the release. @by:agent
 - The person asked for the plan and its implementation in one request, after reading what would change, and does not review the pull request: it merges once `pnpm run check` passes and the change is archived. @by:person
 
@@ -62,31 +64,31 @@ This change touches both sides: the root is resolved and run by factory code, an
 
 The root is resolved first, since the other steps read it. `resolveProduct` already has `under(root, path)`, which leaves the path alone for a product at the repository root.
 
-- [ ] adapters: in `resolveProduct` of `factory/engineering/infrastructure/adapters/catalog.adapter.ts`, resolve `e2e` with `under(root, merged.e2e)`, beside `unit`.
+- [x] adapters: in `resolveProduct` of `factory/engineering/infrastructure/adapters/catalog.adapter.ts`, resolve `e2e` with `under(root, merged.e2e)`, beside `unit`.
 
 The runner works in the product's folder and the tool reads its folder relative to the `e2e.config.ts` there, so it must be handed the root without the product's folder in front: `apps/web/test/e2e` becomes `test/e2e`. For a product at the repository root the two are the same.
 
-- [ ] adapters: in `test` of `factory/inspection/infrastructure/adapters/gauge-run.adapter.ts`, hand `runE2e` the end-to-end root relative to the product's folder (`posix.relative(product.root, config.e2e)`).
+- [x] adapters: in `test` of `factory/inspection/infrastructure/adapters/gauge-run.adapter.ts`, hand `runE2e` the end-to-end root relative to the product's folder (`posix.relative(product.root, config.e2e)`).
 
 `reached` already builds the tests' pattern from the `e2e` option, which now carries the product's folder. Only the configuration file is still named from the repository root.
 
-- [ ] In `reached` of `schemas/shared/cores/clean-core/checks.ts`, name the configuration of the end-to-end tests as `**/e2e.config.ts`.
+- [x] In `reached` of `schemas/shared/cores/clean-core/checks.ts`, name the configuration of the end-to-end tests as `**/e2e.config.ts`.
 
 The proofs come next, and may go in parallel. Each scenario of the delta spec has one case with its title.
 
-- [ ] Add the products `web` (default `e2e`) and `shop` (`e2e: "journeys"`), both `clean-react`, to the cases of `test/schemas/implementer/products.ts`.
-- [ ] Add to `test/schemas/implementer/e2e.ts` the cases of the folder the tool runs over: a scratch project whose `node_modules/.bin/e2e`, in the product's folder, is a script that prints its working folder and its arguments, run through `factory gauge run e2e`.
-- [ ] Move the repeated test of `test/schemas/implementer/e2e-attribution.ts` to `apps/web/test/e2e/desk/repeated.e2e.ts`, rename its scenario, and add the cases of `no-unused-files`.
+- [x] Add the products `web` (default `e2e`) and `shop` (`e2e: "journeys"`), both `clean-react`, to the cases of `test/schemas/implementer/products.ts`.
+- [x] Add to `test/schemas/implementer/e2e.ts` the cases of the folder the tool runs over: a scratch project whose `node_modules/.bin/e2e`, in the product's folder, is a script that prints its working folder and its arguments, run through `factory gauge run e2e`.
+- [x] Move the repeated test of `test/schemas/implementer/e2e-attribution.ts` to `apps/web/test/e2e/desk/repeated.e2e.ts`, rename its scenario, and add the cases of `no-unused-files`.
 
 The texts follow the behaviour.
 
-- [ ] Say in the Paths line of `schemas/clean-react/workstreams/react-framework/SKILL.md` that `test/e2e` stands for the end-to-end root and that `e2e.config.ts` and `.e2e` sit in the product's folder.
-- [ ] Rewrite in `docs/products.md` the two lines on a product's roots and on the end-to-end folder: `e2e` is one more root read inside the product's folder.
-- [ ] Add to `docs/upgrading.md` a section on moving `test/e2e` and `e2e.config.ts` into the web product's folder, with what to change in the configuration: `tests`, `output`, `cache.dir` and the command's folder, all relative to the file's new place.
+- [x] Say in the Paths line of `schemas/clean-react/workstreams/react-framework/SKILL.md` that `test/e2e` stands for the end-to-end root and that `e2e.config.ts` and `.e2e` sit in the product's folder.
+- [x] Rewrite in `docs/products.md` the two lines on a product's roots and on the end-to-end folder: `e2e` is one more root read inside the product's folder.
+- [x] Add to `docs/upgrading.md` a section on moving `test/e2e` and `e2e.config.ts` into the web product's folder, with what to change in the configuration: `tests`, `output`, `cache.dir` and the command's folder, all relative to the file's new place.
 
 Run `pnpm run test:changed` after each task, then close the phase with the whole check, since both sides changed.
 
-- [ ] Verify the phase with `pnpm run check`.
+- [x] Verify the phase with `pnpm run check`.
 
 ## Feedback
 

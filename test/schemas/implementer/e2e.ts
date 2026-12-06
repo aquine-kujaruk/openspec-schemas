@@ -1,7 +1,33 @@
-import { describe, expect, it } from "vitest";
+import { chmodSync, realpathSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
 import type { E2eRun } from "../../../factory/inspection/infrastructure/adapter-interfaces/gauge-run.adapter-interface.ts";
 import { test as architecturetest } from "../../../factory/plant.ts";
+import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { scratchProject, write } from "../support/factory-fixtures.ts";
 const { runE2e, testsOf } = architecturetest;
+const { self } = new ProcessAdapter();
+
+const roots: string[] = [];
+
+/** A project with one web product, whose end-to-end tool only prints the folder it runs in and its arguments. */
+const webProductWithE2eRoot = (folder: string, e2e: string) => {
+  const root = scratchProject("e2e-root-");
+  roots.push(root);
+  const product = { schema: "clean-react", e2e };
+  const config = folder === "." ? product : { products: { web: { root: folder, ...product } } };
+  write(root, "factory.config.ts", `export default ${JSON.stringify(config)};\n`);
+
+  const tool = join(folder, "node_modules/.bin/e2e");
+  write(root, tool, '#!/bin/sh\necho "ran in $(pwd -P) with $*"\n');
+  chmodSync(join(root, tool), 0o755);
+
+  return root;
+};
+
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
 
 /** Spec: `implementer`, "The end-to-end tests of a web product run through the command". */
 describe("Rule: The end-to-end tests of a web product run through the command", () => {
@@ -55,6 +81,21 @@ describe("Rule: The end-to-end tests of a web product run through the command", 
       if (status === 2)
         expect(r.output).toMatch(/end-to-end|only a web product/);
     },
+  );
+
+  it.each([
+    [".", "test/e2e", "test/e2e"],
+    ["apps/web", "test/e2e", "test/e2e"],
+    ["apps/web", "journeys", "journeys"],
+  ])(
+    "the web product at `%s` with its end-to-end root at `%s` runs the tool over `%s`",
+    (folder, setting, over) => {
+      const root = webProductWithE2eRoot(folder, setting);
+      const run = self(root, ["gauge", "run", "e2e"]);
+      expect(run.output).toContain(`ran in ${join(realpathSync(root), folder)} with run ${over} --reporter list`);
+      expect(run.status).toBe(0);
+    },
+    60_000,
   );
 
   it("reads each test of the report: passed or flaky passes, skipped is left out, any other fails", () => {

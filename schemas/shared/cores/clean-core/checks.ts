@@ -42,7 +42,7 @@ const reached = (o: CheckOptions): string[] => [
   testFiles(o, "integration"),
   // The end-to-end tests of a web product and the configuration they run with.
   `${o.e2e}/**/*.e2e.ts`,
-  "e2e.config.ts",
+  "**/e2e.config.ts",
   // The helpers beside the acceptance root (`test/*.ts`), in the product's own folder.
   `${posix.dirname(o.acceptance)}/*.ts`,
   "factory.config.ts",

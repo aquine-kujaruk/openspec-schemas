@@ -1,5 +1,15 @@
 # Upgrading
 
+## End-to-end tests inside the product
+
+In a project with `products`, the end-to-end root (`e2e`, `test/e2e` by default) is now read inside the web product's folder, like its other roots. A project with one product at the repository root has nothing to do. For a web product at `apps/web`:
+
+1. Move the tests with their helpers, and the configuration: `git mv test/e2e apps/web/test/e2e` and `git mv e2e.config.ts apps/web/e2e.config.ts`.
+2. In `e2e.config.ts`, write every path from its new folder. `tests` stays `test/e2e/**/*.e2e.ts`. Remove `output` and `cache.dir` when they named `apps/web/.e2e`, which is now the default. Start the app from the product's folder: `pnpm dev`, not `pnpm --dir apps/web dev`.
+3. When the recorded cache was at the repository root, move it: `git mv .e2e/cache apps/web/.e2e/cache`. Set `projectId` to the value the cache was recorded with.
+4. When `factory.config.ts` sets `e2e`, write it from the product's folder.
+5. Run `pnpm exec factory line check --product web` and `pnpm exec factory gauge run e2e --product web`. Until the folder moves, `no-unused-files` reports each test left at the repository root.
+
 ## One backend schema
 
 `clean-backend`, formerly the name of `clean-cli`, now covers HTTP, CLI, MCP and Lambda backends.
