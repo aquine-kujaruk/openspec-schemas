@@ -21,6 +21,7 @@ const SETUP_ASSETS = "setup/assets";
 const INSTALLED = "manifest.json";
 const SCHEMAS = HarnessAdapter.paths.installedSchemas;
 const CONFIG = HarnessAdapter.paths.configuration;
+const IGNORE_FILE = ".gitignore";
 const ROOTS = [HarnessAdapter.paths.specifications, HarnessAdapter.paths.decisions, HarnessAdapter.paths.procedures];
 export const PLACES = HarnessAdapter.paths.agents;
 const GUARDS = [`${COMMAND} write authorize`, `${COMMAND} stage hold`];
@@ -53,6 +54,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       loadEnv: environment.loadEnv,
       run: (command, args, cwd) => capture(command, args, { cwd }),
       withSection: (own, instructions) => installation.withSection(own, instructions),
+      withIgnoreSection: (own, entries) => installation.withIgnoreSection(own, entries),
       pinnedVersion: (command, manifest, lock) => installation.pinnedVersion(command, manifest, lock),
       readRules: async (root) => {
         const named = (await products.projectProducts(root)).map((product) => product.name);
@@ -164,6 +166,11 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
           unwiredGuards: equipment.controls.length ? this.unwiredGuards(root, name) : [],
         };
       }),
+      scratch: {
+        file: IGNORE_FILE,
+        expected: HarnessAdapter.paths.commits.scratch,
+        text: text(inRoot(IGNORE_FILE)),
+      },
     };
 
     return reading;
@@ -235,6 +242,9 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
         writeFileSync(manifestPath, String(document));
         break;
       }
+      case RepairKind.Ignore:
+        writeFileSync(inRoot(repair.file), this.authority.withIgnoreSection(repair.before, HarnessAdapter.paths.commits.scratch));
+        break;
     }
   }
 

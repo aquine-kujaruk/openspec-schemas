@@ -1,4 +1,5 @@
 export const SECTION = { start: "<!-- apm:start -->", end: "<!-- apm:end -->" };
+export const IGNORE_SECTION = { start: "# factory:start", end: "# factory:end" };
 
 type PinLock = {
   importers?: Record<string, { devDependencies?: Record<string, { version: string }> }>;
@@ -15,13 +16,33 @@ export class EquipmentInstallationService {
   }
 
   withSection(own: string | undefined, instructions: string[]): string {
-    const section = `${SECTION.start}\n${instructions.join("\n\n")}\n${SECTION.end}`;
+    return EquipmentInstallationService.replaced(own, SECTION, instructions.join("\n\n"));
+  }
+
+  /** `own` with the scratch section replaced, or appended after the project's lines; never twice. */
+  withIgnoreSection(own: string | undefined, entries: string[]): string {
+    return EquipmentInstallationService.replaced(own, IGNORE_SECTION, entries.join("\n"));
+  }
+
+  /** The entries between the markers, or undefined when `own` holds no section. */
+  ignoreSectionOf(own: string | undefined): string[] | undefined {
     const before = own ?? "";
-    const start = before.indexOf(SECTION.start);
-    const end = before.indexOf(SECTION.end);
+    const start = before.indexOf(IGNORE_SECTION.start);
+    const end = before.indexOf(IGNORE_SECTION.end);
+    if (start === -1 || end <= start) return undefined;
+
+    return before.slice(start + IGNORE_SECTION.start.length, end)
+      .split("\n").map((line) => line.trim()).filter(Boolean);
+  }
+
+  private static replaced(own: string | undefined, markers: { start: string; end: string }, body: string): string {
+    const section = `${markers.start}\n${body}\n${markers.end}`;
+    const before = own ?? "";
+    const start = before.indexOf(markers.start);
+    const end = before.indexOf(markers.end);
 
     if (start !== -1 && end > start) {
-      return before.slice(0, start) + section + before.slice(end + SECTION.end.length);
+      return before.slice(0, start) + section + before.slice(end + markers.end.length);
     }
 
     return `${before.trim() ? `${before.trimEnd()}\n\n` : ""}${section}\n`;

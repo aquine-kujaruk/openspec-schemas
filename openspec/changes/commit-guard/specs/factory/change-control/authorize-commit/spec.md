@@ -67,13 +67,19 @@ The guard SHALL refuse a file inside a place the package names as tool scratch o
   | src/* | .env         | refused |
   | src/* | dist/main.js | refused |
 
-#### Scenario: committing an ignored file an earlier command staged by force is refused
+#### Scenario Outline: committing the ignored file `<path>` an earlier command staged by force is `<verdict>`
 
-- **GIVEN** the product roots `src/*` <!-- productRoots -->
-- **AND** the project's ignore rules match `src/generated/client.js` <!-- ignoredByProject -->
-- **AND** an earlier command staged `src/generated/client.js` by force <!-- stagedByForce -->
-- **WHEN** an agent is about to run `git commit -m x` <!-- aboutToRun -->
-- **THEN** the command is `refused` <!-- commandVerdict -->
+- **GIVEN** the product roots `<roots>` <!-- productRoots -->
+- **AND** the project's ignore rules match `<path>` <!-- ignoredByProject -->
+- **AND** an earlier command staged `<path>` by force <!-- stagedByForce -->
+- **WHEN** an agent is about to run `<command>` <!-- aboutToRun -->
+- **THEN** the command is `<verdict>` <!-- commandVerdict -->
+
+##### Examples:
+
+  | roots | path                    | command         | verdict |
+  | ----- | ----------------------- | --------------- | ------- |
+  | src/* | src/generated/client.js | git commit -m x | refused |
 
 ### Requirement: Files the history already holds are never judged
 

@@ -62,6 +62,7 @@ export type EquipmentAuthority = {
   loadEnv(root: string, env: Record<string, string | undefined>): Record<string, string | undefined>;
   run(command: string, args: string[], cwd: string): { status: number; stdout: string; stderr: string };
   withSection(own: string | undefined, instructions: string[]): string;
+  withIgnoreSection(own: string | undefined, entries: string[]): string;
   pinnedVersion(command: string, manifest: { devDependencies?: Record<string, string> }, lock: object): string | undefined;
   readRules(root: string): Promise<unknown[]>;
 };

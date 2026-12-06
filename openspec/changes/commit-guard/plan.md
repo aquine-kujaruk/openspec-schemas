@@ -91,8 +91,8 @@ The package names the two lists once, in the file the command already reads for 
 
 These two go first, in series:
 
-- [ ] Add the `commits` key above to `schemas/shared/harness-paths.json`.
-- [ ] infrastructure: add `commits: { scratch: string[]; standard: string[] }` to `harnessPathsResponseSchema` in `factory/shared/infrastructure/adapter-interfaces/process.adapter-interface.ts`, so `HarnessAdapter.paths.commits` parses.
+- [x] Add the `commits` key above to `schemas/shared/harness-paths.json`.
+- [x] infrastructure: add `commits: { scratch: string[]; standard: string[] }` to `harnessPathsResponseSchema` in `factory/shared/infrastructure/adapter-interfaces/process.adapter-interface.ts`, so `HarnessAdapter.paths.commits` parses.
 
 Maintenance reads the project's ignore file and compares its marked section with the scratch list. The section is one entry per line between the markers.
 
@@ -116,19 +116,19 @@ ignoreSectionOf(own: string | undefined): string[] | undefined;
 
 The domain tasks go in series; the adapter tasks follow them.
 
-- [ ] app-domain: add `RepairKind.Ignore`, its repair member and the `scratch` reading field in `factory/maintenance/domain/schemas/equipment-reading.schema.ts`.
-- [ ] app-domain: add `IGNORE_SECTION`, `withIgnoreSection` and `ignoreSectionOf` to `EquipmentInstallationService` in `factory/maintenance/domain/services/equipment-installation.service.ts`, reusing the replace-or-append logic of `withSection`.
-- [ ] app-domain: in `EquipmentInspectionService.findings` of `factory/maintenance/domain/services/equipment-inspection.service.ts`, report `the scratch ignore block` as `missing` ("`.gitignore` does not hold the package's scratch section") when `ignoreSectionOf` finds none, and as `drift` ("the scratch section of `.gitignore` differs from the package's list") when its entries differ from `expected`, both with the `Ignore` repair.
-- [ ] infrastructure: add the `scratch` reading to the response that `EquipmentAdapterInterface.inspectEquipment` returns in `factory/maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts`.
-- [ ] adapters: in `EquipmentAdapter.inspectEquipment` of `factory/maintenance/infrastructure/adapters/equipment.adapter.ts`, read `.gitignore` at the project root and `HarnessAdapter.paths.commits.scratch` into `scratch`; in `repairEquipment`, handle `RepairKind.Ignore` by writing `withIgnoreSection(before, expected)` to the file, creating it when absent.
-- [ ] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/maintenance/maintain-equipment.feature.test.ts` from the delta spec.
-- [ ] app-domain: write the steps `ignoreFileWithOwnLines`, `scratchBlockIs`, `ignoreFileHoldsScratchBlock` and `ignoreFileOwnLines` in `test/acceptance/maintenance/maintain-equipment.feature.steps.ts`, and teach `projectLacking` the requirement `the scratch ignore block` (a project whose `.gitignore` has no section).
-- [ ] app-domain: add unit tests for `withIgnoreSection` and `ignoreSectionOf` to `test/unit/maintenance/domain/services/equipment-installation.service.test.ts`: append to an empty file, append after own lines, replace an outdated section, keep a current one once.
+- [x] app-domain: add `RepairKind.Ignore`, its repair member and the `scratch` reading field in `factory/maintenance/domain/schemas/equipment-reading.schema.ts`.
+- [x] app-domain: add `IGNORE_SECTION`, `withIgnoreSection` and `ignoreSectionOf` to `EquipmentInstallationService` in `factory/maintenance/domain/services/equipment-installation.service.ts`, reusing the replace-or-append logic of `withSection`.
+- [x] app-domain: in `EquipmentInspectionService.findings` of `factory/maintenance/domain/services/equipment-inspection.service.ts`, report `the scratch ignore block` as `missing` ("`.gitignore` does not hold the package's scratch section") when `ignoreSectionOf` finds none, and as `drift` ("the scratch section of `.gitignore` differs from the package's list") when its entries differ from `expected`, both with the `Ignore` repair.
+- [x] infrastructure: add the `scratch` reading to the response that `EquipmentAdapterInterface.inspectEquipment` returns in `factory/maintenance/infrastructure/adapter-interfaces/equipment.adapter-interface.ts`.
+- [x] adapters: in `EquipmentAdapter.inspectEquipment` of `factory/maintenance/infrastructure/adapters/equipment.adapter.ts`, read `.gitignore` at the project root and `HarnessAdapter.paths.commits.scratch` into `scratch`; in `repairEquipment`, handle `RepairKind.Ignore` by writing `withIgnoreSection(before, expected)` to the file, creating it when absent.
+- [x] app-domain: run `pnpm run factory:dev gauge make` to regenerate `test/acceptance/maintenance/maintain-equipment.feature.test.ts` from the delta spec.
+- [x] app-domain: write the steps `ignoreFileWithOwnLines`, `scratchBlockIs`, `ignoreFileHoldsScratchBlock` and `ignoreFileOwnLines` in `test/acceptance/maintenance/maintain-equipment.feature.steps.ts`, and teach `projectLacking` the requirement `the scratch ignore block` (a project whose `.gitignore` has no section).
+- [x] app-domain: add unit tests for `withIgnoreSection` and `ignoreSectionOf` to `test/unit/maintenance/domain/services/equipment-installation.service.test.ts`: append to an empty file, append after own lines, replace an outdated section, keep a current one once.
 
 Run `pnpm run test:changed` after each task, then close the phase with both checks.
 
-- [ ] Verify the factory side of the phase with `pnpm run check:factory`.
-- [ ] Verify the schemas side of the phase with `pnpm run check:schemas`.
+- [x] Verify the factory side of the phase with `pnpm run check:factory`.
+- [x] Verify the schemas side of the phase with `pnpm run check:schemas`.
 
 ### Phase 2: An agent's commit or push carries only placed files
 
@@ -277,6 +277,8 @@ Run `pnpm run test:changed` after each task, then close the phase with both chec
 - [ ] Verify the schemas side of the phase with `pnpm run check:schemas`.
 
 ## Feedback
+
+- **the implement phase**: the plain scenario 'committing an ignored file an earlier command staged by force is refused' becomes a one-row Scenario Outline with the same values, so its steps take the placeholders the outlines give them; behaviour unchanged, no phase undone
 
 ## Next step
 

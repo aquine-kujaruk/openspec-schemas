@@ -21,6 +21,10 @@ export const harnessPathsResponseSchema = (schema: typeof z) => schema.object({
   specifications: schema.string().min(1),
   decisions: schema.string().min(1),
   procedures: schema.string().min(1),
+  commits: schema.object({
+    scratch: schema.array(schema.string().min(1)),
+    standard: schema.array(schema.string().min(1)),
+  }),
   agents: schema.record(schema.string(), schema.object({
     skills: schema.string().min(1),
     instruction: schema.union([schema.object({ rules: schema.string() }), schema.object({ file: schema.string() })]),
