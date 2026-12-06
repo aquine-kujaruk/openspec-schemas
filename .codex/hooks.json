@@ -10,6 +10,17 @@
             "timeout": 30
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "if": "Bash(*git*)",
+            "command": "pnpm exec factory commit authorize",
+            "timeout": 30
+          }
+        ]
       }
     ],
     "Stop": [
