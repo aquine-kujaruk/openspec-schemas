@@ -1,6 +1,6 @@
 {
   "package": "backend",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "agents": [
     "claude",
     "codex"
@@ -44,7 +44,7 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-2.6.0.tgz",
+  "command": "factory-2.7.0.tgz",
   "resources": {
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "ac432c4481051e8965bf61ad7451517a942d85bdd473d45e983c138ff368934f",
     "factory/audit/application/use-cases/audit.use-case.ts": "139b1ead65f8ec619eab69db8f7f8bd8f6f134a5382c75305801991e8a878747",
@@ -325,7 +325,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "1292f2c0e62b54a7903fbeb5c3156c2a45a18e148ea858aebda1035bf96fbd0b",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "4783992e70e01f811ef487937a54fad7d22d07968552ca8c2e4416e74b7a27d8",
+    "package.json": "4fbfbd0c172edbfea438f5885d290a42bc56df6c9f9797e0262b08297889e4d1",
     "packages/backend.ts": "d99f6a3a3b27bf544e96c321ce852853a249c03c8853df9688da1ed4ea58b43a",
     "schemas/clean-backend/schema.ts": "616d52fdb8cc54f09d8d3dcd8f2ee08c22def9841a3e70805ac67374de64b42e",
     "schemas/clean-backend/workstreams/backend-framework/controllers.rules.ts": "d0ecb02735e7f1e891c9119fec320c94bb4cdfd0a32bb9057f1e0753eafd3e7e",
@@ -338,9 +338,9 @@
     "schemas/shared/cores/clean-core/core.ts": "ddb92fa8635a8e8cee9ffe94329497276c3689d90e2d8ebbefd3e227e69129dd",
     "schemas/shared/cores/clean-core/review/RUBRIC.md": "f7695415134db46939c4d21088631b4f37b773c2d595eaecc76ccd9256213edc",
     "schemas/shared/cores/clean-core/source-path.ts": "e2a6f9b6dcfc422e0d167b2322363eebcf50fe1ee2ce740206ee580840c444a7",
-    "schemas/shared/cores/clean-core/workstreams/adapters/adapters.examples.md": "3fac97f3fd5b1c57c769106adf724a847d3b94eb98e3b689d25c32987895bc3c",
+    "schemas/shared/cores/clean-core/workstreams/adapters/adapters.examples.md": "ff4c1b80320442d4507429679f86a8bbe2ae3dae9f8f688017045dd66115ae58",
     "schemas/shared/cores/clean-core/workstreams/adapters/adapters.rules.ts": "386d9ff2e97a4ade3bcc29b3f6a5b936ecc29f8dc4c689b428c533628b63d9cc",
-    "schemas/shared/cores/clean-core/workstreams/adapters/SKILL.md": "a1522caf261385b5009cb3afd12e4899d1f4e34a3eafe3d2d674ff25cb9bc28f",
+    "schemas/shared/cores/clean-core/workstreams/adapters/SKILL.md": "8501f23fdf7762bb000a29cb2d965ca51afe20fb120873f0c087e21f800001ba",
     "schemas/shared/cores/clean-core/workstreams/adapters/workstream.ts": "3e9254ea82b19dc1942dc3931e93bdb43a9a80976b3734f5a36039d27f2951e4",
     "schemas/shared/cores/clean-core/workstreams/app-domain/acceptance.examples.md": "d331742a198af49300583772e85c18db616baf4cf063018277a3cdeb44c7ed7d",
     "schemas/shared/cores/clean-core/workstreams/app-domain/acceptance.rules.ts": "24f1d37f7d28901e54262f23b5bd972f68cf8302dcc0b497d1e6844ab8f24c45",
@@ -358,8 +358,8 @@
     "schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.examples.md": "605bbfa5114bcff84b3a2f463176986d6985379f17c7c38a312667a7c63168aa",
     "schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.rules.ts": "1caf0f328a5b8f5d335b612ec4669327d8453584c84e2fbd388e39132d042f6d",
     "schemas/shared/cores/clean-core/workstreams/infrastructure/infrastructure.scores.json": "d45e2a17c9412190b5a3c648f8a1448dbb6e932096b493f038df72ece8e4cd6c",
-    "schemas/shared/cores/clean-core/workstreams/infrastructure/integration.examples.md": "9f714d82a0109975d4017b3f87bd392db0e1b00c5a4d527a4a6923f0fdc71f29",
-    "schemas/shared/cores/clean-core/workstreams/infrastructure/integration.rules.ts": "13142ebcc4b09d62b25f1238f3a1f1c15a19a5b17d6ce480e05f893ff2dd2ce8",
+    "schemas/shared/cores/clean-core/workstreams/infrastructure/integration.examples.md": "f2ecd1f559e7074922f6612c4729e8622518402951d323976ac29aa2649d659a",
+    "schemas/shared/cores/clean-core/workstreams/infrastructure/integration.rules.ts": "87dabbab6cbbd569f08233780ec93f428e1f517c6ed54c81fad13a30ac022006",
     "schemas/shared/cores/clean-core/workstreams/infrastructure/SKILL.md": "2e8fac7f1d0f0e3e4806494fb5c73b61c621617996d1cd7d9243cc003f248323",
     "schemas/shared/cores/clean-core/workstreams/infrastructure/workstream.ts": "ecabd0e976a3eabaf3304e5d89ce851b379a10872e25f6c71fdeb0366a2c3fc8",
     "schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md": "79db22c53994b8f77eb757d0ad288330f710d0925ff4f427f6158e14c3bc666c",
@@ -380,13 +380,13 @@
     "schemas/shared/phases/feedback/SKILL.md": "7b923b8affe48edd8bbb5baa9a572a0654aa3932f30e714679772d43a505db36",
     "schemas/shared/phases/implement/SKILL.md": "22f22f914bf6ab7cf4e94ae07809f37f8a4a12b5bb3023184722ee64907f6c99",
     "schemas/shared/phases/plan/references/spike.md": "c3b8502e652825c353b7647385c917315f55e611a9d549bc6cf3a2a8ab865af0",
-    "schemas/shared/phases/plan/SKILL.md": "a47b1ab4ca06959afc15693f8855c2c9be621c352a9dfe774ecd34af08b629d2",
-    "schemas/shared/phases/verify/SKILL.md": "bcd7c0fa47fff72205157cc40b8ceda5aa7dec4c24b0722e9f12c0f43e8434a2",
+    "schemas/shared/phases/plan/SKILL.md": "a78a1c879ee805a816d69eee2e8eb8ee5b58f9702cfcf2bafc4ca09c1db96fdd",
+    "schemas/shared/phases/verify/SKILL.md": "841052b9f1e37e6513e73162ade37de16f2a362be436a2c11018bd8e9a4beba3",
     "schemas/shared/skills/setup/SKILL.md": "698abfb26ea1841d6f0130b58dee08f6e5e84ff860a492d7a7bdc510d1a8a2f8",
     "schemas/spec-plan/questions/ask-on-commitment.md": "73c196f85bb6e7ec7bcdd44d129290bd68428cb2810667046648f4ac9f905d02",
-    "schemas/spec-plan/schema.ts": "b44fcc098975e5cdfca1a69326ef418bc8ce26192edd802fb9c5f767d6fda3c3",
+    "schemas/spec-plan/schema.ts": "64df84b2bfb8b97e119818178912a0fa2c94c29a7ab03637c4b98d27d2456283",
     "schemas/spec-plan/templates/plan.md": "a9613c96b6f844d8bc23fd6451b27e34ebcb5f16b41274d0292fbfd68cfff025",
     "schemas/spec-plan/templates/spec.md": "c5c45e5cdb748d37c7cb1c7b4e9fdc5ab3464a261bbbccdc2296a76c7b2a4a47",
-    "schemas/spec-plan/validators/standard/validator.ts": "be31ae311625293262d35d31194b2e4037b7b3e11717a2b13f583a5ec3c10d80"
+    "schemas/spec-plan/validators/standard/validator.ts": "8783a25418a13168fdea0a4a619239b158f8b089506956f32f645f923fc38716"
   }
 }
