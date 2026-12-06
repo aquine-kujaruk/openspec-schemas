@@ -7,3 +7,12 @@ openspec/schemas/
 
 # APM dependencies
 apm_modules/
+
+# factory:start
+.playwright-cli/
+.impeccable/
+playwright-report/
+test-results/
+blob-report/
+.fallow/
+# factory:end
