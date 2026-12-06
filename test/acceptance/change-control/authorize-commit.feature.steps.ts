@@ -63,6 +63,9 @@ export function createSteps() {
     strayFiles(stray: string): void {
       history.seed({ untracked: Array.from({ length: Number(stray) }, (_, i) => `notes/stray-${i + 1}.md`) });
     },
+    gitAlias(alias: string, expansion: string): void {
+      history.seed({ aliases: { [alias]: expansion } });
+    },
 
     // Action
     async aboutToCommit(path: string): Promise<void> {
@@ -78,7 +81,9 @@ export function createSteps() {
     },
     async aboutToCommitTracked(change: string, path: string): Promise<void> {
       expect(["modification", "deletion"]).toContain(change);
-      await judge(change === "deletion" ? `git rm ${path} && git commit -m x` : `git add ${path} && git commit -m x`);
+      // An earlier `git rm` staged the deletion; `git add` names the changed file.
+      if (change === "deletion") history.seed({ staged: [path] });
+      await judge(change === "deletion" ? "git commit -m x" : `git add ${path} && git commit -m x`);
     },
     async aboutToPush(): Promise<void> {
       await judge("git push");

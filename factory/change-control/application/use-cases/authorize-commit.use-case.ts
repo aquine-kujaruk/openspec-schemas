@@ -10,6 +10,7 @@ export class AuthorizeCommitUseCase {
   private readonly history: HistoryRepositoryInterface;
   private readonly changeFiles = new ChangeFileService();
 
+  /** `plants` reads the plant of the project that holds the repository the command commits or pushes in. */
   constructor(plants: PlantRepositoryInterface, history: HistoryRepositoryInterface) {
     this.plants = plants;
     this.history = history;
@@ -19,24 +20,27 @@ export class AuthorizeCommitUseCase {
     return this.prepare(command).authorize();
   }
 
-  /** Whether `command` commits or pushes, read from its text alone, and how to judge it. */
+  /** Whether `command` may commit or push, read from its text alone, and how to judge it. */
   prepare(command: string | string[]): { judged: boolean; authorize(): Promise<AuthorizationValueObject> } {
     const git = GitCommandValueObject.of(command);
 
-    if (!git.actions.length)
+    if (!git.actions.length && !git.aliases.length)
       return { judged: false, authorize: async () => new AuthorizationValueObject({ refusals: [] }) };
 
-    return { judged: true, authorize: () => this.authorize(git) };
+    return { judged: true, authorize: () => this.authorize(command, git) };
   }
 
-  private async authorize(git: GitCommandValueObject): Promise<AuthorizationValueObject> {
-    const [files, response, places] = await Promise.all([
-      this.history.incomingFiles(git), this.plants.readPlant(), this.plants.readCommitPlaces(),
-    ]);
+  private async authorize(command: string | string[], read: GitCommandValueObject): Promise<AuthorizationValueObject> {
+    const git = read.aliases.length ? GitCommandValueObject.of(command, await this.history.readAliases(read.directory)) : read;
+    const unreadable = git.refusal(command);
+    if (!git.actions.length || unreadable) return new AuthorizationValueObject({ refusals: unreadable ? [unreadable] : [] });
 
-    const admitted = PlantAggregate.from(response).admitToHistory(files, places);
+    const incoming = (await this.history.incomingFiles(git)).filter(({ tracked }) => !tracked);
+    const { plants } = this;
+    const [response, places] = await Promise.all([plants.readPlant(), plants.readCommitPlaces()]);
+    const admitted = PlantAggregate.from(response).admitToHistory(incoming, places);
     const refused = new Set(admitted.refusals.map(({ path }) => path));
-    const undeclared = files.flatMap(({ path }) => refused.has(path) ? [] : this.changeFiles.refusalOf(path, (change) => this.plants.changeDeclaration(change), true) ?? []);
+    const undeclared = incoming.flatMap(({ path }) => refused.has(path) ? [] : this.changeFiles.refusalOf(path, (change) => plants.changeDeclaration(change), true) ?? []);
 
     return new AuthorizationValueObject({ refusals: [...admitted.refusals, ...undeclared] });
   }

@@ -485,5 +485,205 @@ describe('Feature: factory/change-control/authorize-commit Specification', () =>
       // Then the command is `allowed`
       await steps.commandVerdict('allowed')
     })
+
+    // Line 140
+    test('the command `git commit -m "$(cat message.txt)"` is `allowed` with `2` stray file(s)', async () => {
+      const steps = createSteps()
+
+      // Given `2` untracked file(s) outside every place
+      await steps.strayFiles('2')
+      // When an agent is about to run `git commit -m "$(cat message.txt)"`
+      await steps.aboutToRun('git commit -m "$(cat message.txt)"')
+      // Then the command is `allowed`
+      await steps.commandVerdict('allowed')
+    })
+
+    // Line 140
+    test('the command `git commit -m x && echo "git done"` is `allowed` with `2` stray file(s)', async () => {
+      const steps = createSteps()
+
+      // Given `2` untracked file(s) outside every place
+      await steps.strayFiles('2')
+      // When an agent is about to run `git commit -m x && echo "git done"`
+      await steps.aboutToRun('git commit -m x && echo "git done"')
+      // Then the command is `allowed`
+      await steps.commandVerdict('allowed')
+    })
+
+    // Line 140
+    test('the command `eval \'git add -A && git commit -m x\'` is `refused` with `2` stray file(s)', async () => {
+      const steps = createSteps()
+
+      // Given `2` untracked file(s) outside every place
+      await steps.strayFiles('2')
+      // When an agent is about to run `eval 'git add -A && git commit -m x'`
+      await steps.aboutToRun('eval \'git add -A && git commit -m x\'')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+    })
+
+    // Line 140
+    test('the command `bash -o pipefail -c \'git add -A && git commit -m x\'` is `refused` with `2` stray file(s)', async () => {
+      const steps = createSteps()
+
+      // Given `2` untracked file(s) outside every place
+      await steps.strayFiles('2')
+      // When an agent is about to run `bash -o pipefail -c 'git add -A && git commit -m x'`
+      await steps.aboutToRun('bash -o pipefail -c \'git add -A && git commit -m x\'')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+    })
+
+    // Line 140
+    test('the command `timeout 60 git add -A && git commit -m x` is `refused` with `2` stray file(s)', async () => {
+      const steps = createSteps()
+
+      // Given `2` untracked file(s) outside every place
+      await steps.strayFiles('2')
+      // When an agent is about to run `timeout 60 git add -A && git commit -m x`
+      await steps.aboutToRun('timeout 60 git add -A && git commit -m x')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+    })
+
+    // Line 140
+    test('the command `pnpm test && cd src && git add -A && git commit -m x` is `refused` with `2` stray file(s)', async () => {
+      const steps = createSteps()
+
+      // Given `2` untracked file(s) outside every place
+      await steps.strayFiles('2')
+      // When an agent is about to run `pnpm test && cd src && git add -A && git commit -m x`
+      await steps.aboutToRun('pnpm test && cd src && git add -A && git commit -m x')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+    })
+
+    // Line 162
+    test('with the git alias `st` for `status`, the command `git st` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given `2` untracked file(s) outside every place
+      await steps.strayFiles('2')
+      // And the git alias `st` runs `status`
+      await steps.gitAlias('st', 'status')
+      // When an agent is about to run `git st`
+      await steps.aboutToRun('git st')
+      // Then the command is `allowed`
+      await steps.commandVerdict('allowed')
+    })
+
+    // Line 162
+    test('with the git alias `ci` for `commit`, the command `git add -A && git ci -m x` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given `2` untracked file(s) outside every place
+      await steps.strayFiles('2')
+      // And the git alias `ci` runs `commit`
+      await steps.gitAlias('ci', 'commit')
+      // When an agent is about to run `git add -A && git ci -m x`
+      await steps.aboutToRun('git add -A && git ci -m x')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+    })
+
+    // Line 162
+    test('with the git alias `ship` for `!git add -A && git commit -m x`, the command `git ship` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given `2` untracked file(s) outside every place
+      await steps.strayFiles('2')
+      // And the git alias `ship` runs `!git add -A && git commit -m x`
+      await steps.gitAlias('ship', '!git add -A && git commit -m x')
+      // When an agent is about to run `git ship`
+      await steps.aboutToRun('git ship')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+    })
+  })
+
+  describe('Rule: A command whose repository the guard cannot tell is refused', () => {
+    // Line 180
+    test('the command `cd "$WT" && git add -A && git commit -m x` is `refused` with no stray file', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `cd "$WT" && git add -A && git commit -m x`
+      await steps.aboutToRun('cd "$WT" && git add -A && git commit -m x')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+    })
+
+    // Line 180
+    test('the command `cd "$(git rev-parse --show-toplevel)" && git commit -m x` is `refused` with no stray file', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `cd "$(git rev-parse --show-toplevel)" && git commit -m x`
+      await steps.aboutToRun('cd "$(git rev-parse --show-toplevel)" && git commit -m x')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+    })
+
+    // Line 180
+    test('the command `git -C apps/web commit -m x && git -C apps/api push` is `refused` with no stray file', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `git -C apps/web commit -m x && git -C apps/api push`
+      await steps.aboutToRun('git -C apps/web commit -m x && git -C apps/api push')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+    })
+
+    // Line 180
+    test('the command `git --git-dir=../other/.git --work-tree=../other commit -m x` is `refused` with no stray file', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `git --git-dir=../other/.git --work-tree=../other commit -m x`
+      await steps.aboutToRun('git --git-dir=../other/.git --work-tree=../other commit -m x')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+    })
+
+    // Line 180
+    test('the command `GIT_DIR=../other/.git git push` is `refused` with no stray file', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `GIT_DIR=../other/.git git push`
+      await steps.aboutToRun('GIT_DIR=../other/.git git push')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+    })
+
+    // Line 180
+    test('the command `cd apps/web && git add -A && git commit -m x` is `allowed` with no stray file', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `cd apps/web && git add -A && git commit -m x`
+      await steps.aboutToRun('cd apps/web && git add -A && git commit -m x')
+      // Then the command is `allowed`
+      await steps.commandVerdict('allowed')
+    })
+
+    // Line 180
+    test('the command `git -C src add -A && git -C src commit -m x` is `allowed` with no stray file', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `git -C src add -A && git -C src commit -m x`
+      await steps.aboutToRun('git -C src add -A && git -C src commit -m x')
+      // Then the command is `allowed`
+      await steps.commandVerdict('allowed')
+    })
   })
 })

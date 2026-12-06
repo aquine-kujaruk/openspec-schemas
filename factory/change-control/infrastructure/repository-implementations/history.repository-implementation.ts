@@ -12,25 +12,43 @@ export class HistoryRepositoryImplementation implements HistoryRepositoryInterfa
   }
 
   async incomingFiles(command: GitCommandValueObject): Promise<IncomingFileParams[]> {
+    const { history } = this;
+    const { directory } = command;
+    const top = history.repository(directory);
+    if (!top) throw new ChangeControlException(`\`${directory ?? "."}\` is not inside a git repository the commit guard can read`, { cause: { directory } });
+
     try {
-      const { history } = this;
-      const { directory } = command;
       const files: IncomingResponse = [];
 
       if (command.actions.includes(GitAction.Commit)) {
-        const additions = command.additions.map((args) => history.dryRunAdditions(args, directory));
-        files.push(...history.stagedAdditions(directory), ...additions.flatMap((added) => added ?? []));
+        const additions = command.additions
+          .filter((addition) => history.repository(addition.directory) === top)
+          .map((addition) => history.dryRunAdditions(addition.args, addition.directory));
+
+        files.push(...history.stagedChanges(directory), ...additions.flatMap((added) => added ?? []));
         if (command.uncertain || additions.includes(undefined)) files.push(...history.untrackedFiles(directory));
       }
 
       if (command.actions.includes(GitAction.Push)) files.push(...history.unpushedAdditions(command.pushed, directory));
 
-      const forced = new Map<string, boolean>();
-      for (const file of files) forced.set(file.path, forced.get(file.path) === true || file.forced);
+      const merged = new Map<string, IncomingFileParams>();
 
-      return [...forced].map(([path, isForced]) => ({ path, forced: isForced }));
+      for (const file of files) {
+        const known = merged.get(file.path);
+        merged.set(file.path, { path: file.path, forced: file.forced || known?.forced === true, tracked: file.tracked && (known?.tracked ?? true) });
+      }
+
+      return [...merged.values()];
     } catch (cause) {
       throw new ChangeControlException("Unable to read the files the command would add to the history", { cause });
+    }
+  }
+
+  async readAliases(directory?: string): Promise<Record<string, string>> {
+    try {
+      return this.history.aliases(directory);
+    } catch (cause) {
+      throw new ChangeControlException("Unable to read the repository's git aliases", { cause });
     }
   }
 }

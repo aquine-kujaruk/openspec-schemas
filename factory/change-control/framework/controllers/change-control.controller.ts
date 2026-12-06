@@ -1,11 +1,13 @@
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
-import { filesOfHook } from "../../../shared/framework/hook-input.ts";
+import { resolve } from "node:path";
+import { filesOfHook, projectOf } from "../../../shared/framework/hook-input.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { FactoryConfig } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { ProjectConfig } from "../../../shared/domain/schemas/configuration.schema.ts";
 import { AuthorizeCommitUseCase } from "../../application/use-cases/authorize-commit.use-case.ts";
 import { AuthorizeWriteUseCase } from "../../application/use-cases/authorize-write.use-case.ts";
 import type { WorkOrderParams } from "../../domain/schemas/work-order.schema.ts";
+import { GitCommandValueObject } from "../../domain/value-objects/git-command.value-object.ts";
 import { HistoryAdapter } from "../../infrastructure/adapters/history.adapter.ts";
 import { PlantAdapter } from "../../infrastructure/adapters/plant.adapter.ts";
 import { HistoryRepositoryImplementation } from "../../infrastructure/repository-implementations/history.repository-implementation.ts";
@@ -24,7 +26,8 @@ type Building = (root: string) => Promise<Array<{ name: string; schema: string; 
 
 export class ChangeControlController extends BaseController {
   static async authorizeWrite(request: CliRequest): Promise<ControllerResult<{ refusals: string[] }>> {
-    const { root, plant } = this.plantOf(request);
+    const root = this.projectOf(request);
+    const plant = this.plantOf(root, this.workingDirectory(request));
     const paths = this.filesOf(request);
 
     const saga = new AuthorizeWriteSaga({
@@ -35,23 +38,39 @@ export class ChangeControlController extends BaseController {
     return this.verdict(await saga.execute());
   }
 
+  /** Judges the command in the repository it commits or pushes in, never in `CLAUDE_PROJECT_DIR`'s, and refuses it when judging fails. */
   static async authorizeCommit(request: CliRequest): Promise<ControllerResult<{ refusals: string[] }>> {
-    const { cwd, plant } = this.plantOf(request);
+    const cwd = this.workingDirectory(request);
     const command = this.commandOf(request);
+    const history = new HistoryAdapter(cwd);
 
     const commitSaga = new AuthorizeCommitSaga({
-      prepare: () => new AuthorizeCommitUseCase(plant(), new HistoryRepositoryImplementation(new HistoryAdapter(cwd))).prepare(command),
+      prepare: () => {
+        const { directory } = GitCommandValueObject.of(command);
+        const top = history.repository(directory) ?? resolve(cwd, directory ?? ".");
+
+        return new AuthorizeCommitUseCase(this.plantOf(projectOf(top), top)(), new HistoryRepositoryImplementation(history)).prepare(command);
+      },
     });
 
-    return this.verdict(await commitSaga.execute());
+    try {
+      return this.verdict(await commitSaga.execute());
+    } catch (error) {
+      return this.verdict({ refusals: [{ reason: this.unjudged(command, error) }] });
+    }
   }
 
-  /** The plant of the request's project, which reads the configuration only when a use case first needs it. */
-  private static plantOf(request: CliRequest) {
-    const cwd = this.workingDirectory(request);
-    const root = this.projectOf(request);
+  /** The plant of a project, which reads the configuration only when a use case first needs it. */
+  private static plantOf(root: string, cwd: string) {
+    return () => new PlantRepositoryImplementation(new PlantAdapter(root, cwd, () => this.configuration(root)));
+  }
 
-    return { cwd, root, plant: () => new PlantRepositoryImplementation(new PlantAdapter(root, cwd, () => this.configuration(root))) };
+  private static unjudged(command: string | string[], error: unknown): string {
+    const messages: string[] = [];
+    for (let cause = error; cause instanceof Error && messages.length < 4; cause = cause.cause) messages.push(cause.message);
+    const text = Array.isArray(command) ? command.join(" ") : command;
+
+    return `The commit guard could not judge \`${text}\`: ${messages.join(": ") || String(error)}. Fix what failed, or ask the person to run the command by hand. Never bypass this guard.`;
   }
 
   private static verdict({ refusals: refused }: { refusals: Array<{ reason: string }> }): ControllerResult<{ refusals: string[] }> {
