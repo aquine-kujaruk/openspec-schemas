@@ -1,6 +1,6 @@
 {
   "package": "fullstack",
-  "version": "2.8.0",
+  "version": "3.0.0",
   "agents": [
     "claude",
     "codex"
@@ -59,7 +59,7 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-2.8.0.tgz",
+  "command": "factory-3.0.0.tgz",
   "resources": {
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "ac432c4481051e8965bf61ad7451517a942d85bdd473d45e983c138ff368934f",
     "factory/audit/application/use-cases/audit.use-case.ts": "139b1ead65f8ec619eab69db8f7f8bd8f6f134a5382c75305801991e8a878747",
@@ -136,7 +136,7 @@
     "factory/engineering/framework/handlers/engineering.routes.ts": "27d6086e4441764c27790b73e084c531937b444da3d93af22d7de302b938d8e6",
     "factory/engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts": "80b3e3b657b635a7b3895550522e599ee7f6c8363b7c970739ae337c54a68eac",
     "factory/engineering/infrastructure/adapter-interfaces/plant.adapter-interface.ts": "79984b1f3e7ecea884bc1630e611e5cc6df4dbefb922eee4b63b90a624c61727",
-    "factory/engineering/infrastructure/adapters/catalog.adapter.ts": "9d2c0bfc6a2dbafbeb526d174b72452b142213095cf467b026fd1c2b63afaa7f",
+    "factory/engineering/infrastructure/adapters/catalog.adapter.ts": "e444deed9547decef2903c42cc8e6f69a94ce2671c9a9640adb4dbd99496fc7e",
     "factory/engineering/infrastructure/adapters/plant.adapter.ts": "c2ef0287da53cc7ccf064cb35a67a5952a337c36a707466adc8b59345850e8c2",
     "factory/engineering/infrastructure/repository-implementations/plant.repository-implementation.ts": "65cd9fa10166596c98f5cedb11c55531d5d6119eac914117a5d43ce21cd6d704",
     "factory/engineering/infrastructure/repository-implementations/process.repository-implementation.ts": "0f598e66b17afc1bdd1871b256dca56b2c8c3f37156942111c80e619a3a8730a",
@@ -226,7 +226,7 @@
     "factory/inspection/infrastructure/adapters/architecture-samples.adapter.ts": "bdfd8590ce2e5620a1e1ee3fae0fb2dd70f01567487034c305c7c560ac1070de",
     "factory/inspection/infrastructure/adapters/drawing-projection.adapter.ts": "8fbc8c3809a9e3dcb7e64b7cc99beba245752b80a63f5de11ec31fdfaf494014",
     "factory/inspection/infrastructure/adapters/final-inspection.adapter.ts": "8ef2074567d436ef40f24712282d5fa6b0488db2fb517dd613596283bacf8588",
-    "factory/inspection/infrastructure/adapters/gauge-run.adapter.ts": "477bcf36a495b50c9fff0010cf9c22ad4468332c97957ec3a16e806acf3c8b8f",
+    "factory/inspection/infrastructure/adapters/gauge-run.adapter.ts": "5949ec3808c28b31b23ccad247b28161abba77ce55df08ae79bba0dbc009e68b",
     "factory/inspection/infrastructure/adapters/gherkin.adapter.ts": "c87ade8cc090c44c3722435bc7de3dbbaa21c29a632f844aa589ca3095d3da79",
     "factory/inspection/infrastructure/adapters/lint.adapter.ts": "e6263670290110976739e7bfd3520ca6caf174f196862e22c423cadfdff9f1f8",
     "factory/inspection/infrastructure/adapters/quality-certificate-file.adapter.ts": "df751bb43b373e87f0793ebded80fe7faff625e745d9b383ea217ba931539cb7",
@@ -349,7 +349,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "1292f2c0e62b54a7903fbeb5c3156c2a45a18e148ea858aebda1035bf96fbd0b",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "30f63a2d2272a5f96a83ed89eca923c0e00bbfc2f3197e1cfec199c8cd8c2187",
+    "package.json": "4b7144be686666cd88c2b2b3861705a89419939698b9ceaab6ef38923394cc24",
     "packages/fullstack.ts": "bbca7f57a54eb59a42131326145de911828844fa1fbb451df4eec588a7cb6145",
     "schemas/clean-backend/schema.ts": "616d52fdb8cc54f09d8d3dcd8f2ee08c22def9841a3e70805ac67374de64b42e",
     "schemas/clean-backend/workstreams/backend-framework/controllers.rules.ts": "d0ecb02735e7f1e891c9119fec320c94bb4cdfd0a32bb9057f1e0753eafd3e7e",
@@ -363,12 +363,12 @@
     "schemas/clean-react/workstreams/react-framework/framework.examples.md": "17b159f4f850524af203d926ff57bf8574dd8c4e07e2cd706f6a0f793c42fddd",
     "schemas/clean-react/workstreams/react-framework/framework.rules.ts": "5950410ab8dde92dc261097c4a29741edcfd4de7f299c9f3735dde71c55c64d4",
     "schemas/clean-react/workstreams/react-framework/framework.scores.json": "d6cba66866109bc5455431533357eebbc2c963db3ee961e12a674ee7797a5e57",
-    "schemas/clean-react/workstreams/react-framework/SKILL.md": "be2dc4d645c1d8379e8445b5390e195d530ff00b3d03a310efd1195695270b04",
+    "schemas/clean-react/workstreams/react-framework/SKILL.md": "fae913be657198e053c817b9d68139439ba9bb336057beb2a0bc114dabe84aed",
     "schemas/clean-react/workstreams/react-framework/ui.examples.md": "57cd9cda8d4e88bec525265e7f7a6400b82bf3e65b771adad7a4ecdd5116618b",
     "schemas/clean-react/workstreams/react-framework/ui.rules.ts": "b0c2fa8ef82257d5f8d20c9fd0d8760fbdd0278bf3e4b9430f5da699c2ecc6d8",
     "schemas/clean-react/workstreams/react-framework/ui.scores.json": "e393433d95101a5e2fa18d49289033188c0030cd67af3cb5ef6b2ee0176dba12",
     "schemas/clean-react/workstreams/react-framework/workstream.ts": "2bdedbfbf2186175004f5ffbed6c1c727d110d76812491345eeb524faf349d2f",
-    "schemas/shared/cores/clean-core/checks.ts": "cc38950051040244c1c0048faf6299f3fc8c56d0cc3aeeb39fb0bf45f068da2b",
+    "schemas/shared/cores/clean-core/checks.ts": "4551d11f149cc2e425655f7b5c6357a519df847308f41bf7551ebeb4f6a5a2bf",
     "schemas/shared/cores/clean-core/core.ts": "ddb92fa8635a8e8cee9ffe94329497276c3689d90e2d8ebbefd3e227e69129dd",
     "schemas/shared/cores/clean-core/review/RUBRIC.md": "f7695415134db46939c4d21088631b4f37b773c2d595eaecc76ccd9256213edc",
     "schemas/shared/cores/clean-core/source-path.ts": "e2a6f9b6dcfc422e0d167b2322363eebcf50fe1ee2ce740206ee580840c444a7",
