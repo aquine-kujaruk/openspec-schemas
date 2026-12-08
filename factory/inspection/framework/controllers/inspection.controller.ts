@@ -1,3 +1,4 @@
+import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
 import { parsePlan, tagOf } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import { CheckModuleUseCase } from "../../application/use-cases/check-module.use-case.ts";
@@ -209,16 +210,12 @@ export class InspectionController extends BaseController {
 
     if (!found) return { failure: { kind: "invalid", message: `${name} is not in implementation. Changes in implementation: ${stages.map(({ stage }) => stage.name).join(", ") || "none"}` } };
 
-    try {
+    return this.answered("invalid", QualityException, async () => {
       const awaiting = await new AwaitStageUseCase(repository).execute(found.stage, waitsOn === "helper" ? "a helper" : "the person");
       const end = awaiting.waitsOn === "a helper" ? "a helper finishes with the checks passing" : `the task "${awaiting.task}" is ticked`;
 
       return { data: awaiting, lines: [`${name}: ${awaiting.phase} waits on ${awaiting.waitsOn} until ${end}`] };
-    } catch (cause) {
-      if (cause instanceof QualityException) return { failure: { kind: "invalid", message: cause.message } };
-
-      throw cause;
-    }
+    });
   }
 
   private static workOrders(root: string): OpenSpecAdapter {
@@ -438,8 +435,13 @@ export class InspectionController extends BaseController {
     const readEvidence = this.plant<PlantInspection["readEvidence"]>("readEvidence");
     const digestOf = this.plant<PlantInspection["digestOf"]>("digestOf");
     const recordFeedback = this.plant<PlantRecordFeedback>("recordFeedback");
+    const projects = this.products;
 
     const repository = new StageHoldRepositoryImplementation(new StageHoldAdapter(root, {
+      github: {
+        keepsArtifacts: async () => (await projects.readProjectConfig(root))?.artifacts?.place === "github",
+        fingerprintOf: (files) => ChangeFilesValueObject.fingerprintOfFiles(files),
+      },
       async hasCurrentVerification(name) {
         const evidence = readEvidence(root, name);
 

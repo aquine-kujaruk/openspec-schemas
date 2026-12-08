@@ -23,6 +23,7 @@ export const harnessPathsResponseSchema = (schema: typeof z) => schema.object({
   procedures: schema.string().min(1),
   commits: schema.object({
     scratch: schema.array(schema.string().min(1)),
+    workingCopy: schema.array(schema.string().min(1)),
     standard: schema.array(schema.string().min(1)),
   }),
   agents: schema.record(schema.string(), schema.object({

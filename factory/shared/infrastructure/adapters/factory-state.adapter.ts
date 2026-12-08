@@ -4,7 +4,7 @@ import { basename, join, resolve } from "node:path";
 import type { FactoryStateAdapterInterface } from "../adapter-interfaces/factory-state.adapter-interface.ts";
 
 export class FactoryStateAdapter implements FactoryStateAdapterInterface {
-  fileOf(root: string, change: string, name: "hold.json" | "judgements.json"): string {
+  fileOf(root: string, change: string, name: "hold.json" | "judgements.json" | "published.json"): string {
     const project = resolve(root);
     const hash = createHash("sha256").update(project).digest("hex");
 

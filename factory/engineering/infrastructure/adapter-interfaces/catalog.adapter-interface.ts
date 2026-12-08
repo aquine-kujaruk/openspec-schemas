@@ -198,6 +198,10 @@ export const ProjectConfigModuleResponseSchema = z.object({
     protectedAreas: z.array(guidance).optional(),
     restrictedAreas: z.array(guidance).optional(),
     language: z.string().optional(),
+    artifacts: z.discriminatedUnion("place", [
+      z.strictObject({ place: z.literal("folder") }),
+      z.strictObject({ place: z.literal("github"), repository: z.string().regex(/^[^/\s]+\/[^/\s]+$/).optional() }),
+    ]).optional(),
   })),
 });
 

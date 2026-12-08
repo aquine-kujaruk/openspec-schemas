@@ -24,12 +24,64 @@ import { WorkOrderAssessmentRepositoryImplementation } from "../../infrastructur
 import type { RaisedResponse } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { NotValidatable } from "../../domain/exceptions/planning.exceptions.ts";
 import { ValidateSaga } from "../sagas/validate.saga.ts";
+import { DomainException } from "../../../shared/domain/exceptions/domain.exceptions.ts";
+import { FetchArtifactsUseCase } from "../../application/use-cases/fetch-artifacts.use-case.ts";
+import { TakeWorkOrderUseCase } from "../../application/use-cases/take-work-order.use-case.ts";
+import { PublishArtifactsUseCase } from "../../application/use-cases/publish-artifacts.use-case.ts";
+import { GithubIssuesAdapter } from "../../infrastructure/adapters/github-issues.adapter.ts";
+import { PlanIssuesRepositoryImplementation } from "../../infrastructure/repository-implementations/plan-issues.repository-implementation.ts";
 
 import type { VerdictParams } from "../../domain/schemas/work-order-assessment.schema.ts";
 
 const runtime = new ProcessAdapter();
 
+const IN_THE_FOLDER = "the artifacts of this project live in openspec/changes/: nothing is read from or written to GitHub";
+
 export class PlanningController extends BaseController {
+  static async publish(request: CliRequest): Promise<ControllerResult> {
+    const { args, workingDirectory: root } = request;
+    const order = this.activeOrder(root, args.find((arg) => !arg.startsWith("--")), "Name the change to publish.");
+    if ("failure" in order) return order;
+
+    return this.inGithub(root, async (plans, github) => {
+      const data = await new PublishArtifactsUseCase(plans).execute(order.name, { merged: args.includes("--merged") });
+      const numbers = (list: number[]) => list.map((number) => `#${number}`).join(", ") || "none";
+
+      return { data, lines: [`published: ${order.name} as ${await github.issueUrl(data.plan)}`, `written: ${numbers(data.written)}; closed: ${numbers(data.closed)}`] };
+    });
+  }
+
+  static async fetch(request: CliRequest): Promise<ControllerResult> {
+    const { args: [reference], workingDirectory: root } = request;
+    if (!reference) return { failure: { kind: "invalid", message: "Name the change or the number of its issue." } };
+
+    return this.inGithub(root, async (plans) => {
+      const data = await new FetchArtifactsUseCase(plans).execute(reference);
+
+      if ("incoming" in data) {
+        return { data, failure: { kind: "broken", message: `${reference} changed in GitHub and here: the files stay as they are and the version in GitHub is in ${data.incoming}. Merge it into them and run \`pnpm exec factory artifact publish <change> --merged\`.` } };
+      }
+
+      const lines = data.files.length
+        ? [`fetched #${data.plan}:`, ...data.files.map((file) => `- ${file}`)]
+        : [`#${data.plan} has nothing new: what this checkout wrote is kept`];
+
+      return { data, lines };
+    });
+  }
+
+  static async take(request: CliRequest): Promise<ControllerResult> {
+    const { args: [change], workingDirectory: root } = request;
+
+    return this.inGithub(root, async (plans, github) => {
+      const data = await new TakeWorkOrderUseCase(plans).execute(change);
+
+      return data.taken === null
+        ? { data, failure: { kind: "broken", message: `nothing taken: ${data.reason}` } }
+        : { data, lines: [`taken: ${data.taken}, the plan ${await github.issueUrl(data.plan)}`, `build it on the branch ${data.taken}, in a worktree of its own`] };
+    });
+  }
+
   static recordFeedback(request: CliRequest): ControllerResult {
     const [name] = request.args;
     const { source, names, findings } = request.input;
@@ -152,6 +204,18 @@ export class PlanningController extends BaseController {
     const data = PlanTextEntity.repairAction(scope === "approved", rule === "determinate");
 
     return { data, lines: [data] };
+  }
+
+  /** Runs the operation on the issues of the project; one whose open changes live in the folder only hears so. */
+  private static async inGithub(
+    root: string, operation: (plans: PlanIssuesRepositoryImplementation, github: GithubIssuesAdapter) => Promise<ControllerResult>,
+  ): Promise<ControllerResult> {
+    const artifacts = (await this.plant<PlantProducts>("products").readProjectConfig(root))?.artifacts;
+    if (artifacts?.place !== "github") return { lines: [IN_THE_FOLDER] };
+
+    const github = new GithubIssuesAdapter(root, artifacts.repository);
+
+    return this.answered("broken", DomainException, () => operation(new PlanIssuesRepositoryImplementation(this.documents(root), github), github));
   }
 
   private static documents(root: string): OpenSpecAdapter {

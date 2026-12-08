@@ -1,3 +1,5 @@
 schema: clean-backend
 created: 2026-12-07
 x-linked: [ phases-write-to-github ]
+x-stage: "Phase 3: Nothing decided stays only on one machine"
+x-verified: 18fa1dc7af5697b385df31231374d1e9bfff326c65c023bbaea093dda275eb78

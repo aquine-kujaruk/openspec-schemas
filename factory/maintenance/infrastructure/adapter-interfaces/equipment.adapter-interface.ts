@@ -57,6 +57,7 @@ export type EquipmentAuthority = {
   listProductRoots(root: string): Promise<string[]>;
   hasWebProduct(root: string): Promise<boolean>;
   hasModulePackages(root: string): Promise<boolean>;
+  hasGithubArtifacts(root: string): Promise<boolean>;
   environment(): Record<string, string | undefined>;
   nodeVersion: string;
   loadEnv(root: string, env: Record<string, string | undefined>): Record<string, string | undefined>;

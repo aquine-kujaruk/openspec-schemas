@@ -60,26 +60,26 @@ A phase SHALL write each decision in the change's artifacts in the step that rec
 
 The rule goes first in the plan's instruction, which every schema shares, and then in the skill that follows it. The sentence both carry is the one the test looks for: "Write each decision in the artifacts in the step that receives it, before you ask or show anything else; never gather them for a synthesis or for the approval."
 
-- [ ] Add that sentence to the first paragraph of `planInstruction` in `schemas/spec-plan/schema.ts`.
-- [ ] In `schemas/shared/phases/plan/SKILL.md`, add that sentence under the heading; say in step 4 to open the change before the first question of a design session, with each question under Open questions; say in step 14 that each answer of a design session is written before the next change of its page; and say to run `pnpm exec factory artifact publish <name>` after every update when the project's artifacts live in GitHub and to link the issue with the approval.
+- [x] Add that sentence to the first paragraph of `planInstruction` in `schemas/spec-plan/schema.ts`.
+- [x] In `schemas/shared/phases/plan/SKILL.md`, add that sentence under the heading; say in step 4 to open the change before the first question of a design session, with each question under Open questions; say in step 14 that each answer of a design session is written before the next change of its page; and say to run `pnpm exec factory artifact publish <name>` after every update when the project's artifacts live in GitHub and to link the issue with the approval.
 
 The other phases change the same files, so they publish too. These may go in parallel:
 
-- [ ] In `schemas/shared/phases/implement/SKILL.md`, say before step 1 that a checkout without the change runs `pnpm exec factory work-order take [<change>]` in a new worktree on the branch it prints, and in step 9 to publish when a phase closes.
-- [ ] In `schemas/shared/phases/feedback/SKILL.md`, say in step 5 to publish what the feedback changed.
-- [ ] In `schemas/shared/phases/archive/SKILL.md`, say in step 3 to put the closing line the command prints in the description of the pull request.
-- [ ] In `schemas/shared/instructions/flow.md`, add one paragraph: where open changes live, that the files are a working copy in a GitHub project, and the three commands.
+- [x] In `schemas/shared/phases/implement/SKILL.md`, say before step 1 that a checkout without the change runs `pnpm exec factory work-order take [<change>]` in a new worktree on the branch it prints, and in step 9 to publish when a phase closes.
+- [x] In `schemas/shared/phases/feedback/SKILL.md`, say in step 5 to publish what the feedback changed.
+- [x] In `schemas/shared/phases/archive/SKILL.md`, say in step 3 to put the closing line the command prints in the description of the pull request.
+- [x] In `schemas/shared/instructions/flow.md`, add one paragraph: where open changes live, that the files are a working copy in a GitHub project, and the three commands.
 
 The documentation tells a project how to choose.
 
-- [ ] Add the section "Where open changes live" to `docs/flow.md`: the `artifacts` setting, what each issue holds, the labels, what stays in the repository, and that anyone who can read the repository can read its plans.
-- [ ] Correct in `docs/upgrading.md` how a project that has open changes in the folder moves them: set `artifacts`, run setup with repair, publish each open change, and remove its files from git's index with `git rm --cached`.
+- [x] Add the section "Where open changes live" to `docs/flow.md`: the `artifacts` setting, what each issue holds, the labels, what stays in the repository, and that anyone who can read the repository can read its plans.
+- [x] Correct in `docs/upgrading.md` how a project that has open changes in the folder moves them: set `artifacts`, run setup with repair, publish each open change, and remove its files from git's index with `git rm --cached`.
 
 The proof reads the installed text, like the requirements beside it.
 
-- [ ] Add to `test/schemas/flow/plan.test.ts` the rule "Each answer updates the artifacts at once" with its two outlines.
-- [ ] Add `test/schemas/flow/implement.test.ts` cases for "The implementer takes the change from where it lives".
-- [ ] Verify the phase with `pnpm run check:schemas`. @unchanged
+- [x] Add to `test/schemas/flow/plan.test.ts` the rule "Each answer updates the artifacts at once" with its two outlines.
+- [x] Add `test/schemas/flow/implement.test.ts` cases for "The implementer takes the change from where it lives".
+- [x] Verify the phase with `pnpm run check:schemas`. @unchanged
 
 ## Feedback
 

@@ -4,7 +4,7 @@ import type { ArchiveFinding, ClosingOrder, StandingChange } from "../../applica
 import type { StandardizeWorkOrderUseCase } from "../../application/use-cases/standardize-work-order.use-case.ts";
 
 type ArchiveRun = { success: boolean; output: string };
-type Closed = { change: string; place: "archived" | "still active"; archivedAs?: string; reason?: string };
+type Closed = { change: string; place: "archived" | "still active"; archivedAs?: string; reason?: string; closing?: string };
 
 type StandardizationOperations = {
   standardize: StandardizeWorkOrderUseCase;
@@ -13,13 +13,15 @@ type StandardizationOperations = {
   currentDigest(name: string): Promise<string>;
   validate(name: string): Promise<ArchiveFinding[]>;
   raise(name: string, block: string, message: string): Promise<void>;
+  /** Writes the change as it was finished to GitHub and gives its issues, the plan's first; null when it lives in the folder. */
+  publish(name: string): Promise<number[] | null>;
   archive(name: string, origin: string): Promise<ArchiveRun>;
   makeGauges(): Promise<void>;
   today(): string;
 };
 
 type Input = StandardizationOperations & { order: ClosingOrder; origin: string };
-type Context = Input & { edits: StandingChange[]; failure?: unknown; reason?: string };
+type Context = Input & { edits: StandingChange[]; failure?: unknown; reason?: string; closing?: string };
 
 const standardize = setup({
   types: {} as { input: Input; context: Context; output: Closed },
@@ -37,6 +39,7 @@ const standardize = setup({
 
       return input.standardize.validationHold(findings);
     }),
+    publish: fromPromise(({ input }: { input: Input }) => input.publish(input.order.name)),
     plan: fromPromise(({ input }: { input: Input }) => input.standardize.execute(input.order, input.origin)),
     apply: fromPromise(({ input }: { input: Context }) => input.standardize.apply(input.edits)),
     archive: fromPromise(({ input }: { input: Input }) => input.archive(input.order.name, input.origin)),
@@ -62,8 +65,23 @@ const standardize = setup({
         src: "validate",
         onDone: [
           { guard: ({ event }) => Boolean(event.output), target: "done", actions: assign({ reason: ({ event }) => event.output }) },
-          { target: "planning" },
+          { target: "publishing" },
         ],
+      },
+    },
+    publishing: {
+      invoke: {
+        src: "publish",
+        input: ({ context }) => context,
+        onDone: {
+          target: "planning",
+          actions: assign({ closing: ({ event }) => event.output?.map((issue, index) => `${index ? "closes" : "Closes"} #${issue}`).join(", ") }),
+        },
+        onError: {
+          target: "done",
+          actions: assign({ reason: ({ context, event }) =>
+            `${context.order.name} could not be published: ${event.error instanceof Error ? event.error.message : String(event.error)}` }),
+        },
       },
     },
     planning: {
@@ -109,7 +127,7 @@ const standardize = setup({
   },
   output: ({ context }): Closed => context.reason
     ? { change: context.order.name, place: "still active", reason: context.reason }
-    : { change: context.order.name, place: "archived", archivedAs: context.origin },
+    : { change: context.order.name, place: "archived", archivedAs: context.origin, ...(context.closing ? { closing: context.closing } : {}) },
 });
 
 export class StandardizeSaga {

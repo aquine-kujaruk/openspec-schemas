@@ -16,7 +16,7 @@ export const DISCOVERY = `When a change creates a product's modules, adds a modu
 
 /** The instruction of the plan, around the paragraph on phases and the one on discovery a schema writes for itself. */
 export const planInstruction = (phases = PHASES, discovery = DISCOVERY): string => `
-Write the plan from your own decisions before asking the person anything, then update it once per answer. Keep every section of the template, in order; a section with nothing to say keeps its heading.
+Write the plan from your own decisions before asking the person anything, then update it once per answer. Write each decision in the artifacts in the step that receives it, before you ask or show anything else; never gather them for a synthesis or for the approval. Keep every section of the template, in order; a section with nothing to say keeps its heading.
 
 Write each decision where its scope sends it:
 

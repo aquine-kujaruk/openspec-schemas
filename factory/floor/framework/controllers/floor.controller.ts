@@ -2,6 +2,7 @@ import { CHANGES } from "../../../shared/infrastructure/adapter-interfaces/opens
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { RunnerParams } from "../../../shared/domain/schemas/configuration.schema.ts";
+import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
@@ -51,6 +52,7 @@ export class FloorController extends BaseController {
 
     const data = await dispatch.execute(name, { ready: findings.length === 0, findings }, {
       runner: findings.length ? "session" : await this.runner(root), root, sessionRoot,
+      published: findings.length > 0 || await this.published(root, name),
     });
 
     return data.status === 0
@@ -110,6 +112,15 @@ export class FloorController extends BaseController {
 
   private static async runner(root: string): Promise<RunnerParams> {
     return (await this.plant<PlantProducts>("products").readProjectConfig(root))?.implement?.runner ?? "session";
+  }
+
+  /** Whether GitHub holds the change as it is here; true when open changes live in the folder. */
+  private static async published(root: string, name: string): Promise<boolean> {
+    if ((await this.plant<PlantProducts>("products").readProjectConfig(root))?.artifacts?.place !== "github") return true;
+
+    const orders = this.orders(root);
+
+    return new ChangeFilesValueObject({ change: name, files: orders.changeFiles(name) }).isRecordedIn(orders.publishedState(name));
   }
 
   private static starting(root: string): StageStartAdapter {

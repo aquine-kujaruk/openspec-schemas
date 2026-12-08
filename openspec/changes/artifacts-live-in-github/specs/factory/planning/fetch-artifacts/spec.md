@@ -34,16 +34,16 @@ When only GitHub changed, fetching SHALL update the files. When only the files c
 - **GIVEN** a published change `<change>` with two phases <!-- publishedChange -->
 - **AND** its plan issue was edited in GitHub since: `<remote>` <!-- planIssueEdited -->
 - **AND** its local plan was edited since: `<local>` <!-- localPlanEdited -->
-- **WHEN** the change is fetched by `<change>` <!-- fetchChange -->
+- **WHEN** the change is fetched by `<reference>` <!-- fetchChange -->
 - **THEN** the files are `<files>` and the incoming version is `<incoming>` <!-- filesAndIncoming -->
 
 ##### Examples:
 
-  | change     | remote | local | files               | incoming        |
-  | ---------- | ------ | ----- | ------------------- | --------------- |
-  | add-orders | yes    | no    | the ones in GitHub  | not written     |
-  | add-orders | no     | yes   | the ones written here | not written   |
-  | add-orders | yes    | yes   | the ones written here | in a temporary folder |
+  | change     | reference  | remote | local | files                 | incoming              |
+  | ---------- | ---------- | ------ | ----- | --------------------- | --------------------- |
+  | add-orders | add-orders | yes    | no    | the ones in GitHub    | not written           |
+  | add-orders | add-orders | no     | yes   | the ones written here | not written           |
+  | add-orders | add-orders | yes    | yes   | the ones written here | in a temporary folder |
 
 ### Requirement: Fetching an unknown change writes nothing
 

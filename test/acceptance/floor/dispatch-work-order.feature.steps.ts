@@ -23,6 +23,7 @@ export function createSteps() {
   let targetLabel: string;
   let sessionLabel: string;
   let target: string;
+  let held = true;
 
   return {
     // Context
@@ -53,10 +54,15 @@ export function createSteps() {
     receivingSessionCheckout(session: string): void {
       sessionLabel = session;
     },
+    readyChangePublished(change: string, published: string): void {
+      expect(["as GitHub holds them", "newer than in GitHub", "in the local folder"]).toContain(published);
+      repository.seed(change, { ready: true, findings: [] });
+      held = published !== "newer than in GitHub";
+    },
 
     // Action
     async handOff(change: string): Promise<void> {
-      result = await dispatch.execute(change, await repository.validateWorkOrder(change), { runner: await repository.getRunner(), root: "/project" });
+      result = await dispatch.execute(change, await repository.validateWorkOrder(change), { runner: await repository.getRunner(), root: "/project", published: held });
     },
     async selectImplementationCheckout(): Promise<void> {
       const scratch = mkdtempSync(join(tmpdir(), "dispatch-"));
@@ -70,7 +76,7 @@ export function createSteps() {
         const session = sessionLabel === "project root" ? scratch : worktree;
         const checkout = new DispatchRepositoryImplementation(runtime, fileSystem);
         result = await new DispatchWorkOrderUseCase(checkout).execute("add-orders", { ready: true, findings: [] }, {
-          runner: "session", root: target, sessionRoot: session,
+          runner: "session", root: target, sessionRoot: session, published: true,
         });
       } finally {
         rmSync(scratch, { recursive: true, force: true });

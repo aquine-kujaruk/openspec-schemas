@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it, onTestFinished } from "vitest";
 import projectConfig from "../../factory.config.ts";
-import { project as architectureproject } from "../../factory/plant.ts";
+import { products, project as architectureproject } from "../../factory/plant.ts";
 const { DEFAULTS } = architectureproject;
 import { defineFactory, resolveConfig } from "../../factory/shared/domain/schemas/configuration.schema.ts";
 
@@ -69,4 +72,29 @@ it("restricts this repository's rules, packages, build tools and release", () =>
     { name: "build tools", paths: ["tools", "install.sh"], guidance: "the build changes through a change: plan it first" },
     { name: "release", paths: [".github"], guidance: "the release changes through a change: plan it first" },
   ]);
+});
+
+describe("where the open changes of a project live", () => {
+  const read = (artifacts: object) => {
+    const root = mkdtempSync(join(tmpdir(), "factory-artifacts-"));
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+    writeFileSync(join(root, "factory.config.ts"), `export default ${JSON.stringify({ artifacts })};\n`);
+
+    return products.readProjectConfig(root);
+  };
+
+  it.each([
+    [{ place: "folder" }],
+    [{ place: "github" }],
+    [{ place: "github", repository: "owner/name" }],
+  ])("the project's file gives %o", async (artifacts) => {
+    expect((await read(artifacts))?.artifacts).toEqual(artifacts);
+  });
+
+  it.each([
+    [{ place: "gitlab" }],
+    [{ place: "github", repository: "name" }],
+  ])("%o is refused", async (artifacts) => {
+    await expect(read(artifacts)).rejects.toThrow("Invalid project configuration");
+  });
 });

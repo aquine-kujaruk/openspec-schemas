@@ -26,6 +26,29 @@ const SPEC = [
 ].join("\n");
 
 describe("the stage hold repository", () => {
+  it("lists the open changes GitHub lacks something of, and none in a folder project", async () => {
+    const root = mkdtempSync(join(tmpdir(), "stage-hold-unpublished-"));
+    try {
+      mkdirSync(join(root, ORDERS, ORDER), { recursive: true });
+      writeFileSync(join(root, ORDERS, ORDER, "plan.md"), "# Plan\n");
+      let inGithub = true;
+      const stages = new StageHoldRepositoryImplementation(new StageHoldAdapter(root, {
+        installed: () => ({ schemas: [], guards: [], agents: [] }),
+        linked: () => true,
+        hooks: () => [],
+        places: {},
+        github: { keepsArtifacts: async () => inGithub, fingerprintOf: (files) => files.map(({ text }) => text).join("") },
+      }));
+
+      expect(await stages.listUnpublished()).toEqual([ORDER]);
+
+      inGithub = false;
+      expect(await stages.listUnpublished()).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("translates real changes to the generated test, installed schema and committed configuration into findings", async () => {
     const root = mkdtempSync(join(tmpdir(), "stage-hold-"));
     try {

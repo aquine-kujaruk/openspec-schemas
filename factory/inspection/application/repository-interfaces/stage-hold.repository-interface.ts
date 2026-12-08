@@ -4,6 +4,8 @@ import type { BuildingStageParams, StageRecordParams } from "../../domain/schema
 export interface StageHoldRepositoryInterface {
   hasCurrentVerification(name: string): Promise<boolean>;
   listHarnessFindings(): Promise<string[]>;
+  /** The open changes of this checkout GitHub lacks something of; none when they live in the folder. */
+  listUnpublished(): Promise<string[]>;
   readRecord(name: string): Promise<StageRecordParams>;
   saveRecord(name: string, record: StageRecordParams): Promise<void>;
   resetRecord(name: string): Promise<void>;

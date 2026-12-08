@@ -57,6 +57,42 @@ export default {
 
 A command runner takes the change wherever it runs: the plan and specs must reach that place (push them, sync the folder) before the command starts the implementation there.
 
+## Where open changes live
+
+`artifacts` in `factory.config.ts` says where an open change lives while it is planned and built:
+
+```ts
+export default {
+  artifacts: { place: "folder" }, // the default: the change's files, committed on its branch
+};
+```
+
+```ts
+export default {
+  artifacts: { place: "github" }, // the issues of the repository of the checkout; add repository: "owner/name" for another one
+};
+```
+
+In GitHub, a change is one issue and each phase of its plan a sub-issue of it:
+
+- The plan's issue holds the plan without its phases, the front matter, `.openspec.yaml` and `feedback.json` folded away, the delta specs no phase proves and a link to each spike.
+- A phase's sub-issue holds that phase with its tasks, and the delta specs it proves, folded away.
+- The issues join back into the files byte for byte. A body over 65,536 characters is refused, naming the phase to split.
+
+The plan's issue is labelled `plan`, `approved` once the plan records `approved_at`, and `building` once an implementer has taken it.
+
+The files under `openspec/changes/<name>/` are then a working copy: setup ignores `plan.md`, `specs/`, `.openspec.yaml` and `feedback.json` there. The spikes, the evidence, the consolidated specs, the decisions, the runbooks and the archive stay in the repository.
+
+| Command | What it does |
+| --- | --- |
+| `factory artifact publish <change> [--merged]` | Writes the files to the issues. It refuses to overwrite an issue edited in GitHub since this checkout last saw it; `--merged` writes once both versions are merged |
+| `factory artifact fetch <change\|number>` | Writes the issues into the files. When both sides changed, the files stay and GitHub's version is left beside them to merge |
+| `factory work-order take [<change>]` | Takes an approved plan nobody is building, the oldest when none is named, marks it `building` and fetches it |
+
+The completion gate holds a turn that would leave an open change with something GitHub lacks, `work-order dispatch` refuses such a change, and archiving publishes it first and prints the line that closes its issues from the pull request.
+
+The commands call GitHub through `gh`, signed in with access to the repository's issues. Anyone who can read the repository can read its plans: in a public repository they are public.
+
 ## Reading the artifacts in your language
 
 The artifacts of `openspec/` stay in English. To read them in another language, set it for the project or for yourself:

@@ -77,7 +77,7 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
         break;
       }
       case RepairKind.Ignore:
-        reading.scratch.text = new EquipmentInstallationService().withIgnoreSection(repair.before, reading.scratch.expected);
+        reading.scratch.text = new EquipmentInstallationService().withIgnoreSection(repair.before, repair.entries);
         break;
     }
   }

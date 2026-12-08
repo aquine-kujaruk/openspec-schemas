@@ -5,17 +5,18 @@ import { FileSystemAdapter } from "./file-system.adapter.ts";
 import { PACKAGE_ROOT, ProcessAdapter, SOURCE_EXT } from "./process.adapter.ts";
 import { createRequire } from "node:module";
 import { ChangeContentsValueObject } from "../../domain/value-objects/change-contents.value-object.ts";
+import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse, parseDocument } from "yaml";
 
 import {
-  CHANGES, STAGE_KEY, VERIFIED_KEY, ChangeDeclarationsResponseSchema, ChangeMetadataResponseSchema, FeedbackResponseSchema, WorkOrderRecordSchema, type ArtifactReference, type ChangeParams,
+  CHANGES, PLAN_FILES, STAGE_KEY, VERIFIED_KEY, PublishedStateResponseSchema, type ChangeFileResponse, type PublishedStateResponse, ChangeDeclarationsResponseSchema, ChangeMetadataResponseSchema, FeedbackResponseSchema, WorkOrderRecordSchema, type ArtifactReference, type ChangeParams,
   type OpenSpecAdapterInterface, type RaisedResponse, type StartedChangeResponse, type WorkOrderRecordParams,
 } from "../adapter-interfaces/openspec.adapter-interface.ts";
 
 const { runTool } = new ProcessAdapter();
 
-const { existsSync, globSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } = new FileSystemAdapter();
+const { existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } = new FileSystemAdapter();
 const requireSchema = createRequire(import.meta.url);
 const FILE_NOT_FOUND = "ENOENT";
 
@@ -223,6 +224,56 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
 
       return `${JSON.stringify(next, null, 2)}\n`;
     });
+  }
+
+  changeFiles(name: string): ChangeFileResponse[] {
+    const dir = join(this.root, CHANGES, name);
+    if (!existsSync(dir)) return [];
+
+    return [...PLAN_FILES, ...this.listArtifacts(dir, "specs/**/*.md").map((path) => path.split(sep).join("/"))]
+      .flatMap((path) => {
+        const text = this.readArtifact({ root: dir, path });
+
+        return text === undefined ? [] : [{ path, text }];
+      });
+  }
+
+  changeSpikes(name: string): string[] {
+    const dir = join(this.root, CHANGES, name);
+    if (!existsSync(dir)) return [];
+
+    return this.listArtifacts(dir, "spikes/**")
+      .filter((path) => statSync(join(dir, path)).isFile())
+      .map((path) => path.split(sep).join("/"));
+  }
+
+  publishedState(name: string): PublishedStateResponse | null {
+    const file = new FactoryStateAdapter().fileOf(this.root, name, "published.json");
+    if (!existsSync(file)) return null;
+
+    try {
+      return PublishedStateResponseSchema.parse(JSON.parse(readFileSync(file, "utf8")));
+    } catch (cause) {
+      throw new ValidationException(`published state of ${name}`, cause);
+    }
+  }
+
+  savePublishedState(name: string, state: PublishedStateResponse): void {
+    const file = new FactoryStateAdapter().fileOf(this.root, name, "published.json");
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`);
+  }
+
+  saveIncoming(name: string, files: ChangeFileResponse[]): string {
+    const folder = mkdtempSync(join(tmpdir(), `factory-incoming-${name}-`));
+
+    for (const { path, text } of files) {
+      const file = join(folder, path);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, text, "utf8");
+    }
+
+    return folder;
   }
 
   private planArtifact(name: string): ArtifactReference {

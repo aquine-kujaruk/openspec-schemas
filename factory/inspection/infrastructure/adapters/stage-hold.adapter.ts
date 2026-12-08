@@ -7,7 +7,7 @@ import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/fac
 import { dirname, join } from "node:path";
 import { parse } from "yaml";
 import { capture, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
-import { GateRecordResponseSchema, type BuildingRecord, type GateRecordResponse, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
+import { GateRecordResponseSchema, type BuildingRecord, type GateRecordResponse, type OpenChangeResponse, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
 const { self } = new ProcessAdapter();
 
@@ -15,6 +15,10 @@ const { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } = new FileS
 
 export type StageHoldResources = {
   hasCurrentVerification?(name: string): Promise<boolean>;
+  github?: {
+    keepsArtifacts(): Promise<boolean>;
+    fingerprintOf(files: { path: string; text: string }[]): string;
+  };
   installed(): { schemas: string[]; guards: string[]; agents: string[] } | undefined;
   linked(schema: string): boolean;
   hooks(agent: string): string[];
@@ -35,6 +39,23 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
 
   hasCurrentVerification(name: string): Promise<boolean> {
     return this.resources.hasCurrentVerification?.(name) ?? Promise.resolve(false);
+  }
+
+  keepsArtifactsInGithub(): Promise<boolean> {
+    return this.resources.github?.keepsArtifacts() ?? Promise.resolve(false);
+  }
+
+  async openChanges(): Promise<OpenChangeResponse[]> {
+    return this.orders.activeChanges(this.root).map((name) => {
+      const files = this.orders.changeFiles(name);
+
+      return {
+        name,
+        planned: files.some(({ path }) => path === "plan.md"),
+        current: this.resources.github!.fingerprintOf(files),
+        published: this.orders.publishedState(name)?.files ?? null,
+      };
+    });
   }
 
   async harnessFindings(): Promise<string[]> {

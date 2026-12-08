@@ -29,6 +29,7 @@ const setup = () => {
     currentDigest: async () => "digest",
     validate: vi.fn(async () => []),
     raise: vi.fn(async () => {}),
+    publish: async () => null,
     archive: vi.fn(async () => ({ success: true, output: "" })),
     makeGauges: vi.fn(async () => {}),
     today: () => "2026-11-28",

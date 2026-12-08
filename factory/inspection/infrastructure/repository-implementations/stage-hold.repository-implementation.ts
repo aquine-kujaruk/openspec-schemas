@@ -18,6 +18,15 @@ export class StageHoldRepositoryImplementation implements StageHoldRepositoryInt
     return this.records.harnessFindings();
   }
 
+  async listUnpublished(): Promise<string[]> {
+    if (!await this.records.keepsArtifactsInGithub()) return [];
+
+    return (await this.records.openChanges())
+      // A change without a plan has nothing decided to publish yet.
+      .filter(({ planned, current, published }) => planned && current !== published)
+      .map(({ name }) => name);
+  }
+
   async readRecord(name: string) {
     try {
       return await this.records.readRecord(name) ?? {

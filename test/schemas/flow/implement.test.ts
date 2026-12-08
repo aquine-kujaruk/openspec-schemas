@@ -98,3 +98,23 @@ describe("Rule: Verify walks every action of a web product in the real local app
     expect(verify).toContain("and as `--procedure local-walk@local=failed` otherwise, which makes the change not verified");
   });
 });
+
+// Spec flow/implement: Requirement "The implementer takes the change from where it lives".
+describe("Rule: The implementer takes the change from where it lives", () => {
+  const implement = read("schemas/shared/phases/implement/SKILL.md");
+
+  it("an implementer whose checkout `lacks the change`, with artifacts in `GitHub`, starts from `the plan's issue`", () => {
+    expect(implement).toContain("When the open changes live in GitHub and your checkout lacks the change, take it from there before step 1");
+    expect(implement).toContain("in a new worktree, run `pnpm exec factory work-order take [<change>]`");
+    expect(implement).toContain("then put that worktree on the branch it prints");
+    expect(implement).toContain("run `pnpm exec factory artifact publish <change>` now that the phase is closed");
+  });
+
+  const startsFromItsFiles = () => {
+    expect(implement).toContain("A checkout that holds the change starts from the files it has.");
+  };
+
+  it("an implementer whose checkout `holds the change`, with artifacts in `GitHub`, starts from `the files it has`", startsFromItsFiles);
+
+  it("an implementer whose checkout `holds the change`, with artifacts in `the local folder`, starts from `the files it has`", startsFromItsFiles);
+});

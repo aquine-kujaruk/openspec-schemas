@@ -21,6 +21,7 @@ export const isLegacy = (entry: ProductEntry): entry is LegacyProductEntry => en
 export type ProtectedAreaAddition = { name: string; paths: string[]; guidance: string };
 export type RestrictedAreaAddition = { name: string; paths: string[]; guidance: string };
 export type CommittableAreaAddition = { name: string; paths: string[] };
+export type ArtifactsPlace = { place: "folder" } | { place: "github"; repository?: string };
 
 export type ProjectConfig = Overrides & Record<string, unknown> & {
   schema?: string;
@@ -34,6 +35,8 @@ export type ProjectConfig = Overrides & Record<string, unknown> & {
   committableAreas?: CommittableAreaAddition[];
   /** The language the agent shows the artifacts of `openspec/` in; `FACTORY_LANGUAGE` overrides it. */
   language?: string;
+  /** Where open changes live; the local folder when absent. `repository` is `owner/name`, the checkout's own when absent. */
+  artifacts?: ArtifactsPlace;
 };
 
 export const RunnerSchema = z.union([z.literal("session"), z.object({ command: z.string() })]);
@@ -63,6 +66,7 @@ export const resolveConfig = (
     products: _products,
     implement: _implement,
     language: _language,
+    artifacts: _artifacts,
     protectedAreas: _protectedAreas,
     restrictedAreas: _restrictedAreas,
     committableAreas: _committableAreas,

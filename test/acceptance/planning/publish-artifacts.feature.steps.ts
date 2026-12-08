@@ -1,0 +1,185 @@
+// Synced by feat2test. Matching step implementations are preserved.
+
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect } from "vitest";
+import "../../../factory/plant.ts";
+import { PublishArtifactsUseCase } from "../../../factory/planning/application/use-cases/publish-artifacts.use-case.ts";
+import { PlanningController } from "../../../factory/planning/framework/controllers/planning.controller.ts";
+import { InMemoryPlanIssuesRepository } from "./repositories/in-memory-plan-issues.repository.ts";
+
+type Plan = { phases: number; proves?: string; body: string; approved: boolean; ticked: number[] };
+
+const deltaSpec = (name: string) => ({ path: `specs/${name}/spec.md`, text: "## ADDED Requirements\n\n### Requirement: Orders are listed\n" });
+
+const planOf = (change: string, { phases, proves, body, approved, ticked }: Plan): string => [
+  `---\nname: ${change}\n${approved ? "approved_at: 2026-12-07\n" : ""}---\n`,
+  "# Add orders\n", "## Decisions\n", `${body}\n`, "## Phases\n",
+  ...Array.from({ length: phases }, (_, index) => [
+    `### Phase ${index + 1}: Step ${index + 1}\n`,
+    ...(index === 0 && proves ? [`**Proves** ${proves}\n`] : []),
+    `- [${ticked.includes(index + 1) ? "x" : " "}] app-domain: build step ${index + 1}\n`,
+  ].join("\n")),
+  "## Next step\n",
+].join("\n");
+
+export function createSteps() {
+  const repository = new InMemoryPlanIssuesRepository();
+  const publish = new PublishArtifactsUseCase(repository);
+  const plan: Plan = { phases: 2, body: "- Orders are listed.", approved: false, ticked: [] };
+  let living = "GitHub";
+  let name = "";
+  let specs: ReturnType<typeof deltaSpec>[] = [];
+  let failure: unknown;
+  let said: string[] = [];
+
+  const seed = () => repository.seed(name, [
+    { path: "plan.md", text: planOf(name, plan) },
+    { path: ".openspec.yaml", text: "schema: clean-backend\n" },
+    ...specs,
+  ]);
+
+  const issues = () => repository.github.issues.filter((issue) => !issue.dropped);
+  const planIssue = () => issues().find((issue) => issue.labels.includes("plan"))!;
+  const phaseIssues = () => issues().filter((issue) => issue.parent !== undefined);
+
+  const named = (numbers: number[]): string => numbers.map((number) => {
+    const found = repository.github.issues.find((issue) => issue.number === number)!;
+    if (found.parent === undefined) return "the plan issue";
+
+    return `phase ${repository.github.issues.filter((issue) => issue.parent === found.parent).indexOf(found) + 1}`;
+  }).join(", ") || "nothing";
+
+  const attempt = async (merged: boolean) => {
+    repository.forget();
+    failure = undefined;
+
+    try {
+      await publish.execute(name, { merged });
+    } catch (cause) {
+      failure = cause;
+    }
+  };
+
+  /** A project whose artifacts live in the folder never reaches the use case: its controller says so. */
+  const publishInTheFolder = async () => {
+    const root = mkdtempSync(join(tmpdir(), "folder-artifacts-"));
+
+    try {
+      writeFileSync(join(root, "factory.config.ts"), 'export default { schema: "clean-backend" };\n');
+      mkdirSync(join(root, "openspec/changes", name), { recursive: true });
+      writeFileSync(join(root, "openspec/changes", name, "plan.md"), planOf(name, plan));
+      const result = await PlanningController.publish({ command: "artifact publish", args: [name], input: {}, workingDirectory: root });
+      expect(result.failure).toBeUndefined();
+      said = result.lines ?? [];
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  };
+
+  return {
+    // Context
+    artifactsLiveIn(place: string): void {
+      expect(["GitHub", "the local folder"]).toContain(place);
+      living = place;
+    },
+    changeWithPhases(change: string, phases: string, spec: string): void {
+      name = change;
+      plan.phases = Number(phases);
+      plan.proves = spec;
+      specs = [deltaSpec(spec)];
+      seed();
+    },
+    async publishedChange(change: string): Promise<void> {
+      name = change;
+      seed();
+      await publish.execute(name, { merged: false });
+    },
+    editSincePublished(edit: string): void {
+      if (edit === "a decision was added") plan.body += "\n- Orders are sorted.";
+      else if (edit === "a task of phase 2 is ticked") plan.ticked = [2];
+      else if (edit === "a third phase was added") plan.phases = 3;
+      else if (edit === "the second phase was removed") plan.phases = 1;
+      else expect(edit).toBe("nothing changed");
+
+      seed();
+    },
+    planIssueEdited(edited: string): void {
+      if (edited === "yes") repository.edit(planIssue().number, (body) => body.replace("Orders are listed.", "Orders are listed by date."));
+      else expect(edited).toBe("no");
+    },
+    localDecisionAdded(): void {
+      plan.body += "\n- Orders are sorted.";
+      seed();
+    },
+    planSays(change: string, text: string): void {
+      name = change;
+      plan.body = text.startsWith("@") ? `- Taken ${text.replaceAll("`", "")} today.` : `- See the ${text}.`;
+      seed();
+    },
+    planApproval(change: string, approval: string): void {
+      name = change;
+      expect(["missing", "recorded"]).toContain(approval);
+      plan.approved = approval === "recorded";
+      seed();
+    },
+
+    // Action
+    async publishChange(change: string): Promise<void> {
+      expect(change).toBe(name);
+      if (living === "GitHub") await attempt(false);
+      else await publishInTheFolder();
+    },
+    async publishChangeHow(change: string, how: string): Promise<void> {
+      expect(change).toBe(name);
+      expect(["plainly", "as merged"]).toContain(how);
+      await attempt(how === "as merged");
+    },
+
+    // Outcome
+    issuesWritten(plans: string, subIssues: string): void {
+      expect(failure).toBeUndefined();
+      expect(issues().filter((issue) => issue.labels.includes("plan"))).toHaveLength(Number(plans));
+      expect(phaseIssues()).toHaveLength(Number(subIssues));
+      if (living !== "GitHub") expect(said.join("\n")).toContain("openspec/changes/: nothing is read from or written to GitHub");
+    },
+    specIsIn(spec: string, holder: string): void {
+      const holders = issues()
+        .filter((issue) => issue.body.includes(`<!-- factory:file specs/${spec}/spec.md `))
+        .map((issue) => issue.parent === undefined ? "the plan issue" : `the sub-issue of phase ${phaseIssues().indexOf(issue) + 1}`);
+
+      expect(holders.join(", ") || "no issue").toBe(holder);
+    },
+    publicationDid(written: string, created: string, closed: string): void {
+      expect(failure).toBeUndefined();
+      expect(named(repository.updated)).toBe(written);
+      expect(named(repository.created)).toBe(created);
+      expect(named(repository.closed)).toBe(closed);
+      expect(repository.github.issues.filter((issue) => issue.labels.includes("plan"))).toHaveLength(1);
+    },
+    publicationIs(outcome: string): void {
+      if (outcome === "refused") {
+        expect(String(failure)).toContain(`factory artifact fetch ${name}`);
+        expect([...repository.updated, ...repository.created, ...repository.closed]).toEqual([]);
+        expect(planIssue().body).toContain("Orders are listed by date.");
+        return;
+      }
+
+      expect(outcome).toBe("written");
+      expect(failure).toBeUndefined();
+      expect(planIssue().body).toContain("Orders are sorted.");
+    },
+    issueReadsAndMentions(text: string, mentioned: string): void {
+      expect(mentioned).toBe("nobody");
+      const body = planIssue().body;
+      // What GitHub shows: comments and empty spans are invisible.
+      const shown = body.replace(/<!--[\s\S]*?-->|<span><\/span>/g, "");
+      expect(shown).toContain(text.replaceAll("`", ""));
+      expect(body.replace(/```[\s\S]*?```|`[^`\n]*`/g, "")).not.toMatch(/(?<![A-Za-z0-9])@\w|#\d/);
+    },
+    issueMarked(marks: string): void {
+      expect(planIssue().labels.join(", ")).toBe(marks);
+    },
+  };
+}

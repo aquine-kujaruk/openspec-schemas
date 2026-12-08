@@ -34,6 +34,19 @@ export abstract class BaseController {
 
     return { failure: { kind: "invalid", message: `${prompt} Changes: ${known.join(", ") || "none"}` } };
   }
+
+  /** What the operation answers, or its refusal as a failure of that kind; any other error goes on. */
+  protected static async answered(
+    kind: FailureKind, refusal: abstract new (...args: never[]) => Error, operation: () => Promise<ControllerResult>,
+  ): Promise<ControllerResult> {
+    try {
+      return await operation();
+    } catch (cause) {
+      if (cause instanceof refusal) return { failure: { kind, message: cause.message } };
+
+      throw cause;
+    }
+  }
 }
 
 export type Route<Source> = {

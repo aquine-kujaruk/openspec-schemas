@@ -648,4 +648,54 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('allowed')
     })
   })
+
+  describe('Rule: A turn does not end with a decision GitHub lacks', () => {
+    // Line 226
+    test('the `main` agent finishing with a `being planned` change that is `published` in `GitHub` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given an open change `being planned` whose artifacts live in `GitHub` and are `published`
+      await steps.openChangePublished('being planned', 'GitHub', 'published')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+    })
+
+    // Line 226
+    test('the `main` agent finishing with a `being planned` change that is `unpublished` in `GitHub` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given an open change `being planned` whose artifacts live in `GitHub` and are `unpublished`
+      await steps.openChangePublished('being planned', 'GitHub', 'unpublished')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+    })
+
+    // Line 226
+    test('the `helper` agent finishing with a `being planned` change that is `unpublished` in `GitHub` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given an open change `being planned` whose artifacts live in `GitHub` and are `unpublished`
+      await steps.openChangePublished('being planned', 'GitHub', 'unpublished')
+      // When the `helper` agent is about to finish
+      await steps.aboutToFinish('helper')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+    })
+
+    // Line 226
+    test('the `main` agent finishing with a `being planned` change that is `unpublished` in `the local folder` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given an open change `being planned` whose artifacts live in `the local folder` and are `unpublished`
+      await steps.openChangePublished('being planned', 'the local folder', 'unpublished')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+    })
+  })
 })

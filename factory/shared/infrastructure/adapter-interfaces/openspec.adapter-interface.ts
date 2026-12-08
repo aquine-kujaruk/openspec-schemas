@@ -35,12 +35,32 @@ export interface OpenSpecAdapterInterface {
   writeRelease(name: string, day: string | undefined): Promise<void>;
   raised(root: string, change: string): RaisedResponse[];
   raise(root: string, change: string, feedback: RaisedResponse): void;
+  changeFiles(name: string): ChangeFileResponse[];
+  changeSpikes(name: string): string[];
+  publishedState(name: string): PublishedStateResponse | null;
+  savePublishedState(name: string, state: PublishedStateResponse): void;
+  saveIncoming(name: string, files: ChangeFileResponse[]): string;
 }
 
+export type ChangeFileResponse = { path: string; text: string };
+
+export const PublishedStateResponseSchema = z.object({
+  files: z.string(),
+  issues: z.record(z.string(), z.string()),
+});
+
+export type PublishedStateResponse = z.infer<typeof PublishedStateResponseSchema>;
+
 export type FeedbackAdapterInterface = Pick<OpenSpecAdapterInterface, "readPlan" | "savePlan" | "closeSignal" | "raise">;
+
+export type PlanFilesAdapterInterface = Pick<OpenSpecAdapterInterface,
+  "changeFiles" | "changeSpikes" | "publishedState" | "savePublishedState" | "saveIncoming" | "writeToProject">;
+
 export type WorkOrderAdapterInterface = Pick<OpenSpecAdapterInterface, "readOrder" | "listOrders" | "listStarted" | "writeRelease" | "archive">;
 
 export const CHANGES = "openspec/changes";
+/** The files of a change that are published, beside its delta specs. */
+export const PLAN_FILES = ["plan.md", ".openspec.yaml", "feedback.json"] as const;
 export const STAGE_KEY = "x-stage";
 export const VERIFIED_KEY = "x-verified";
 export const DECISIONS = harnessPaths.decisions;

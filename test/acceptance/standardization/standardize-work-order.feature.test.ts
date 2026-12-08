@@ -426,4 +426,30 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.consolidatedKindTagged('requirement', 'Orders are listed', '@by:person')
     })
   })
+
+  describe('Rule: Archiving a change of GitHub names the issues its pull request closes', () => {
+    // Line 222
+    test('archiving a change whose publication `works` leaves it `archived` and prints `Closes #46, closes #47, closes #48`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` in GitHub as the issue 46 with the sub-issues 47 and 48, whose publication `works`
+      await steps.verifiedChangeInGithub('add-orders', 'works')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then the change is `archived` and the report holds `Closes #46, closes #47, closes #48`
+      await steps.changePlaceAndLine('archived', 'Closes #46, closes #47, closes #48')
+    })
+
+    // Line 222
+    test('archiving a change whose publication `fails` leaves it `active` and prints `add-orders could not be published`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` in GitHub as the issue 46 with the sub-issues 47 and 48, whose publication `fails`
+      await steps.verifiedChangeInGithub('add-orders', 'fails')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then the change is `active` and the report holds `add-orders could not be published`
+      await steps.changePlaceAndLine('active', 'add-orders could not be published')
+    })
+  })
 })
