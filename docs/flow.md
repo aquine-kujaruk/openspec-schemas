@@ -38,6 +38,10 @@ Every decision a change writes says who took it: `@by:person` when the person de
 
 The plan's last open question is always the person's approval, with links to the plan, each delta spec and each spike. Approving records `approved_at` in the plan's front matter, and a change is not ready without it. In that same turn the plan phase runs `factory work-order dispatch <change>`, which hands the change to the implementation.
 
+## An intention with several parts
+
+When an intention has several parts to resolve, so that it would open more than one change (a bug, a redesign, tests and telemetry), the plan phase opens no change yet. The person takes every decision of every part in one `hash-it-out` session, never one part now and the others in another session, and each decision is written in that session's synthesis as it is taken. Once the person approves the synthesis, the plan phase opens the changes from it, each citing the synthesis under Decisions, approved with its date and listing the others under `x-linked`, and they are built one after another in the background as `factory work-order dispatch` says. An intention with one part keeps the flow above, and no runner is turned on.
+
 ## Where a change is built
 
 `implement.runner` in `factory.config.ts` says where an approved change is built:

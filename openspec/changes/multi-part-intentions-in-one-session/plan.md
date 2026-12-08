@@ -63,14 +63,14 @@ A phase SHALL write each decision in the change's artifacts in the step that rec
 
 The rule lives in the skill the person's agents follow, so it goes there first: step 3 already decides how many changes an intention opens, so that is where the skill learns that several parts stop it before any change opens.
 
-- [ ] In `schemas/shared/phases/plan/SKILL.md`, add to step 3: when the intention has several parts (more than one change), open none yet; take every decision of every part with the person in one `hash-it-out` session, never planning one part and leaving the others for another; write each decision in the session's synthesis as it is taken; once the person approves the synthesis, open the linked changes from it, each citing the synthesis under Decisions with `approved_at` its date, and build them one after another in the background as `pnpm exec factory work-order dispatch <name>` says. One-part intentions go on as today.
-- [ ] In `schemas/shared/phases/plan/SKILL.md`, limit the last sentence of step 4 (open the change before the first question of a design session) to a one-part intention.
+- [x] In `schemas/shared/phases/plan/SKILL.md`, add to step 3: when the intention has several parts (more than one change), open none yet; take every decision of every part with the person in one `hash-it-out` session, never planning one part and leaving the others for another; write each decision in the session's synthesis as it is taken; once the person approves the synthesis, open the linked changes from it, each citing the synthesis under Decisions with `approved_at` its date, and build them one after another in the background as `pnpm exec factory work-order dispatch <name>` says. One-part intentions go on as today.
+- [x] In `schemas/shared/phases/plan/SKILL.md`, limit the last sentence of step 4 (open the change before the first question of a design session) to a one-part intention.
 
 The documentation and the proof follow the skill; these may go in parallel.
 
-- [ ] Add to `docs/flow.md` a paragraph "An intention with several parts": one session, one synthesis, then the linked changes.
-- [ ] Add to `test/schemas/flow/plan.test.ts` the rule "An intention with several parts is decided in one session before any change opens", one case per example of its outline, reading the skill's text.
-- [ ] Verify the phase with `pnpm run check:schemas`. @unchanged
+- [x] Add to `docs/flow.md` a paragraph "An intention with several parts": one session, one synthesis, then the linked changes.
+- [x] Add to `test/schemas/flow/plan.test.ts` the rule "An intention with several parts is decided in one session before any change opens", one case per example of its outline, reading the skill's text.
+- [x] Verify the phase with `pnpm run check:schemas`. @unchanged
 
 ## Feedback
 

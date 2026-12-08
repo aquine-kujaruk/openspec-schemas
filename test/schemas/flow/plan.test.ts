@@ -255,3 +255,26 @@ describe("Rule: Each answer updates the artifacts at once", () => {
     }
   }
 });
+
+// Spec flow/plan: Requirement "An intention with several parts is decided in one session before any change opens".
+describe("Rule: An intention with several parts is decided in one session before any change opens", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const chooseSchema = skill.split("\n").find((line) => line.startsWith("3. Choose the schema.")) ?? "";
+  const severalParts = skill.slice(skill.indexOf("When the intention has several parts to resolve"), skill.indexOf("4. Open the change"));
+
+  it("an intention with the parts `a bug, a redesign, tests and telemetry` is decided in `1` session(s) and opens `4` change(s) linked to `the same synthesis`", () => {
+    expect(chooseSchema).not.toBe("");
+    expect(severalParts).toContain("so that it would open more than one change (a bug, a redesign, tests and telemetry), open none yet.");
+    expect(severalParts).toContain("Take every decision of every part with the person in one `hash-it-out` session, never planning one part and leaving the others for another session");
+    expect(severalParts).toContain("write each decision in that session's synthesis the moment it is taken");
+    expect(severalParts).toContain("Once the person approves the synthesis, which covers every part, open the linked changes from it: each cites the synthesis");
+    expect(skill).toContain("`x-linked: [<change>, <change>]`, in every one of them");
+    expect(severalParts).toContain("build them one after another in the background, each as `pnpm exec factory work-order dispatch <name>` says");
+  });
+
+  it("an intention with the parts `a new behaviour` is decided in `1` session(s) and opens `1` change(s) linked to `no synthesis`", () => {
+    expect(severalParts).toContain("An intention with one part goes on as below.");
+    expect(skill).toContain("For an intention with one part, when the questions go to a design session, open the change before its first one and write each question under Open questions");
+    expect(severalParts).not.toMatch(/runner/i);
+  });
+});
