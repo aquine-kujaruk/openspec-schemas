@@ -1,7 +1,10 @@
 import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { StandardizationAggregate } from "../../domain/aggregates/standardization.aggregate.ts";
 import type { Certificate } from "../../domain/schemas/standardization.schema.ts";
-import type { ClosingOrder, StandingChange, StandardizationRepositoryInterface } from "../repository-interfaces/standardization.repository-interface.ts";
+import { StandingSpecEntity } from "../../domain/entities/standing-spec.entity.ts";
+import type { OriginParams } from "../../domain/schemas/origin.schema.ts";
+import { OriginValueObject } from "../../domain/value-objects/origin.value-object.ts";
+import type { ClosingOrder, DeltaSpec, StandingChange, StandardizationRepositoryInterface } from "../repository-interfaces/standardization.repository-interface.ts";
 
 export class StandardizeWorkOrderUseCase {
   private readonly orders: StandardizationRepositoryInterface;
@@ -20,7 +23,7 @@ export class StandardizeWorkOrderUseCase {
     return StandardizationAggregate.certificateHold(certificate, digest);
   }
 
-  async execute({ name, product }: ClosingOrder, origin: string): Promise<StandingChange[]> {
+  async execute({ name, product }: ClosingOrder, origin: OriginParams): Promise<StandingChange[]> {
     const plan = parsePlan(await this.orders.readPlan(name));
     const standardizer = new StandardizationAggregate({ workOrder: name, origin, line: product, decisions: plan.decisions, procedures: plan.procedures });
     const standard = await this.orders.listStanding();
@@ -29,6 +32,21 @@ export class StandardizeWorkOrderUseCase {
       [path, await this.orders.readStandingFile(path)] as const));
 
     return standardizer.standardize(standard, new Map(snapshots));
+  }
+
+  async listDeltas(name: string): Promise<DeltaSpec[]> {
+    return this.orders.listDeltas(name);
+  }
+
+  /** Writes the origin on every standing requirement the delta specs wrote; they are merged by now. */
+  async stampRequirements(deltas: DeltaSpec[], origin: OriginParams): Promise<void> {
+    for (const { path, text } of deltas) {
+      const standing = await this.orders.readStandingFile(path);
+      if (standing === null) continue;
+
+      const stamped = new StandingSpecEntity({ path, text: standing }).stamped(StandingSpecEntity.requirementsIn(text), new OriginValueObject(origin));
+      if (stamped.text !== standing) await this.orders.writeStandingFile(path, stamped.text);
+    }
   }
 
   async apply(edits: StandingChange[]): Promise<void> {

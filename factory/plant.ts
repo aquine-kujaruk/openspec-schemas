@@ -43,6 +43,7 @@ import { FeedbackRepositoryImplementation } from "./planning/infrastructure/repo
 import { WorkOrderAssessmentRepositoryImplementation } from "./planning/infrastructure/repository-implementations/work-order-assessment.repository-implementation.ts";
 import { NotValidatable } from "./planning/domain/exceptions/planning.exceptions.ts";
 import { PublishArtifactsUseCase } from "./planning/application/use-cases/publish-artifacts.use-case.ts";
+import { LinkedPlanAdapter } from "./planning/infrastructure/adapters/linked-plan.adapter.ts";
 import { GithubIssuesAdapter } from "./planning/infrastructure/adapters/github-issues.adapter.ts";
 import { PlanIssuesRepositoryImplementation } from "./planning/infrastructure/repository-implementations/plan-issues.repository-implementation.ts";
 import { EnvironmentAdapter } from "./shared/infrastructure/adapters/environment.adapter.ts";
@@ -122,7 +123,9 @@ export const suspects = {
 };
 
 const assessment = new AssessWorkOrderUseCase(
-  new WorkOrderAssessmentRepositoryImplementation(documents, DecisionJudgeAdapter.forProject(products, REVIEW_DEFAULTS)),
+  new WorkOrderAssessmentRepositoryImplementation(
+    documents, DecisionJudgeAdapter.forProject(products, REVIEW_DEFAULTS), LinkedPlanAdapter.forProject(products),
+  ),
 );
 
 const validation = new ValidateSaga({
@@ -173,17 +176,18 @@ export function buildingWorkOrders(root: string) {
 const archive = new ArchiveWorkOrderUseCase(workOrders);
 export const archiveOrder = archive.execute.bind(archive);
 
-/** Publishes a change of a project whose open changes live in GitHub and gives its issues; null in a folder project. */
-export async function publishArtifacts(root: string, name: string): Promise<number[] | null> {
+/** Archives a change in GitHub under the name `origin` and gives its issues and the address of its plan; null in a folder project. With `moving`, it is already in the archive of the folder. */
+export async function publishArchived(root: string, name: string, origin: string, moving = false): Promise<{ issues: number[]; url: string } | null> {
   const artifacts = (await products.readProjectConfig(root))?.artifacts;
   if (artifacts?.place !== "github") return null;
 
-  const plans = new PlanIssuesRepositoryImplementation(new OpenSpecAdapter(root), new GithubIssuesAdapter(root, artifacts.repository));
+  const github = new GithubIssuesAdapter(root, artifacts.repository);
+  const plans = new PlanIssuesRepositoryImplementation(new OpenSpecAdapter(root), github);
   const publication = new PublishArtifactsUseCase(plans);
   const publish = publication.execute.bind(publication);
-  await publish(name);
+  const { plan, issues } = await publish(name, { origin, moving });
 
-  return Object.keys((await plans.readPublished(name))!.issues).map(Number);
+  return { issues, url: await github.issueUrl(plan) };
 }
 
 export const inImplementation = async (root: string, name: string) => (await buildingWorkOrders(root)).some((order) => order.name === name);
@@ -288,7 +292,7 @@ export function judgements(layer: string, dir: string) {
 
 BaseController.register({
   graph, schema, products, project, schemaYaml, sdkLoadSchema, listProducts, loadValidationProcess,
-  buildingWorkOrders, archiveOrder, publishArtifacts, knownOrder, findings,
+  buildingWorkOrders, archiveOrder, publishArchived, knownOrder, findings,
   projectDrawings, readEvidence, digestOf, writeEvidence, certificateFiles, gaugeLayout, inImplementation,
   exampleFile, examples, expectFile, rules, test, judgementCases,
   sdkArchitecture, sdkExampleArchitecture, sdkExamples, sdkExpectations, sdkRuleIds,

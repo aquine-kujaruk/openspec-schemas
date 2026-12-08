@@ -157,6 +157,14 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
       : [];
   }
 
+  archivedChanges(): string[] {
+    const directory = join(this.root, CHANGES, "archive");
+
+    return existsSync(directory)
+      ? readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name).sort()
+      : [];
+  }
+
   readDocuments(root: string, directory: string): { file: string; document: string }[] {
     return this.listArtifacts(root, `${directory}/**/*.md`).map((file) => ({
       file,
@@ -212,6 +220,12 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
     return { success: true, output };
   }
 
+  async removeArchived(origin: string): Promise<void> {
+    const directory = join(this.root, CHANGES, "archive");
+    rmSync(join(directory, origin), { recursive: true, force: true });
+    if (existsSync(directory) && !readdirSync(directory).length) rmSync(directory, { recursive: true });
+  }
+
   raised(root: string, change: string): RaisedResponse[] {
     return this.feedbackFrom(this.readArtifact({ root, path: join(CHANGES, change, "feedback.json") }));
   }
@@ -238,13 +252,16 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
       });
   }
 
-  changeSpikes(name: string): string[] {
+  changeOthers(name: string): string[] {
     const dir = join(this.root, CHANGES, name);
     if (!existsSync(dir)) return [];
 
-    return this.listArtifacts(dir, "spikes/**")
+    const published = new Set(this.changeFiles(name).map(({ path }) => path));
+
+    return this.listArtifacts(dir, "**")
       .filter((path) => statSync(join(dir, path)).isFile())
-      .map((path) => path.split(sep).join("/"));
+      .map((path) => path.split(sep).join("/"))
+      .filter((path) => !published.has(path));
   }
 
   publishedState(name: string): PublishedStateResponse | null {

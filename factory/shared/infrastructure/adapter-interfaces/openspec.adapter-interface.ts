@@ -26,6 +26,10 @@ export interface OpenSpecAdapterInterface {
   writeToProject(path: string, text: string | null): void;
   run(root: string, args: string[]): { status: number; output: string };
   archive(name: string, origin: string): Promise<{ success: boolean; output: string }>;
+  /** The changes archived in the folder, by the names they were archived under, the oldest first. */
+  archivedChanges(): string[];
+  /** Takes an archived change out of the project, and the archive with its last one. */
+  removeArchived(origin: string): Promise<void>;
   findPlan(name: string): Promise<string | null>;
   readPlan(name: string): Promise<string>;
   savePlan(name: string, text: string): Promise<void>;
@@ -36,7 +40,8 @@ export interface OpenSpecAdapterInterface {
   raised(root: string, change: string): RaisedResponse[];
   raise(root: string, change: string, feedback: RaisedResponse): void;
   changeFiles(name: string): ChangeFileResponse[];
-  changeSpikes(name: string): string[];
+  /** The files of a change that are not published. */
+  changeOthers(name: string): string[];
   publishedState(name: string): PublishedStateResponse | null;
   savePublishedState(name: string, state: PublishedStateResponse): void;
   saveIncoming(name: string, files: ChangeFileResponse[]): string;
@@ -54,11 +59,12 @@ export type PublishedStateResponse = z.infer<typeof PublishedStateResponseSchema
 export type FeedbackAdapterInterface = Pick<OpenSpecAdapterInterface, "readPlan" | "savePlan" | "closeSignal" | "raise">;
 
 export type PlanFilesAdapterInterface = Pick<OpenSpecAdapterInterface,
-  "changeFiles" | "changeSpikes" | "publishedState" | "savePublishedState" | "saveIncoming" | "writeToProject">;
+  "changeFiles" | "changeOthers" | "publishedState" | "savePublishedState" | "saveIncoming" | "writeToProject">;
 
 export type WorkOrderAdapterInterface = Pick<OpenSpecAdapterInterface, "readOrder" | "listOrders" | "listStarted" | "writeRelease" | "archive">;
 
 export const CHANGES = "openspec/changes";
+export const SPECIFICATIONS = harnessPaths.specifications;
 /** The files of a change that are published, beside its delta specs. */
 export const PLAN_FILES = ["plan.md", ".openspec.yaml", "feedback.json"] as const;
 export const STAGE_KEY = "x-stage";

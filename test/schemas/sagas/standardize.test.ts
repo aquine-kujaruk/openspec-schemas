@@ -5,11 +5,14 @@ import { StandardizeWorkOrderUseCase } from "../../../factory/standardization/ap
 const name = "add-orders";
 const existing = "openspec/runbooks/operate/orders.md";
 const created = "openspec/adr/product/orders.md";
+const spec = "openspec/specs/orders/list-orders/spec.md";
+const requirement = "### Requirement: Orders are listed\n\nThe system SHALL list them.\n";
 
 const setup = () => {
   const files = new Map([[existing, "before"]]);
   const resources = {
     readPlan: async () => "",
+    listDeltas: async () => [{ path: spec, text: "## ADDED Requirements\n\n### Requirement: Orders are listed\n" }],
     listStanding: async () => ({ standing: { decisions: new Map(), procedures: new Map() }, folders: { Decision: "openspec/adr", Procedure: "openspec/runbooks" } }),
     readStandingFile: async (path: string) => files.get(path) ?? null,
     writeStandingFile: vi.fn(async (path: string, text: string | null) => {
@@ -29,7 +32,8 @@ const setup = () => {
     currentDigest: async () => "digest",
     validate: vi.fn(async () => []),
     raise: vi.fn(async () => {}),
-    publish: async () => null,
+    publish: vi.fn<() => Promise<{ issues: number[]; url: string } | null>>().mockResolvedValue(null),
+    removeArchived: vi.fn(async () => {}),
     archive: vi.fn(async () => ({ success: true, output: "" })),
     makeGauges: vi.fn(async () => {}),
     today: () => "2026-11-28",
@@ -48,6 +52,26 @@ it("archives after standardizing and remakes the gauges", async () => {
 
   await expect(saga.execute(name)).resolves.toEqual([{ change: name, place: "archived", archivedAs: `2026-11-28-${name}` }]);
   expect(operations.makeGauges).toHaveBeenCalledOnce();
+  expect(operations.removeArchived).not.toHaveBeenCalled();
+});
+
+it("stamps what it merged with a link and takes the archived change out of the repository when GitHub holds it", async () => {
+  const { saga, operations, files } = setup();
+  operations.publish.mockResolvedValue({ issues: [46, 47], url: "https://example.test/issues/46" });
+  operations.archive.mockImplementation(async () => {
+    files.set(spec, requirement);
+
+    return { success: true, output: "" };
+  });
+  operations.removeArchived.mockImplementation(async () => {
+    expect(files.get(spec)).toContain(`[\`@origin:2026-11-28-${name}\`](https://example.test/issues/46)`);
+  });
+
+  await expect(saga.execute(name)).resolves.toEqual([
+    { change: name, place: "archived", archivedAs: `2026-11-28-${name}`, closing: "Closes #46, closes #47" },
+  ]);
+  expect(operations.publish).toHaveBeenCalledWith(name, `2026-11-28-${name}`);
+  expect(operations.removeArchived).toHaveBeenCalledExactlyOnceWith(`2026-11-28-${name}`);
 });
 
 it("leaves a work order with no certificate active", async () => {

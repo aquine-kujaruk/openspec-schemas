@@ -1,11 +1,12 @@
 import { z } from "zod";
 import type { BlockParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import { OriginSchema } from "./origin.schema.ts";
 
 const DecisionRevisionSchema = z.custom<BlockParams>((block) => typeof block === "object" && block !== null && "slug" in block && typeof block.slug === "string");
 
 export const StandardizationSchema = z.object({
   workOrder: z.string().min(1),
-  origin: z.string().min(1),
+  origin: OriginSchema,
   line: z.string().default(""),
   decisions: z.array(DecisionRevisionSchema),
   procedures: z.array(DecisionRevisionSchema),

@@ -163,10 +163,100 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       // Then the consolidated decision `money-in-cents` has the origin `2026-12-01-tune-money`
       await steps.consolidatedDecisionOrigin('money-in-cents', '2026-12-01-tune-money')
     })
+
+    // Line 61
+    test('a `decision` written by a change that lives in `GitHub` has an origin that links `the issue 46`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `GitHub` and adds a `decision`
+      await steps.verifiedChangeLivingInAdds('add-orders', 'GitHub', 'decision')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then that `decision` has the origin `2026-12-08-add-orders` and links `the issue 46`
+      await steps.originLinks('decision', '2026-12-08-add-orders', 'the issue 46')
+    })
+
+    // Line 61
+    test('a `procedure` written by a change that lives in `GitHub` has an origin that links `the issue 46`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `GitHub` and adds a `procedure`
+      await steps.verifiedChangeLivingInAdds('add-orders', 'GitHub', 'procedure')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then that `procedure` has the origin `2026-12-08-add-orders` and links `the issue 46`
+      await steps.originLinks('procedure', '2026-12-08-add-orders', 'the issue 46')
+    })
+
+    // Line 61
+    test('a `requirement` written by a change that lives in `GitHub` has an origin that links `the issue 46`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `GitHub` and adds a `requirement`
+      await steps.verifiedChangeLivingInAdds('add-orders', 'GitHub', 'requirement')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then that `requirement` has the origin `2026-12-08-add-orders` and links `the issue 46`
+      await steps.originLinks('requirement', '2026-12-08-add-orders', 'the issue 46')
+    })
+
+    // Line 61
+    test('a `requirement` written by a change that lives in `the local folder` has an origin that links `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `the local folder` and adds a `requirement`
+      await steps.verifiedChangeLivingInAdds('add-orders', 'the local folder', 'requirement')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then that `requirement` has the origin `2026-12-08-add-orders` and links `nothing`
+      await steps.originLinks('requirement', '2026-12-08-add-orders', 'nothing')
+    })
+
+    // Line 73
+    test('a requirement the change `modifies` has the origin `2026-12-08-add-orders`', async () => {
+      const steps = createSteps()
+
+      // Given a standing requirement written by `2026-11-20-add-money`
+      await steps.standingRequirement()
+      // And a verified change `add-orders` that `modifies` it
+      await steps.verifiedChangeOnRequirement('add-orders', 'modifies')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then the standing requirement has the origin `2026-12-08-add-orders`
+      await steps.requirementOrigin('2026-12-08-add-orders')
+    })
+
+    // Line 73
+    test('a requirement the change `renames` has the origin `2026-12-08-add-orders`', async () => {
+      const steps = createSteps()
+
+      // Given a standing requirement written by `2026-11-20-add-money`
+      await steps.standingRequirement()
+      // And a verified change `add-orders` that `renames` it
+      await steps.verifiedChangeOnRequirement('add-orders', 'renames')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then the standing requirement has the origin `2026-12-08-add-orders`
+      await steps.requirementOrigin('2026-12-08-add-orders')
+    })
+
+    // Line 73
+    test('a requirement the change `leaves` has the origin `2026-11-20-add-money`', async () => {
+      const steps = createSteps()
+
+      // Given a standing requirement written by `2026-11-20-add-money`
+      await steps.standingRequirement()
+      // And a verified change `add-orders` that `leaves` it
+      await steps.verifiedChangeOnRequirement('add-orders', 'leaves')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then the standing requirement has the origin `2026-11-20-add-money`
+      await steps.requirementOrigin('2026-11-20-add-money')
+    })
   })
 
   describe('Rule: Consolidation keeps the decision and leaves the narrative in the change', () => {
-    // Line 67
+    // Line 91
     test('a block listing `2` alternative(s) consolidates with `0`', async () => {
       const steps = createSteps()
 
@@ -186,7 +276,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: A tag that no longer holds stops the archive and raises feedback', () => {
-    // Line 85
+    // Line 109
     test('`@replaces:money-in-cents` on `money-as-decimal` against `none` leaves `use-decimals` `still active`', async () => {
       const steps = createSteps()
 
@@ -204,7 +294,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.feedbackNamesBlock('money-as-decimal')
     })
 
-    // Line 85
+    // Line 109
     test('`@adds` on `money-in-cents` against `money-in-cents` leaves `add-orders` `still active`', async () => {
       const steps = createSteps()
 
@@ -224,7 +314,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: A block another change rewrote since the plan saw it stops the archive', () => {
-    // Line 104
+    // Line 128
     test('`money-in-cents` seen as `2026-11-20-add-orders` and now `2026-11-20-add-orders` leaves `tune-money` `archived`', async () => {
       const steps = createSteps()
 
@@ -238,7 +328,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.changePlace('tune-money', 'archived')
     })
 
-    // Line 104
+    // Line 128
     test('`money-in-cents` seen as `2026-11-20-add-orders` and now `2026-11-25-add-prices` leaves `tune-money` `still active`', async () => {
       const steps = createSteps()
 
@@ -254,7 +344,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Decisions consolidate by area and topic', () => {
-    // Line 121
+    // Line 145
     test('`money-in-cents` of area `product` and topic `money` is consolidated in `openspec/adr/product/money.md`', async () => {
       const steps = createSteps()
 
@@ -266,7 +356,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.decisionConsolidatedIn('money-in-cents', 'openspec/adr/product/money.md')
     })
 
-    // Line 121
+    // Line 145
     test('`ci-runs-checks` of area `production` and topic `delivery` is consolidated in `openspec/adr/production/delivery.md`', async () => {
       const steps = createSteps()
 
@@ -280,7 +370,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Procedures consolidate by purpose and topic', () => {
-    // Line 137
+    // Line 161
     test('`prod-logs` of purpose `diagnose` and topic `logs` is consolidated in `openspec/runbooks/diagnose/logs.md`', async () => {
       const steps = createSteps()
 
@@ -294,7 +384,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.consolidatedProcedureEnvs('prod-logs', 'prod')
     })
 
-    // Line 137
+    // Line 161
     test('`local-setup` of purpose `setup` and topic `local` is consolidated in `openspec/runbooks/setup/local.md`', async () => {
       const steps = createSteps()
 
@@ -310,7 +400,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Spec deltas are merged and the generated tests follow them', () => {
-    // Line 154
+    // Line 178
     test('`add-orders` with `2` delta spec(s) leaves `2` merged and `0` stale test(s)', async () => {
       const steps = createSteps()
 
@@ -324,7 +414,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.staleGeneratedTests('0')
     })
 
-    // Line 154
+    // Line 178
     test('`diagnose-checkout` with `0` delta spec(s) leaves `0` merged and `0` stale test(s)', async () => {
       const steps = createSteps()
 
@@ -340,7 +430,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Archiving with no change named archives every verified change, oldest first', () => {
-    // Line 171
+    // Line 195
     test('archiving everything archives `add-orders, tune-money` and leaves `add-refunds`', async () => {
       const steps = createSteps()
 
@@ -356,7 +446,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.changesStillActive('add-refunds')
     })
 
-    // Line 171
+    // Line 195
     test('archiving everything archives `none` and leaves `add-refunds`', async () => {
       const steps = createSteps()
 
@@ -374,7 +464,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: With products, decisions consolidate under their product', () => {
-    // Line 189
+    // Line 213
     test('`money-in-cents` of the product `api` is consolidated in `openspec/adr/api/product/money.md`', async () => {
       const steps = createSteps()
 
@@ -390,7 +480,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: A consolidated decision keeps who took it', () => {
-    // Line 205
+    // Line 229
     test('a `decision` tagged `@by:person` consolidates tagged `@by:person`', async () => {
       const steps = createSteps()
 
@@ -402,7 +492,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.consolidatedKindTagged('decision', 'money-in-cents', '@by:person')
     })
 
-    // Line 205
+    // Line 229
     test('a `procedure` tagged `@by:agent` consolidates tagged `@by:agent`', async () => {
       const steps = createSteps()
 
@@ -414,7 +504,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.consolidatedKindTagged('procedure', 'prod-logs', '@by:agent')
     })
 
-    // Line 205
+    // Line 229
     test('a `requirement` tagged `@by:person` consolidates tagged `@by:person`', async () => {
       const steps = createSteps()
 
@@ -428,7 +518,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Archiving a change of GitHub names the issues its pull request closes', () => {
-    // Line 222
+    // Line 246
     test('archiving a change whose publication `works` leaves it `archived` and prints `Closes #46, closes #47, closes #48`', async () => {
       const steps = createSteps()
 
@@ -440,7 +530,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.changePlaceAndLine('archived', 'Closes #46, closes #47, closes #48')
     })
 
-    // Line 222
+    // Line 246
     test('archiving a change whose publication `fails` leaves it `active` and prints `add-orders could not be published`', async () => {
       const steps = createSteps()
 
@@ -450,6 +540,56 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.archiveChange('add-orders', '2026-12-08')
       // Then the change is `active` and the report holds `add-orders could not be published`
       await steps.changePlaceAndLine('active', 'add-orders could not be published')
+    })
+  })
+
+  describe('Rule: A change of GitHub is archived in GitHub', () => {
+    // Line 262
+    test('archiving a change that lives in `GitHub` with `every spike in a commit` leaves it `archived` and its files `only in GitHub`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `GitHub` with `every spike in a commit`
+      await steps.verifiedChangeWithState('add-orders', 'GitHub', 'every spike in a commit')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then it is `archived` and its files are `only in GitHub`
+      await steps.changeAndFilesAre('archived', 'only in GitHub')
+    })
+
+    // Line 262
+    test('archiving a change that lives in `GitHub` with `a spike in no commit` leaves it `still active` and its files `where they were`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `GitHub` with `a spike in no commit`
+      await steps.verifiedChangeWithState('add-orders', 'GitHub', 'a spike in no commit')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then it is `still active` and its files are `where they were`
+      await steps.changeAndFilesAre('still active', 'where they were')
+    })
+
+    // Line 262
+    test('archiving a change that lives in `GitHub` with `issues that give back another text` leaves it `still active` and its files `where they were`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `GitHub` with `issues that give back another text`
+      await steps.verifiedChangeWithState('add-orders', 'GitHub', 'issues that give back another text')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then it is `still active` and its files are `where they were`
+      await steps.changeAndFilesAre('still active', 'where they were')
+    })
+
+    // Line 262
+    test('archiving a change that lives in `the local folder` with `every spike in a commit` leaves it `archived` and its files `in the repository\'s archive`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `the local folder` with `every spike in a commit`
+      await steps.verifiedChangeWithState('add-orders', 'the local folder', 'every spike in a commit')
+      // When the change `add-orders` is archived on `2026-12-08`
+      await steps.archiveChange('add-orders', '2026-12-08')
+      // Then it is `archived` and its files are `in the repository's archive`
+      await steps.changeAndFilesAre('archived', 'in the repository\'s archive')
     })
   })
 })

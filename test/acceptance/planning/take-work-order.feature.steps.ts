@@ -5,7 +5,7 @@ import { PublishArtifactsUseCase } from "../../../factory/planning/application/u
 import { TakeWorkOrderUseCase } from "../../../factory/planning/application/use-cases/take-work-order.use-case.ts";
 import { InMemoryPlanIssuesRepository } from "./repositories/in-memory-plan-issues.repository.ts";
 
-const STATES = ["approved", "not approved", "being built"];
+const STATES = ["approved", "not approved", "being built", "archived"];
 
 const filesOf = (change: string, approved: boolean) => [
   { path: "plan.md", text: `---\nname: ${change}\n${approved ? "approved_at: 2026-12-07\n" : ""}---\n\n# ${change}\n` },
@@ -24,6 +24,7 @@ export function createSteps() {
     elsewhere.seed(change, filesOf(change, state !== "not approved"));
     const { plan } = await new PublishArtifactsUseCase(elsewhere).execute(change);
     if (state === "being built") elsewhere.label(plan, "building");
+    if (state === "archived") elsewhere.label(plan, "archived");
   };
 
   /** The plan is marked as being built and its files are in this checkout. */

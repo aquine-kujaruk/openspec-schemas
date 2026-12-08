@@ -3,9 +3,11 @@ import { z } from "zod";
 const PLAN_MARKER = /^<!-- factory:change (\S+) -->/;
 const PHASE_MARKER = /^<!-- factory:file plan\.md \d+ -->/;
 
+const ORIGIN_NOTE = /^<!-- factory:change [^\n]*\r?\n<!-- factory:note -->\r?\n\r?\nArchived as `([^`\r\n]+)`\./;
+
 const IssueState = { Open: "open", Closed: "closed" } as const;
 
-/** An issue as GitHub answers it, with the change its plan marker names and whether it holds a phase. */
+/** An issue as GitHub answers it, with the change its plan marker names, the name it was archived under and whether it holds a phase. */
 export const IssueResponseSchema = z.object({
   number: z.number().int(),
   id: z.number().int(),
@@ -27,13 +29,15 @@ export const IssueResponseSchema = z.object({
   createdAt: issue.created_at,
   pullRequest: issue.pull_request !== undefined,
   change: PLAN_MARKER.exec(issue.body ?? "")?.[1] ?? null,
+  origin: ORIGIN_NOTE.exec(issue.body ?? "")?.[1] ?? null,
   phase: PHASE_MARKER.test(issue.body ?? ""),
 }));
 
 export type IssueResponse = z.output<typeof IssueResponseSchema>;
 
 export const IssuePageResponseSchema = z.array(z.unknown());
-export const RepositoryResponseSchema = z.object({ html_url: z.string() });
+export const RepositoryResponseSchema = z.object({ html_url: z.string(), default_branch: z.string() });
+export type RepositoryResponse = z.output<typeof RepositoryResponseSchema>;
 
 export interface GithubIssuesAdapterInterface {
   listIssues(label: string, state: "open" | "closed"): Promise<IssueResponse[]>;
@@ -41,8 +45,10 @@ export interface GithubIssuesAdapterInterface {
   listSubIssues(number: number): Promise<IssueResponse[]>;
   createIssue(issue: { title: string; body: string; labels: string[] }): Promise<IssueResponse>;
   addSubIssue(parent: number, id: number): Promise<void>;
-  updateIssue(number: number, changes: { title?: string; body?: string; labels?: string[]; state?: "closed"; state_reason?: "not_planned" }): Promise<void>;
+  updateIssue(number: number, changes: { title?: string; body?: string; labels?: string[]; state?: "closed"; state_reason?: "not_planned" | "completed" }): Promise<void>;
   issueUrl(number: number): Promise<string>;
-  /** The address of a file of the project on the branch of this checkout. */
-  fileUrl(path: string): Promise<string>;
+  /** The address of a file of the project at the commit that holds it as it is, or on the branch while none does. */
+  fileAt(path: string): Promise<{ url: string; committed: boolean }>;
+  /** The address of a path of the project on its default branch. */
+  standingUrl(path: string): Promise<string>;
 }

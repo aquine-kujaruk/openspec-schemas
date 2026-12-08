@@ -1,13 +1,22 @@
 import type { z } from "zod";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { PlanningException } from "../../domain/exceptions/planning.exceptions.ts";
-import { IssuePageResponseSchema, IssueResponseSchema, RepositoryResponseSchema, type GithubIssuesAdapterInterface, type IssueResponse } from "../adapter-interfaces/github-issues.adapter-interface.ts";
+import { IssuePageResponseSchema, IssueResponseSchema, RepositoryResponseSchema, type GithubIssuesAdapterInterface, type IssueResponse, type RepositoryResponse } from "../adapter-interfaces/github-issues.adapter-interface.ts";
 
 const { capture } = new ProcessAdapter();
 
 const PAGE = 100;
 const MISSING = /HTTP (?:404|410)/;
 const LABEL_COLOR = "ededed";
+
+const CHECKOUT = "{owner}/{repo}";
+const LIMITED = /secondary rate limit|API rate limit exceeded|HTTP 429/i;
+const LIMIT_PAUSE = 60_000;
+const LIMIT_RETRIES = 5;
+
+const pause = (milliseconds: number): void => {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, milliseconds);
+};
 
 type Call = { method?: "GET" | "POST" | "PATCH"; input?: object };
 
@@ -16,11 +25,14 @@ export class GithubIssuesAdapter implements GithubIssuesAdapterInterface {
   private readonly root: string;
   private readonly repository: string;
   private readonly labels = new Set<string>();
+  private readonly wait: (milliseconds: number) => void;
+  private code?: RepositoryResponse;
 
   /** `repository` is `owner/name`; without it `gh` takes the checkout's own. */
-  constructor(root: string, repository = "{owner}/{repo}") {
+  constructor(root: string, repository = CHECKOUT, wait = pause) {
     this.root = root;
     this.repository = repository;
+    this.wait = wait;
   }
 
   async listIssues(label: string, state: "open" | "closed"): Promise<IssueResponse[]> {
@@ -56,18 +68,32 @@ export class GithubIssuesAdapter implements GithubIssuesAdapterInterface {
   }
 
   async issueUrl(number: number): Promise<string> {
-    return `${this.repositoryUrl()}/issues/${number}`;
+    return `${this.repositoryAt(this.repository).html_url}/issues/${number}`;
   }
 
-  async fileUrl(path: string): Promise<string> {
-    const url = this.repositoryUrl();
-    const branch = capture("git", ["branch", "--show-current"], { cwd: this.root }).stdout.trim() || "HEAD";
+  async fileAt(path: string): Promise<{ url: string; committed: boolean }> {
+    const git = (...args: string[]) => capture("git", args, { cwd: this.root }).stdout.trim();
+    const commit = git("status", "--porcelain", "--ignored", "--", path) ? "" : git("log", "-1", "--format=%H", "--", path);
+    const place = commit || git("branch", "--show-current") || "HEAD";
+
+    return { url: `${this.checkout().html_url}/blob/${encodeURI(place)}/${encodeURI(path)}`, committed: commit !== "" };
+  }
+
+  async standingUrl(path: string): Promise<string> {
+    const { html_url: url, default_branch: branch } = this.checkout();
 
     return `${url}/blob/${encodeURI(branch)}/${encodeURI(path)}`;
   }
 
-  private repositoryUrl(): string {
-    return this.read(RepositoryResponseSchema, this.api("")).html_url;
+  /** The repository of the code, which is the checkout's own wherever the issues live. */
+  private checkout(): RepositoryResponse {
+    this.code ??= this.repositoryAt(CHECKOUT);
+
+    return this.code;
+  }
+
+  private repositoryAt(repository: string): RepositoryResponse {
+    return this.read(RepositoryResponseSchema, this.answer(this.run("", {}, repository)));
   }
 
   private ensureLabels(names: string[]): void {
@@ -98,11 +124,23 @@ export class GithubIssuesAdapter implements GithubIssuesAdapterInterface {
     return this.answer(this.run(path, call));
   }
 
-  private run(path: string, { method = "GET", input }: Call = {}) {
-    const args = ["api", `repos/${this.repository}${path}`, "--method", method, ...(input ? ["--input", "-"] : [])];
-    const result = capture("gh", args, { cwd: this.root, ...(input ? { input: JSON.stringify(input) } : {}) });
+  private run(path: string, { method = "GET", input }: Call = {}, repository = this.repository) {
+    const args = ["api", `repos/${repository}${path}`, "--method", method, ...(input ? ["--input", "-"] : [])];
 
-    return { ...result, command: `gh ${args.join(" ")}`, output: `${result.stderr}${result.stdout}`.trim() };
+    const call = () => {
+      const result = capture("gh", args, { cwd: this.root, ...(input ? { input: JSON.stringify(input) } : {}) });
+
+      return { ...result, command: `gh ${args.join(" ")}`, output: `${result.stderr}${result.stdout}`.trim() };
+    };
+
+    let result = call();
+
+    for (let retry = 0; retry < LIMIT_RETRIES && result.status !== 0 && LIMITED.test(result.output); retry++) {
+      this.wait(LIMIT_PAUSE);
+      result = call();
+    }
+
+    return result;
   }
 
   private answer({ status, stdout, output, command }: ReturnType<GithubIssuesAdapter["run"]>): unknown {

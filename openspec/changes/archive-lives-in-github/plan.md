@@ -83,23 +83,23 @@ labels(current: string[], archived?: boolean): string[]; // plan, approved, spec
 
 // factory/planning/application/repository-interfaces/plan-issues.repository-interface.ts
 listOthers(folder: string): Promise<OtherFile[]>; // replaces listSpikes
-standingUrl(): Promise<string>;
+getStandingUrl(): Promise<string>;
 ```
 
 These go in series:
 
-- [ ] app-domain: write the note of the origin, the links of the delta specs, the other files and the module labels in `factory/planning/domain/value-objects/change-issues.value-object.ts`.
-- [ ] app-domain: replace `listSpikes` with `listOthers` and add `standingUrl` in `factory/planning/application/repository-interfaces/plan-issues.repository-interface.ts`.
-- [ ] app-domain: publish with them in `factory/planning/application/use-cases/publish-artifacts.use-case.ts`.
-- [ ] app-domain: refuse an archived plan in `factory/planning/domain/services/plan-selection.service.ts`.
-- [ ] infrastructure: add `fileAt(path): Promise<{ url: string; committed: boolean }>` in place of `fileUrl`, and `standingUrl()`, to `factory/planning/infrastructure/adapter-interfaces/github-issues.adapter-interface.ts`.
-- [ ] adapters: link a file at the last commit that touched it, and on the branch while it is in none, in the repository of the checkout, in `factory/planning/infrastructure/adapters/github-issues.adapter.ts`; wait a minute and try again, five times at most, when GitHub answers a rate limit.
-- [ ] infrastructure: list every file of a change that is not published in `changeOthers` of `factory/shared/infrastructure/adapters/openspec.adapter.ts`, in place of `changeSpikes`.
-- [ ] infrastructure: implement `listOthers` and `standingUrl` in `factory/planning/infrastructure/repository-implementations/plan-issues.repository-implementation.ts`; a closed plan marked as archived is never taken for the open plan of a new change of the same name.
-- [ ] app-domain: write the new steps in `test/acceptance/planning/publish-artifacts.feature.steps.ts`.
-- [ ] app-domain: write the new state in `test/acceptance/planning/take-work-order.feature.steps.ts`.
-- [ ] adapters: cover the addresses and the rate limit in `test/integration/planning/github-issues-adapter.test.ts`.
-- [ ] infrastructure: cover the other files and the archived plan in `test/integration/planning/plan-issues-repository.test.ts`.
+- [x] app-domain: write the note of the origin, the links of the delta specs, the other files and the module labels in `factory/planning/domain/value-objects/change-issues.value-object.ts`.
+- [x] app-domain: replace `listSpikes` with `listOthers` and add `getStandingUrl` in `factory/planning/application/repository-interfaces/plan-issues.repository-interface.ts`.
+- [x] app-domain: publish with them in `factory/planning/application/use-cases/publish-artifacts.use-case.ts`.
+- [x] app-domain: refuse an archived plan in `factory/planning/domain/services/plan-selection.service.ts`.
+- [x] infrastructure: add `fileAt(path): Promise<{ url: string; committed: boolean }>` in place of `fileUrl`, and `standingUrl()`, to `factory/planning/infrastructure/adapter-interfaces/github-issues.adapter-interface.ts`.
+- [x] adapters: link a file at the last commit that touched it, and on the branch while it is in none, in the repository of the checkout, in `factory/planning/infrastructure/adapters/github-issues.adapter.ts`; wait a minute and try again, five times at most, when GitHub answers a rate limit.
+- [x] infrastructure: list every file of a change that is not published in `changeOthers` of `factory/shared/infrastructure/adapters/openspec.adapter.ts`, in place of `changeSpikes`.
+- [x] infrastructure: implement `listOthers` and `getStandingUrl` in `factory/planning/infrastructure/repository-implementations/plan-issues.repository-implementation.ts`; a closed plan marked as archived is never taken for the open plan of a new change of the same name.
+- [x] app-domain: write the new steps in `test/acceptance/planning/publish-artifacts.feature.steps.ts`.
+- [x] app-domain: write the new state in `test/acceptance/planning/take-work-order.feature.steps.ts`.
+- [x] adapters: cover the addresses and the rate limit in `test/integration/planning/github-issues-adapter.test.ts`.
+- [x] infrastructure: cover the other files and the archived plan in `test/integration/planning/plan-issues-repository.test.ts`.
 
 A linked change that left the folder is still a change of the project.
 
@@ -111,16 +111,16 @@ export interface LinkedPlanAdapterInterface { linksOf(root: string, change: stri
 findLinks(root: string, name: string): Promise<string[] | null>; // replaces findArchivedWorkOrder
 ```
 
-- [ ] app-domain: replace `findArchivedWorkOrder` with `findLinks` in `factory/planning/application/repository-interfaces/work-order-assessment.repository-interface.ts`.
-- [ ] app-domain: read the links first and judge them after in `factory/planning/application/use-cases/assess-work-order.use-case.ts`.
-- [ ] app-domain: let `linkFindings` of `factory/planning/domain/services/work-order-assessment.service.ts` receive the links of each linked change.
-- [ ] infrastructure: write `LinkedPlanAdapterInterface` in `factory/planning/infrastructure/adapter-interfaces/linked-plan.adapter-interface.ts`.
-- [ ] adapters: write `LinkedPlanAdapter` in `factory/planning/infrastructure/adapters/linked-plan.adapter.ts`.
-- [ ] infrastructure: look in the folder, then in its archive, then in GitHub in `factory/planning/infrastructure/repository-implementations/work-order-assessment.repository-implementation.ts`.
-- [ ] modules: hand the adapter to both compositions, in `factory/plant.ts` and in `factory/planning/framework/controllers/planning.controller.ts`.
-- [ ] infrastructure: cover the three places in `test/integration/planning/work-order-assessment-repository.test.ts`.
-- [ ] Verify the schemas side of the phase with `pnpm run check:schemas`. @unchanged
-- [ ] backend-framework: verify the phase: `pnpm run check:factory`. @unchanged
+- [x] app-domain: replace `findArchivedWorkOrder` with `findLinks` in `factory/planning/application/repository-interfaces/work-order-assessment.repository-interface.ts`.
+- [x] app-domain: read the links first and judge them after in `factory/planning/application/use-cases/assess-work-order.use-case.ts`.
+- [x] app-domain: let `linkFindings` of `factory/planning/domain/services/work-order-assessment.service.ts` receive the links of each linked change.
+- [x] infrastructure: write `LinkedPlanAdapterInterface` in `factory/planning/infrastructure/adapter-interfaces/linked-plan.adapter-interface.ts`.
+- [x] adapters: write `LinkedPlanAdapter` in `factory/planning/infrastructure/adapters/linked-plan.adapter.ts`.
+- [x] infrastructure: look in the folder, then in its archive, then in GitHub in `factory/planning/infrastructure/repository-implementations/work-order-assessment.repository-implementation.ts`.
+- [x] modules: hand the adapter to both compositions, in `factory/plant.ts` and in `factory/planning/framework/controllers/planning.controller.ts`.
+- [x] infrastructure: cover the three places in `test/integration/planning/work-order-assessment-repository.test.ts`.
+- [x] Verify the schemas side of the phase with `pnpm run check:schemas`. @unchanged
+- [x] backend-framework: verify the phase: `pnpm run check:factory`. @unchanged
 
 ### Phase 2: Archiving leaves only what stands
 
@@ -148,15 +148,15 @@ stampRequirements(deltas: Delta[], origin: Origin): Promise<void>;
 
 A tag that is a link reads as the tag it holds, wherever tags are read.
 
-- [ ] app-domain: read a linked tag and a tag line of several code spans in `factory/shared/domain/schemas/plan-document.schema.ts`.
-- [ ] app-domain: read a tag line that starts with a link in `factory/shared/domain/schemas/standing-record.schema.ts`.
-- [ ] app-domain: cover both in `test/unit/shared/domain/schemas/linked-tags.test.ts`.
-- [ ] app-domain: write `OriginValueObject` in `factory/standardization/domain/value-objects/origin.value-object.ts`.
-- [ ] app-domain: write its schema in `factory/standardization/domain/schemas/origin.schema.ts`.
-- [ ] app-domain: stamp blocks with it in `factory/standardization/domain/entities/standing-record.entity.ts`.
-- [ ] app-domain: pass it through `factory/standardization/domain/aggregates/standardization.aggregate.ts`.
-- [ ] app-domain: write `StandingSpecEntity` in `factory/standardization/domain/entities/standing-spec.entity.ts`.
-- [ ] app-domain: write its unit test in `test/unit/standardization/domain/entities/standing-spec.entity.test.ts`: a requirement with and without a tag line, an origin replaced, a renamed one, a heading inside a fence.
+- [x] app-domain: read a linked tag and a tag line of several code spans in `factory/shared/domain/schemas/plan-document.schema.ts`.
+- [x] app-domain: read a tag line that starts with a link in `factory/shared/domain/schemas/standing-record.schema.ts`.
+- [x] app-domain: cover both in `test/unit/shared/domain/schemas/plan-document.schema.test.ts`.
+- [x] app-domain: write `OriginValueObject` in `factory/standardization/domain/value-objects/origin.value-object.ts`.
+- [x] app-domain: write its schema in `factory/standardization/domain/schemas/origin.schema.ts`.
+- [x] app-domain: stamp blocks with it in `factory/standardization/domain/entities/standing-record.entity.ts`.
+- [x] app-domain: pass it through `factory/standardization/domain/aggregates/standardization.aggregate.ts`.
+- [x] app-domain: write `StandingSpecEntity` in `factory/standardization/domain/entities/standing-spec.entity.ts`.
+- [x] app-domain: write its unit test in `test/unit/standardization/domain/entities/standing-spec.entity.test.ts`: a requirement with and without a tag line, an origin replaced, a renamed one, a heading inside a fence.
 
 Archiving in GitHub follows this sequence; a folder project skips the dotted steps.
 
@@ -175,18 +175,18 @@ flowchart LR
 | apply, archive | The standing files go back to what they were |
 | stamp, remove | None: the change is archived. The command fails with the reason and the folder stays |
 
-- [ ] app-domain: add `archived` to the options of `factory/planning/application/use-cases/publish-artifacts.use-case.ts`: it refuses a file in no commit, marks the plan and compares what GitHub gives back with the files.
-- [ ] app-domain: add `listDeltas` to `factory/standardization/application/repository-interfaces/standardization.repository-interface.ts`.
-- [ ] app-domain: stamp in `factory/standardization/application/use-cases/standardize-work-order.use-case.ts`.
-- [ ] infrastructure: implement `listDeltas` in `factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts`.
-- [ ] infrastructure: add `removeArchived(origin)` to `factory/shared/infrastructure/adapters/openspec.adapter.ts`.
-- [ ] backend-framework: add the two steps to `factory/standardization/framework/sagas/standardize.saga.ts`.
-- [ ] modules: give `publishArtifacts` the origin and let it return the address of the plan in `factory/plant.ts`.
-- [ ] backend-framework: wire them in `factory/standardization/framework/controllers/standardization.controller.ts`.
-- [ ] app-domain: write the new steps in `test/acceptance/standardization/standardize-work-order.feature.steps.ts`.
-- [ ] infrastructure: archive a change of a GitHub project against a `gh` of the test's own in `test/integration/standardization/standardization-repository.test.ts`.
-- [ ] Verify the schemas side of the phase with `pnpm run check:schemas`. @unchanged
-- [ ] backend-framework: verify the phase: `pnpm run check:factory`. @unchanged
+- [x] app-domain: add `origin` to the options of `factory/planning/application/use-cases/publish-artifacts.use-case.ts`: it refuses a file in no commit, marks the plan and compares what GitHub gives back with the files.
+- [x] app-domain: add `listDeltas` to `factory/standardization/application/repository-interfaces/standardization.repository-interface.ts`.
+- [x] app-domain: stamp in `factory/standardization/application/use-cases/standardize-work-order.use-case.ts`.
+- [x] infrastructure: implement `listDeltas` in `factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts`.
+- [x] infrastructure: add `removeArchived(origin)` to `factory/shared/infrastructure/adapters/openspec.adapter.ts`.
+- [x] backend-framework: add the two steps to `factory/standardization/framework/sagas/standardize.saga.ts`.
+- [x] modules: replace `publishArtifacts` with `publishArchived`, which takes the origin and returns the address of the plan in `factory/plant.ts`.
+- [x] backend-framework: wire them in `factory/standardization/framework/controllers/standardization.controller.ts`.
+- [x] app-domain: write the new steps in `test/acceptance/standardization/standardize-work-order.feature.steps.ts`.
+- [x] infrastructure: archive a change of a GitHub project against a `gh` of the test's own in `test/integration/standardization/standardization-repository.test.ts`.
+- [x] Verify the schemas side of the phase with `pnpm run check:schemas`. @unchanged
+- [x] backend-framework: verify the phase: `pnpm run check:factory`. @unchanged
 
 ### Phase 3: An existing archive moves
 
@@ -198,26 +198,28 @@ flowchart LR
 // factory/standardization/application/repository-interfaces/archive.repository-interface.ts
 export interface ArchiveRepositoryInterface {
   listOrigins(): Promise<string[]>;                      // oldest first
-  publishArchived(origin: string): Promise<{ url: string }>; // closed and marked; throws a DomainException
+  publishArchived(origin: string): Promise<{ url: string } | null>; // closed and marked; null in a folder project; throws a DomainException
   removeArchived(origin: string): Promise<void>;
 }
 
 // factory/standardization/application/use-cases/move-archive.use-case.ts
-execute(): Promise<{ moved: string[]; left: { origin: string; reason: string }[] }>;
+execute(): Promise<{ moved: string[]; left: { origin: string; reason: string }[] } | null>; // null in a folder project
 ```
 
-- [ ] app-domain: write `ArchiveRepositoryInterface` in `factory/standardization/application/repository-interfaces/archive.repository-interface.ts`.
-- [ ] app-domain: write `MoveArchiveUseCase` in `factory/standardization/application/use-cases/move-archive.use-case.ts`.
-- [ ] app-domain: let `factory/planning/application/use-cases/publish-artifacts.use-case.ts` publish from the archive: it finds the plan archived under that name, or the unarchived one of the same change, and closes every issue as completed.
-- [ ] app-domain: add `findArchived` and `finishIssue` to `factory/planning/application/repository-interfaces/plan-issues.repository-interface.ts`.
-- [ ] infrastructure: implement them in `factory/planning/infrastructure/repository-implementations/plan-issues.repository-implementation.ts`.
-- [ ] infrastructure: write `ArchiveRepositoryImplementation` in `factory/standardization/infrastructure/repository-implementations/archive.repository-implementation.ts`.
-- [ ] backend-framework: add the route `artifact move` to `factory/standardization/framework/handlers/standardization.routes.ts`.
-- [ ] backend-framework: add `move` to `factory/standardization/framework/controllers/standardization.controller.ts`; it prints each change moved and each one left with its reason, and makes the gauges again.
-- [ ] app-domain: write the steps of `test/acceptance/standardization/move-archive.feature.steps.ts`.
-- [ ] infrastructure: write `test/integration/standardization/archive-repository.test.ts`.
-- [ ] Verify the schemas side of the phase with `pnpm run check:schemas`. @unchanged
-- [ ] backend-framework: verify the phase: `pnpm run check:factory`. @unchanged
+- [x] app-domain: write `ArchiveRepositoryInterface` in `factory/standardization/application/repository-interfaces/archive.repository-interface.ts`.
+- [x] app-domain: write `MoveArchiveUseCase` in `factory/standardization/application/use-cases/move-archive.use-case.ts`.
+- [x] app-domain: let `factory/planning/application/use-cases/publish-artifacts.use-case.ts` publish from the archive: it finds the plan archived under that name, or the unarchived one of the same change, and closes every issue as completed.
+- [x] app-domain: add `listArchivedIssues` and `finishIssue` to `factory/planning/application/repository-interfaces/plan-issues.repository-interface.ts`.
+- [x] infrastructure: implement them in `factory/planning/infrastructure/repository-implementations/plan-issues.repository-implementation.ts`.
+- [x] infrastructure: write `ArchivedPlanAdapterInterface` in `factory/standardization/infrastructure/adapter-interfaces/archived-plan.adapter-interface.ts`.
+- [x] adapters: write `ArchivedPlanAdapter` in `factory/standardization/infrastructure/adapters/archived-plan.adapter.ts`.
+- [x] infrastructure: write `ArchiveRepositoryImplementation` in `factory/standardization/infrastructure/repository-implementations/archive.repository-implementation.ts`.
+- [x] backend-framework: add the route `artifact move` to `factory/standardization/framework/handlers/standardization.routes.ts`.
+- [x] backend-framework: add `move` to `factory/standardization/framework/controllers/standardization.controller.ts`; it prints each change moved and each one left with its reason, and makes the gauges again.
+- [x] app-domain: write the steps of `test/acceptance/standardization/move-archive.feature.steps.ts`.
+- [x] infrastructure: write `test/integration/standardization/archive-repository.test.ts`.
+- [x] Verify the schemas side of the phase with `pnpm run check:schemas`. @unchanged
+- [x] backend-framework: verify the phase: `pnpm run check:factory`. @unchanged
 
 ## Feedback
 

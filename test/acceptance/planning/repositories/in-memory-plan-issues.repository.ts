@@ -1,4 +1,4 @@
-import type { PlanIssuesRepositoryInterface } from "../../../../factory/planning/application/repository-interfaces/plan-issues.repository-interface.ts";
+import type { OtherFile, PlanIssuesRepositoryInterface } from "../../../../factory/planning/application/repository-interfaces/plan-issues.repository-interface.ts";
 import { PlanningException } from "../../../../factory/planning/domain/exceptions/planning.exceptions.ts";
 import type { ChangeFileParams, IssueTextParams, PublishedIssueParams } from "../../../../factory/planning/domain/schemas/change-issues.schema.ts";
 import type { PublishedStateParams } from "../../../../factory/shared/domain/schemas/change-files.schema.ts";
@@ -10,8 +10,13 @@ type GithubStore = { issues: Stored[]; next: number };
 
 export class InMemoryPlanIssuesRepository implements PlanIssuesRepositoryInterface {
   private readonly files = new Map<string, ChangeFileParams[]>();
+  private readonly others = new Map<string, OtherFile[]>();
   private readonly published = new Map<string, PublishedStateParams>();
   github: GithubStore = { issues: [], next: 46 };
+  /** Why GitHub refuses to create an issue, when it does. */
+  refusal: (issue: IssueTextParams) => string | undefined = () => undefined;
+  /** What GitHub answers for a body, when it is not what was written. */
+  answered: (body: string) => string = (body) => body;
   readonly created: number[] = [];
   readonly updated: number[] = [];
   readonly closed: number[] = [];
@@ -26,6 +31,10 @@ export class InMemoryPlanIssuesRepository implements PlanIssuesRepositoryInterfa
     this.files.set(change, files);
   }
 
+  seedOthers(change: string, others: OtherFile[]): void {
+    this.others.set(change, others);
+  }
+
   forget(): void {
     this.created.length = 0;
     this.updated.length = 0;
@@ -36,8 +45,12 @@ export class InMemoryPlanIssuesRepository implements PlanIssuesRepositoryInterfa
     return [...this.files.get(change) ?? []];
   }
 
-  async listSpikes(): Promise<{ path: string; url: string }[]> {
-    return [];
+  async listOthers(change: string): Promise<OtherFile[]> {
+    return [...this.others.get(change) ?? []];
+  }
+
+  async getStandingUrl(): Promise<string> {
+    return "https://example.test/blob/main/openspec/specs";
   }
 
   async saveFiles(change: string, files: ChangeFileParams[]): Promise<void> {
@@ -51,18 +64,32 @@ export class InMemoryPlanIssuesRepository implements PlanIssuesRepositoryInterfa
     return folder;
   }
 
-  async findIssues(change: string): Promise<PublishedIssueParams[]> {
+  async listIssues(change: string): Promise<PublishedIssueParams[]> {
     const plan = this.github.issues.find((issue) => issue.labels.includes("plan")
       && (/^\d+$/.test(change) ? issue.number === Number(change) : issue.body.startsWith(`<!-- factory:change ${change} -->`)));
 
+    return this.withPhases(plan);
+  }
+
+  async listArchivedIssues(origin: string): Promise<PublishedIssueParams[]> {
+    const named = this.github.issues.filter((issue) => issue.body.startsWith(`<!-- factory:change ${origin.slice(11)} -->`));
+
+    return this.withPhases(named.find(({ body }) => body.includes(`Archived as \`${origin}\`.`))
+      ?? named.find(({ body, open }) => !open && !body.includes("Archived as `")));
+  }
+
+  private withPhases(plan: Stored | undefined): PublishedIssueParams[] {
     if (!plan) return [];
 
     const phases = this.github.issues.filter((issue) => issue.parent === plan.number && !issue.dropped);
 
-    return [plan, ...phases].map(({ parent: _parent, dropped: _dropped, ...issue }, index) => ({ ...issue, phase: index || null }));
+    return [plan, ...phases].map(({ parent: _parent, dropped: _dropped, ...issue }, index) => ({ ...issue, body: this.answered(issue.body), phase: index || null }));
   }
 
   async createIssue(issue: IssueTextParams, parent?: PublishedIssueParams): Promise<PublishedIssueParams> {
+    const refusal = this.refusal(issue);
+    if (refusal) throw new PlanningException(refusal);
+
     const number = this.github.next++;
     const stored = { ...issue, number, id: number * 10, open: true, labels: parent ? [] : ["plan"], dropped: false, ...(parent ? { parent: parent.number } : {}) };
     this.github.issues.push(stored);
@@ -80,6 +107,10 @@ export class InMemoryPlanIssuesRepository implements PlanIssuesRepositoryInterfa
   async closeIssue(number: number): Promise<void> {
     Object.assign(this.stored(number), { open: false, dropped: true });
     this.closed.push(number);
+  }
+
+  async finishIssue(number: number): Promise<void> {
+    this.stored(number).open = false;
   }
 
   async readPublished(change: string): Promise<PublishedStateParams | null> {

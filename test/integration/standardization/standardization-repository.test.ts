@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { consolidated } from "../../../factory/plant.ts";
 import { QualityCertificateFileAdapter } from "../../../factory/inspection/infrastructure/adapters/quality-certificate-file.adapter.ts";
 import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
-import { block, change, scratchProject, write } from "../../schemas/support/factory-fixtures.ts";
+import { block, change, commitAll, fakeGithub, scratchProject, write } from "../../schemas/support/factory-fixtures.ts";
 
 const { capture, self } = new ProcessAdapter();
 
@@ -72,6 +72,42 @@ describe("standardization repository", () => {
     );
     expect(consolidated.readConsolidated(root).procedures.get("invoices-access")?.keys)
       .toEqual(["INVOICES_API_KEY", "INVOICES_ACCOUNT"]);
+  }, 120_000);
+
+  it("leaves only what stands in a project whose artifacts live in GitHub", async () => {
+    const root = project("clean-backend");
+    const github = fakeGithub();
+    roots.push(github.home);
+    const name = "add-invoices";
+    write(root, "factory.config.ts", 'export default { schema: "clean-backend", transports: ["cli"], artifacts: { place: "github" } };\n');
+    change(root, name, {
+      parts: { phases: [true], decisions: [block("Decision", "one-invoice", ["@adds", "@area:product", "@topic:invoices", "@applies:domain", "@enforced:none", "@by:person"])] },
+    });
+    write(root, `openspec/changes/${name}/spikes/invoices.html`, "<p></p>\n");
+    commitAll(root);
+    const files = new QualityCertificateFileAdapter(root, "openspec/changes", async () => []);
+    files.writeEvidence({
+      change: name, verdict: "verified", digest: await files.digestOf(name), scenarios: [], failing: [], review: { state: "skipped", warnings: [] }, procedures: [],
+    });
+
+    const { output } = self(root, ["work-order", "standardize", name], { ...process.env, PATH: github.path });
+    const origin = /^archived: add-invoices as (\S+)$/m.exec(output)?.[1];
+    expect(origin, output).toBeDefined();
+    expect(output).toContain("Closes #46, closes #47");
+
+    const [plan, phase] = github.issues();
+    expect(plan!.labels.map((label) => label.name)).toEqual(["plan", "approved", "archived", "spec:orders"]);
+    expect(plan!.body).toContain(`Archived as \`${origin}\`.`);
+    expect(plan!.body).toMatch(/\[spikes\/invoices\.html\]\(https:\/\/example\.test\/acme\/shop\/blob\/[0-9a-f]{40}\//);
+    expect(`${plan!.body}${phase!.body}`)
+      .toContain("(https://example.test/acme/shop/blob/main/openspec/specs/orders/get-order/spec.md)");
+
+    const address = "https://example.test/acme/shop/issues/46";
+    expect(existsSync(join(root, "openspec/changes/archive"))).toBe(false);
+    expect(existsSync(join(root, "openspec/changes", name))).toBe(false);
+    expect(readFileSync(join(root, "openspec/specs/orders/get-order/spec.md"), "utf8"))
+      .toContain(`\n\n\`@by:agent\` [\`@origin:${origin}\`](${address})\n\n`);
+    expect(readFileSync(join(root, "openspec/adr/product/invoices.md"), "utf8")).toContain(`[@origin:${origin}](${address})`);
   }, 120_000);
 
   it("uses the same command to archive a work order whose process has no workstreams", async () => {

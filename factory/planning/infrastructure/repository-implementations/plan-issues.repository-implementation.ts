@@ -1,10 +1,12 @@
 import type { PublishedStateParams } from "../../../shared/domain/schemas/change-files.schema.ts";
-import { CHANGES, type PlanFilesAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
-import type { PlanIssuesRepositoryInterface } from "../../application/repository-interfaces/plan-issues.repository-interface.ts";
+import { CHANGES, SPECIFICATIONS, type PlanFilesAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import type { OtherFile, PlanIssuesRepositoryInterface } from "../../application/repository-interfaces/plan-issues.repository-interface.ts";
 import type { ChangeFileParams, IssueTextParams, PublishedIssueParams } from "../../domain/schemas/change-issues.schema.ts";
 import type { GithubIssuesAdapterInterface, IssueResponse } from "../adapter-interfaces/github-issues.adapter-interface.ts";
 
 const PLAN_LABEL = "plan";
+const ARCHIVED_LABEL = "archived";
+const ORIGIN_DATE = /^\d{4}-\d{2}-\d{2}-/;
 const METADATA = ".openspec.yaml";
 
 export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryInterface {
@@ -20,9 +22,13 @@ export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryI
     return this.documents.changeFiles(change);
   }
 
-  async listSpikes(change: string): Promise<{ path: string; url: string }[]> {
-    return Promise.all(this.documents.changeSpikes(change)
-      .map(async (path) => ({ path, url: await this.github.fileUrl(`${CHANGES}/${change}/${path}`) })));
+  async listOthers(change: string): Promise<OtherFile[]> {
+    return Promise.all(this.documents.changeOthers(change)
+      .map(async (path) => ({ path, ...await this.github.fileAt(`${CHANGES}/${change}/${path}`) })));
+  }
+
+  async getStandingUrl(): Promise<string> {
+    return this.github.standingUrl(SPECIFICATIONS);
   }
 
   async saveFiles(change: string, files: ChangeFileParams[]): Promise<void> {
@@ -40,10 +46,22 @@ export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryI
     return this.documents.saveIncoming(change, files);
   }
 
-  async findIssues(change: string): Promise<PublishedIssueParams[]> {
+  async listIssues(change: string): Promise<PublishedIssueParams[]> {
     const plan = /^\d+$/.test(change) ? await this.github.findIssue(Number(change)) : await this.planNamed(change);
-    if (!plan || !this.isPlan(plan)) return [];
 
+    return plan && this.isPlan(plan) ? this.withPhases(plan) : [];
+  }
+
+  async listArchivedIssues(origin: string): Promise<PublishedIssueParams[]> {
+    const change = origin.replace(ORIGIN_DATE, "");
+    const closed = await this.github.listIssues(PLAN_LABEL, "closed");
+    const archived = [...closed, ...await this.github.listIssues(PLAN_LABEL, "open")].find((issue) => issue.origin === origin);
+    const plan = archived ?? closed.find((issue) => issue.change === change && issue.origin === null && !issue.dropped);
+
+    return plan ? this.withPhases(plan) : [];
+  }
+
+  private async withPhases(plan: IssueResponse): Promise<PublishedIssueParams[]> {
     const phases = (await this.github.listSubIssues(plan.number)).filter((issue) => issue.phase && !issue.dropped);
 
     return [this.published(plan, null), ...phases.map((issue, index) => this.published(issue, index + 1))];
@@ -64,6 +82,10 @@ export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryI
     await this.github.updateIssue(number, { state: "closed", state_reason: "not_planned" });
   }
 
+  async finishIssue(number: number): Promise<void> {
+    await this.github.updateIssue(number, { state: "closed", state_reason: "completed" });
+  }
+
   async readPublished(change: string): Promise<PublishedStateParams | null> {
     return this.documents.publishedState(change);
   }
@@ -77,7 +99,7 @@ export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryI
       issue.change === null ? [] : [{ ...this.published(issue, null), change: issue.change, createdAt: issue.createdAt }]);
   }
 
-  /** The open plan of the change; once closed, the one this checkout published. */
+  /** The open plan of the change; once closed, the one this checkout published, unless it is archived: that name may start again. */
   private async planNamed(change: string): Promise<IssueResponse | undefined> {
     const named = (issues: IssueResponse[]) => issues.filter((issue) => issue.change === change && this.isPlan(issue));
     const [open] = named(await this.github.listIssues(PLAN_LABEL, "open")).sort((left, right) => left.number - right.number);
@@ -85,7 +107,8 @@ export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryI
 
     const recorded = this.documents.publishedState(change)?.issues;
 
-    return recorded && named(await this.github.listIssues(PLAN_LABEL, "closed")).find(({ number }) => recorded[number] !== undefined);
+    return recorded && named(await this.github.listIssues(PLAN_LABEL, "closed"))
+      .find(({ number, labels }) => recorded[number] !== undefined && !labels.includes(ARCHIVED_LABEL));
   }
 
   private isPlan(issue: IssueResponse): boolean {

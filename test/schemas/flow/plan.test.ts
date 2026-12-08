@@ -65,6 +65,16 @@ describe("Rule: Planning stands on what is consolidated, and the archive is hist
       expect(text).toContain("When the topic is consolidated, the consolidated artifact governs, and a change that disagrees with it must modify it.");
     }
   });
+
+  it("in a project whose artifacts live in `the local folder`, how a module came to stand is read in `the archive of the repository`", () => {
+    for (const text of guidance)
+      expect(text).toContain("Read archived changes under `openspec/changes/archive` only for context, to learn how something came to stand.");
+  });
+
+  it("in a project whose artifacts live in `GitHub`, how a module came to stand is read in `the archived plans marked with that module`", () => {
+    for (const text of guidance)
+      expect(text).toContain("In a project whose artifacts live in GitHub the archive is there: open the plan the `@origin` of a standing block links, or list those of a module with `gh issue list --label archived --label spec:<product>/<module> --state all`.");
+  });
 });
 
 describe("Rule: The schema's question policy decides what reaches the person", () => {

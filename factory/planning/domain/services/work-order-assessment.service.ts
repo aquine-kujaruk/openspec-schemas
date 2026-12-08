@@ -59,11 +59,11 @@ export class WorkOrderAssessmentService {
     return change.plan === undefined ? [{ rule: "has-a-plan", message: "the change has no plan.md: every change has a plan" }] : [];
   }
 
-  linkFindings(change: ChangeParams, lookup: (name: string) => ChangeParams | undefined): FindingParams[] {
+  linkFindings(change: ChangeParams, links: ReadonlyMap<string, string[] | null>): FindingParams[] {
     return change.linked.flatMap((name) => {
-      const other = lookup(name);
+      const back = links.get(name);
 
-      if (!other)
+      if (!back)
         return [
           {
             rule: "links-hold",
@@ -71,7 +71,7 @@ export class WorkOrderAssessmentService {
           },
         ];
 
-      if (!other.linked.includes(change.name))
+      if (!back.includes(change.name))
         return [
           {
             rule: "links-hold",

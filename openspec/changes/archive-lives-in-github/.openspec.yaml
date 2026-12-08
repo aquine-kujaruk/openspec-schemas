@@ -1,3 +1,5 @@
 schema: clean-backend
 created: 2026-12-08
 x-linked: [ phases-use-archive-in-github ]
+x-stage: "Phase 3: An existing archive moves"
+x-verified: 77581b8a7d59a209a44613c4f988655c0b84e70ab59c9ac0b366823d0200cf7e

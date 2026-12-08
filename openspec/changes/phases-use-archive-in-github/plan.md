@@ -42,14 +42,14 @@ None.
 
 Both texts that send the agent to the archive gain this sentence, after the one about `openspec/changes/archive`: "In a project whose artifacts live in GitHub the archive is there: open the plan the `@origin` of a standing block links, or list those of a module with `gh issue list --label archived --label spec:<product>/<module> --state all`."
 
-- [ ] Add it to `planInstruction` in `schemas/spec-plan/schema.ts`.
-- [ ] Add it to step 5 of `schemas/shared/phases/plan/SKILL.md`.
-- [ ] Say in `schemas/shared/phases/archive/SKILL.md` that spikes are committed before archiving, that in GitHub the change's folder leaves the repository, and that an abandoned branch gets its files back with `pnpm exec factory artifact fetch <number>`.
-- [ ] Say in `schemas/shared/instructions/flow.md` that an archived change stays in GitHub and the repository keeps only what stands.
-- [ ] Correct "Where open changes live" in `docs/flow.md`: the module labels, the mark of an archived plan, the links both ways, what stays in the repository and `factory artifact move`.
-- [ ] Add to `docs/upgrading.md` how a GitHub project moves its archive: `gh` signed in, a clean tree on a branch, `pnpm exec factory artifact move`, the checks, and the commit that removes the folder.
-- [ ] Add to `test/schemas/flow/plan.test.ts` the cases of the new outline.
-- [ ] Verify the phase with `pnpm run check:schemas`. @unchanged
+- [x] Add it to `planInstruction` in `schemas/spec-plan/schema.ts`.
+- [x] Add it to step 5 of `schemas/shared/phases/plan/SKILL.md`.
+- [x] Say in `schemas/shared/phases/archive/SKILL.md` that spikes are committed before archiving, that in GitHub the change's folder leaves the repository, and that an abandoned branch gets its files back with `pnpm exec factory artifact fetch <number>`.
+- [x] Say in `schemas/shared/instructions/flow.md` that an archived change stays in GitHub and the repository keeps only what stands.
+- [x] Correct "Where open changes live" in `docs/flow.md`: the module labels, the mark of an archived plan, the links both ways, what stays in the repository and `factory artifact move`.
+- [x] Add to `docs/upgrading.md` how a GitHub project moves its archive: `gh` signed in, a clean tree on a branch, `pnpm exec factory artifact move`, the checks, and the commit that removes the folder.
+- [x] Add to `test/schemas/flow/plan.test.ts` the cases of the new outline.
+- [x] Verify the phase with `pnpm run check:schemas`. @unchanged
 
 ## Feedback
 

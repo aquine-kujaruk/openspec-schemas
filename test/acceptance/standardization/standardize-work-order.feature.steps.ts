@@ -1,15 +1,19 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
 import { expect } from "vitest";
-import { PlanningException } from "../../../factory/planning/domain/exceptions/planning.exceptions.ts";
+import { PublishArtifactsUseCase } from "../../../factory/planning/application/use-cases/publish-artifacts.use-case.ts";
 import { StandardizeSaga } from "../../../factory/standardization/framework/sagas/standardize.saga.ts";
 import { StandardizeWorkOrderUseCase } from "../../../factory/standardization/application/use-cases/standardize-work-order.use-case.ts";
 import {
   InMemoryStandardizationRepository,
   type ClosingOrderFixture,
 } from "./repositories/in-memory-standardization.repository.ts";
+import { InMemoryPlanIssuesRepository } from "../planning/repositories/in-memory-plan-issues.repository.ts";
 
 const ORIGIN = "2026-11-01-add-money";
+const MONEY = "2026-11-20-add-money";
+const SPEC = "orders/list-orders";
+const SPIKE = "spikes/orders.html";
 const DECISION_TAGS = ["@applies:domain", "@enforced:review"];
 type Verdict = "verified" | "not verified" | "absent" | "verified before the code changed";
 type Decision = { slug: string; tags: string[] };
@@ -19,6 +23,8 @@ type Planned = {
   procedures: string[];
   drawings: Record<string, string>;
   deltas: number;
+  written?: Record<string, string>;
+  phases: number;
   created: string;
   product?: string;
 };
@@ -58,11 +64,16 @@ export function createSteps() {
     currentDigest: repository.currentDigest.bind(repository),
     validate: repository.validateWorkOrder.bind(repository),
     raise: repository.recordFinding.bind(repository),
-    publish: async () => {
-      if (issues === "fails") throw new PlanningException("gh: Bad credentials (HTTP 401)");
+    publish: async (name, origin) => {
+      if (!inGithub) return null;
 
-      return issues;
+      const deltas = (await repository.listDeltas(name)).map(({ path, text }) => ({ path: path.replace(/^openspec\//, ""), text }));
+      github.seed(name, [{ path: "plan.md", text: await repository.readPlan(name) }, { path: ".openspec.yaml", text: "schema: clean-backend\n" }, ...deltas]);
+      const { plan } = await new PublishArtifactsUseCase(github).execute(name, { origin });
+
+      return { issues: github.github.issues.map(({ number }) => number), url: `https://example.test/issues/${plan}` };
     },
+    removeArchived: repository.removeArchived.bind(repository),
     archive: repository.closeArchive.bind(repository),
     makeGauges: repository.makeGauges.bind(repository),
     today: repository.today.bind(repository),
@@ -70,7 +81,8 @@ export function createSteps() {
   const changes = new Map<string, Planned>();
   const standing = new Map<string, string>();
   let alternativesListed = 0;
-  let issues: number[] | "fails" | null = null;
+  const github = new InMemoryPlanIssuesRepository();
+  let inGithub = false;
   let declared: string[] = [];
   let report: Awaited<ReturnType<StandardizeSaga["execute"]>> = [];
   let last = "";
@@ -80,7 +92,7 @@ export function createSteps() {
     const current = changes.get(name);
     if (current) return current;
     const order: Planned = {
-      verdict, decisions: [], procedures: [], drawings: {}, deltas: 0,
+      verdict, decisions: [], procedures: [], drawings: {}, deltas: 0, phases: 1,
       created: `2026-11-${String(10 + changes.size).padStart(2, "0")}`,
     };
     changes.set(name, order);
@@ -126,6 +138,7 @@ export function createSteps() {
       verdict: order.verdict === "verified" || order.verdict === "verified before the code changed" ? "verified" : undefined,
       verifiedDigest: order.verdict === "verified before the code changed" ? "previous code" : undefined,
       findings: standingFindings(order.decisions),
+      deltas: order.written,
       plan: [
         `---\nname: ${name}\napproved_at: 2026-11-10\n---`,
         "# Work order",
@@ -136,9 +149,9 @@ export function createSteps() {
         "## Procedures",
         ...order.procedures,
         "## Phases",
-        "### Phase 1: Step 1 works",
-        "- [x] app-domain: build step",
-        "- [x] modules: verify the phase",
+        ...Array.from({ length: order.phases }, (_, index) => [
+          `### Phase ${index + 1}: Step ${index + 1} works`, "- [x] app-domain: build step", "- [x] modules: verify the phase",
+        ]).flat(),
       ].join("\n\n"),
       drawings: {
         ...Object.fromEntries(Array.from({ length: order.deltas }, (_, i) => [
@@ -162,6 +175,15 @@ export function createSteps() {
     return blockAt((await repository.readStandingFile(file!)) ?? "", "Procedure", slug);
   };
 
+  const standingSpec = (name: string, tags: string) => `### Requirement: ${name}\n\n${tags}\n\nThe system SHALL list the orders of a customer.\n`;
+
+  const livesIn = (place: string): void => {
+    expect(["GitHub", "the local folder"]).toContain(place);
+    inGithub = place === "GitHub";
+  };
+
+  const requirementTags = (): string => blockAt(repository.readDrawing(SPEC) ?? "", "Requirement", "Orders are listed").split("\n")[2] ?? "";
+
   const addDecision = (order: Planned, slug: string, area: string, topic: string, tag = "@adds"): void => {
     order.decisions.push({
       slug,
@@ -182,6 +204,30 @@ export function createSteps() {
       const order = planned(change);
       addDecision(order, slug, "product", "money", tag);
       if (tag !== "@adds") order.decisions.at(-1)!.tags.push(`@base:${ORIGIN}`);
+    },
+    verifiedChangeLivingInAdds(change: string, place: string, kind: string): void {
+      livesIn(place);
+      const order = planned(change);
+      if (kind === "decision") addDecision(order, "money-in-cents", "product", "money");
+      else if (kind === "procedure") order.procedures.push(block("Procedure", "prod-logs", ["@adds", "@purpose:diagnose", "@topic:logs", "@env:prod"], procedureBody));
+      else order.drawings[SPEC] = standingSpec("Orders are listed", "`@by:agent`");
+    },
+    standingRequirement(): void {
+      repository.seedDrawing(SPEC, standingSpec("Orders are listed", `\`@by:agent\` \`@origin:${MONEY}\``));
+    },
+    verifiedChangeOnRequirement(change: string, operation: string): void {
+      const merged = standingSpec("Orders are listed", `\`@by:agent\` \`@origin:${MONEY}\``);
+
+      const deltas: Record<string, string> = {
+        modifies: `## MODIFIED Requirements\n\n${merged}`,
+        renames: "## RENAMED Requirements\n\n- FROM: `### Requirement: Orders are shown`\n- TO: `### Requirement: Orders are listed`\n",
+        leaves: `## ADDED Requirements\n\n${standingSpec("Orders are sorted", "`@by:agent`")}`,
+      };
+
+      expect(Object.keys(deltas)).toContain(operation);
+      const order = planned(change);
+      order.written = { [SPEC]: deltas[operation]! };
+      order.drawings[SPEC] = merged;
     },
     blockListsAlternatives(alternatives: string): void {
       alternativesListed = Number(alternatives);
@@ -241,8 +287,16 @@ export function createSteps() {
     },
     verifiedChangeInGithub(change: string, publication: string): void {
       expect(["works", "fails"]).toContain(publication);
+      planned(change).phases = 2;
+      inGithub = true;
+      if (publication === "fails") github.refusal = () => "gh: Bad credentials (HTTP 401)";
+    },
+    verifiedChangeWithState(change: string, place: string, state: string): void {
+      livesIn(place);
       planned(change);
-      issues = publication === "works" ? [46, 47, 48] : "fails";
+      expect(["every spike in a commit", "a spike in no commit", "issues that give back another text"]).toContain(state);
+      github.seedOthers(change, [{ path: SPIKE, url: `https://example.test/blob/abc/${SPIKE}`, committed: state !== "a spike in no commit" }]);
+      if (state === "issues that give back another text") github.answered = (body) => body.replace("# Work order", "# Another");
     },
 
     // Action
@@ -272,6 +326,16 @@ export function createSteps() {
     },
     async consolidatedDecisionOrigin(slug: string, origin: string): Promise<void> {
       expect(await decision(slug)).toContain(`@origin:${origin}`);
+    },
+    async originLinks(kind: string, origin: string, link: string): Promise<void> {
+      const address = link === "nothing" ? undefined : `https://example.test/issues/${link.replace("the issue ", "")}`;
+      const tag = kind === "requirement" ? `\`@origin:${origin}\`` : `@origin:${origin}`;
+      const text = kind === "requirement" ? requirementTags() : await (kind === "decision" ? decision("money-in-cents") : procedure("prod-logs"));
+      expect(text).toContain(address ? `[${tag}](${address})` : tag);
+      if (!address) expect(text).not.toContain("](");
+    },
+    requirementOrigin(origin: string): void {
+      expect(requirementTags()).toBe(`\`@by:agent\` \`@origin:${origin}\``);
     },
     async consolidatedDecisionAlternatives(slug: string, consolidatedAlternatives: string): Promise<void> {
       const text = await decision(slug);
@@ -316,7 +380,7 @@ export function createSteps() {
     async consolidatedKindTagged(kind: string, name: string, consolidated: string): Promise<void> {
       if (kind === "requirement") {
         const text = blockAt(repository.readDrawing("orders/list-orders") ?? "", "Requirement", name);
-        expect(text.split("\n").filter((line) => line.trim())[1]).toBe(`\`${consolidated}\``);
+        expect(text.split("\n").filter((line) => line.trim())[1]).toBe(`\`${consolidated}\` \`@origin:${report[0]!.archivedAs}\``);
         return;
       }
       const text = kind === "decision" ? await decision(name) : await procedure(name);
@@ -326,6 +390,19 @@ export function createSteps() {
       const [row] = report;
       expect(row?.place, row?.reason).toBe(place === "active" ? "still active" : place);
       expect(place === "active" ? row?.reason : row?.closing).toContain(line);
+    },
+    async changeAndFilesAre(outcome: string, files: string): Promise<void> {
+      const [row] = report;
+      expect(row?.place, row?.reason).toBe(outcome);
+      const kept = row?.archivedAs !== undefined && repository.readClosedPlan(row.archivedAs) !== undefined;
+      expect(kept).toBe(files === "in the repository's archive");
+      expect((await repository.listOrders()).some(({ name }) => name === last)).toBe(files === "where they were");
+      const [plan] = github.github.issues;
+      if (files !== "only in GitHub") return;
+
+      expect(plan!.labels).toContain("archived");
+      expect(plan!.body).toContain(`Archived as \`${row!.archivedAs}\`.`);
+      expect(plan!.body).toContain(`[${SPIKE}](https://example.test/blob/abc/${SPIKE})`);
     },
   };
 }
