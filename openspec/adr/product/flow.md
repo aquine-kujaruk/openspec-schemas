@@ -103,3 +103,19 @@ An agent session SHALL plan and build each change in a git worktree of its own, 
 In a web change, `react-framework` SHALL test every page in each of its failure states over the in-memory adapters, with each operation switchable to fail by the end-to-end test. `adapters` SHALL test every HTTP adapter against the real API, composed in-process when the repository holds it. The core SHALL keep its acceptance tests. Before delivery, verify SHALL walk every action of the app in the real local app, against the local API and the data it already holds.
 
 **Why** Stubs and in-memory adapters passed while the real app failed: the joins between the screens, the adapters and the API were proven by nothing until someone opened the app.
+
+### Decision: changes-live-where-configured · Open changes live where the project says
+
+@origin:2026-12-08-artifacts-live-in-github @applies:factory,phases @enforced:publish-artifacts-acceptance,fetch-artifacts-acceptance,completion-gate @by:person
+
+An open change SHALL live in the place its project configures: the local folder, or GitHub as one issue per plan with one sub-issue per phase. In GitHub, the files under `openspec/changes/` SHALL be a working copy that publishes to the issues and is rebuilt from them without loss. What stands (specs, decisions, procedures) and the archive SHALL live in the repository.
+
+**Why** A plan is the handoff of what is being decided. The person reads it, and the implementer takes it, wherever each of them is, without the checkout where it was written.
+
+### Decision: decisions-enter-the-plan-as-taken · A decision enters the plan the moment it is taken
+
+@origin:2026-12-08-phases-write-to-github @applies:phases @enforced:plan-skill,completion-gate @by:person
+
+A phase SHALL write each decision in the change's artifacts in the step that receives it, before asking or showing anything else, whatever the channel it came through and wherever the artifacts live. It SHALL NOT gather decisions to write them at the end.
+
+**Why** An artifact is the handoff of what is being decided in real time. Gathered decisions are lost when a session ends, and nobody else can start from them meanwhile.
