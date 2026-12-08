@@ -33,6 +33,8 @@ export function createSteps() {
   let happened = "nothing";
   let startedBy: string | undefined;
   let finishedBy: string | undefined;
+  let artifactsIn: string | undefined;
+  let unpublished: string[] = [];
 
   return {
     // Context
@@ -83,6 +85,13 @@ export function createSteps() {
     sessionFinishing(session: string): void {
       finishedBy = session.replace(/^session /, "");
     },
+    openChangePublished(state: string, place: string, published: string): void {
+      expect(state).toBe("being planned");
+      expect(["published", "unpublished"]).toContain(published);
+      building = 0;
+      artifactsIn = place;
+      unpublished = published === "unpublished" ? [CHANGE] : [];
+    },
 
     // Action
     async aboutToFinish(agentKind: string): Promise<void> {
@@ -115,6 +124,8 @@ export function createSteps() {
         harnessFindings: altered ? [`${altered}: its installed files were changed`] : [],
         records,
         failedLines: failing,
+        artifactsIn,
+        unpublished,
       });
       const stages = await Promise.all((await repository.listBuilding()).map(async (stage) => ({ stage, workstreams: await repository.listWorkstreams() })));
 
@@ -134,6 +145,7 @@ export function createSteps() {
     // Outcome
     finishVerdict(verdict: string): void {
       expect(outcome.allowed ? "allowed" : "refused", outcome.reasons.join("\n")).toBe(verdict);
+      if (unpublished.length && verdict === "refused") expect(outcome.reasons.join("\n")).toContain(`factory artifact publish ${CHANGE}`);
     },
     gateDirectsTo(instruction: string): void {
       const expected: Record<string, string> = {

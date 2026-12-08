@@ -15,6 +15,17 @@ export class HoldStageUseCase {
   }
 
   async execute(helper: boolean, building: StageInspection[], session?: string): Promise<StageHoldOutcome> {
+    const outcome = await this.holdStages(helper, building, session);
+    // A helper passes: its main agent publishes. Asked last, so what the gate itself wrote counts.
+    const unpublished = helper ? [] : await this.records.listUnpublished();
+    if (!unpublished.length) return outcome;
+
+    const reasons = unpublished.map((name) => `${name} has changes GitHub lacks: run \`pnpm exec factory artifact publish ${name}\``);
+
+    return { ...outcome, hold: new StageHoldValueObject({ held: true, reasons: [...reasons, ...outcome.hold.reasons] }) };
+  }
+
+  private async holdStages(helper: boolean, building: StageInspection[], session?: string): Promise<StageHoldOutcome> {
     const held = building.filter(({ stage }) => !new BuildingStageEntity(stage).isOwnedElsewhere(session));
     if (!held.length) return { hold: new StageHoldValueObject({ held: false, reasons: [] }), feedback: [] };
 

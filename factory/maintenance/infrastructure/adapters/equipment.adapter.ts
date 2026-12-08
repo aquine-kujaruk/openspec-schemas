@@ -34,7 +34,7 @@ const fromYAML = (path: string): unknown => parse(text(path) ?? "") ?? {};
 
 type ProjectProducts = {
   legacyProducts(root: string): Promise<Array<{ name: string }>>;
-  readProjectConfig(root: string): Promise<{ products?: Record<string, { root: string }> } | undefined>;
+  readProjectConfig(root: string): Promise<{ products?: Record<string, { root: string }>; artifacts?: { place: string } } | undefined>;
   projectProducts(root: string): Promise<{ name: string; config: { platform: { name: string }; modulePackages: boolean } }[]>;
 };
 
@@ -49,6 +49,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       listProductRoots: async (root) => Object.values((await products.readProjectConfig(root))?.products ?? {}).map((product) => product.root),
       hasWebProduct: async (root) => (await products.projectProducts(root)).some((product) => product.config.platform.name === "web"),
       hasModulePackages: async (root) => (await products.projectProducts(root)).some((product) => product.config.modulePackages),
+      hasGithubArtifacts: async (root) => (await products.readProjectConfig(root))?.artifacts?.place === "github",
       environment: runtime.environment,
       nodeVersion: runtime.nodeVersion,
       loadEnv: environment.loadEnv,
@@ -168,7 +169,11 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       }),
       scratch: {
         file: IGNORE_FILE,
-        expected: HarnessAdapter.paths.commits.scratch,
+        // The working copy of a change that lives in GitHub stays out of the history.
+        expected: [
+          ...HarnessAdapter.paths.commits.scratch,
+          ...(await this.authority.hasGithubArtifacts(root) ? HarnessAdapter.paths.commits.workingCopy : []),
+        ],
         text: text(inRoot(IGNORE_FILE)),
       },
     };
@@ -243,7 +248,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
         break;
       }
       case RepairKind.Ignore:
-        writeFileSync(inRoot(repair.file), this.authority.withIgnoreSection(repair.before, HarnessAdapter.paths.commits.scratch));
+        writeFileSync(inRoot(repair.file), this.authority.withIgnoreSection(repair.before, repair.entries));
         break;
     }
   }

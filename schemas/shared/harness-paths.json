@@ -9,6 +9,7 @@
   "procedures": "openspec/runbooks",
   "commits": {
     "scratch": [".playwright-cli/", ".impeccable/", "playwright-report/", "test-results/", "blob-report/", ".fallow/"],
+    "workingCopy": ["openspec/changes/*/plan.md", "openspec/changes/*/specs/", "openspec/changes/*/.openspec.yaml", "openspec/changes/*/feedback.json"],
     "standard": ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "package-lock.json", "yarn.lock", "apm.yml", "apm.lock.yaml", "AGENTS.md", "CLAUDE.md", "README.md", ".gitignore", "openspec/config.yaml", ".claude/apm-hooks.json"]
   },
   "agents": {

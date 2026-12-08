@@ -1,0 +1,5 @@
+schema: spec-plan
+created: 2026-12-07
+x-linked: [ artifacts-live-in-github ]
+x-stage: "Phase 1: The skills write, publish and take"
+x-verified: 2aef6465a32c69d94f2dbad3a2cee13d38d24ffb84376dbb357252c5af1300ed

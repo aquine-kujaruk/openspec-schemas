@@ -15,7 +15,17 @@ export const GateRecordResponseSchema = StageRecordSchema.pick({
 
 export type GateRecordResponse = StageRecordParams;
 
+export type OpenChangeResponse = {
+  name: string;
+  planned: boolean;
+  /** The fingerprint of its files now, and the one last published or fetched. */
+  current: string;
+  published: string | null;
+};
+
 export interface StageHoldAdapterInterface {
+  keepsArtifactsInGithub(): Promise<boolean>;
+  openChanges(): Promise<OpenChangeResponse[]>;
   hasCurrentVerification(name: string): Promise<boolean>;
   harnessFindings(): Promise<string[]>;
   readRecord(name: string): Promise<GateRecordResponse | undefined>;

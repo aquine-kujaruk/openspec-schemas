@@ -1,6 +1,7 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
 import { expect } from "vitest";
+import { PlanningException } from "../../../factory/planning/domain/exceptions/planning.exceptions.ts";
 import { StandardizeSaga } from "../../../factory/standardization/framework/sagas/standardize.saga.ts";
 import { StandardizeWorkOrderUseCase } from "../../../factory/standardization/application/use-cases/standardize-work-order.use-case.ts";
 import {
@@ -57,6 +58,11 @@ export function createSteps() {
     currentDigest: repository.currentDigest.bind(repository),
     validate: repository.validateWorkOrder.bind(repository),
     raise: repository.recordFinding.bind(repository),
+    publish: async () => {
+      if (issues === "fails") throw new PlanningException("gh: Bad credentials (HTTP 401)");
+
+      return issues;
+    },
     archive: repository.closeArchive.bind(repository),
     makeGauges: repository.makeGauges.bind(repository),
     today: repository.today.bind(repository),
@@ -64,6 +70,7 @@ export function createSteps() {
   const changes = new Map<string, Planned>();
   const standing = new Map<string, string>();
   let alternativesListed = 0;
+  let issues: number[] | "fails" | null = null;
   let declared: string[] = [];
   let report: Awaited<ReturnType<StandardizeSaga["execute"]>> = [];
   let last = "";
@@ -232,6 +239,11 @@ export function createSteps() {
           `### Requirement: ${name}\n\n\`${by}\`\n\nThe system SHALL list the orders of a customer.\n`;
       }
     },
+    verifiedChangeInGithub(change: string, publication: string): void {
+      expect(["works", "fails"]).toContain(publication);
+      planned(change);
+      issues = publication === "works" ? [46, 47, 48] : "fails";
+    },
 
     // Action
     async archiveChange(change: string, date: string): Promise<void> {
@@ -309,6 +321,11 @@ export function createSteps() {
       }
       const text = kind === "decision" ? await decision(name) : await procedure(name);
       expect(text.split("\n").filter((line) => line.trim())[1]?.split(" ")).toContain(consolidated);
+    },
+    changePlaceAndLine(place: string, line: string): void {
+      const [row] = report;
+      expect(row?.place, row?.reason).toBe(place === "active" ? "still active" : place);
+      expect(place === "active" ? row?.reason : row?.closing).toContain(line);
     },
   };
 }

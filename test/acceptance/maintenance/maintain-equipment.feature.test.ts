@@ -990,4 +990,66 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.reportsRequirementAs('the scratch ignore block', 'drift')
     })
   })
+
+  describe('Rule: The working copy of a change in GitHub stays out of the history', () => {
+    // Line 334
+    test('with artifacts in `GitHub`, `openspec/changes/add-orders/plan.md` is `ignored`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose artifacts live in `GitHub`
+      await steps.artifactsLiveIn('GitHub')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the file `openspec/changes/add-orders/plan.md` is `ignored`
+      await steps.fileIsTracked('openspec/changes/add-orders/plan.md', 'ignored')
+    })
+
+    // Line 334
+    test('with artifacts in `GitHub`, `openspec/changes/add-orders/specs/orders/list/spec.md` is `ignored`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose artifacts live in `GitHub`
+      await steps.artifactsLiveIn('GitHub')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the file `openspec/changes/add-orders/specs/orders/list/spec.md` is `ignored`
+      await steps.fileIsTracked('openspec/changes/add-orders/specs/orders/list/spec.md', 'ignored')
+    })
+
+    // Line 334
+    test('with artifacts in `GitHub`, `openspec/changes/add-orders/spikes/orders.html` is `in the history`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose artifacts live in `GitHub`
+      await steps.artifactsLiveIn('GitHub')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the file `openspec/changes/add-orders/spikes/orders.html` is `in the history`
+      await steps.fileIsTracked('openspec/changes/add-orders/spikes/orders.html', 'in the history')
+    })
+
+    // Line 334
+    test('with artifacts in `GitHub`, `openspec/changes/archive/2026-12-01-add-orders/plan.md` is `in the history`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose artifacts live in `GitHub`
+      await steps.artifactsLiveIn('GitHub')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the file `openspec/changes/archive/2026-12-01-add-orders/plan.md` is `in the history`
+      await steps.fileIsTracked('openspec/changes/archive/2026-12-01-add-orders/plan.md', 'in the history')
+    })
+
+    // Line 334
+    test('with artifacts in `the local folder`, `openspec/changes/add-orders/plan.md` is `in the history`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose artifacts live in `the local folder`
+      await steps.artifactsLiveIn('the local folder')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the file `openspec/changes/add-orders/plan.md` is `in the history`
+      await steps.fileIsTracked('openspec/changes/add-orders/plan.md', 'in the history')
+    })
+  })
 })

@@ -1,0 +1,137 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import type { GithubIssuesAdapterInterface, IssueResponse } from "../../../factory/planning/infrastructure/adapter-interfaces/github-issues.adapter-interface.ts";
+import { PlanIssuesRepositoryImplementation } from "../../../factory/planning/infrastructure/repository-implementations/plan-issues.repository-implementation.ts";
+import { OpenSpecAdapter } from "../../../factory/shared/infrastructure/adapters/openspec.adapter.ts";
+
+const issue = (number: number, extra: Partial<IssueResponse> = {}): IssueResponse => ({
+  number, id: number * 10, title: `Issue ${number}`, body: "text", open: true, dropped: false, labels: [],
+  createdAt: "2026-12-07T10:00:00Z", pullRequest: false, change: null, phase: false, ...extra,
+});
+
+class InMemoryGithubIssuesAdapter implements GithubIssuesAdapterInterface {
+  readonly calls: unknown[] = [];
+  private readonly issues: IssueResponse[];
+  private readonly children: Record<number, IssueResponse[]>;
+  constructor(issues: IssueResponse[] = [], children: Record<number, IssueResponse[]> = {}) {
+    this.issues = issues;
+    this.children = children;
+  }
+  async listIssues(label: string, state: "open" | "closed") {
+    return this.issues.filter(({ labels, open }) => labels.includes(label) && open === (state === "open"));
+  }
+  async findIssue(number: number) { return this.issues.find((found) => found.number === number) ?? null; }
+  async listSubIssues(number: number) { return this.children[number] ?? []; }
+  async createIssue(given: { title: string; body: string; labels: string[] }) {
+    this.calls.push(["create", given]);
+    return issue(90, given);
+  }
+  async addSubIssue(parent: number, id: number) { this.calls.push(["attach", parent, id]); }
+  async updateIssue(number: number, changes: object) { this.calls.push(["update", number, changes]); }
+  async issueUrl(number: number) { return `https://example.test/issues/${number}`; }
+  async fileUrl(path: string) { return `https://example.test/${path}`; }
+}
+
+const FOLDER = "openspec/changes/add-orders";
+const PLAN = issue(46, { labels: ["plan"], change: "add-orders" });
+
+describe("the plan issues repository", () => {
+  let root: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "plan-issues-"));
+  });
+
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  const write = (path: string, text: string) => {
+    mkdirSync(join(root, FOLDER, path, ".."), { recursive: true });
+    writeFileSync(join(root, FOLDER, path), text);
+  };
+
+  const repository = (github = new InMemoryGithubIssuesAdapter()) =>
+    new PlanIssuesRepositoryImplementation(new OpenSpecAdapter(root), github);
+
+  it("lists the plan, the records and the delta specs of a change, and its spikes with their address", async () => {
+    write("plan.md", "# Add orders\n");
+    write(".openspec.yaml", "schema: clean-backend\n");
+    write("specs/orders/list-orders/spec.md", "## ADDED Requirements\n");
+    write("spikes/orders.html", "<p></p>");
+    write("evidence.md", "none");
+
+    expect((await repository().listFiles("add-orders")).map(({ path }) => path))
+      .toEqual(["plan.md", ".openspec.yaml", "specs/orders/list-orders/spec.md"]);
+    expect(await repository().listSpikes("add-orders"))
+      .toEqual([{ path: "spikes/orders.html", url: `https://example.test/${FOLDER}/spikes/orders.html` }]);
+    expect(await repository().listFiles("add-refunds")).toEqual([]);
+  });
+
+  it("replaces the files of a change, removing the ones it no longer has and keeping its spikes", async () => {
+    write("specs/orders/old/spec.md", "old");
+    write("spikes/orders.html", "<p></p>");
+
+    await repository().saveFiles("add-orders", [
+      { path: "plan.md", text: "# Add orders" },
+      { path: ".openspec.yaml", text: "schema: clean-backend\n" },
+    ]);
+
+    expect(readFileSync(join(root, FOLDER, "plan.md"), "utf8")).toBe("# Add orders");
+    expect(existsSync(join(root, FOLDER, "specs/orders/old/spec.md"))).toBe(false);
+    expect(existsSync(join(root, FOLDER, "spikes/orders.html"))).toBe(true);
+  });
+
+  it("writes an incoming version outside the project", async () => {
+    const folder = await repository().saveIncoming("add-orders", [{ path: "specs/orders/spec.md", text: "incoming" }]);
+
+    expect(folder.startsWith(root)).toBe(false);
+    expect(readFileSync(join(folder, "specs/orders/spec.md"), "utf8")).toBe("incoming");
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  it("gives the plan first and numbers its phases, leaving out dropped and foreign sub-issues", async () => {
+    const github = new InMemoryGithubIssuesAdapter([PLAN, issue(12)], {
+      46: [issue(47, { phase: true }), issue(48, { phase: true, dropped: true, open: false }), issue(49), issue(50, { phase: true })],
+    });
+
+    for (const reference of ["add-orders", "46"])
+      expect((await repository(github).findIssues(reference)).map(({ number, phase }) => [number, phase]))
+        .toEqual([[46, null], [47, 1], [50, 2]]);
+
+    expect(await repository(github).findIssues("12")).toEqual([]);
+    expect(await repository(github).findIssues("99")).toEqual([]);
+    expect(await repository(github).findIssues("add-refunds")).toEqual([]);
+  });
+
+  it("finds a closed plan only when this checkout published it", async () => {
+    const github = new InMemoryGithubIssuesAdapter([{ ...PLAN, open: false }]);
+    expect(await repository(github).findIssues("add-orders")).toEqual([]);
+
+    await repository().savePublished("add-orders", { files: "a", issues: { "46": "b" } });
+
+    expect(await repository(github).findIssues("add-orders")).toHaveLength(1);
+    expect(await repository().readPublished("add-orders")).toEqual({ files: "a", issues: { "46": "b" } });
+  });
+
+  it("lists the open plans with the change each one holds", async () => {
+    const github = new InMemoryGithubIssuesAdapter([PLAN, issue(12, { labels: ["plan"] }), { ...PLAN, number: 7, open: false }]);
+
+    expect(await repository(github).listPlans())
+      .toEqual([expect.objectContaining({ number: 46, change: "add-orders", createdAt: "2026-12-07T10:00:00Z", phase: null })]);
+  });
+
+  it("labels the plan it creates, attaches a phase to it and closes one as not planned", async () => {
+    const github = new InMemoryGithubIssuesAdapter();
+    const plan = await repository(github).createIssue({ phase: null, title: "Add orders", body: "b" });
+    await repository(github).createIssue({ phase: 1, title: "Phase 1", body: "c" }, plan);
+    await repository(github).closeIssue(48);
+
+    expect(github.calls).toEqual([
+      ["create", { title: "Add orders", body: "b", labels: ["plan"] }],
+      ["create", { title: "Phase 1", body: "c", labels: [] }],
+      ["attach", 90, 900],
+      ["update", 48, { state: "closed", state_reason: "not_planned" }],
+    ]);
+  });
+});

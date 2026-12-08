@@ -1,0 +1,65 @@
+## Purpose
+
+Bringing an open change from GitHub into a checkout, so a session on any machine works on the plan as it stands.
+
+## ADDED Requirements
+
+### Requirement: A fetched change has the files that were published
+
+`@by:agent`
+
+Fetching a change by its name or by the number of its issue SHALL write its plan, its delta spec files and its records exactly as they were published.
+
+#### Scenario Outline: fetching by `<reference>` in an empty checkout leaves the files `<files>`
+
+- **GIVEN** the change `<change>` published from another checkout as the issue `<issue>` <!-- publishedElsewhere -->
+- **WHEN** the change is fetched by `<reference>` <!-- fetchChange -->
+- **THEN** the files of `<change>` are `<files>` <!-- fetchedFilesAre -->
+
+##### Examples:
+
+  | change     | issue | reference  | files                  |
+  | ---------- | ----- | ---------- | ---------------------- |
+  | add-orders | 46    | add-orders | identical to published |
+  | add-orders | 46    | 46         | identical to published |
+
+### Requirement: Fetching never loses what this checkout wrote
+
+`@by:agent`
+
+When only GitHub changed, fetching SHALL update the files. When only the files changed, it SHALL leave them. When both changed, it SHALL leave the files, SHALL write the incoming version in a temporary folder and SHALL name that folder.
+
+#### Scenario Outline: with changes in GitHub `<remote>` and here `<local>`, the files are `<files>` and the incoming version is `<incoming>`
+
+- **GIVEN** a published change `<change>` with two phases <!-- publishedChange -->
+- **AND** its plan issue was edited in GitHub since: `<remote>` <!-- planIssueEdited -->
+- **AND** its local plan was edited since: `<local>` <!-- localPlanEdited -->
+- **WHEN** the change is fetched by `<reference>` <!-- fetchChange -->
+- **THEN** the files are `<files>` and the incoming version is `<incoming>` <!-- filesAndIncoming -->
+
+##### Examples:
+
+  | change     | reference  | remote | local | files                 | incoming              |
+  | ---------- | ---------- | ------ | ----- | --------------------- | --------------------- |
+  | add-orders | add-orders | yes    | no    | the ones in GitHub    | not written           |
+  | add-orders | add-orders | no     | yes   | the ones written here | not written           |
+  | add-orders | add-orders | yes    | yes   | the ones written here | in a temporary folder |
+
+### Requirement: Fetching an unknown change writes nothing
+
+`@by:agent`
+
+Fetching a change that has no issue, or an issue that holds no plan, SHALL write no file and SHALL say what it did not find.
+
+#### Scenario Outline: fetching `<reference>` fails because `<reason>`
+
+- **GIVEN** a repository with the issue 12, which holds no plan <!-- issueWithoutPlan -->
+- **WHEN** the change is fetched by `<reference>` <!-- fetchChange -->
+- **THEN** nothing is written because `<reason>` <!-- nothingWrittenBecause -->
+
+##### Examples:
+
+  | reference   | reason                  |
+  | ----------- | ----------------------- |
+  | add-refunds | add-refunds has no issue |
+  | 12          | issue 12 holds no plan  |

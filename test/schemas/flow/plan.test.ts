@@ -219,3 +219,39 @@ describe("Rule: A web change carries the walk of every action of the app", () =>
     expect(skill).toContain("Validation reports the change not ready while a plan that lists screens lacks it");
   });
 });
+
+// Spec flow/plan: Requirement "Each answer updates the artifacts at once".
+describe("Rule: Each answer updates the artifacts at once", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const atOnce = "Write each decision in the artifacts in the step that receives it, before you ask or show anything else; never gather them for a synthesis or for the approval.";
+
+  const recordsEachAnswer = () => {
+    expect(skill).toContain(atOnce);
+    expect(planInstruction()).toContain(atOnce);
+    expect(skill).toContain("record each answered decision in its artifact, tagged `@by:person`, and remove its question in that same update");
+  };
+
+  it("answering `1` of `2` leaves `1` open", recordsEachAnswer);
+
+  it("answering `2` of `2` leaves `0` open", recordsEachAnswer);
+
+  const places = ["the local folder", "GitHub"];
+  const channels = ["the conversation", "a design session's page"];
+
+  for (const place of places) {
+    for (const channel of channels) {
+      const readable = place === "GitHub" ? "the plan's file and its issue" : "the plan's file";
+
+      it(`a decision taken in \`${channel}\` with artifacts in \`${place}\` is in \`${readable}\` before the next question`, () => {
+        recordsEachAnswer();
+
+        if (channel === "a design session's page") {
+          expect(skill).toContain("open the change before its first one and write each question under Open questions");
+          expect(skill).toContain("Each answer of a design session is written, and published in a GitHub project, before the next change of its page");
+        }
+
+        if (place === "GitHub") expect(skill).toContain("run `pnpm exec factory artifact publish <name>` after every update of the change's artifacts");
+      });
+    }
+  }
+});

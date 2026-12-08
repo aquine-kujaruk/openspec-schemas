@@ -42,6 +42,9 @@ import { DecisionJudgeAdapter } from "./planning/infrastructure/adapters/decisio
 import { FeedbackRepositoryImplementation } from "./planning/infrastructure/repository-implementations/feedback.repository-implementation.ts";
 import { WorkOrderAssessmentRepositoryImplementation } from "./planning/infrastructure/repository-implementations/work-order-assessment.repository-implementation.ts";
 import { NotValidatable } from "./planning/domain/exceptions/planning.exceptions.ts";
+import { PublishArtifactsUseCase } from "./planning/application/use-cases/publish-artifacts.use-case.ts";
+import { GithubIssuesAdapter } from "./planning/infrastructure/adapters/github-issues.adapter.ts";
+import { PlanIssuesRepositoryImplementation } from "./planning/infrastructure/repository-implementations/plan-issues.repository-implementation.ts";
 import { EnvironmentAdapter } from "./shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter } from "./shared/infrastructure/adapters/openspec.adapter.ts";
 import { CHANGES, DECISIONS, PROCEDURES } from "./shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
@@ -170,6 +173,19 @@ export function buildingWorkOrders(root: string) {
 const archive = new ArchiveWorkOrderUseCase(workOrders);
 export const archiveOrder = archive.execute.bind(archive);
 
+/** Publishes a change of a project whose open changes live in GitHub and gives its issues; null in a folder project. */
+export async function publishArtifacts(root: string, name: string): Promise<number[] | null> {
+  const artifacts = (await products.readProjectConfig(root))?.artifacts;
+  if (artifacts?.place !== "github") return null;
+
+  const plans = new PlanIssuesRepositoryImplementation(new OpenSpecAdapter(root), new GithubIssuesAdapter(root, artifacts.repository));
+  const publication = new PublishArtifactsUseCase(plans);
+  const publish = publication.execute.bind(publication);
+  await publish(name);
+
+  return Object.keys((await plans.readPublished(name))!.issues).map(Number);
+}
+
 export const inImplementation = async (root: string, name: string) => (await buildingWorkOrders(root)).some((order) => order.name === name);
 
 const archunit = (): typeof import("archunit") => createRequire(import.meta.url)("archunit");
@@ -272,7 +288,7 @@ export function judgements(layer: string, dir: string) {
 
 BaseController.register({
   graph, schema, products, project, schemaYaml, sdkLoadSchema, listProducts, loadValidationProcess,
-  buildingWorkOrders, archiveOrder, knownOrder, findings,
+  buildingWorkOrders, archiveOrder, publishArtifacts, knownOrder, findings,
   projectDrawings, readEvidence, digestOf, writeEvidence, certificateFiles, gaugeLayout, inImplementation,
   exampleFile, examples, expectFile, rules, test, judgementCases,
   sdkArchitecture, sdkExampleArchitecture, sdkExamples, sdkExpectations, sdkRuleIds,

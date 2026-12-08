@@ -1,5 +1,14 @@
 # Upgrading
 
+## Open changes in GitHub
+
+Open changes stay in the folder unless a project says otherwise. To move a project that has open changes to GitHub:
+
+1. In `factory.config.ts`, set `artifacts: { place: "github" }`.
+2. Run setup with repair, `pnpm exec factory equipment inspect --fix`: it adds the working copy to the ignore section of `.gitignore`.
+3. In each checkout that holds an open change, publish it: `pnpm exec factory artifact publish <change>`.
+4. Remove its files from git's index, keeping them on disk: `git rm --cached -r openspec/changes/<change>/plan.md openspec/changes/<change>/specs openspec/changes/<change>/.openspec.yaml`, plus `feedback.json` when it has one. Commit that with the configuration.
+
 ## End-to-end tests inside the product
 
 In a project with `products`, the end-to-end root (`e2e`, `test/e2e` by default) is now read inside the web product's folder, like its other roots. A project with one product at the repository root has nothing to do. For a web product at `apps/web`:

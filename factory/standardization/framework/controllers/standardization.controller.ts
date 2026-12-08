@@ -14,6 +14,7 @@ type ReadEvidence = (root: string, name: string) => { verdict: string; digest: s
 type DigestOf = (root: string, name: string) => Promise<string>;
 type Findings = (name: string) => Promise<ArchiveFinding[]>;
 type RecordFeedback = (root: string, name: string, finding: RaisedResponse) => void;
+type PublishOrder = (root: string, name: string) => Promise<number[] | null>;
 type ArchiveOrder = (name: string, origin: string) => Promise<{ success: boolean; output: string }>;
 
 export class StandardizationController extends BaseController {
@@ -21,9 +22,12 @@ export class StandardizationController extends BaseController {
     const name = request.args.find((arg) => !arg.startsWith("--"));
     const report = await this.closing(request.workingDirectory).execute(name);
 
-    const lines = report.map((outcome) => outcome.place === "archived"
-      ? `archived: ${outcome.change} as ${outcome.archivedAs}`
-      : `still active: ${outcome.change} — ${outcome.reason}`);
+    const lines = report.flatMap((outcome) => outcome.place === "archived"
+      ? [
+        `archived: ${outcome.change} as ${outcome.archivedAs}`,
+        ...(outcome.closing ? [`put in the description of the pull request: ${outcome.closing}`] : []),
+      ]
+      : [`still active: ${outcome.change} — ${outcome.reason}`]);
 
     const data = { archived: report.filter(({ place }) => place === "archived").map(({ change }) => change) };
 
@@ -68,6 +72,7 @@ export class StandardizationController extends BaseController {
         this.plant<RecordFeedback>("recordFeedback")(root, name, { source: "the archive", names: block, findings: [message] });
       },
 
+      publish: (name) => this.plant<PublishOrder>("publishArtifacts")(root, name),
       archive: (name, origin) => this.plant<ArchiveOrder>("archiveOrder")(name, origin),
       async makeGauges() { self(root, ["gauge", "make"]); },
       today: () => new Date().toISOString().slice(0, 10),

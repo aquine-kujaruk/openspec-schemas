@@ -2,7 +2,9 @@
 
 import { declareProducts } from "factory/sdk";
 import { products as catalog } from "../../../factory/plant.ts";
-import { mkdtempSync, rmSync } from "node:fs";
+import { HarnessAdapter } from "../../../factory/shared/infrastructure/adapters/harness.adapter.ts";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "vitest";
@@ -44,6 +46,7 @@ export function createSteps() {
   let instructionAgent = "codex";
   let ignoreOwn = 0;
   let ignoreBlock = "current";
+  let workingCopy: string[] = [];
 
   const project = () => {
     repository.equipment = new EquipmentEntity({
@@ -104,7 +107,7 @@ export function createSteps() {
         unwiredGuards: lacks("the guards", name) ? ["factory write authorize"] : [],
         hooks: `.${name}/hooks.json`,
       })),
-      scratch: { file: ".gitignore", expected: SCRATCH, text: ignoreText() },
+      scratch: { file: ".gitignore", expected: [...SCRATCH, ...workingCopy], text: ignoreText() },
     };
   };
   const ignoreText = (): string | undefined => {
@@ -221,6 +224,10 @@ export function createSteps() {
       expect(["absent", "current", "outdated"]).toContain(section);
       ignoreBlock = section;
     },
+    artifactsLiveIn(place: string): void {
+      expect(["GitHub", "the local folder"]).toContain(place);
+      workingCopy = place === "GitHub" ? HarnessAdapter.paths.commits.workingCopy : [];
+    },
 
     // Action
     async runSetupWithRepair(): Promise<void> {
@@ -285,6 +292,19 @@ export function createSteps() {
     },
     ignoreFileOwnLines(ownLinesAfter: string): void {
       expect(ignored().split("\n").filter((line) => OWN_IGNORE.test(line))).toHaveLength(Number(ownLinesAfter));
+    },
+    fileIsTracked(file: string, tracked: string): void {
+      // Git itself judges the ignore file setup leaves.
+      const root = mkdtempSync(join(tmpdir(), "ignored-working-copy-"));
+
+      try {
+        execFileSync("git", ["init", "-q"], { cwd: root });
+        writeFileSync(join(root, ".gitignore"), ignored());
+        const judged = spawnSync("git", ["check-ignore", "-q", "--no-index", file], { cwd: root });
+        expect(judged.status === 0 ? "ignored" : "in the history", ignored()).toBe(tracked);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
     },
   };
 }

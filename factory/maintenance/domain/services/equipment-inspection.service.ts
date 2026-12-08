@@ -56,7 +56,7 @@ export class EquipmentInspectionService {
 
     const { scratch } = reading;
     const section = new EquipmentInstallationService().ignoreSectionOf(scratch.text);
-    const ignoreRepair = { kind: RepairKind.Ignore, file: scratch.file, before: scratch.text };
+    const ignoreRepair = { kind: RepairKind.Ignore, file: scratch.file, before: scratch.text, entries: scratch.expected };
 
     if (!section)
       missing("the scratch ignore block", `\`${scratch.file}\` does not hold the package's scratch section`, { repair: ignoreRepair });

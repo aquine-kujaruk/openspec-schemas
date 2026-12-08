@@ -1,0 +1,280 @@
+import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import type { PublishedStateParams } from "../../../shared/domain/schemas/change-files.schema.ts";
+import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
+import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
+import { PlanningException } from "../exceptions/planning.exceptions.ts";
+import { ChangeIssuesSchema, type ChangeFileParams, type ChangeIssuesParams, type IssueTextParams, type PublishedIssueParams } from "../schemas/change-issues.schema.ts";
+
+const BODY_LIMIT = 65_536;
+const TITLE_LIMIT = 256;
+const PLAN = "plan.md";
+const SPECS = "specs/";
+const PLAN_LABEL = "plan";
+const APPROVED_LABEL = "approved";
+
+const MARKER = /^<!-- factory:(change|file|note)(?: ([^\n]*?))? -->$/gm;
+const NOTE = "<!-- factory:note -->";
+// GitHub keeps an empty span everywhere; a table drops an empty comment, and mentions and links all the same.
+const SEPARATOR = "<span></span>";
+
+// What GitHub shows as written: fenced blocks, code spans, comments and link targets.
+const LITERAL = /^[ \t>]*(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$[\s\S]*?(?:^[ \t>]*(?:\1|\2)[`~]*[ \t\r]*$|(?![\s\S]))|(?<!`)(`+)(?!`)(?:(?!\n[ \t\r]*\n)[\s\S])*?(?<!`)\3(?!`)|`+|<!--[\s\S]*?-->|\]\([^()\s]*\)|https?:\/\/[^\s<>()`]+/gm;
+
+// A mention or an issue number, with the separators already between it and its name.
+const REFERENCE = /(?<![A-Za-z0-9/])@(?:<span><\/span>)*(?=\w)|#(?:<span><\/span>)*(?=\d)/g;
+const NEUTRALIZED = /(?<![A-Za-z0-9/])@(?:<span><\/span>)+(?=\w)|#(?:<span><\/span>)+(?=\d)/g;
+
+type Slices = { front?: string; head: string; phases: string[]; tail: string };
+type Spike = { path: string; url: string };
+
+/** An open change as the issues that hold it: the plan's first, then one per phase. Each slice of a file is marked, so they join back byte for byte. */
+export class ChangeIssuesValueObject {
+  readonly change!: string;
+  readonly issues!: IssueTextParams[];
+  readonly files!: ChangeFileParams[];
+
+  constructor(props: ChangeIssuesParams) {
+    validateSchema(this, ChangeIssuesSchema, props);
+  }
+
+  static fromFiles(change: string, files: ChangeFileParams[], spikes: Spike[]): ChangeIssuesValueObject {
+    const plan = files.find(({ path }) => path === PLAN);
+    if (!plan) throw new PlanningException(`${change} has no ${PLAN} to publish`);
+
+    const issues = ChangeIssuesValueObject.written(change, plan.text, files.filter(({ path }) => path !== PLAN), spikes);
+    const long = issues.find(({ body }) => [...body].length > BODY_LIMIT);
+
+    if (long) {
+      const holder = long.phase === null ? "the plan's own text" : `phase ${long.phase}`;
+
+      throw new PlanningException(`${holder} of ${change} takes ${[...long.body].length} characters and an issue holds ${BODY_LIMIT}: split it in the plan`);
+    }
+
+    const joined = ChangeIssuesValueObject.fromIssues(issues);
+
+    if (!ChangeIssuesValueObject.same(joined.files, files))
+      throw new PlanningException(`the issues of ${change} would not give its files back as they are: nothing is published`);
+
+    return new ChangeIssuesValueObject({ change, issues, files });
+  }
+
+  static fromIssues(issues: IssueTextParams[]): ChangeIssuesValueObject {
+    const ordered = [...issues].sort((left, right) => (left.phase ?? 0) - (right.phase ?? 0))
+      // A body saved by the web editor comes back with carriage returns on every line.
+      .map((issue) => /^<!-- factory:[^\n]*-->\r\n/.test(issue.body) ? { ...issue, body: issue.body.replaceAll("\r\n", "\n") } : issue);
+
+    const plan = ordered.find(({ phase }) => phase === null);
+    const change = plan && [...plan.body.matchAll(MARKER)].find((marker) => marker[1] === "change")?.[2];
+    if (!change) throw new PlanningException("the issue holds no plan");
+
+    return new ChangeIssuesValueObject({ change, issues: ordered, files: ChangeIssuesValueObject.joined(change, ordered) });
+  }
+
+  get approved(): boolean {
+    const plan = this.files.find(({ path }) => path === PLAN);
+
+    return plan !== undefined && parsePlan(plan.text).approvedAt !== undefined;
+  }
+
+  changedSince(published: PublishedIssueParams[]): IssueTextParams[] {
+    return this.issues.filter((issue) => {
+      const before = published.find(({ phase }) => phase === issue.phase);
+
+      return !before || before.title !== issue.title || before.body !== issue.body;
+    });
+  }
+
+  /** The published issues that publishing would overwrite although somebody edited them since this checkout last saw them. */
+  editedSince(published: PublishedIssueParams[], state: PublishedStateParams | null): PublishedIssueParams[] {
+    return published.filter((before) =>
+      state?.issues[before.number] !== ChangeFilesValueObject.fingerprintOf(before.body)
+      && this.issues.find(({ phase }) => phase === before.phase)?.body !== before.body);
+  }
+
+  /** True when no issue differs from what this checkout last published or fetched. */
+  isRecordedIn(published: PublishedIssueParams[], state: PublishedStateParams | null): boolean {
+    return state !== null
+      && Object.keys(state.issues).length === published.length
+      && published.every(({ number, body }) => state.issues[number] === ChangeFilesValueObject.fingerprintOf(body));
+  }
+
+  /** True when writing these files over `local` loses nothing this checkout wrote. */
+  canReplace(local: ChangeFileParams[], state: PublishedStateParams | null): boolean {
+    return !local.length
+      || ChangeIssuesValueObject.same(local, this.files)
+      || new ChangeFilesValueObject({ change: this.change, files: local }).isRecordedIn(state);
+  }
+
+  /** The labels of the plan's issue: those it has, marked as a plan and as approved exactly while the plan says so. */
+  labels(current: string[]): string[] {
+    const kept = current.filter((label) => label !== PLAN_LABEL && label !== APPROVED_LABEL);
+
+    return [PLAN_LABEL, ...(this.approved ? [APPROVED_LABEL] : []), ...kept];
+  }
+
+  private static same(left: ChangeFileParams[], right: ChangeFileParams[]): boolean {
+    return left.length === right.length
+      && left.every(({ path, text }) => right.some((other) => other.path === path && other.text === text));
+  }
+
+  private static written(change: string, plan: string, files: ChangeFileParams[], spikes: Spike[]): IssueTextParams[] {
+    const { front, head, phases, tail } = ChangeIssuesValueObject.slices(plan);
+    const unplaced = new Map(files.filter(({ path }) => path.startsWith(SPECS)).map((file) => [file.path, file]));
+
+    const subIssues = phases.map((text, index): IssueTextParams => {
+      const proves = [...text.matchAll(/^\*\*Proves\*\*\s+(.*)$/gm)].flatMap((line) => line[1]!.split(/[\s,]+/).filter(Boolean));
+
+      const proven = proves.flatMap((spec) => {
+        const path = [...unplaced.keys()].find((candidate) => candidate === `${SPECS}${spec}/spec.md`)
+          ?? [...unplaced.keys()].find((candidate) => candidate.endsWith(`/${spec}/spec.md`));
+
+        const file = path === undefined ? undefined : unplaced.get(path);
+        if (path !== undefined) unplaced.delete(path);
+
+        return file ? [file] : [];
+      });
+
+      const body = [
+        ChangeIssuesValueObject.slice(PLAN, index + 2, text),
+        ...proven.map((file) => ChangeIssuesValueObject.fold(file.path, ChangeIssuesValueObject.slice(file.path, 1, file.text))),
+        NOTE,
+      ].join("");
+
+      return { phase: index + 1, title: ChangeIssuesValueObject.titleOf(text, `Phase ${index + 1}`), body };
+    });
+
+    const records = files.filter(({ path }) => !path.startsWith(SPECS));
+
+    const body = [
+      `<!-- factory:change ${change} -->\n`,
+      front === undefined ? "" : ChangeIssuesValueObject.fold("front matter", ChangeIssuesValueObject.fenced(PLAN, front)),
+      ChangeIssuesValueObject.slice(PLAN, 1, head),
+      subIssues.length
+        ? ChangeIssuesValueObject.note(`\nEach phase is a sub-issue:\n\n${subIssues.map(({ title }) => `- ${ChangeIssuesValueObject.neutralized(title)}`).join("\n")}\n`)
+        : "",
+      tail ? ChangeIssuesValueObject.slice(PLAN, phases.length + 2, tail) : "",
+      spikes.length ? ChangeIssuesValueObject.note(`\n**Spikes**\n\n${spikes.map(({ path, url }) => `- [${path}](${url})`).join("\n")}\n`) : "",
+      ...[...unplaced.values()].map((file) => ChangeIssuesValueObject.fold(file.path, ChangeIssuesValueObject.slice(file.path, 1, file.text))),
+      ...records.map((file) => ChangeIssuesValueObject.fold(file.path, ChangeIssuesValueObject.fenced(file.path, file.text))),
+      NOTE,
+    ].join("");
+
+    const title = /^# (.+)$/m.exec(head)?.[1]?.trim() || change;
+
+    return [{ phase: null, title: title.slice(0, TITLE_LIMIT), body }, ...subIssues];
+  }
+
+  private static slices(plan: string): Slices {
+    const front = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(plan)?.[0];
+    const text = plan.slice(front?.length ?? 0);
+    const visible = text.replace(LITERAL, (literal) => literal.replace(/[^\n]/g, " "));
+    const starts: number[] = [];
+    let end = text.length;
+    let inPhases = false;
+
+    for (const heading of visible.matchAll(/^(#{1,3}) [^\n]*$/gm)) {
+      if (heading[1]!.length < 3) {
+        if (starts.length) {
+          end = heading.index;
+          break;
+        }
+
+        inPhases = heading[0].trim().toLowerCase() === "## phases";
+      } else if (inPhases && /^### Phase\b/.test(heading[0])) starts.push(heading.index);
+    }
+
+    return {
+      front,
+      head: text.slice(0, starts[0] ?? text.length),
+      phases: starts.map((start, index) => text.slice(start, starts[index + 1] ?? end)),
+      tail: starts.length ? text.slice(end) : "",
+    };
+  }
+
+  private static titleOf(phase: string, fallback: string): string {
+    return (/^### (.+)$/m.exec(phase)?.[1]?.trim() || fallback).slice(0, TITLE_LIMIT);
+  }
+
+  private static note(text: string): string {
+    return `${NOTE}\n${text}\n`;
+  }
+
+  private static fold(label: string, content: string): string {
+    return `${ChangeIssuesValueObject.note(`\n<details><summary>${label}</summary>\n`)}${content}${ChangeIssuesValueObject.note("\n</details>\n")}`;
+  }
+
+  /** A slice of Markdown, numbered from 1 in the order its file reads. */
+  private static slice(path: string, order: number, text: string): string {
+    return `<!-- factory:file ${path} ${order} -->\n${ChangeIssuesValueObject.escaped(ChangeIssuesValueObject.neutralized(text))}\n`;
+  }
+
+  /** A slice shown as code, numbered 0: the front matter and the records. */
+  private static fenced(path: string, text: string): string {
+    const longest = Math.max(2, ...[...text.matchAll(/^[ \t]*(`{3,})/gm)].map((run) => run[1]!.length));
+    const fence = "`".repeat(longest + 1);
+    const language = path.endsWith(".json") ? "json" : "yaml";
+
+    return `<!-- factory:file ${path} 0 -->\n${fence}${language}\n${ChangeIssuesValueObject.escaped(text)}\n${fence}\n`;
+  }
+
+  private static joined(change: string, issues: IssueTextParams[]): ChangeFileParams[] {
+    const found = new Map<string, Map<number, string>>();
+
+    for (const { body } of issues) {
+      const markers = [...body.matchAll(MARKER)];
+
+      markers.forEach((marker, index) => {
+        if (marker[1] !== "file") return;
+
+        const [path = "", order = ""] = (marker[2] ?? "").split(" ");
+        const segment = body.slice(marker.index + marker[0].length + 1, markers[index + 1]?.index ?? body.length).replace(/\n$/, "");
+
+        const text = Number(order) === 0
+          ? ChangeIssuesValueObject.unescaped(segment.slice(segment.indexOf("\n") + 1, segment.lastIndexOf("\n")))
+          : ChangeIssuesValueObject.restored(ChangeIssuesValueObject.unescaped(segment));
+
+        found.set(path, (found.get(path) ?? new Map()).set(Number(order), text));
+      });
+    }
+
+    return [...found].sort(([left], [right]) => left.localeCompare(right)).map(([path, slices]) => {
+      const orders = [...slices.keys()].sort((left, right) => left - right);
+
+      if (orders.some((order, index) => order !== orders[0]! + index))
+        throw new PlanningException(`the issues of ${change} lack a part of ${path}`);
+
+      return { path, text: orders.map((order) => slices.get(order)!).join("") };
+    });
+  }
+
+  /** A line of the text that reads like a marker gets a backslash, so it is not taken for one. */
+  private static escaped(text: string): string {
+    return text.replace(/^\\*<!-- factory:/gm, "\\$&");
+  }
+
+  private static unescaped(text: string): string {
+    return text.replace(/^\\(\\*<!-- factory:)/gm, "$1");
+  }
+
+  private static neutralized(text: string): string {
+    return ChangeIssuesValueObject.outsideLiterals(text, (prose) =>
+      prose.replace(REFERENCE, (reference) => `${reference[0]}${SEPARATOR}${reference.slice(1)}`));
+  }
+
+  private static restored(text: string): string {
+    return ChangeIssuesValueObject.outsideLiterals(text, (prose) =>
+      prose.replace(NEUTRALIZED, (reference) => `${reference[0]}${reference.slice(1 + SEPARATOR.length)}`));
+  }
+
+  private static outsideLiterals(text: string, edit: (prose: string) => string): string {
+    let result = "";
+    let read = 0;
+
+    for (const literal of text.matchAll(LITERAL)) {
+      result += edit(text.slice(read, literal.index)) + literal[0];
+      read = literal.index + literal[0].length;
+    }
+
+    return result + edit(text.slice(read));
+  }
+}

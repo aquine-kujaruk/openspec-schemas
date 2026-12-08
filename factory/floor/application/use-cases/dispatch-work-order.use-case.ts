@@ -9,7 +9,7 @@ export class DispatchWorkOrderUseCase {
   }
 
   async execute(name: string, verdict: { ready: boolean; findings: { rule: string; message: string }[] },
-    { runner, root, sessionRoot }: { runner: RunnerParams; root: string; sessionRoot?: string }): Promise<{ status: number; said: string[] }> {
+    { runner, root, sessionRoot, published }: { runner: RunnerParams; root: string; sessionRoot?: string; published: boolean }): Promise<{ status: number; said: string[] }> {
     const invalid = verdict.findings.find(({rule}) => rule === "not-validatable");
     if (invalid) return { status: 1, said: [invalid.message] };
 
@@ -18,6 +18,9 @@ export class DispatchWorkOrderUseCase {
         `${name} is not ready to hand off:`,
         ...verdict.findings.map(({ rule, message }) => `- [${rule}] ${message}`),
       ] };
+
+    if (!published)
+      return { status: 1, said: [`${name} has changes GitHub lacks: run \`pnpm exec factory artifact publish ${name}\` before handing it off.`] };
 
     const checkout = this.dispatch.resolveCheckout(root);
     const approved = `Approved checkout: ${checkout}`;

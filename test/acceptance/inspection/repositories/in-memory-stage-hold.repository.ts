@@ -9,6 +9,8 @@ type Seed = {
   records: Map<string, StageRecordParams>;
   failedLines: Set<string>;
   verified?: boolean;
+  artifactsIn?: string;
+  unpublished?: string[];
 };
 const fresh = (): StageRecordParams => ({ failures: 0, waitingFor: "the agent", findings: [] });
 
@@ -32,6 +34,10 @@ export class InMemoryStageHoldRepository implements StageHoldRepositoryInterface
 
   async listHarnessFindings(): Promise<string[]> {
     return this.data.harnessFindings;
+  }
+
+  async listUnpublished(): Promise<string[]> {
+    return this.data.artifactsIn === "GitHub" ? this.data.unpublished ?? [] : [];
   }
 
   async listWorkstreams(): Promise<StageWorkstream[]> {

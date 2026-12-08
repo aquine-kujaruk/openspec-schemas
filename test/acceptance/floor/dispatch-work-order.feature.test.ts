@@ -178,4 +178,54 @@ describe('Feature: factory/floor/dispatch-work-order Specification', () => {
       await steps.checkoutHandoffAction('bind the implementation to change worktree')
     })
   })
+
+  describe('Rule: A change is handed off as GitHub holds it', () => {
+    // Line 69
+    test('handing off a change whose artifacts are `as GitHub holds them` hands off `add-orders`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose runner is `command `remote {change}``
+      await steps.projectRunner('command `remote {change}`')
+      // And a ready change `add-orders` whose artifacts are `as GitHub holds them`
+      await steps.readyChangePublished('add-orders', 'as GitHub holds them')
+      // When the change `add-orders` is handed off
+      await steps.handOff('add-orders')
+      // Then the runner received `add-orders`
+      await steps.runnerReceived('add-orders')
+      // And it exits with status `0`
+      await steps.handoffExitStatus('0')
+    })
+
+    // Line 69
+    test('handing off a change whose artifacts are `newer than in GitHub` hands off `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose runner is `command `remote {change}``
+      await steps.projectRunner('command `remote {change}`')
+      // And a ready change `add-orders` whose artifacts are `newer than in GitHub`
+      await steps.readyChangePublished('add-orders', 'newer than in GitHub')
+      // When the change `add-orders` is handed off
+      await steps.handOff('add-orders')
+      // Then the runner received `nothing`
+      await steps.runnerReceived('nothing')
+      // And it exits with status `1`
+      await steps.handoffExitStatus('1')
+    })
+
+    // Line 69
+    test('handing off a change whose artifacts are `in the local folder` hands off `add-orders`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose runner is `command `remote {change}``
+      await steps.projectRunner('command `remote {change}`')
+      // And a ready change `add-orders` whose artifacts are `in the local folder`
+      await steps.readyChangePublished('add-orders', 'in the local folder')
+      // When the change `add-orders` is handed off
+      await steps.handOff('add-orders')
+      // Then the runner received `add-orders`
+      await steps.runnerReceived('add-orders')
+      // And it exits with status `0`
+      await steps.handoffExitStatus('0')
+    })
+  })
 })

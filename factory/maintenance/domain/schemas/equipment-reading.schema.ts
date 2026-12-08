@@ -18,7 +18,7 @@ const EquipmentRepairSchema = z.discriminatedUnion("kind", [
   z.object({ kind: RepairKindSchema.extract(["Default"]) }),
   z.object({ kind: RepairKindSchema.extract(["Roots"]), paths: z.array(z.string()) }),
   z.object({ kind: RepairKindSchema.extract(["Instruction"]), file: z.string(), before: z.string().optional() }),
-  z.object({ kind: RepairKindSchema.extract(["Ignore"]), file: z.string(), before: z.string().optional() }),
+  z.object({ kind: RepairKindSchema.extract(["Ignore"]), file: z.string(), before: z.string().optional(), entries: z.array(z.string()) }),
 ]);
 
 export type EquipmentRepairParams = z.infer<typeof EquipmentRepairSchema>;
