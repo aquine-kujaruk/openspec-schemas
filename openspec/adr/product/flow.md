@@ -114,8 +114,8 @@ An open change SHALL live in the place its project configures: the local folder,
 
 ### Decision: decisions-enter-the-plan-as-taken · A decision enters the plan the moment it is taken
 
-@origin:2026-12-08-phases-write-to-github @applies:phases @enforced:plan-skill,completion-gate @by:person
+@origin:2026-12-08-multi-part-intentions-in-one-session @applies:phases @enforced:plan-skill,completion-gate @by:person
 
-A phase SHALL write each decision in the change's artifacts in the step that receives it, before asking or showing anything else, whatever the channel it came through and wherever the artifacts live. It SHALL NOT gather decisions to write them at the end.
+A phase SHALL write each decision in the change's artifacts in the step that receives it, before asking or showing anything else, whatever the channel it came through and wherever the artifacts live. It SHALL NOT gather decisions to write them at the end. When an intention has several parts, the plan phase SHALL decide all of them with the person in one design session before it opens any change, SHALL write each decision in that session's synthesis the moment it is taken, and SHALL then open the changes from the synthesis, each linking it and the others.
 
-**Why** An artifact is the handoff of what is being decided in real time. Gathered decisions are lost when a session ends, and nobody else can start from them meanwhile.
+**Why** An artifact is the handoff of what is being decided in real time. Gathered decisions are lost when a session ends, and nobody else can start from them meanwhile. The parts of one intention decide each other: planning one first fixes choices the others had to weigh, and leaving the rest for another session loses what the first one settled.
