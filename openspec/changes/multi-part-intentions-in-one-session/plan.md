@@ -3,6 +3,7 @@ name: multi-part-intentions-in-one-session
 description: An intention with several parts is decided whole in one hash-it-out session, before any change opens, and its changes are opened afterwards, linked to the synthesis of that session.
 created_at: 2026-12-08
 created_by: Edgar
+approved_at: 2026-12-08
 schema: spec-plan
 ---
 
@@ -31,12 +32,10 @@ When an intention has several parts to resolve (for example a bug, a redesign, t
 - Approving the synthesis approves every plan opened from it, recorded as `approved_at` with the synthesis's date, so the changes can be built in the background without asking again. Discarded: asking the approval of each plan after the session, which brings the person back once per part. @by:agent
 - The changes are built one after another, each as `pnpm exec factory work-order dispatch <name>` says; this change turns on no runner and changes no dispatch setting. @by:person
 - The person reviews the pull request: no; it merges after `pnpm run check` passes, as the delivery runbook says. @by:agent
+- The synthesis lives where the design session keeps it, and each plan cites its address. Discarded: a new declared artifact in the repository and a validated `x-synthesis` key, which need factory code. @by:person
+- The standing decision `decisions-enter-the-plan-as-taken` is modified only for an intention with several parts; a one-part intention keeps writing into the change from the first question. Discarded: deciding every intention in a synthesis first. @by:person
 
 ## Open questions
-
-1. **Where the synthesis lives.** Options: (a) where the design session keeps it (its page in M·A·U), each plan citing its address; (b) a new declared artifact in the repository, such as `openspec/syntheses/<date>-<slug>.md`, which needs schema and factory changes; (c) a validated `x-synthesis` key in each `.openspec.yaml`, which needs factory code. I pick (a): no new file type and no factory code, and the session already holds it.
-2. **How the standing decision `decisions-enter-the-plan-as-taken` changes.** It is yours (`@by:person`). Options: (a) modify it: for an intention with several parts, each decision enters the session's synthesis the moment it is taken, and the changes are opened from it once the session ends; one-part intentions keep writing into the change from the first question; (b) replace it with a rule that every intention is decided in a synthesis first. I pick (a), written below as `@modifies`, since the hand-off asks not to change the flow of simple intentions.
-3. **Approval.** Approve the plan [plan.md](plan.md) and the delta spec [specs/flow/plan/spec.md](specs/flow/plan/spec.md).
 
 ## Architecture decisions
 
@@ -77,4 +76,4 @@ The documentation and the proof follow the skill; these may go in parallel.
 
 ## Next step
 
-Waits for the person's approval (open questions 1–3). Once approved: `implement`, `verify`, `archive`, and delivery as the delivery runbook says.
+Approved by the person on 2026-12-08: `implement`, `verify`, `archive`, and delivery as the delivery runbook says.
