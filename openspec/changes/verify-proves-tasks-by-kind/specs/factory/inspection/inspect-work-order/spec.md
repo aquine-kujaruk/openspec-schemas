@@ -12,7 +12,7 @@ Verify SHALL read every ticked task of the plan, the file paths it names in back
 
 A ticked task that fails its proof SHALL make the change not verified. It SHALL be raised as feedback on the workstream the task names, or on the change when it names none, saying the kind and the evidence that is missing. Rewording a task SHALL not prove it: the reworded task is sorted and proved again like any other. The evidence SHALL list each ticked task with its kind, the paths it checked and, for a check or an artifact, the command run and its exit code.
 
-#### Scenario Outline: a ticked task `<task>` whose paths are `<state>` and whose command `<run>` makes the change `<verdict>`
+#### Scenario Outline: a ticked task `<task>` whose paths are `<state>` makes the change `<verdict>`
 
 - **GIVEN** a built change whose plan has the ticked task `<task>` <!-- tickedTask -->
 - **AND** on the branch, the paths it names are `<state>` <!-- namedPathsState -->

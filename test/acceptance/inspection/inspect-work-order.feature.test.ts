@@ -766,6 +766,8 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.tickedTask('write `MoneyValueObject` in `src/orders/money.value-object.ts`')
       // And on the branch, the paths it names are `changed`
       await steps.namedPathsState('changed')
+      // And the command it names `is not named`
+      await steps.namedCommandRun('is not named')
       // When the change is verified
       await steps.verifyChange()
       // Then the change is reported `verified`
@@ -780,6 +782,8 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.tickedTask('write `MoneyValueObject` in `src/orders/money.value-object.ts`')
       // And on the branch, the paths it names are `unchanged`
       await steps.namedPathsState('unchanged')
+      // And the command it names `is not named`
+      await steps.namedCommandRun('is not named')
       // When the change is verified
       await steps.verifyChange()
       // Then the change is reported `not verified`
@@ -794,6 +798,8 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.tickedTask('write `MoneyValueObject` in `src/orders/money.value-object.ts`')
       // And on the branch, the paths it names are `absent`
       await steps.namedPathsState('absent')
+      // And the command it names `is not named`
+      await steps.namedCommandRun('is not named')
       // When the change is verified
       await steps.verifyChange()
       // Then the change is reported `not verified`
@@ -808,6 +814,8 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.tickedTask('write `src/mcp/router.ts` following `src/api/router.ts`')
       // And on the branch, the paths it names are `the first changed, the second not`
       await steps.namedPathsState('the first changed, the second not')
+      // And the command it names `is not named`
+      await steps.namedCommandRun('is not named')
       // When the change is verified
       await steps.verifyChange()
       // Then the change is reported `verified`
@@ -822,6 +830,8 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.tickedTask('write `src/mcp/router.ts` following `src/api/router.ts`')
       // And on the branch, the paths it names are `both unchanged`
       await steps.namedPathsState('both unchanged')
+      // And the command it names `is not named`
+      await steps.namedCommandRun('is not named')
       // When the change is verified
       await steps.verifyChange()
       // Then the change is reported `not verified`
@@ -829,27 +839,31 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
     })
 
     // Line 265
-    test('a ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads` whose paths are `gone, never in the base` makes the change `verified`', async () => {
+    test('a ticked task `delete `src/desk/system-map.stub.ts` and run `pnpm vitest run test/desk`` whose paths are `gone, never in the base` makes the change `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `delete `src/desk/system-map.stub.ts` and run `pnpm vitest run test/desk``
+      await steps.tickedTask('delete `src/desk/system-map.stub.ts` and run `pnpm vitest run test/desk`')
+      // And on the branch, the paths it names are `gone, never in the base`
+      await steps.namedPathsState('gone, never in the base')
+      // And the command it names `exits 0`
+      await steps.namedCommandRun('exits 0')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 265
+    test('a ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads` whose paths are `gone, never in the base` makes the change `not verified`', async () => {
       const steps = createSteps()
 
       // Given a built change whose plan has the ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads`
       await steps.tickedTask('delete `src/desk/system-map.stub.ts`, which nothing reads')
       // And on the branch, the paths it names are `gone, never in the base`
       await steps.namedPathsState('gone, never in the base')
-      // When the change is verified
-      await steps.verifyChange()
-      // Then the change is reported `verified`
-      await steps.changeReportedAs('verified')
-    })
-
-    // Line 265
-    test('a ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads` whose paths are `still present` makes the change `not verified`', async () => {
-      const steps = createSteps()
-
-      // Given a built change whose plan has the ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads`
-      await steps.tickedTask('delete `src/desk/system-map.stub.ts`, which nothing reads')
-      // And on the branch, the paths it names are `still present`
-      await steps.namedPathsState('still present')
+      // And the command it names `is not named`
+      await steps.namedCommandRun('is not named')
       // When the change is verified
       await steps.verifyChange()
       // Then the change is reported `not verified`
@@ -857,13 +871,31 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
     })
 
     // Line 265
-    test('a ticked task `confirm `.vercel/output/config.json` holds the redirect` whose paths are `ignored by git` makes the change `verified`', async () => {
+    test('a ticked task `delete `src/desk/system-map.stub.ts` and run `pnpm vitest run test/desk`` whose paths are `still present` makes the change `not verified`', async () => {
       const steps = createSteps()
 
-      // Given a built change whose plan has the ticked task `confirm `.vercel/output/config.json` holds the redirect`
-      await steps.tickedTask('confirm `.vercel/output/config.json` holds the redirect')
+      // Given a built change whose plan has the ticked task `delete `src/desk/system-map.stub.ts` and run `pnpm vitest run test/desk``
+      await steps.tickedTask('delete `src/desk/system-map.stub.ts` and run `pnpm vitest run test/desk`')
+      // And on the branch, the paths it names are `still present`
+      await steps.namedPathsState('still present')
+      // And the command it names `exits 0`
+      await steps.namedCommandRun('exits 0')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 265
+    test('a ticked task `confirm `.vercel/output/config.json` holds the redirect with `pnpm build:cloud`` whose paths are `ignored by git` makes the change `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `confirm `.vercel/output/config.json` holds the redirect with `pnpm build:cloud``
+      await steps.tickedTask('confirm `.vercel/output/config.json` holds the redirect with `pnpm build:cloud`')
       // And on the branch, the paths it names are `ignored by git`
       await steps.namedPathsState('ignored by git')
+      // And the command it names `exits 0`
+      await steps.namedCommandRun('exits 0')
       // When the change is verified
       await steps.verifyChange()
       // Then the change is reported `verified`
@@ -871,17 +903,35 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
     })
 
     // Line 265
-    test('a ticked task `add the plugin to `~/.claude/settings.json`` whose paths are `outside the repository` makes the change `verified`', async () => {
+    test('a ticked task `confirm `.vercel/output/config.json` holds the redirect` whose paths are `ignored by git` makes the change `not verified`', async () => {
       const steps = createSteps()
 
-      // Given a built change whose plan has the ticked task `add the plugin to `~/.claude/settings.json``
-      await steps.tickedTask('add the plugin to `~/.claude/settings.json`')
-      // And on the branch, the paths it names are `outside the repository`
-      await steps.namedPathsState('outside the repository')
+      // Given a built change whose plan has the ticked task `confirm `.vercel/output/config.json` holds the redirect`
+      await steps.tickedTask('confirm `.vercel/output/config.json` holds the redirect')
+      // And on the branch, the paths it names are `ignored by git`
+      await steps.namedPathsState('ignored by git')
+      // And the command it names `is not named`
+      await steps.namedCommandRun('is not named')
       // When the change is verified
       await steps.verifyChange()
-      // Then the change is reported `verified`
-      await steps.changeReportedAs('verified')
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 265
+    test('a ticked task `add the plugin to `~/.claude/settings.json` and run `node scripts/plugin-check.mjs`` whose paths are `outside the repository` makes the change `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `add the plugin to `~/.claude/settings.json` and run `node scripts/plugin-check.mjs``
+      await steps.tickedTask('add the plugin to `~/.claude/settings.json` and run `node scripts/plugin-check.mjs`')
+      // And on the branch, the paths it names are `outside the repository`
+      await steps.namedPathsState('outside the repository')
+      // And the command it names `exits 1`
+      await steps.namedCommandRun('exits 1')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
     })
 
     // Line 265
@@ -892,10 +942,28 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.tickedTask('check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged')
       // And on the branch, the paths it names are `unchanged`
       await steps.namedPathsState('unchanged')
+      // And the command it names `exits 0`
+      await steps.namedCommandRun('exits 0')
       // When the change is verified
       await steps.verifyChange()
       // Then the change is reported `verified`
       await steps.changeReportedAs('verified')
+    })
+
+    // Line 265
+    test('a ticked task `check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged` whose paths are `unchanged` makes the change `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose plan has the ticked task `check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged`
+      await steps.tickedTask('check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged')
+      // And on the branch, the paths it names are `unchanged`
+      await steps.namedPathsState('unchanged')
+      // And the command it names `exits 1`
+      await steps.namedCommandRun('exits 1')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
     })
 
     // Line 265
@@ -906,6 +974,8 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.tickedTask('follow `S29/spelled-names`')
       // And on the branch, the paths it names are `absent`
       await steps.namedPathsState('absent')
+      // And the command it names `is not named`
+      await steps.namedCommandRun('is not named')
       // When the change is verified
       await steps.verifyChange()
       // Then the change is reported `verified`
@@ -920,6 +990,8 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.tickedTask('write the page under `spikes/`')
       // And on the branch, the paths it names are `absent`
       await steps.namedPathsState('absent')
+      // And the command it names `is not named`
+      await steps.namedCommandRun('is not named')
       // When the change is verified
       await steps.verifyChange()
       // Then the change is reported `verified`

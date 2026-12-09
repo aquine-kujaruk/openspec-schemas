@@ -47,6 +47,7 @@ export function createSteps() {
   let failedE2e: string | undefined;
   let ticked: string | undefined;
   let pathFacts: { changed?: string[]; known?: string[]; ignored?: string[]; present?: string[] } = {};
+  let taskRuns: Record<string, number> = {};
   const product = new Map([["src/orders/domain/order.entity.ts", "export class OrderEntity {}"]]);
   const before = [...product];
 
@@ -221,6 +222,13 @@ export function createSteps() {
       expect(Object.hasOwn(states, state)).toBe(true);
       pathFacts = states[state]!;
     },
+    namedCommandRun(run: string): void {
+      const exits: Record<string, number | undefined> = { "is not named": undefined, "exits 0": 0, "exits 1": 1 };
+      expect(Object.hasOwn(exits, run)).toBe(true);
+      const command = [...(ticked ?? "").matchAll(/`([^`\n]+)`/g)].map(([, name]) => name!).find((name) => /^(?:pnpm|node|npx|git|apm)\s/.test(name));
+      expect(command === undefined).toBe(exits[run] === undefined);
+      taskRuns = command && exits[run] !== undefined ? { [command]: exits[run]! } : {};
+    },
 
     // Action
     async verifyChange(): Promise<void> {
@@ -243,6 +251,7 @@ export function createSteps() {
         ...(ticked ? { changed: ["src/orders/index.ts", ...(pathFacts.changed ?? [])], known: ["src/orders/index.ts", ...(pathFacts.known ?? [])] } : {}),
         ignored: pathFacts.ignored,
         present: pathFacts.present,
+        taskRuns,
       });
       certificate = await inspect.execute(CHANGE, { proved: vouched, procedures: procedureOutcomes() });
     },

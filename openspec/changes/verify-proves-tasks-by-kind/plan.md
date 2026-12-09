@@ -72,28 +72,28 @@ runTaskCommand(command: string): Promise<ResourceRunParams>;
 
 These tasks go in series: the schema, then the entity, then its test.
 
-- [ ] app-domain: give `TaskProofSchema` in `factory/inspection/domain/schemas/task-proof.schema.ts` the fields `kind`, `command`, `exit` and `missing`, replacing `unchanged`
-- [ ] app-domain: in `factory/inspection/domain/entities/final-inspection.entity.ts`, add `commandNamedIn` and `commandsToRun`, and make `taskProofs` sort each task into change, artifact or check and prove it by its kind as the delta spec says
-- [ ] app-domain: cover every example of the delta spec in `test/unit/inspection/domain/entities/final-inspection.entity.test.ts`
+- [x] app-domain: give `TaskProofSchema` in `factory/inspection/domain/schemas/task-proof.schema.ts` the fields `kind`, `command`, `exit` and `missing`, replacing `unchanged`
+- [x] app-domain: in `factory/inspection/domain/entities/final-inspection.entity.ts`, add `commandNamedIn` and `commandsToRun`, and make `taskProofs` sort each task into change, artifact or check and prove it by its kind as the delta spec says
+- [x] app-domain: cover every example of the delta spec in `test/unit/inspection/domain/entities/final-inspection.entity.test.ts`
 
 The aggregate turns an unproved task into feedback that names its kind and what is missing; it may go in parallel with the entity's test.
 
-- [ ] app-domain: in `factory/inspection/domain/aggregates/quality-certificate.aggregate.ts`, make `unprovedTasks` read `missing` and word each finding as "the ticked <kind> \"<task>\" <missing>: do the task or correct the plan through feedback; rewording it proves nothing"
-- [ ] app-domain: update `test/unit/inspection/domain/aggregates/quality-certificate.aggregate.test.ts` for the new finding
+- [x] app-domain: in `factory/inspection/domain/aggregates/quality-certificate.aggregate.ts`, make `unprovedTasks` read `missing` and word each finding as "the ticked <kind> \"<task>\" <missing>: do the task or correct the plan through feedback; rewording it proves nothing"
+- [x] app-domain: update `test/unit/inspection/domain/aggregates/quality-certificate.aggregate.test.ts` for the new finding
 
 Then the port and its adapter, in series: the adapter runs the command with `spawnSync` under `sh -c`, from the repository root, with the timeout of `runCheck`.
 
-- [ ] infrastructure: add `runTaskCommand` to `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts`
-- [ ] adapters: implement `runTaskCommand` in `factory/inspection/infrastructure/adapters/final-inspection.adapter.ts`
-- [ ] infrastructure: add `runTaskCommand` to `factory/inspection/application/repository-interfaces/final-inspection.repository-interface.ts`
-- [ ] infrastructure: delegate `runTaskCommand` in `factory/inspection/infrastructure/repository-implementations/final-inspection.repository-implementation.ts`
+- [x] infrastructure: add `runTaskCommand` to `factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts`
+- [x] adapters: implement `runTaskCommand` in `factory/inspection/infrastructure/adapters/final-inspection.adapter.ts`
+- [x] infrastructure: add `runTaskCommand` to `factory/inspection/application/repository-interfaces/final-inspection.repository-interface.ts`
+- [x] infrastructure: delegate `runTaskCommand` in `factory/inspection/infrastructure/repository-implementations/final-inspection.repository-implementation.ts`
 
 The use case asks the entity which commands to run, runs each once and passes the results to `taskProofs`; the evidence file shows the new columns.
 
-- [ ] modules: in `factory/inspection/application/use-cases/inspect-work-order.use-case.ts`, run `inspection.commandsToRun(facts)` through `runTaskCommand` and pass the runs to `taskProofs`
-- [ ] adapters: in `factory/inspection/infrastructure/adapters/quality-certificate-file.adapter.ts`, list each task with its kind, paths, command and exit code
-- [ ] modules: add the step `namedCommandRun` and the run fixture to `test/acceptance/inspection/inspect-work-order.feature.steps.ts`
-- [ ] modules: verify the phase: `pnpm run check:factory`
+- [x] modules: in `factory/inspection/application/use-cases/inspect-work-order.use-case.ts`, run `inspection.commandsToRun(facts)` through `runTaskCommand` and pass the runs to `taskProofs`
+- [x] adapters: in `factory/inspection/infrastructure/adapters/quality-certificate-file.adapter.ts`, list each task with its kind, paths, command and exit code
+- [x] modules: add the step `namedCommandRun` and the run fixture to `test/acceptance/inspection/inspect-work-order.feature.steps.ts`
+- [x] modules: verify the phase: `pnpm run check:factory`
 
 ## Feedback
 

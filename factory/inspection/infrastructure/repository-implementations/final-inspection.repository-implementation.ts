@@ -84,6 +84,10 @@ export class FinalInspectionRepositoryImplementation implements FinalInspectionR
     return this.records.presentPaths(paths);
   }
 
+  runTaskCommand(command: string) {
+    return this.records.runTaskCommand(command);
+  }
+
   saveCertificate(certificate: QualityCertificateAggregate) {
     const { change, verdict, digest, scenarios, failing, review, procedures, e2e, tasks } = certificate;
 
