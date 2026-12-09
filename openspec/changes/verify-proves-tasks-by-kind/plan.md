@@ -2,6 +2,7 @@
 name: verify-proves-tasks-by-kind
 description: Verify proves each ticked task by the evidence its kind calls for — a diff, a command run that exits 0, or a passing check — instead of exempting checks, ignored files and deleted stubs on their word.
 created_at: 2026-12-09
+approved_at: 2026-12-09
 created_by: M·A·U calibration (hand-off olg6j0), for the person
 schema: clean-backend
 ---
@@ -26,13 +27,13 @@ schema: clean-backend
 - Verify runs the command a check or an artifact names itself, from the repository root with the same timeout as a workstream check, rather than trusting a run recorded by implement; discarded: reading a phase evidence note, which a reworded plan can claim as easily as a ticked box. @by:agent
 - Only names starting with `pnpm`, `node`, `npx`, `git` or `apm` (the validator's `PHASE_COMMAND`) count as commands, so verify never runs arbitrary text from a plan. @by:agent
 - A task that names no path stays as today (proved), so rule references such as `S29/spelled-names` and folders like `spikes/` keep working; discarded: requiring a command of every task, which would fail most standing plans. @by:agent
+- An artifact task is proved by a command it names that verify runs and that exits 0 (option a); discarded: a phase evidence note written by implement, and accepting either. @by:person
+- The person reviews the pull request depending on its risk; this change hardens a gate every consumer project crosses and runs commands named in plans, so its pull request stays open for the person's review. @by:person
 - A failing proof stays feedback (the verify phase never fixes), naming the kind and the missing evidence. @by:agent
 
 ## Open questions
 
-1. **¿Qué evidencia prueba una tarea de artefacto (ignorado, fuera del repositorio o borrado)?** Opciones: (a) un comando que la tarea nombra y que verify ejecuta con salida 0; (b) una nota de evidencia por fase escrita por implement; (c) cualquiera de las dos. Recomiendo (a): es la única que el plan no puede afirmar sin ejecutar nada.
-2. **¿Quieres revisar la pull request antes de fusionarla?** Opciones: sí (queda abierta) / no (se fusiona tras `pnpm run check`). Recomiendo sí: endurece una compuerta que todos los proyectos consumidores atraviesan.
-3. **Aprobación del plan.** [plan.md](plan.md) · [delta spec](specs/factory/inspection/inspect-work-order/spec.md) · cambio enlazado [verify-asks-task-evidence](../verify-asks-task-evidence/plan.md).
+None.
 
 ## Architecture decisions
 
@@ -98,4 +99,4 @@ The use case asks the entity which commands to run, runs each once and passes th
 
 ## Next step
 
-Waits for the person's approval (open question 3). Once approved, `pnpm exec factory work-order dispatch verify-proves-tasks-by-kind`, then the linked change.
+Approved on 2026-12-09. Build with `implement`, then the linked change.

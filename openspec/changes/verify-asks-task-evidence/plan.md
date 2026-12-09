@@ -2,6 +2,7 @@
 name: verify-asks-task-evidence
 description: The verify skill and the plan instruction tell agents which evidence proves each kind of task, so a finding on a ticked task is answered with evidence and not with a reworded task.
 created_at: 2026-12-09
+approved_at: 2026-12-09
 created_by: M·A·U calibration (hand-off olg6j0), for the person
 schema: spec-plan
 ---
@@ -24,7 +25,7 @@ The agent reads, in the plan instruction and in step 4 of the `verify` skill, th
 
 ## Open questions
 
-1. **Aprobación del plan.** [plan.md](plan.md) · cambio enlazado [verify-proves-tasks-by-kind](../verify-proves-tasks-by-kind/plan.md).
+None.
 
 ## Architecture decisions
 
@@ -46,4 +47,4 @@ The two texts are independent and may be edited in parallel.
 
 ## Next step
 
-Waits for the person's approval, after `verify-proves-tasks-by-kind`.
+Approved on 2026-12-09. Build after `verify-proves-tasks-by-kind`.
