@@ -39,9 +39,9 @@ None.
 
 The two texts are independent and may be edited in parallel.
 
-- [ ] rewrite step 4 of `schemas/shared/phases/verify/SKILL.md`: a finding on a ticked task names its kind and the missing evidence; answer it by producing that evidence (the diff, or a command that exits 0), never by rewording or retagging the task
-- [ ] rewrite the task-proof sentence of `schemas/spec-plan/schema.ts` to name the three kinds and their evidence, and that an artifact task names the command that proves it
-- [ ] verify the phase: `pnpm run check:schemas`
+- [x] rewrite step 4 of `schemas/shared/phases/verify/SKILL.md`: a finding on a ticked task names its kind and the missing evidence; answer it by producing that evidence (the diff, or a command that exits 0), never by rewording or retagging the task
+- [x] rewrite the task-proof sentence of `schemas/spec-plan/schema.ts` to name the three kinds and their evidence, and that an artifact task names the command that proves it
+- [x] verify the phase: `pnpm run check:schemas`
 
 ## Feedback
 
