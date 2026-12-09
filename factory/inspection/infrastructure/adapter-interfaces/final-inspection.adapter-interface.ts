@@ -32,6 +32,8 @@ export interface FinalInspectionAdapterInterface {
   ignoredPaths(paths: string[]): string[];
   /** The given paths that exist in the working tree now. */
   presentPaths(paths: string[]): string[];
+  /** Runs a command a ticked task names, from the root of the repository. */
+  runTaskCommand(command: string): Promise<InspectionRunResponse>;
   save(record: InspectionCertificateRecordResponse): Promise<void>;
 }
 
@@ -46,5 +48,8 @@ export type InspectionCertificateRecordResponse = {
   review: { state: (typeof InspectionAuditState)[keyof typeof InspectionAuditState]; warnings: string[]; note?: string };
   procedures: { slug: string; env: string; treatment: string; outcome?: string }[];
   e2e?: EndToEndRecordResponse[];
-  tasks?: { task: string; workstream?: string; paths: string[]; unchanged: string[] }[];
+  tasks?: {
+    task: string; workstream?: string; kind: "change" | "artifact" | "check"; paths: string[];
+    command?: string; exit?: number | null; missing?: string;
+  }[];
 };

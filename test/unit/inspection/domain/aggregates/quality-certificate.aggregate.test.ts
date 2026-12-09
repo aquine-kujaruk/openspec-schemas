@@ -34,16 +34,31 @@ describe("quality certificates", () => {
   });
 
   it("fails an unproved task and raises it on its workstream, or on the change when it names none", () => {
-    const task = (workstream?: string) => ({ task: "write `src/money.ts`", workstream, paths: ["src/money.ts"], unchanged: ["src/money.ts"] });
+    const task = (workstream?: string) => ({
+      task: "write `src/money.ts`", workstream, kind: "change" as const, paths: ["src/money.ts"],
+      missing: "names `src/money.ts`, none of which changed on the branch",
+    });
 
-    expect(certificate({ tasks: [{ ...task("app-domain"), unchanged: [] }] }).verdict).toBe("verified");
+    expect(certificate({ tasks: [{ ...task("app-domain"), missing: undefined }] }).verdict).toBe("verified");
 
     const owned = certificate({ tasks: [task("app-domain")] });
     expect(owned.verdict).toBe("not verified");
     expect(owned.feedbackFindings("app-domain")).toMatchObject([{ source: "the verify phase", names: "app-domain" }]);
-    expect(owned.feedbackFindings("app-domain")[0]?.findings[0]).toContain("`src/money.ts`");
+    expect(owned.feedbackFindings("app-domain")[0]?.findings[0]).toBe(
+      "the ticked change \"write `src/money.ts`\" names `src/money.ts`, none of which changed on the branch: do the task or correct the plan through feedback; rewording it proves nothing",
+    );
 
     expect(certificate({ tasks: [task()] }).feedbackFindings("app-domain")).toMatchObject([{ names: "add-orders" }]);
+  });
+
+  it("names the kind of an unproved check and the command that failed it", () => {
+    const check = certificate({ tasks: [{
+      task: "check `src/a.ts` with `pnpm vitest run test/a` @unchanged", kind: "check", paths: ["src/a.ts"],
+      command: "pnpm vitest run test/a", exit: 1, missing: "names `pnpm vitest run test/a`, which exited 1",
+    }] });
+
+    expect(check.verdict).toBe("not verified");
+    expect(check.feedbackFindings("app-domain")[0]?.findings[0]).toMatch(/^the ticked check "check .*" names `pnpm vitest run test\/a`, which exited 1: /);
   });
 });
 
