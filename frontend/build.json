@@ -1,6 +1,6 @@
 {
   "package": "frontend",
-  "version": "3.2.0",
+  "version": "3.3.0",
   "agents": [
     "claude",
     "codex"
@@ -44,7 +44,7 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-3.2.0.tgz",
+  "command": "factory-3.3.0.tgz",
   "resources": {
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "ac432c4481051e8965bf61ad7451517a942d85bdd473d45e983c138ff368934f",
     "factory/audit/application/use-cases/audit.use-case.ts": "139b1ead65f8ec619eab69db8f7f8bd8f6f134a5382c75305801991e8a878747",
@@ -346,7 +346,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "1292f2c0e62b54a7903fbeb5c3156c2a45a18e148ea858aebda1035bf96fbd0b",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "26692b62fb30c357884b2f6e756695094c1cf6db67a985cc226eac43e9c4bdb7",
+    "package.json": "12cf7634e957d700120b75e3f7cd8109e2adf7cd5cb6568280db7e2ec911803c",
     "packages/frontend.ts": "3158b6f79c18e2f2f61525221997e0c02cf5fddbb4681c93db0e487fe6ccc5c6",
     "schemas/clean-react/review/RUBRIC.md": "9e3f39655f3b6a7d6ba8df10b6b89ca111b0223598cf1e953e268c735e8da5e7",
     "schemas/clean-react/schema.ts": "176d39252dac314effb37acba013d47d9dfe7baf94df84b9ff90cdea201423d1",
@@ -393,7 +393,7 @@
     "schemas/shared/cores/clean-core/workstreams/modules/workstream.ts": "d12d55c2ba7609b07e4dd0a9e29af4fa4e68d01922edf023ddc783ca58b48ffe",
     "schemas/shared/harness-paths.json": "e48637d6b8fb8891c5bbb029ce248e767fbbcf8ca63eda4a8c37ead014e16ddd",
     "schemas/shared/hooks/guards.json": "c74aa54d79d059222bcb6f3554fd3e145df3d6429ffa569c9cfddefbb80a5867",
-    "schemas/shared/instructions/flow.md": "5d6205191f91eec9ef0bd7725a9fb54f9ce5a90ffefb5c1761b14476b393a8a9",
+    "schemas/shared/instructions/flow.md": "743f07f4fc626b00ca61ee56cdabf7edb84aaad5da9bfe9e6b4ceb318109b96b",
     "schemas/shared/layout.json": "51646492014102eb1f4376875623d5b6b95b102222ec4f44e86ea655044d6a70",
     "schemas/shared/phases/archive/SKILL.md": "487bbe9fd65c7f54ff8e86155e3570bf6fc106f7a11f27e6904644d47d91c594",
     "schemas/shared/phases/feedback/SKILL.md": "c87f9f9e0cb716f03c94d1877beafaaabc07d3aaf53d0a9fe868dd13a4ddde32",
