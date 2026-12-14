@@ -1,10 +1,14 @@
+## Purpose
+
+Running the line check of a product and keeping its result where the check process itself writes it, so that a summarised log can never stand in for whether the check passed.
+
 ## ADDED Requirements
 
 ### Requirement: A line check keeps the result of its own process
 
 `@by:person`
 
-Each run of `factory line check` SHALL record, before it exits, its exit status, the product it checked and the revision it ran on: the commit and a fingerprint of the working tree. The record SHALL be written by the check process itself, so that what an agent does with the output afterwards (a pipe to `tail`, a summary) cannot change it. `factory line check --last` SHALL report the recorded result, naming the product and the commit, and SHALL exit 0 only when the recorded check passed on the tree as it is now.
+Each run of `factory line check` SHALL record, before it exits, its exit status, the product it checked and its revision: the commit and a fingerprint of the working tree. The check process SHALL write the record itself, so a pipe or a summary of the output cannot change it. `factory line check --last` SHALL report the record, naming the product and the commit, and SHALL exit 0 only for a passing check on the current tree.
 
 #### Scenario Outline: a line check that `<check>` and whose output is summarised is reported `<verdict>`
 
@@ -34,11 +38,11 @@ Each run of `factory line check` SHALL record, before it exits, its exit status,
 - **AND** `<state>` <!-- lastCheckState -->
 - **WHEN** the last line check is read <!-- lastCheckRead -->
 - **THEN** it is reported `not verified`, saying `<reason>` <!-- lastCheckNotVerified -->
-- **AND** reading it exits with status `1` <!-- lastCheckExitsWith -->
+- **AND** reading it exits with status `<status>` <!-- lastCheckExitsWith -->
 
 ##### Examples:
 
-  | state                                         | reason             |
-  | --------------------------------------------- | ------------------ |
-  | no line check has run                         | no line check ran  |
-  | a file changed after a passing line check ran | the tree changed   |
+  | state                                         | reason            | status |
+  | --------------------------------------------- | ----------------- | ------ |
+  | no line check has run                         | no line check ran | 1      |
+  | a file changed after a passing line check ran | the tree changed  | 1      |

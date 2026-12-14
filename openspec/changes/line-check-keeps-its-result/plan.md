@@ -44,7 +44,7 @@ Each run of `factory line check` writes a record of its exit status, the product
 
 ### Phase 1: line check records its result and `--last` reads it
 
-**Proves** factory/inspection/record-check
+**Proves** factory/inspection/run-quality-control
 
 The record is a value object that judges itself against the tree as it is now. Its verdict is `passed`, `failed` or `not verified`; only `passed` exits 0.
 
@@ -69,22 +69,22 @@ export class CheckRecordValueObject {
 
 // factory/inspection/application/repository-interfaces/check-record.repository-interface.ts
 export interface CheckRecordRepositoryInterface {
-  revision(): Promise<{ commit: string; tree: string }>;
-  save(record: CheckRecordParams): Promise<void>;
-  last(product: string): Promise<CheckRecordParams | undefined>;
+  readRevision(): Promise<{ commit: string; tree: string }>;
+  saveRecord(record: CheckRecordParams): Promise<void>;
+  findLastRecord(product: string): Promise<CheckRecordParams | undefined>;
 }
 
 // factory/inspection/infrastructure/adapter-interfaces/check-record.adapter-interface.ts
 export interface CheckRecordAdapterInterface {
-  revision(): Promise<{ commit: string; tree: string }>;
-  write(product: string, record: CheckRecordParams): Promise<void>;
-  read(product: string): Promise<unknown | undefined>;
+  readRevision(): Promise<CheckRevisionResponse>;
+  writeRecord(product: string, record: CheckRecordResponse): Promise<void>;
+  readRecord(product: string): Promise<CheckRecordResponse | undefined>; // parsed with CheckRecordResponseSchema
 }
 
-// factory/inspection/application/use-cases/record-check.use-case.ts
-export class RecordCheckUseCase {
-  constructor(repository: CheckRecordRepositoryInterface);
-  execute(product: string, scope: readonly string[], exitStatus: number): Promise<void>;
+// factory/inspection/application/use-cases/run-quality-control.use-case.ts
+export class RunQualityControlUseCase {
+  constructor(repository: InspectionRepositoryInterface, records: CheckRecordRepositoryInterface);
+  execute(line: string, scope: readonly string[], product: string): Promise<QualityControlRunAggregate>; // records run.exitCode(), or 1 when the run throws
 }
 
 // factory/inspection/application/use-cases/read-last-check.use-case.ts
@@ -96,30 +96,32 @@ export class ReadLastCheckUseCase {
 
 The domain comes first, since every other layer builds against it. These two tasks go in series.
 
-- [ ] app-domain: write `CheckRecordSchema` in `factory/inspection/domain/schemas/check-record.schema.ts`, as signed above.
-- [ ] app-domain: write `CheckRecordValueObject` in `factory/inspection/domain/value-objects/check-record.value-object.ts`; `judge` returns `not verified` / "no line check ran" for no record, `not verified` / "the tree changed" when commit or tree differ, `failed` with exit 1 for a non-zero `exitStatus`, and `passed` with exit 0 otherwise; unit test in `test/unit/inspection/check-record.value-object.test.ts`.
+- [x] app-domain: write `CheckRecordSchema` in `factory/inspection/domain/schemas/check-record.schema.ts`, as signed above.
+- [x] app-domain: write `CheckRecordValueObject` in `factory/inspection/domain/value-objects/check-record.value-object.ts`; `judge` returns `not verified` / "no line check ran" for no record, `not verified` / "the tree changed" when commit or tree differ, `failed` with exit 1 for a non-zero `exitStatus`, and `passed` with exit 0 otherwise; unit test in `test/unit/inspection/domain/value-objects/check-record.value-object.test.ts`.
 
 The repository interface and the use cases come next; they may go in parallel with the adapter interface.
 
-- [ ] modules: write `CheckRecordRepositoryInterface` in `factory/inspection/application/repository-interfaces/check-record.repository-interface.ts`.
-- [ ] modules: write `RecordCheckUseCase` in `factory/inspection/application/use-cases/record-check.use-case.ts`: it reads the revision and saves the record with the time of now.
-- [ ] modules: write `ReadLastCheckUseCase` in `factory/inspection/application/use-cases/read-last-check.use-case.ts`: it reads the last record and the revision and returns the record's judgement.
-- [ ] infrastructure: write `CheckRecordAdapterInterface` in `factory/inspection/infrastructure/adapter-interfaces/check-record.adapter-interface.ts`.
+- [x] modules: write `CheckRecordRepositoryInterface` in `factory/inspection/application/repository-interfaces/check-record.repository-interface.ts`.
+- [x] modules: make `RunQualityControlUseCase` in `factory/inspection/application/use-cases/run-quality-control.use-case.ts` record each run with the revision and the time of now, through `QualityControlRunAggregate.exitCode` in `factory/inspection/domain/aggregates/quality-control-run.aggregate.ts`, and record exit 1 before rethrowing when the run throws.
+- [x] modules: write `ReadLastCheckUseCase` in `factory/inspection/application/use-cases/read-last-check.use-case.ts`: it reads the last record and the revision and returns the record's judgement.
+- [x] infrastructure: write `CheckRecordAdapterInterface` in `factory/inspection/infrastructure/adapter-interfaces/check-record.adapter-interface.ts`.
 
 Then the adapter, which reaches git and the state folder, and the repository that wraps it.
 
-- [ ] adapters: write `CheckRecordAdapter` in `factory/inspection/infrastructure/adapters/check-record.adapter.ts`: `revision` runs `git rev-parse HEAD`, `git status --porcelain=v1 -uall` and `git diff HEAD` in the project root and hashes the last two with SHA-256; `write` and `read` use `line-check/<product>.json` in the folder of `FactoryStateAdapter`; integration test in `test/integration/inspection/check-record.adapter.test.ts`.
-- [ ] infrastructure: write `CheckRecordRepositoryImplementation` in `factory/inspection/infrastructure/repository-implementations/check-record.repository-implementation.ts`, parsing what the adapter reads with `CheckRecordSchema`.
+- [x] adapters: write `CheckRecordAdapter` in `factory/inspection/infrastructure/adapters/check-record.adapter.ts`: `revision` runs `git rev-parse HEAD`, `git status --porcelain=v1 -uall` and `git diff HEAD` in the project root and hashes the last two with SHA-256; `write` and `read` use `line-check/<product>.json` in the folder of `FactoryStateAdapter`; integration test in `test/integration/inspection/check-record-repository.test.ts`.
+- [x] infrastructure: write `CheckRecordRepositoryImplementation` in `factory/inspection/infrastructure/repository-implementations/check-record.repository-implementation.ts`, passing through what the adapter already parsed with `CheckRecordResponseSchema`.
 
 The controller records each run and answers `--last`. A thrown failure is recorded with exit status 1 and thrown again.
 
-- [ ] backend-framework: in `factory/inspection/framework/controllers/inspection.controller.ts`, make `check` record every run through `RecordCheckUseCase` with the exit status it answers, and answer `--last` through `ReadLastCheckUseCase` with one line `line check of <product> at <commit>: <verdict> (<reason>)` and the failure kind `broken` unless the verdict is `passed`.
-- [ ] backend-framework: add `--last` to the usage of `line check` in `factory/inspection/framework/handlers/inspection.routes.ts`.
-- [ ] Run `pnpm exec factory gauge make` and write the steps of `test/acceptance/inspection/record-check.feature.steps.ts` against a temporary product under git (`modulePackageProject(false)` plus `git init` and one commit), running `line check … | tail -n 3` through `sh -c` and then `line check --last`.
-- [ ] Add a line under "Pending in this repository" in `AGENTS.md`: tell agents in the `implement` and `verify` skills to cite `factory line check --last` as the result of a summarised check.
-- [ ] backend-framework: verify the phase: `pnpm run check:factory`
+- [x] backend-framework: in `factory/inspection/framework/controllers/inspection.controller.ts`, make `check` build `RunQualityControlUseCase` with the check-record repository, and answer `--last` from a public `lastCheck` method executing `ReadLastCheckUseCase` with one line `line check of <product> at <commit>: <verdict> (<reason>)` and the failure kind `broken` unless the verdict is `passed`.
+- [x] backend-framework: add `--last` to the usage of `line check` in `factory/inspection/framework/handlers/inspection.routes.ts`.
+- [x] Run `pnpm exec factory gauge make` and write the steps of `test/acceptance/inspection/run-quality-control.feature.steps.ts` against a temporary product under git (`modulePackageProject(false)` plus `git init` and one commit), running `line check --workstream app-domain … | tail -n 3` through `sh -c` and then `line check --last`.
+- [x] Add a line under "Pending in this repository" in `AGENTS.md`: tell agents in the `implement` and `verify` skills to cite `factory line check --last` as the result of a summarised check.
+- [x] backend-framework: verify the phase: `pnpm run check:factory`
 
 ## Feedback
+
+- **the implement phase**: controller-method-per-use-case allows no use case without its own public controller method, so RecordCheckUseCase is dropped: RunQualityControlUseCase takes the check-record repository and records each run (and a thrown run as exit 1) before it returns; --last is answered by a public lastCheck method executing ReadLastCheckUseCase. Repository methods are named readRevision, saveRecord and findLastRecord, and the adapter parses its record.
 
 ## Next step
 
