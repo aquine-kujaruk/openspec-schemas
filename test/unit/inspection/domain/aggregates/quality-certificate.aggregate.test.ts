@@ -45,5 +45,18 @@ describe("quality certificates", () => {
 
     expect(certificate({ tasks: [task()] }).feedbackFindings("app-domain")).toMatchObject([{ names: "add-orders" }]);
   });
-});
 
+  it("names each unproved task in its report and leaves out the proved one", () => {
+    const task = (path: string, proved: boolean) => ({ task: `write \`${path}\``, paths: [path], unchanged: proved ? [] : [path] });
+    const inspected = certificate({ tasks: [task("src/a.ts", false), task("src/b.ts", false), task("src/c.ts", true)] });
+
+    expect(inspected.verdict).toBe("not verified");
+    expect(inspected.taskReport).toEqual([
+      "- tasks: 1 of 3 ticked task(s) proved",
+      "  unproved: write `src/a.ts` · unchanged `src/a.ts`",
+      "  unproved: write `src/b.ts` · unchanged `src/b.ts`",
+    ]);
+    expect(inspected.taskReport.join("\n")).not.toContain("src/c.ts");
+    expect(certificate().taskReport).toEqual([]);
+  });
+});

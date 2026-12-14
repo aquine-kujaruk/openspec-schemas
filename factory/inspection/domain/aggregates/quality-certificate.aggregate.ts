@@ -35,6 +35,18 @@ export class QualityCertificateAggregate {
     return this.tasks.map((task) => new TaskProofValueObject(task)).filter((task) => !task.proved);
   }
 
+  /** The tasks line and one line per unproved task; empty when no ticked task names a path. */
+  get taskReport(): string[] {
+    if (!this.tasks.length) return [];
+
+    const unproved = this.unprovedTasks;
+
+    return [
+      `- tasks: ${this.tasks.length - unproved.length} of ${this.tasks.length} ticked task(s) proved`,
+      ...unproved.map(({ task, unchanged }) => `  unproved: ${task} · unchanged ${unchanged.map((path) => `\`${path}\``).join(", ")}`),
+    ];
+  }
+
   get verdict(): InspectionVerdictParams {
     return this.unproved.length || this.unprovedTasks.length || this.failing.length || this.unexercised.length || this.review.state === AuditStateSchema.enum.incomplete ? "not verified" : "verified";
   }

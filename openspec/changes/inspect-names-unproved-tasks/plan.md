@@ -54,14 +54,14 @@ export class QualityCertificateAggregate {
 
 The domain goes first; the steps and the unit test read it. These two tasks may go in parallel after it.
 
-- [ ] app-domain: add `taskReport` to `factory/inspection/domain/aggregates/quality-certificate.aggregate.ts`: `- tasks: <proved> of <ticked> ticked task(s) proved`, then `  unproved: <task> · unchanged <paths in backticks>` for each unproved task.
-- [ ] app-domain: cover `taskReport` in `test/unit/inspection/domain/aggregates/quality-certificate.aggregate.test.ts`: two unproved and one proved task give three lines that do not name the proved one; no task gives no line.
-- [ ] app-domain: write the steps `tickedTasksByState` and `reportNamesUnprovedTasks` in `test/acceptance/inspection/inspect-work-order.feature.steps.ts`, and regenerate `test/acceptance/inspection/inspect-work-order.feature.test.ts` with `pnpm run factory:dev gauge make`.
+- [x] app-domain: add `taskReport` to `factory/inspection/domain/aggregates/quality-certificate.aggregate.ts`: `- tasks: <proved> of <ticked> ticked task(s) proved`, then `  unproved: <task> · unchanged <paths in backticks>` for each unproved task.
+- [x] app-domain: cover `taskReport` in `test/unit/inspection/domain/aggregates/quality-certificate.aggregate.test.ts`: two unproved and one proved task give three lines that do not name the proved one; no task gives no line.
+- [x] app-domain: write the steps `tickedTasksByState` and `reportNamesUnprovedTasks` in `test/acceptance/inspection/inspect-work-order.feature.steps.ts`, and regenerate `test/acceptance/inspection/inspect-work-order.feature.test.ts` with `pnpm run factory:dev gauge make`.
 
 Then the controller prints the lines after the checks line.
 
-- [ ] backend-framework: print `data.taskReport` after the checks line in `factory/inspection/framework/controllers/inspection.controller.ts`.
-- [ ] backend-framework: verify the phase: `pnpm run check:factory`
+- [x] backend-framework: print `data.taskReport` after the checks line in `factory/inspection/framework/controllers/inspection.controller.ts`.
+- [x] backend-framework: verify the phase: `pnpm run check:factory`
 
 ## Feedback
 
