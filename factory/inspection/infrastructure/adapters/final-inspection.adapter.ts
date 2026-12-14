@@ -118,6 +118,12 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     return paths.filter((path) => existsSync(join(this.root, path)));
   }
 
+  async runTaskCommand(command: string) {
+    const ran = capture("sh", ["-c", command], { cwd: this.root });
+
+    return { status: ran.status, output: `${ran.stdout}${ran.stderr}`.trim().split("\n").slice(-60).join("\n") };
+  }
+
   private pathsSinceBase(list: (base: string) => ReturnType<typeof capture>[]): string[] | undefined {
     const base = this.git("merge-base", "HEAD", "main");
     if (base.status !== 0) return undefined;

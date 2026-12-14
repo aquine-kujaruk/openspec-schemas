@@ -18,6 +18,8 @@ type Seed = {
   known?: string[];
   ignored?: string[];
   present?: string[];
+  /** The exit code of each command a ticked task names, by command. */
+  taskRuns?: Record<string, number>;
 };
 const pass: ResourceRunParams = { status: 0, output: "" };
 
@@ -85,6 +87,15 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
 
   async presentPaths(paths: string[]): Promise<string[]> {
     return paths.filter((path) => this.data.present?.includes(path));
+  }
+
+  readonly taskCommands: string[] = [];
+
+  async runTaskCommand(command: string): Promise<ResourceRunParams> {
+    this.taskCommands.push(command);
+    const status = this.data.taskRuns?.[command];
+
+    return status === undefined ? { status: 127, output: `${command}: not found` } : { status, output: "" };
   }
 
   async readDigest(name: string): Promise<string> {

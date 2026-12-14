@@ -30,6 +30,16 @@ export class InspectWorkOrderUseCase {
 
     const named = inspection.namedPaths;
 
+    const facts = {
+      changed: await this.records.changedPaths(),
+      known: await this.records.knownPaths(),
+      ignored: await this.records.ignoredPaths(named),
+      present: await this.records.presentPaths(named),
+    };
+
+    const runs: Record<string, ResourceRunParams> = {};
+    for (const command of inspection.commandsToRun(facts)) runs[command] = await this.records.runTaskCommand(command);
+
     const certificate = new QualityCertificateAggregate({
       workOrder: name,
       digest: await this.records.readDigest(name),
@@ -38,12 +48,7 @@ export class InspectWorkOrderUseCase {
       review: await this.audit(inspection),
       procedures: inspection.procedureEvidence(options.procedures),
       e2e,
-      tasks: inspection.taskProofs({
-        changed: await this.records.changedPaths(),
-        known: await this.records.knownPaths(),
-        ignored: await this.records.ignoredPaths(named),
-        present: await this.records.presentPaths(named),
-      }),
+      tasks: inspection.taskProofs(facts, runs),
     });
 
     await this.records.saveCertificate(certificate);

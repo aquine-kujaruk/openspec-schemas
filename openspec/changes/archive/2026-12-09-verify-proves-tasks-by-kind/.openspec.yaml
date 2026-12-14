@@ -1,0 +1,5 @@
+schema: clean-backend
+created: 2026-12-09
+x-linked: [ verify-asks-task-evidence ]
+x-stage: "Phase 1: Verify proves each ticked task by the evidence of its kind"
+x-verified: d52f90aa51f9ffb37b26b8d681735467ce992ea1c8f65cf167e82ed7e23cd01f

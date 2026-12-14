@@ -94,11 +94,14 @@ export class QualityCertificateFileAdapter implements QualityCertificateFileAdap
         ? `Run: ${review.warnings.length} warning(s).${review.warnings.map((warning) => `\n- ${warning}`).join("")}`
         : `${review.state === InspectionAuditState.Incomplete ? "Incomplete" : "Skipped"}: ${review.note ?? "the project configures no key"}.`}`,
       `## Tasks\n\n${table(
-        ["Task", "Paths checked", "Result"],
-        tasks.map(({ task, paths, unchanged }) => [
+        ["Task", "Kind", "Paths checked", "Command", "Exit", "Result"],
+        tasks.map(({ task, kind, paths, command, exit, missing }) => [
           task.replaceAll("|", "\\|"),
+          kind,
           paths.map((path) => `\`${path}\``).join(", "),
-          unchanged.length ? `unchanged: ${unchanged.join(", ")}` : "changed",
+          command ? `\`${command.replaceAll("|", "\\|")}\`` : "",
+          exit === undefined ? "" : String(exit ?? "none"),
+          missing ? missing.replaceAll("|", "\\|") : "proved",
         ]),
       )}`,
       `## Procedures\n\n${table(

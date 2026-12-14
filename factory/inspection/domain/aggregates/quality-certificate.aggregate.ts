@@ -59,9 +59,9 @@ export class QualityCertificateAggregate {
           ? `the procedure ${slug} failed its verification step in ${env}`
           : `the procedure ${slug} was not executed in ${env}`],
       })),
-      ...unprovedTasks.map(({ task, workstream, unchanged }) => ({
+      ...unprovedTasks.map(({ task, workstream, kind, missing }) => ({
         source, names: workstream ?? this.change,
-        findings: [`the ticked task "${task}" names ${unchanged.map((path) => `\`${path}\``).join(", ")}, which did not change on the branch: do the task or correct the plan through feedback`],
+        findings: [`the ticked ${kind} "${task}" ${missing}: do the task or correct the plan through feedback; rewording it proves nothing`],
       })),
     ];
   }

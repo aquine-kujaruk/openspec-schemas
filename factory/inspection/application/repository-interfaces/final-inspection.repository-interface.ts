@@ -19,5 +19,7 @@ export interface FinalInspectionRepositoryInterface {
   ignoredPaths(paths: string[]): Promise<string[]>;
   /** The given paths that exist in the working tree now. */
   presentPaths(paths: string[]): Promise<string[]>;
+  /** Runs a command a ticked task names, from the root of the repository. */
+  runTaskCommand(command: string): Promise<ResourceRunParams>;
   saveCertificate(certificate: QualityCertificateAggregate): Promise<void>;
 }
