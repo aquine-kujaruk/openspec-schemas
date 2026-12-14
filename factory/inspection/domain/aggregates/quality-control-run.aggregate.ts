@@ -19,4 +19,9 @@ export class QualityControlRunAggregate {
   passed(): boolean {
     return this.exitStatus === 0 && this.defects.length === 0;
   }
+
+  /** The status the check process exits with: 0 only when it passed, never 0 when a defect was found. */
+  exitCode(): number {
+    return this.passed() ? 0 : this.exitStatus || 1;
+  }
 }

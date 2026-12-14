@@ -7,6 +7,7 @@ Use Conventional Commits for changes that merge to `main`. CI sets the version a
 Plan each one as a change through the delivery runbook; remove its line once it is delivered.
 
 - Turn this repository's own modules into workspace packages. `factory.config.ts` keeps `modulePackages: false` (decision of `modules-are-packages`), so the nine modules of `factory/` are folders and every change runs the whole suite. Make each module a package of the root workspace with its tests inside and a Vite Plus `check` task, so a change reruns only the modules it touches. On 2026-12-01 the last full run added up to ≈1,230 s of test time (≈3–4 min wall on 8 cores). The modules of `factory/` hold ≈350 s of it, from `floor` ≈135 s down to `planning` and `shared` at under 1 s. The tests of `schemas/`, `test/schemas` and `tools` hold ≈870 s; they belong to no module and need their own packages (one per schema holder, for example) to gain as much.
+- Tell agents in the `implement` and `verify` skills to cite `factory line check --last` as the result of a check whose output they summarised (piped to `tail`, for example): it reports the exit status the check process recorded for the current tree, while `$?` after a pipe is the status of the last command of the pipe. (From M·A·U hand-off o2da2v, 2026-12-14.)
 
 # Pending from consumer projects
 

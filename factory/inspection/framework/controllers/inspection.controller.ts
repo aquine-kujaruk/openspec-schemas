@@ -8,6 +8,9 @@ import { type InspectionOptions, type InspectionOutcome, InspectWorkOrderUseCase
 import { MakeGaugesUseCase } from "../../application/use-cases/make-gauges.use-case.ts";
 import { RunGaugesUseCase } from "../../application/use-cases/run-gauges.use-case.ts";
 import { RunQualityControlUseCase } from "../../application/use-cases/run-quality-control.use-case.ts";
+import { ReadLastCheckUseCase } from "../../application/use-cases/read-last-check.use-case.ts";
+import { CheckRecordAdapter } from "../../infrastructure/adapters/check-record.adapter.ts";
+import { CheckRecordRepositoryImplementation } from "../../infrastructure/repository-implementations/check-record.repository-implementation.ts";
 import type { RulesLedgerParams } from "../../domain/schemas/rules-ledger.schema.ts";
 import { ReviewRulesUseCase } from "../../application/use-cases/review-rules.use-case.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
@@ -78,14 +81,31 @@ export class InspectionController extends BaseController {
   }
 
   static async check(request: CliRequest): Promise<ControllerResult> {
+    if (request.args.includes("--last")) return this.lastCheck(request);
+
     await this.initialize();
 
     const root = request.workingDirectory;
-    const inspection = new RunQualityControlUseCase(new InspectionRepositoryImplementation(this.lint(root)));
-    const data = await inspection.execute(this.line(), request.args);
+    const records = new CheckRecordRepositoryImplementation(new CheckRecordAdapter(root));
+    const inspection = new RunQualityControlUseCase(new InspectionRepositoryImplementation(this.lint(root)), records);
+    const data = await inspection.execute(this.line(), request.args, this.checkedProduct(root));
+
     if (data.passed() && !request.args.some((arg) => SCOPES.includes(arg))) this.recordRules(root, this.installedLedger());
 
     return data.passed() ? { data } : { data, failure: { kind: data.exitStatus === 2 ? "invalid" : "broken", message: "" } };
+  }
+
+  static async lastCheck(request: CliRequest): Promise<ControllerResult> {
+    await this.initialize();
+
+    const root = request.workingDirectory;
+    const product = this.checkedProduct(root);
+    const records = new CheckRecordRepositoryImplementation(new CheckRecordAdapter(root));
+    const { verdict, reason, exitStatus, record } = await new ReadLastCheckUseCase(records).execute(product);
+    const scope = record?.scope.length ? ` (${record.scope.join(" ")})` : "";
+    const line = `line check of ${product}${scope} at ${record?.commit.slice(0, 12) ?? "no commit"}: ${verdict} (${reason})`;
+
+    return exitStatus === 0 ? { lines: [line] } : { lines: [line], failure: { kind: "broken", message: "" } };
   }
 
   static async checkModule(request: CliRequest): Promise<ControllerResult> {
@@ -228,6 +248,11 @@ export class InspectionController extends BaseController {
 
   private static initialize(): Promise<void> {
     return this.plant<PlantProject>("project").initialize();
+  }
+
+  /** The product a line check names: the configured product, or the project's folder when the project declares none. */
+  private static checkedProduct(root: string): string {
+    return this.line() || path.basename(path.resolve(root));
   }
 
   private static line(): string {
