@@ -7,7 +7,7 @@ Checking one module of a product as its own package: its architecture rules and 
 
 ### Requirement: A module check runs the module's rules and tests
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-modules-are-packages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/295)
 
 `factory module check <module> [--product <name>]` SHALL run the architecture rules over the module's files and the module's unit, integration and acceptance tests, and SHALL exit with a non-zero status naming what failed when any rule or test fails. It SHALL report nothing that belongs to another module of the product.
 
@@ -29,7 +29,7 @@ Checking one module of a product as its own package: its architecture rules and 
 
 ### Requirement: A test belongs in its module's test folder
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-modules-are-packages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/295)
 
 In a product with module packages, a test SHALL live under its module's `test/<kind>/` folder. A module check SHALL accept a test there and SHALL report a test placed among the module's layers as breaking `no-tests-in-src`.
 
@@ -49,7 +49,7 @@ In a product with module packages, a test SHALL live under its module's `test/<k
 
 ### Requirement: An unknown module is refused
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-modules-are-packages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/295)
 
 `factory module check` SHALL exit with status 2 and list the product's modules when it names no module or a module the product does not have.
 

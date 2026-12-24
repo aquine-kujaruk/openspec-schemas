@@ -26,6 +26,8 @@ The implement phase SHALL start only a change that validation reports as ready. 
 
 ### Requirement: Every pending phase is built in one run, in order
 
+[`@origin:2026-11-17-phases-in-one-run`](https://github.com/aquine-kujaruk/openspec-schemas/issues/134)
+
 Once the person has started the implementation of a ready change, a run of the implement phase SHALL build every phase of the plan that has unchecked tasks, in the plan's order, without asking the person between phases. It SHALL check off each task as it is done, SHALL start a phase only once the previous one's verification task passes, and SHALL then start the next phase itself. It SHALL stop before the last phase only when feedback is raised, when a check keeps failing and the agent cannot fix it, or when something only the person can give is missing. Once no task is left, the run SHALL go on to verify the change.
 
 #### Scenario Outline: a run on a change with `<pending>` pending phase(s) leaves `<pendingAfter>`
@@ -116,7 +118,7 @@ When a workstream cannot go on without a decision the plan does not settle and t
 
 ### Requirement: The spike workstream builds the approved screens and writes their end-to-end tests
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 In a change whose schema declares a spike workstream, that workstream SHALL be the first the implementation builds for the screens listed under `## Screens`: it SHALL build each one from its approved spike, against stub controllers that return the spike's literal data, and SHALL write the end-to-end test of every journey the screen lists, under the end-to-end root of the screen's module, `src/<module>/test/e2e/` at the defaults, with the actions in natural language and deterministic checks on what the screen shows, passing against the stubs. When a journey writes, the stub controller behind its screen SHALL keep that literal data in its own local state and apply the write to it, with no store and no query cache, so that the screen shows the result. In a later phase, whose seams sign the use cases and adapters the real controllers compose, the same workstream SHALL replace the body of each stub controller with the real one, keeping its shape, after the core's tasks of that phase, and the same tests SHALL keep passing with the real controllers, use cases and in-memory adapters behind the screens. In that same phase it SHALL write, for every page the change adds or changes, one end-to-end test per operation the page calls, at `src/<module>/test/e2e/<page>.failures.e2e.ts`, that switches that operation to fail before the page loads and checks the failure state the screen lists. Each module SHALL be one family of views over the same data, and the shell, the router and the notices SHALL live in `shared`. A helper the journeys of several modules share SHALL be a fixture in the end-to-end root of `shared`, `src/shared/test/e2e/<name>.fixture.ts`. The first web change of a product SHALL write the end-to-end configuration from the product's local-run procedure.
 
@@ -176,7 +178,7 @@ In a change whose schema declares a spike workstream, that workstream SHALL be t
 
 ### Requirement: The implementer declares what a phase waits on before it yields
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-05-implement-declares-work-in-flight`](https://github.com/aquine-kujaruk/openspec-schemas/issues/318)
 
 The implement skill SHALL tell the agent to run `pnpm exec factory stage wait <change> --on helper` before it ends a turn while a helper builds the phase, and `pnpm exec factory stage wait <change> --on person` before it ends a turn whose next task only the person can take, after asking the person for it. It SHALL say that the gate still reports a failing check during the wait, and that the wait ends when the helper finishes with the checks passing or when the person's task is ticked.
 
@@ -195,7 +197,7 @@ The implement skill SHALL tell the agent to run `pnpm exec factory stage wait <c
 
 ### Requirement: The adapters workstream proves each HTTP adapter against the real API
 
-`@by:person`
+`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
 
 In a web change, the adapters workstream SHALL write one contract test for each HTTP adapter the change adds or changes, at `test/integration/<module>/<x>-adapter.test.ts` beside the adapter `<x>.adapter.ts` it proves. The test SHALL run the adapter against the real API, composed in-process when the repository holds it and started locally otherwise. It SHALL seed the API through the API's own routes, parse the records of every operation the adapter offers, and expect each failure the adapter translates as its domain exception. Each in-memory adapter the workstream writes SHALL take the set of its operations that fail and SHALL throw the module's domain exception from each listed operation. The instance module SHALL pick the in-memory adapter only in mode `e2e`, building that set from the switch the end-to-end test sets before the page loads, and SHALL pick the HTTP adapter in every other mode.
 
@@ -215,7 +217,7 @@ In a web change, the adapters workstream SHALL write one contract test for each 
 
 ### Requirement: Verify walks every action of a web product in the real local app
 
-`@by:person`
+`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
 
 The verify skill SHALL tell the agent to carry out a procedure of topic `local-walk` on the real local app: the product served by its `local-run` procedure in development mode, with its HTTP adapters against the local API and the data that API already holds, never in mode `e2e`. It SHALL perform every action the procedure lists and record the walk as passed only when every action reached the result the procedure names, and as failed otherwise, which makes the change not verified.
 
@@ -234,7 +236,7 @@ The verify skill SHALL tell the agent to carry out a procedure of topic `local-w
 
 ### Requirement: The implementer takes the change from where it lives
 
-`@by:person`
+`@by:person` [`@origin:2026-12-08-phases-write-to-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/351)
 
 In a project whose artifacts live in GitHub, an implementer whose checkout lacks the change SHALL take it from GitHub, SHALL build it on a branch named after the change in a worktree of its own, and SHALL publish the plan each time a phase closes, so its issue shows what is done.
 
@@ -255,7 +257,7 @@ In a project whose artifacts live in GitHub, an implementer whose checkout lacks
 
 ### Requirement: Verify walks every call of a backend's entries on the real local product
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 The verify skill SHALL tell the agent that, in a backend, a procedure of topic `local-walk` is the walk of its entries: it SHALL serve the product locally as the procedure says, make every call the procedure lists against the real local product, never against a double, and compare each answer with the one the procedure names, refusals included. It SHALL record the walk as passed only when every call gave the answer the procedure names, and as failed otherwise, which makes the change not verified.
 

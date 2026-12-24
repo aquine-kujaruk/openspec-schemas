@@ -2,7 +2,7 @@
 
 ### Procedure: cambio-secuencial · Open, integrate and close one repository change
 
-@origin:2026-12-01-artifacts-are-declared @env:local,prod @by:person
+[@origin:2026-12-01-artifacts-are-declared](https://github.com/aquine-kujaruk/openspec-schemas/issues/272) @env:local,prod @by:person
 
 **When** Starting a change or resuming an interrupted integration.
 
@@ -22,7 +22,7 @@
 
 ### Procedure: bucle-corto · Check each task against the tests of its side
 
-@origin:2026-12-01-check-by-side @env:local @by:person
+[@origin:2026-12-01-check-by-side](https://github.com/aquine-kujaruk/openspec-schemas/issues/276) @env:local @by:person
 
 **When** Building a change: after each task, before ticking it, and at the close of each phase.
 

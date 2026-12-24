@@ -7,7 +7,7 @@ Declaring what the phase being built waits on: a helper that builds it, or the p
 
 ### Requirement: The main agent declares what the phase being built waits on
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-05-gate-waits-on-work-in-flight`](https://github.com/aquine-kujaruk/openspec-schemas/issues/315)
 
 `factory stage wait <change> --on helper|person` SHALL record, for a change in implementation, that the phase being built waits on a helper or on the person, together with that phase and its first pending task. It SHALL refuse, naming the reason, a change that is not in implementation, a change with no pending task, and a value of `--on` other than `helper` or `person`.
 

@@ -11,6 +11,8 @@ Every rule is verified against the cases in `schemas/<schema>/workstreams/<works
 
 ### Requirement: framework-vocabulary · framework is a closed vocabulary
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 The framework SHALL contain only the folders `ui`, `controllers`, `queries`, `mutations`, `view-models`, `stores` and `bridges`, with files `*.controller.ts`, `*.query.ts`, `*.mutation.ts`, `*.view-model.ts`, `*.store.ts` and `*.bridge.tsx`; `ui` holds pages and components, `.tsx` files without a single suffix. A reusable hook is a controller.
 
 #### Scenario Outline: `<example>` breaks framework-vocabulary
@@ -29,7 +31,7 @@ The framework SHALL contain only the folders `ui`, `controllers`, `queries`, `mu
 
 ### Requirement: query-bridges-use-case · framework queries and mutations bridge a use case
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 Every file in `queries` or `mutations` SHALL do `new XUseCase(new XRepositoryImplementation(xAdapter))`, with `xAdapter` an adapter-interface-typed instance an adapter file exports, and call `useQuery` or `useMutation`, or be a React Query state reader (`useMutationState`, `useIsMutating`, `useIsFetching`) without any `new`. It SHALL NOT do `new XAdapter(`: the hook is the composition root, the adapter file decides which backend answers in each environment, and there is no container.
 
@@ -49,6 +51,8 @@ Every file in `queries` or `mutations` SHALL do `new XUseCase(new XRepositoryImp
 
 ### Requirement: one-hook-per-file · framework hooks live one per file, named after the hook
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 Every file in `queries` or `mutations` SHALL export exactly one hook `use<Name>Query` or `use<Name>Mutation`, and SHALL be named `<name>.query.ts` or `<name>.mutation.ts` with `<name>` in kebab case (`useListOrdersQuery` → `list-orders.query.ts`).
 
 #### Scenario Outline: `<example>` breaks one-hook-per-file
@@ -65,6 +69,8 @@ Every file in `queries` or `mutations` SHALL export exactly one hook `use<Name>Q
   | file-name-differs-from-hook | one-hook-per-file |
 
 ### Requirement: use-case-bridged-once · framework bridges every use case exactly once
+
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
 
 For every `export class XUseCase` in `application/use-cases`, exactly one file in `framework/queries` or `framework/mutations` SHALL do `new XUseCase(`. This is the seam application → framework.
 
@@ -83,6 +89,8 @@ For every `export class XUseCase` in `application/use-cases`, exactly one file i
 
 ### Requirement: controller-exports-no-types · framework controllers and hooks export no types
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 No file in `framework/controllers` SHALL export a type or interface: the JSX infers the controller's shape, so the stub controller the UI is built against and the controller that replaces it share their shape without naming it.
 
 #### Scenario Outline: `<example>` breaks controller-exports-no-types
@@ -98,6 +106,8 @@ No file in `framework/controllers` SHALL export a type or interface: the JSX inf
   | controller-exports-a-type | controller-exports-no-types |
 
 ### Requirement: query-keys-from-factory · framework query keys come from a factory
+
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
 
 No framework file SHALL pass an array literal to `queryKey`, `setQueryData`, `invalidateQueries`, `removeQueries` or `getQueryData`: the key comes from the `xQueryKey(...)` factory the query exports.
 
@@ -115,6 +125,8 @@ No framework file SHALL pass an array literal to `queryKey`, `setQueryData`, `in
 
 ### Requirement: view-model-imports-only-domain · framework view-models import only domain
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 A file in `framework/view-models` SHALL import only domain files.
 
 #### Scenario Outline: `<example>` breaks view-model-imports-only-domain
@@ -131,6 +143,8 @@ A file in `framework/view-models` SHALL import only domain files.
 
 ### Requirement: no-framework-import · framework view-models import no React
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 A file in `framework/view-models` SHALL NOT import `react`, `react-dom`, `react-router-dom`, `@tanstack/react-query` or `zustand`.
 
 #### Scenario Outline: `<example>` breaks no-framework-import
@@ -146,6 +160,8 @@ A file in `framework/view-models` SHALL NOT import `react`, `react-dom`, `react-
   | view-model-imports-react | no-framework-import |
 
 ### Requirement: store-imports-domain-and-view-models · framework stores import only domain and view-models
+
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
 
 A file in `framework/stores` SHALL import only domain and view-model files, and SHALL NOT import React Query: two caches never mix.
 
@@ -164,6 +180,8 @@ A file in `framework/stores` SHALL import only domain and view-model files, and 
 
 ### Requirement: no-environment · framework queries, mutations, view-models and stores never touch the environment
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 A file in `framework/controllers`, `framework/queries`, `framework/mutations`, `framework/view-models` or `framework/stores` SHALL NOT use any global the configured platform provides: only infrastructure adapters touch the environment.
 
 #### Scenario Outline: `<example>` breaks no-environment
@@ -180,6 +198,8 @@ A file in `framework/controllers`, `framework/queries`, `framework/mutations`, `
   | controller-calls-environment | no-environment |
 
 ### Requirement: controller-reaches-core-through-queries · framework controllers reach the core only through queries, mutations and stores
+
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
 
 A file in `framework/controllers` SHALL import only domain, queries, mutations, stores, view-models and other controllers, and SHALL NOT read or write the query cache itself: cache invalidation goes in the mutation, and the JSX is never a dependency of the controller that feeds it.
 
@@ -199,6 +219,8 @@ A file in `framework/controllers` SHALL import only domain, queries, mutations, 
 
 ### Requirement: no-hooks · hooks live only in the framework
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 No file in `domain`, `application` or `infrastructure` SHALL export or declare a function named `use<Something>`: hooks belong to the framework.
 
 #### Scenario Outline: `<example>` breaks no-hooks
@@ -215,6 +237,8 @@ No file in `domain`, `application` or `infrastructure` SHALL export or declare a
 
 ### Requirement: A reference module satisfies the whole layer
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 The reference module of the workstream that owns this layer, assembled from the `## reference` sections of its example files and of the workstreams it depends on, SHALL break no rule of that workstream.
 
 #### Scenario: `reference` breaks no rule
@@ -225,7 +249,7 @@ The reference module of the workstream that owns this layer, assembled from the 
 
 ### Requirement: S03 reviews the rendering view
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-02-scope-react-view-review`](https://github.com/aquine-kujaruk/openspec-schemas/issues/305)
 
 The clean-react audit SHALL ask S03 of files in the UI layer. It SHALL assess markup and compare exposed controller properties with their use when both are visible in the reviewed file. A controller whose implementation is outside that file SHALL NOT require a verdict on its exposed properties. Standalone framework files SHALL remain eligible for the rows that apply to them.
 

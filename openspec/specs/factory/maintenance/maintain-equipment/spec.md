@@ -51,7 +51,7 @@ After setup with repair, the project SHALL resolve every schema the installed pa
 
 ### Requirement: Setup without repair reports and changes nothing
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-04-checks-run-their-tool`](https://github.com/aquine-kujaruk/openspec-schemas/issues/307)
 
 When setup runs without repair, it SHALL report each thing the flow needs and the project lacks, SHALL exit with status 1 when it reports any, and SHALL change no file of the project.
 
@@ -75,7 +75,7 @@ When setup runs without repair, it SHALL report each thing the flow needs and th
 
 ### Requirement: Setup repairs only what the package owns
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-06-commit-guard`](https://github.com/aquine-kujaruk/openspec-schemas/issues/332)
 
 When setup runs with repair, it SHALL repair the pinned command, the schema links, the consolidated roots, the flow instruction's section and the scratch ignore block, and SHALL still report as missing what the project must supply itself: its test runner, its type checker and the type definitions the package declares.
 
@@ -264,7 +264,7 @@ Setup SHALL report as `suspect` each consolidated procedure whose inline or fenc
 
 ### Requirement: Setup reports the rules an update changed and the project breaks
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-doctor-reports-changed-rules`](https://github.com/aquine-kujaruk/openspec-schemas/issues/195)
 
 When the installed package's rules ledger differs from the one the project last passed, setup SHALL report as `outdated` each added or changed deterministic rule the project's code breaks, naming the rule and its files, SHALL note each changed rule the project passes and each removed rule, and SHALL exit with status 1 while any rule is `outdated`. Repair SHALL NOT clear an `outdated` rule; a passing check SHALL record the new ledger and end the report.
 
@@ -304,7 +304,7 @@ When the installed package's rules ledger differs from the one the project last 
 
 ### Requirement: Setup notes each legacy product while it stands
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-legacy-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/287)
 
 For each product `factory.config.ts` marks as legacy, setup SHALL print a note that names the product, says that no check runs over it, and says that its migration ends by deleting it or by keeping it on purpose while it serves production. The note SHALL NOT change the exit status, and setup SHALL NOT repair it.
 
@@ -324,7 +324,7 @@ For each product `factory.config.ts` marks as legacy, setup SHALL print a note t
 
 ### Requirement: Setup reports the workspace tool a product with module packages lacks
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-modules-are-packages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/295)
 
 For each product whose module packages setting is on, setup SHALL report as `missing` the `vite-plus` package at the version the package pins when the project does not declare it at that version, naming the version, and SHALL report a Node the tool does not support (it needs `^22.18.0 || ^24.11.0 || >=26.0.0`). A project with no such product SHALL NOT be asked for it. Setup SHALL NOT install it.
 
@@ -346,7 +346,7 @@ For each product whose module packages setting is on, setup SHALL report as `mis
 
 ### Requirement: Setup keeps tool scratch output out of the history through the project's ignore file
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-06-commit-guard`](https://github.com/aquine-kujaruk/openspec-schemas/issues/332)
 
 The project's ignore file SHALL hold, as one marked section the package owns, every place the package names as tool scratch output. Setup without repair SHALL report the section as missing when the file lacks it, and as drift when it differs from the package's list. Setup with repair SHALL write the section, creating the file when the project has none, SHALL keep every line the project wrote outside it, and running it again SHALL NOT add the section a second time.
 
@@ -383,7 +383,7 @@ The project's ignore file SHALL hold, as one marked section the package owns, ev
 
 ### Requirement: The working copy of a change in GitHub stays out of the history
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 In a project whose artifacts live in GitHub, the section of the ignore file the package owns SHALL also hold the plan, the delta specs and the records of open changes, and SHALL NOT hold their spikes or the archive. In a project whose artifacts live in the local folder it SHALL hold none of them.
 

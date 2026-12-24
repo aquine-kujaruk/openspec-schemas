@@ -126,7 +126,7 @@ The reference module of the workstream that owns this layer, assembled from the 
 
 ### Requirement: adapter-wraps-external-system · adapters wrap something outside the code
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-adapters-wrap-external-systems`](https://github.com/aquine-kujaruk/openspec-schemas/issues/180)
 
 An adapter SHALL wrap an external system (a package, a platform module or global, the disk, an API) or hold an in-memory stand-in for one; an adapter that only forwards a function it received SHALL be refused, since another module's operation reaches the consumer through its repository implementation.
 
@@ -144,7 +144,7 @@ An adapter SHALL wrap an external system (a package, a platform module or global
 
 ### Requirement: adapter-interface-paired · adapters implement every adapter interface
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 Every file `infrastructure/adapter-interfaces/<name>.adapter-interface.ts` SHALL export `interface <Name>AdapterInterface`, and at least one file of the same module's `infrastructure/adapters` whose name ends with `<name>.adapter.ts` SHALL implement it: the adapter interface states the methods the system needs from a resource, in the system's own types, and each backend of that resource is an adapter behind it. An adapter interface that declares only another module's operation is not one: that operation reaches the module through a saga.
 
@@ -164,7 +164,7 @@ Every file `infrastructure/adapter-interfaces/<name>.adapter-interface.ts` SHALL
 
 ### Requirement: adapter-implements-interface · resource adapters implement an adapter interface
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 Every class exported by a file in a module's `infrastructure/adapters` SHALL declare `implements <Name>AdapterInterface` for an adapter interface of the same module, except in `shared`, whose adapters are the bases the resource adapters compose.
 
@@ -201,7 +201,7 @@ Every file in `infrastructure/adapters` SHALL export its adapter as a class, nev
 
 ### Requirement: adapter-casts-nothing · an adapter parses what it reads instead of asserting its type
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-adapters-parse-what-they-read`](https://github.com/aquine-kujaruk/openspec-schemas/issues/232)
 
 An adapter SHALL NOT assert the type of what it reads from outside the code (`JSON.parse(text) as T`, `as Partial<…>`, `as { … }`): it parses it with the response schema its adapter interface declares, and returns the parsed value. The adapter interface's response schema says what the adapter expects.
 
@@ -220,7 +220,7 @@ An adapter SHALL NOT assert the type of what it reads from outside the code (`JS
 
 ### Requirement: adapter-file-reads-top-down · an adapter file holds its imports, its declarations, then its class
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-adapters-parse-what-they-read`](https://github.com/aquine-kujaruk/openspec-schemas/issues/232)
 
 An adapter file SHALL hold, in this order, its imports, the constants and types its class uses, and its class. Nothing SHALL follow the class: a helper is a private method of the class, and a function another file needs is a method of an adapter it can be given.
 

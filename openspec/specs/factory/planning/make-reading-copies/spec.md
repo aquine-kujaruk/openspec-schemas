@@ -77,7 +77,7 @@ The command SHALL name reading copies only for files under `openspec/`, and SHAL
 
 ### Requirement: A spike with no text is shown as it is
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-decisions-are-multimodal`](https://github.com/aquine-kujaruk/openspec-schemas/issues/247)
 
 Asked where to read a spike while a language is configured, the command SHALL name a reading copy for a spike that holds text (an HTML page), and SHALL name the spike itself, reported `as is`, for an image, an audio or a video, which carry no text to translate.
 

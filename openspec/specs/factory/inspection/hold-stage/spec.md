@@ -163,7 +163,7 @@ The gate SHALL judge only the checks of the change’s own product. Once that ch
 
 ### Requirement: A phase that waits on a helper or on the person lets the main agent yield
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-05-gate-waits-on-work-in-flight`](https://github.com/aquine-kujaruk/openspec-schemas/issues/315)
 
 When the main agent declared that the phase being built waits on a helper or on the person, and the checks pass, the gate SHALL allow the main agent to finish instead of directing it to the pending task. The gate SHALL tell it what the phase waits on. A failing check while the person is awaited SHALL be judged as it is with no wait.
 
@@ -186,7 +186,7 @@ When the main agent declared that the phase being built waits on a helper or on 
 
 ### Requirement: A failure is reported once while a helper builds the phase
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-05-gate-waits-on-work-in-flight`](https://github.com/aquine-kujaruk/openspec-schemas/issues/315)
 
 While the phase waits on a helper, failing checks SHALL refuse the main agent the first time the gate finds them, and SHALL allow it when the gate already reported the same findings during that wait. A refusal during that wait SHALL NOT count toward handing the change to the person.
 
@@ -209,7 +209,7 @@ While the phase waits on a helper, failing checks SHALL refuse the main agent th
 
 ### Requirement: A wait ends when what it waited on is done
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-05-gate-waits-on-work-in-flight`](https://github.com/aquine-kujaruk/openspec-schemas/issues/315)
 
 A wait on a helper SHALL end when a helper finishes with the change's checks passing. A wait on the person SHALL end when the task that was pending when the wait was declared is ticked. Once the wait ends, the gate SHALL direct the main agent to the pending work again.
 
@@ -232,7 +232,7 @@ A wait on a helper SHALL end when a helper finishes with the change's checks pas
 
 ### Requirement: The gate holds only the session that started the stage
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-05-gate-waits-on-work-in-flight`](https://github.com/aquine-kujaruk/openspec-schemas/issues/315)
 
 When the stage of a change records the session that started it, the gate SHALL judge that change only for an agent of that session, and SHALL leave it out for any other session. A change whose stage records no session SHALL be judged for every session.
 
@@ -255,7 +255,7 @@ When the stage of a change records the session that started it, the gate SHALL j
 
 ### Requirement: A turn does not end with a decision GitHub lacks
 
-`@by:person`
+`@by:person` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 In a project whose artifacts live in GitHub, the gate SHALL refuse the main agent's finish while an open change of its checkout, planned or in implementation, has something GitHub lacks, and SHALL name the change to publish. A helper SHALL NOT be held by it. In a project whose artifacts live in the local folder the gate SHALL NOT look at it.
 

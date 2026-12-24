@@ -2,7 +2,7 @@
 
 ### Procedure: plans-in-github · Reach the issues that hold a project's plans
 
-@origin:2026-12-08-artifacts-live-in-github @env:local,prod @probed:2026-12-07 @by:agent
+[@origin:2026-12-08-artifacts-live-in-github](https://github.com/aquine-kujaruk/openspec-schemas/issues/343) @env:local,prod @probed:2026-12-07 @by:agent
 
 **When** Publishing, fetching or taking a change in a project whose artifacts live in GitHub.
 

@@ -7,7 +7,7 @@ Make the evidence and prerequisites of a plan visible before approval.
 
 ### Requirement: Planning exercises the assumptions that can block a phase
 
-`@by:agent`
+`@by:agent` [`@origin:2026-11-17-carry-approved-plans-through-verification`](https://github.com/aquine-kujaruk/openspec-schemas/issues/123)
 
 Before approval, the plan SHALL record a representative probe for each unproven tool assumption that could block a phase or its verification. If a probe fails, the plan SHALL address the failure. If it must wait, the plan SHALL identify the reason and earliest check. For each affected spec, the plan SHALL name the evidence and any personal attestation still required after execution.
 

@@ -7,7 +7,7 @@ Preparing a line: the folders its configuration names exist, and in a product wh
 
 ### Requirement: Each module of a product with module packages gets its generated package
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-modules-are-packages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/295)
 
 `factory line prepare` SHALL write, for every module of a product whose configuration turns module packages on, a `package.json` named `@<scope>/<module>` and a `vite.config.ts` whose `check` task runs `factory module check <module>` for that product from the project's root, and SHALL list the product's modules folder in the root `pnpm-workspace.yaml`, creating that file when the project has none. The scope SHALL be the product's name, or the name of the project's root package when the project declares no products. A module SHALL be every folder under the product's modules root and every module that a consolidated spec or a delta spec of an open change of that product names. A product whose configuration leaves module packages off SHALL get neither file and no workspace entry.
 
@@ -40,7 +40,7 @@ Preparing a line: the folders its configuration names exist, and in a product wh
 
 ### Requirement: A module's package declares the modules it imports
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-modules-are-packages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/295)
 
 The `package.json` that factory writes for a module SHALL declare as a `workspace:*` dependency every other module of the same product whose files the module's source imports, and no other module.
 
@@ -60,7 +60,7 @@ The `package.json` that factory writes for a module SHALL declare as a `workspac
 
 ### Requirement: A stale module package fails the line check
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-modules-are-packages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/295)
 
 `factory line prepare --check` SHALL change nothing and SHALL exit with a non-zero status naming each module package file that is missing or differs from what preparing would write. `factory line check` over the whole product SHALL run that check and fail with it.
 

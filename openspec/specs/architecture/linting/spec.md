@@ -245,7 +245,7 @@ The generated test of a case SHALL compare the files the rule reports now with t
 
 ### Requirement: Files that carry markup are checked like any other source file
 
-`@by:person`
+`@by:person` [`@origin:2026-11-15-share-the-clean-core`](https://github.com/aquine-kujaruk/openspec-schemas/issues/102)
 
 `factory line check` SHALL run the rules over every source file of the product, the ones that carry markup included, and SHALL report a rule broken in one of them as it reports any other.
 
@@ -264,7 +264,7 @@ The generated test of a case SHALL compare the files the rule reports now with t
 
 ### Requirement: The examples of a layer are verified with the defaults of whoever holds its workstream
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-factory-runs-on-clean-backend`](https://github.com/aquine-kujaruk/openspec-schemas/issues/283)
 
 In the repository, the tests of a layer's examples SHALL run with the defaults of the schema whose folder holds the layer's workstream, and with the defaults of the core when a core holds it. One run of the repository's check SHALL verify every schema and every core, however many schemas build product code.
 
@@ -284,7 +284,7 @@ In the repository, the tests of a layer's examples SHALL run with the defaults o
 
 ### Requirement: A rubric row is verified by counterexample and by reference
 
-`@by:person`
+`@by:person` [`@origin:2026-11-18-reparar-revision-semantica`](https://github.com/aquine-kujaruk/openspec-schemas/issues/164)
 
 Each rubric row SHALL declare at least one counterexample expecting yes and one closely matched reference expecting no. Each case SHALL declare its expected answer as yes or no. A case with an invalid declaration SHALL be rejected. Changing the configured decision model SHALL leave the declared inputs and expected answers intact. The configured evaluator SHALL receive all files of the case together. Confidence SHALL be the probability of yes for an expected yes, and its complement for an expected no. At 95% or above the case SHALL pass. From 90% inclusive to below 95% it SHALL pass with a warning. Below 90% it SHALL fail.
 
@@ -325,7 +325,7 @@ Each rubric row SHALL declare at least one counterexample expecting yes and one 
 
 ### Requirement: A recorded judgement is replayed without the model
 
-`@by:person`
+`@by:person` [`@origin:2026-11-18-reparar-revision-semantica`](https://github.com/aquine-kujaruk/openspec-schemas/issues/164)
 
 The acceptance check SHALL reuse the latest recorded judgement matching the case files, question and configured evaluator. If matching evidence is missing, the check SHALL obtain a fresh judgement when the evaluator is available, or fail naming the case and the command to refresh its evidence. Evaluating or reusing a judgement SHALL leave the acceptance declaration intact. A failed judgement SHALL remain visible in the history.
 
@@ -351,7 +351,7 @@ The acceptance check SHALL reuse the latest recorded judgement matching the case
 
 ### Requirement: Every judgement joins a history the report reads
 
-`@by:person`
+`@by:person` [`@origin:2026-11-18-reparar-revision-semantica`](https://github.com/aquine-kujaruk/openspec-schemas/issues/164)
 
 Each live judgement SHALL append its probability, timestamp, evaluator identity and input fingerprints to its evidence history. The report SHALL show the case, expected answer, raw probability, confidence, classification, history, difference from the mean of preceding scores, version changes and whether the judgement was live or replayed. An absolute difference of at least 20 percentage points SHALL raise an independent warning. The expected-answer confidence SHALL determine whether the case passes. One policy SHALL apply to every version of every case.
 

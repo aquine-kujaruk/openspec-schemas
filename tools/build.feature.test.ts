@@ -48,7 +48,7 @@ describe('Feature: repository/build Specification', () => {
   })
 
   describe('Rule: A schema definition names resources that exist', () => {
-    // Line 25
+    // Line 27
     test('a definition naming the missing `workstream` `billing` stops the build', async () => {
       const steps = createSteps()
 
@@ -66,7 +66,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtPackagesCalled('0', 'backend')
     })
 
-    // Line 25
+    // Line 27
     test('a definition naming the missing `validator` `strictest` stops the build', async () => {
       const steps = createSteps()
 
@@ -84,7 +84,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtPackagesCalled('0', 'backend')
     })
 
-    // Line 25
+    // Line 27
     test('a definition naming the missing `question policy` `never-ask` stops the build', async () => {
       const steps = createSteps()
 
@@ -102,7 +102,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtPackagesCalled('0', 'backend')
     })
 
-    // Line 25
+    // Line 27
     test('a definition naming the missing `core` `onion` stops the build', async () => {
       const steps = createSteps()
 
@@ -122,7 +122,7 @@ describe('Feature: repository/build Specification', () => {
   })
 
   describe('Rule: A variant differs only in what it overrides', () => {
-    // Line 44
+    // Line 46
     test('`clean-cli-strict` overrides the `validator` of `clean-cli` and keeps its `question policy`', async () => {
       const steps = createSteps()
 
@@ -138,7 +138,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtSchemaKeeps('clean-cli-strict', 'question policy', 'clean-cli')
     })
 
-    // Line 44
+    // Line 46
     test('`clean-cli-quiet` overrides the `question policy` of `clean-cli` and keeps its `validator`', async () => {
       const steps = createSteps()
 
@@ -156,7 +156,7 @@ describe('Feature: repository/build Specification', () => {
   })
 
   describe('Rule: A built package is known to be fresh or stale', () => {
-    // Line 60
+    // Line 62
     test('`backend` is reported `fresh` when `schemas/clean-cli/workstreams/app-domain/SKILL.md` is `unchanged`', async () => {
       const steps = createSteps()
 
@@ -170,7 +170,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.packageReportedAs('fresh')
     })
 
-    // Line 60
+    // Line 62
     test('`backend` is reported `stale` when `schemas/clean-cli/workstreams/app-domain/SKILL.md` is `edited`', async () => {
       const steps = createSteps()
 
@@ -184,7 +184,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.packageReportedAs('stale')
     })
 
-    // Line 60
+    // Line 62
     test('`backend` is reported `stale` when `schemas/spec-plan/questions/ask-on-commitment.md` is `edited`', async () => {
       const steps = createSteps()
 
@@ -198,7 +198,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.packageReportedAs('stale')
     })
 
-    // Line 60
+    // Line 62
     test('`backend` is reported `stale` when `schemas/shared/phases/plan/SKILL.md` is `edited`', async () => {
       const steps = createSteps()
 
@@ -214,7 +214,7 @@ describe('Feature: repository/build Specification', () => {
   })
 
   describe('Rule: A built package pins every tool it runs', () => {
-    // Line 77
+    // Line 79
     test('the built `backend` runs `specification tool` at exactly `2.0.0`', async () => {
       const steps = createSteps()
 
@@ -228,7 +228,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtToolVersion('specification tool', '2.0.0')
     })
 
-    // Line 77
+    // Line 79
     test('the built `backend` runs `linter` at exactly `1.93.0`', async () => {
       const steps = createSteps()
 
@@ -244,7 +244,7 @@ describe('Feature: repository/build Specification', () => {
   })
 
   describe('Rule: A resource is held where the definitions naming it put it', () => {
-    // Line 92
+    // Line 96
     test('the `validator` `standard` held in `spec-plan` is accepted when `clean-cli extends spec-plan`', async () => {
       const steps = createSteps()
 
@@ -260,7 +260,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtPackagesCalled('1', 'backend')
     })
 
-    // Line 92
+    // Line 96
     test('the `workstream` `delivery` held in `clean-cli` is accepted when `no other definition names it`', async () => {
       const steps = createSteps()
 
@@ -276,7 +276,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtPackagesCalled('1', 'backend')
     })
 
-    // Line 92
+    // Line 96
     test('the `workstream` `reporting` held in `shared` is accepted when `neither extends the other`', async () => {
       const steps = createSteps()
 
@@ -292,7 +292,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtPackagesCalled('1', 'both')
     })
 
-    // Line 92
+    // Line 96
     test('the `workstream` `app-domain` held in `shared/cores/clean-core` is accepted when `the core they both name lists it`', async () => {
       const steps = createSteps()
 
@@ -308,7 +308,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtPackagesCalled('1', 'both')
     })
 
-    // Line 106
+    // Line 110
     test('the `validator` `standard` held in `shared` is refused when `clean-cli extends spec-plan`', async () => {
       const steps = createSteps()
 
@@ -326,7 +326,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.failureSaysBelongsIn('spec-plan')
     })
 
-    // Line 106
+    // Line 110
     test('the `workstream` `reporting` held in `clean-cli` is refused when `neither extends the other`', async () => {
       const steps = createSteps()
 
@@ -344,7 +344,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.failureSaysBelongsIn('shared')
     })
 
-    // Line 106
+    // Line 110
     test('the `workstream` `app-domain` held in `clean-cli` is refused when `the core they both name lists it`', async () => {
       const steps = createSteps()
 
@@ -362,7 +362,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.failureSaysBelongsIn('shared/cores/clean-core')
     })
 
-    // Line 106
+    // Line 110
     test('the `workstream` `app-domain` held in `shared` is refused when `the core they both name lists it`', async () => {
       const steps = createSteps()
 
@@ -382,7 +382,7 @@ describe('Feature: repository/build Specification', () => {
   })
 
   describe('Rule: A package declares the skills of its tools instead of carrying them', () => {
-    // Line 125
+    // Line 131
     test('the skill `spec-writing` of `specification tool` at `2.0.0` is declared as `acme/specification/skills/spec-writing#v2.0.0`', async () => {
       const steps = createSteps()
 
@@ -400,7 +400,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.skillCopiesHeld('0', 'spec-writing')
     })
 
-    // Line 125
+    // Line 131
     test('the skill `lint-reading` of `linter` at `1.93.0` is declared as `acme/linter/skills/lint-reading#v1.93.0`', async () => {
       const steps = createSteps()
 
@@ -418,7 +418,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.skillCopiesHeld('0', 'lint-reading')
     })
 
-    // Line 138
+    // Line 144
     test('a skill taken from `linter`, which names no repository, stops the build', async () => {
       const steps = createSteps()
 
@@ -438,7 +438,7 @@ describe('Feature: repository/build Specification', () => {
   })
 
   describe('Rule: A schema builds through the workstreams of its core and its own', () => {
-    // Line 156
+    // Line 162
     test('`clean-cli` naming the core `clean-core` and its own `none` builds through `app-domain, infrastructure, adapters, modules`', async () => {
       const steps = createSteps()
 
@@ -454,7 +454,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtSchemaLetsTaskName('clean-cli', 'app-domain, infrastructure, adapters, modules')
     })
 
-    // Line 156
+    // Line 162
     test('`clean-react` naming the core `clean-core` and its own `react` builds through `app-domain, infrastructure, adapters, modules, react`', async () => {
       const steps = createSteps()
 
@@ -470,7 +470,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtSchemaLetsTaskName('clean-react', 'app-domain, infrastructure, adapters, modules, react')
     })
 
-    // Line 168
+    // Line 174
     test('`clean-cli` naming `modules`, which its core `clean-core` already lists, stops the build', async () => {
       const steps = createSteps()
 
@@ -490,7 +490,7 @@ describe('Feature: repository/build Specification', () => {
   })
 
   describe('Rule: A package declares a skill that lives in a repository of its own', () => {
-    // Line 184
+    // Line 192
     test('the skill `component-patterns` of the repository `acme/agent-skills` at `1a2c79d` is declared as `acme/agent-skills/skills/component-patterns#1a2c79d`', async () => {
       const steps = createSteps()
 
@@ -506,7 +506,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.skillCopiesHeld('0', 'component-patterns')
     })
 
-    // Line 184
+    // Line 192
     test('the skill `interface-review` of the repository `acme/agent-skills` at `1a2c79d` is declared as `acme/agent-skills/skills/interface-review#1a2c79d`', async () => {
       const steps = createSteps()
 
@@ -522,7 +522,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.skillCopiesHeld('0', 'interface-review')
     })
 
-    // Line 196
+    // Line 204
     test('the skill `component-patterns` taken from `acme/agent-skills` with no commit stops the build', async () => {
       const steps = createSteps()
 
@@ -540,7 +540,7 @@ describe('Feature: repository/build Specification', () => {
   })
 
   describe('Rule: A built package\'s command offers only what a project runs', () => {
-    // Line 213
+    // Line 221
     test('the command built into `backend` offers `work-order inspect` as `present`', async () => {
       const steps = createSteps()
 
@@ -552,7 +552,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtCommandOffers('work-order inspect', 'present')
     })
 
-    // Line 213
+    // Line 221
     test('the command built into `backend` offers `line check` as `present`', async () => {
       const steps = createSteps()
 
@@ -564,7 +564,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtCommandOffers('line check', 'present')
     })
 
-    // Line 213
+    // Line 221
     test('the command built into `backend` offers `write authorize` as `present`', async () => {
       const steps = createSteps()
 
@@ -576,7 +576,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtCommandOffers('write authorize', 'present')
     })
 
-    // Line 213
+    // Line 221
     test('the command built into `backend` offers `build` as `absent`', async () => {
       const steps = createSteps()
 
@@ -588,7 +588,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtCommandOffers('build', 'absent')
     })
 
-    // Line 213
+    // Line 221
     test('the command built into `backend` offers `release` as `absent`', async () => {
       const steps = createSteps()
 
@@ -600,7 +600,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtCommandOffers('release', 'absent')
     })
 
-    // Line 213
+    // Line 221
     test('the command built into `backend` offers `proof` as `absent`', async () => {
       const steps = createSteps()
 
@@ -612,7 +612,7 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtCommandOffers('proof', 'absent')
     })
 
-    // Line 213
+    // Line 221
     test('the command built into `backend` offers `expect` as `absent`', async () => {
       const steps = createSteps()
 

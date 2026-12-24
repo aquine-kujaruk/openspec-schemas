@@ -2,7 +2,7 @@
 
 ### Decision: scaffold-first · A scaffolded kind starts from its scaffold
 
-@origin:2026-11-15-scaffold-from-examples @applies:schemas @enforced:scaffold-test
+[@origin:2026-11-15-scaffold-from-examples](https://github.com/aquine-kujaruk/openspec-schemas/issues/99) @applies:schemas @enforced:scaffold-test
 
 A workstream skill SHALL make the scaffold's render command the first step for every file of a kind its layer scaffolds, and the agent SHALL fill that file afterwards instead of writing it from nothing. A scaffold SHALL live in the `## scaffolds` section of its layer's examples, and it SHALL render into a file that its layer's vocabulary and single-file shape rules accept.
 
@@ -10,7 +10,7 @@ A workstream skill SHALL make the scaffold's render command the first step for e
 
 ### Decision: verify-joins-the-product · Workstreams stay decoupled and verify proves they work together
 
-@origin:2026-11-16-e2e-and-spikes-for-the-web @applies:schemas,toolkit @enforced:verify,implementer-spec
+[@origin:2026-11-16-e2e-and-spikes-for-the-web](https://github.com/aquine-kujaruk/openspec-schemas/issues/107) @applies:schemas,toolkit @enforced:verify,implementer-spec
 
 No workstream SHALL own the checks that need the whole product joined. A core SHALL list only workstreams that own layers. Verify SHALL run the whole-product checks and, for a web product, its end-to-end tests, and SHALL raise each failure on the workstream that owns the file, which the next implement run fixes.
 
@@ -18,7 +18,7 @@ No workstream SHALL own the checks that need the whole product joined. A core SH
 
 ### Decision: page-store · The state of a page lives in its store
 
-@origin:2026-11-17-throwaway-spikes @applies:schemas @enforced:review
+[@origin:2026-11-17-throwaway-spikes](https://github.com/aquine-kujaruk/openspec-schemas/issues/152) @applies:schemas @enforced:review
 
 In a schema whose framework layer has stores, every state that changes on a URL page SHALL live in that page's store, one store per page named after it, and what comes from a fetch or a mutation SHALL live in the query cache, never in a store. Once implemented, pages, components and controllers SHALL NOT keep such state in local component state where the page's store can hold it. A stub controller the spike workstream writes, before the real one replaces it, is the exception: it keeps its literal data in local state, with no store and no query cache.
 

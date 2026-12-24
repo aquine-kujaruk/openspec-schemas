@@ -7,7 +7,7 @@ Archiving changes: a verified change has its spec deltas merged, what its plan d
 
 ### Requirement: Only a verified change is archived
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-artifacts-are-declared`](https://github.com/aquine-kujaruk/openspec-schemas/issues/272)
 
 Archiving SHALL move a change to the archive only when its metadata records it verified on the current code: the digest verify recorded in `x-verified` is the digest of the code now. A change with no recorded verification, or whose code changed since it was verified, SHALL stay active.
 
@@ -52,7 +52,7 @@ Archiving SHALL apply, to the consolidated decisions, the operation each decisio
 
 ### Requirement: Every consolidated block names the change that last wrote it
 
-`@by:person` `@origin:2026-12-08-archive-lives-in-github`
+`@by:person` [`@origin:2026-12-08-archive-lives-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/339)
 
 Archiving SHALL stamp each consolidated decision, procedure and requirement it adds, rewrites or renames with its origin: the name under which the change was archived. When the change lives in GitHub, the origin SHALL link the issue of its plan. Nothing else SHALL write an origin.
 
@@ -284,7 +284,7 @@ Archiving SHALL keep on each consolidated decision and procedure, and on each me
 
 ### Requirement: Archiving a change of GitHub names the issues its pull request closes
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 Archiving a change whose artifacts live in GitHub SHALL publish it as it was finished and SHALL print the line that closes its plan and its phases when the pull request merges. When it cannot be published, the change SHALL stay active with the reason.
 
@@ -303,7 +303,7 @@ Archiving a change whose artifacts live in GitHub SHALL publish it as it was fin
 
 ### Requirement: A change of GitHub is archived in GitHub
 
-`@by:person` `@origin:2026-12-08-archive-lives-in-github`
+`@by:person` [`@origin:2026-12-08-archive-lives-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/339)
 
 Archiving a change that lives in GitHub SHALL mark its issue as archived, with the name it was archived under, and SHALL leave in the repository only what stands: its merged specs, its decisions and its procedures. Its issues SHALL give back the plan, the delta specs and the records exactly before any file is removed, and a file an issue cannot hold SHALL be linked at the commit that holds it. When one of them is in no commit, or the issues do not give the files back, the change SHALL stay active with its files. A change that lives in the local folder SHALL be kept in the archive of the repository.
 

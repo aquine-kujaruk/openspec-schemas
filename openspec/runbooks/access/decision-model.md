@@ -2,7 +2,7 @@
 
 ### Procedure: probe-decision-model · Check access to the configured decision model
 
-@origin:2026-11-18-documentar-reglas-de-arquitectura @env:prod @probed:2026-11-18 @keys:OPENAI_API_KEY @by:agent
+[@origin:2026-11-18-documentar-reglas-de-arquitectura](https://github.com/aquine-kujaruk/openspec-schemas/issues/161) @env:prod @probed:2026-11-18 @keys:OPENAI_API_KEY @by:agent
 
 **When** A change to architecture auditing needs to establish whether the configured client and model return predicate probabilities.
 

@@ -7,7 +7,7 @@ Bringing an open change from GitHub into a checkout, so a session on any machine
 
 ### Requirement: A fetched change has the files that were published
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 Fetching a change by its name or by the number of its issue SHALL write its plan, its delta spec files and its records exactly as they were published.
 
@@ -26,7 +26,7 @@ Fetching a change by its name or by the number of its issue SHALL write its plan
 
 ### Requirement: Fetching never loses what this checkout wrote
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 When only GitHub changed, fetching SHALL update the files. When only the files changed, it SHALL leave them. When both changed, it SHALL leave the files, SHALL write the incoming version in a temporary folder and SHALL name that folder.
 
@@ -48,7 +48,7 @@ When only GitHub changed, fetching SHALL update the files. When only the files c
 
 ### Requirement: Fetching an unknown change writes nothing
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 Fetching a change that has no issue, or an issue that holds no plan, SHALL write no file and SHALL say what it did not find.
 

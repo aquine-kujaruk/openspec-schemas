@@ -7,7 +7,7 @@ Releasing the packages: every package the repository builds is published togethe
 
 ### Requirement: A release publishes every package under the ref of its version
 
-`@by:agent`
+`@by:agent` [`@origin:2026-11-17-publish-from-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/136)
 
 A release SHALL build every package the repository has a manifest for and SHALL publish them together under the ref `packages-v<version>`, `<version>` being the repository's version, each package in a folder named after it that holds the package as a build gives it. A release SHALL leave every ref published before it as it was. When the ref of its version is already published, the release SHALL publish nothing and SHALL exit with status 1, naming the ref.
 
@@ -31,7 +31,7 @@ A release SHALL build every package the repository has a manifest for and SHALL 
 
 ### Requirement: A released package names its version
 
-`@by:agent`
+`@by:agent` [`@origin:2026-11-17-publish-from-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/136)
 
 Each package a release publishes SHALL name the version of its release in its manifest and SHALL carry the command at that same version.
 
@@ -52,7 +52,7 @@ Each package a release publishes SHALL name the version of its release in its ma
 
 ### Requirement: Main determines the next package release
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-automate-semantic-releases`](https://github.com/aquine-kujaruk/openspec-schemas/issues/183)
 
 A merge to the primary branch SHALL derive the next version from the changes since the last source release. A fix SHALL increment the patch, a feature SHALL increment the minor version and a breaking change SHALL increment the major version. A merge with documentation changes alone SHALL leave the released version unchanged. A release SHALL identify one version in the tagged source, the tagged manifest and every package it publishes.
 

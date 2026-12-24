@@ -2,7 +2,7 @@
 
 ### Procedure: github-personal · Reach this repository's GitHub with the personal account
 
-@origin:2026-11-17-publish-from-github @env:local @probed:2026-11-17 @by:agent
+[@origin:2026-11-17-publish-from-github](https://github.com/aquine-kujaruk/openspec-schemas/issues/136) @env:local @probed:2026-11-17 @by:agent
 
 **When** Pushing this repository, its tags or a release, or reading its refs as the maintainer.
 
