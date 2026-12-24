@@ -74,6 +74,43 @@ export function handler(event: { path: string; httpMethod: string }): Promise<un
 }
 ```
 
+```ts test/e2e/shared/http.fixture.ts
+import { spawn } from "node:child_process";
+import { test as base } from "e2e";
+
+type Server = { call(path: string, init?: RequestInit): Promise<Response> };
+
+const address = "http://127.0.0.1:4010";
+
+async function start(): Promise<Server> {
+  const product = spawn("node", ["src/main.ts"], { env: { ...process.env, PORT: "4010" } });
+  process.once("exit", () => product.kill());
+  await new Promise((resolve) => product.stdout.once("data", resolve));
+
+  return { call: (path, init) => fetch(new URL(path, address), init) };
+}
+
+let started: Promise<Server> | undefined;
+
+export const test = base.extend<{ server: Server }>({
+  server: async (_fixtures, use) => {
+    started ??= start();
+    await use(await started);
+  },
+});
+```
+
+```ts test/e2e/orders/list-orders.e2e.ts
+import { expect } from "e2e";
+import { test } from "../shared/http.fixture";
+
+test("lists the orders", async ({ server }) => {
+  const answer = await server.call("/orders");
+
+  expect(answer.status).toBe(200);
+});
+```
+
 ## scaffolds
 
 ```ejs src/shared/framework/router/index.ts
@@ -349,6 +386,46 @@ export function handler(event: { path: string; httpMethod: string }): Promise<un
 
 ```expect
 - src/orders/framework/handlers/orders.handler.ts (archunit)
+```
+
+## e2e-test-knows-only-the-call
+
+### e2e-test-imports-a-handler
+
+```ts test/e2e/orders/list-orders.e2e.ts
+import { expect } from "e2e";
+import { routes } from "../../../src/orders/framework/handlers/orders.routes";
+import { test } from "../shared/http.fixture";
+
+test("lists the orders", async ({ server }) => {
+  const answer = await server.call(routes[0].source.path);
+
+  expect(answer.status).toBe(200);
+});
+```
+
+```expect
+- test/e2e/orders/list-orders.e2e.ts (archunit)
+```
+
+### e2e-fixture-imports-the-product
+
+```ts test/e2e/shared/http.fixture.ts
+import { test as base } from "e2e";
+import { ListOrdersUseCase } from "../../../src/orders/application/use-cases/list-orders.use-case";
+
+type Server = { call(path: string): Promise<Response> };
+
+export const test = base.extend<{ server: Server }>({
+  server: async (_fixtures, use) => {
+    const orders = await new ListOrdersUseCase().execute();
+    await use({ call: async () => Response.json(orders) });
+  },
+});
+```
+
+```expect
+- test/e2e/shared/http.fixture.ts (archunit)
 ```
 
 ## route-table-is-typed
