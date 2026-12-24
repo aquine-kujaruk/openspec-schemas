@@ -586,6 +586,13 @@
       "question": "b7880e211d3241223a7d6f984f89b47e73cb19672f6b1e1fe6cf0afb4b0c3c66",
       "case": "2d2b85df0c86f51783c4ea38e881ea682004b5fc0c8beb7346536a9ac3bbd2ff",
       "date": "2026-11-30T07:35:42.624Z"
+    },
+    {
+      "score": 1,
+      "model": "gpt-6-luna",
+      "question": "6fdb471b63e6dbe0ea853222a30d596770c1e8039ae6d93c0d0e2a53072f6b3f",
+      "case": "2d2b85df0c86f51783c4ea38e881ea682004b5fc0c8beb7346536a9ac3bbd2ff",
+      "date": "2026-12-24T13:44:33.559Z"
     }
   ],
   "S25/reference": [
@@ -660,11 +667,18 @@
       "date": "2026-11-30T07:34:47.944Z"
     },
     {
+      "score": 0,
       "model": "gpt-6-luna",
       "question": "b7880e211d3241223a7d6f984f89b47e73cb19672f6b1e1fe6cf0afb4b0c3c66",
       "case": "6914484fd3d57f393701e0c06df0994ce16d46a60ede1762322990f3188837cb",
-      "score": 0,
       "date": "2026-11-30T07:35:42.915Z"
+    },
+    {
+      "score": 0,
+      "model": "gpt-6-luna",
+      "question": "6fdb471b63e6dbe0ea853222a30d596770c1e8039ae6d93c0d0e2a53072f6b3f",
+      "case": "6914484fd3d57f393701e0c06df0994ce16d46a60ede1762322990f3188837cb",
+      "date": "2026-12-24T13:44:33.913Z"
     }
   ],
   "S32/service-instead-of-object": [
@@ -872,6 +886,40 @@
       "question": "f731c7578dab3945bc4a212ea339c284cec4fddfcf0341e0b01f5f04e10a3677",
       "case": "511531bf8583bdd7ab1c763f1f943d0f081167ee91177aa7ecafc30a5ef38633",
       "date": "2026-11-30T07:35:42.420Z"
+    }
+  ],
+  "S25/request-read-from-input": [
+    {
+      "score": 1,
+      "model": "gpt-6-luna",
+      "question": "6fdb471b63e6dbe0ea853222a30d596770c1e8039ae6d93c0d0e2a53072f6b3f",
+      "case": "a62da7a65a9cb2238db8f578911b9ad366476effece9a59b9148770a1becd70a",
+      "date": "2026-12-24T13:44:33.703Z"
+    }
+  ],
+  "S33/provider-in-use-case": [
+    {
+      "score": 0.91,
+      "model": "gpt-6-luna",
+      "question": "b07d608a5e0af9df2b5a33a6111a6813c884e5fd8742b0e4827ad63abc8b0ff8",
+      "case": "064a825dd8364690577e79d9b5ea5c0086a5293b683040fc4e5187264ae84abf",
+      "date": "2026-12-24T13:44:34.131Z"
+    },
+    {
+      "model": "gpt-6-luna",
+      "question": "b07d608a5e0af9df2b5a33a6111a6813c884e5fd8742b0e4827ad63abc8b0ff8",
+      "case": "b5e2f27c1d2774d72476f672b47c189a46cf508bba226f47fa45a1a3a2cdca1b",
+      "score": 0.98,
+      "date": "2026-12-24T13:44:52.275Z"
+    }
+  ],
+  "S33/reference": [
+    {
+      "score": 0.01,
+      "model": "gpt-6-luna",
+      "question": "b07d608a5e0af9df2b5a33a6111a6813c884e5fd8742b0e4827ad63abc8b0ff8",
+      "case": "ce97d8552c31abf1aee93408840d91af21b8067cee610ff9ef3bf87189dc9b6a",
+      "date": "2026-12-24T13:44:34.572Z"
     }
   ]
 }
