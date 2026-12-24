@@ -624,4 +624,48 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtCommandOffers('expect', 'absent')
     })
   })
+
+  describe('Rule: A built package\'s command carries the upgrade guide', () => {
+    // Line 242
+    test('the command built into `backend` holds the upgrade guide at `docs/upgrading.md`', async () => {
+      const steps = createSteps()
+
+      // Given a package manifest `backend` listing the schemas `clean-cli, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-cli, spec-plan')
+      // When the package `backend` is built
+      await steps.buildPackage('backend')
+      // Then the built command holds the repository's upgrade guide at `docs/upgrading.md`
+      await steps.builtCommandHoldsGuide('docs/upgrading.md')
+    })
+
+    // Line 251
+    test('`backend` is reported `stale` once the upgrade guide `docs/upgrading.md` is `edited`', async () => {
+      const steps = createSteps()
+
+      // Given the package `backend` was built
+      await steps.packageWasBuilt('backend')
+      // And the resource `docs/upgrading.md` is `edited` since that build
+      await steps.resourceStateSinceBuild('docs/upgrading.md', 'edited')
+      // When the freshness of `backend` is checked
+      await steps.checkFreshness('backend')
+      // Then the package is reported `stale`
+      await steps.packageReportedAs('stale')
+    })
+
+    // Line 261
+    test('a repository with no upgrade guide stops the build of `backend` naming `docs/upgrading.md`', async () => {
+      const steps = createSteps()
+
+      // Given a package manifest `backend` listing the schemas `clean-cli`
+      await steps.manifestListingSchemas('backend', 'clean-cli')
+      // And the repository holds no upgrade guide
+      await steps.repositoryWithoutGuide()
+      // When the package `backend` is built
+      await steps.buildPackage('backend')
+      // Then the build fails naming `docs/upgrading.md`
+      await steps.buildFailsNaming('docs/upgrading.md')
+      // And `0` built package(s) called `backend` exist
+      await steps.builtPackagesCalled('0', 'backend')
+    })
+  })
 })

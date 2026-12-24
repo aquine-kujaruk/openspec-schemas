@@ -395,3 +395,38 @@ describe("Rule: An intention with several parts is decided in one session before
     expect(severalParts).not.toMatch(/runner/i);
   });
 });
+
+// Spec flow/plan: Requirement "The skills name where the upgrade guide is".
+describe("Rule: The skills name where the upgrade guide is", () => {
+  const text = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
+  const lineOf = (path: string, start: string) => text(path).split("\n").find((line) => line.startsWith(start)) ?? "";
+  const guide = "`node_modules/factory/docs/upgrading.md`";
+
+  it("the `plan skill` names the upgrade guide where it says `what an outdated line is`", () => {
+    const step = lineOf("schemas/shared/phases/plan/SKILL.md", "1. ");
+
+    expect(step).toContain("An `outdated` line is a rule the last update added or changed and the code breaks");
+    expect(step).toContain(`Read ${guide} first`);
+  });
+
+  it("the `setup skill` names the upgrade guide where it says `to pin the command at a new version`", () => {
+    const step = lineOf("schemas/shared/skills/setup/SKILL.md", "1. ");
+
+    expect(step).toContain("Pin the command");
+    expect(step).toContain(`After pinning a newer version, read ${guide}`);
+  });
+
+  it("the `setup skill` names the upgrade guide where it says `to relay an outdated line`", () => {
+    const step = lineOf("schemas/shared/skills/setup/SKILL.md", "3. ");
+
+    expect(step).toContain("Relay every `outdated` line too");
+    expect(step).toContain(`following the section of ${guide} that covers the rule`);
+  });
+
+  it("the `question policy ask-on-commitment` names the upgrade guide where it says `how to migrate a product`", () => {
+    const migration = lineOf("schemas/spec-plan/questions/ask-on-commitment.md", "- **A migration that breaks much of a product.**");
+
+    expect(migration).toContain(`(see ${guide})`);
+    expect(text("schemas/spec-plan/questions/ask-on-commitment.md")).not.toContain("(see `docs/upgrading.md`)");
+  });
+});

@@ -125,6 +125,56 @@ describe("Rule: The framework workstream of a backend writes the end-to-end test
   });
 });
 
+// Spec flow/implement: Requirement "The fixture a backend's skill shows stops what it starts".
+describe("Rule: The fixture a backend's skill shows stops what it starts", () => {
+  const framework = read("schemas/clean-backend/workstreams/backend-framework/SKILL.md");
+  const start = framework.indexOf("// src/shared/test/e2e/http.fixture.ts");
+  const fixture = framework.slice(start, framework.indexOf("```", start));
+
+  it("the `backend-framework` skill shows a fixture that `starts the product in a process group of its own and stops the whole group`", () => {
+    expect(fixture).toContain("detached: true");
+    expect(fixture).toContain('process.kill(-group, "SIGTERM")');
+    expect(fixture).not.toContain("product.kill()");
+  });
+
+  it("the `backend-framework` skill shows a fixture that `gives the product only the variables its command names`", () => {
+    expect(fixture).toContain('env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", PORT: String(port) }');
+    expect(fixture).not.toContain("...process.env");
+  });
+
+  it("the `backend-framework` skill shows a fixture that `calls the product until it answers`", () => {
+    expect(fixture).toContain('if (await call("/").catch(() => null)) return { call };');
+    expect(fixture).toContain("the product stopped with ${ended} before it answered");
+    expect(fixture).toContain("the product did not answer in 30 s");
+    expect(fixture).not.toContain("stdout.once");
+  });
+
+  it("the `backend-framework` skill shows a fixture that `starts the product from the first test that asks for it`", () => {
+    const body = fixture.slice(fixture.indexOf("export const test"));
+
+    expect(body).toContain("started ??= start();");
+    expect(fixture.slice(0, fixture.indexOf("export const test"))).not.toContain("= start()");
+  });
+
+  it("the `backend-framework` skill warns the agent `that the test library evaluates a fixture file in the runner too`", () => {
+    expect(framework).toContain("The test library evaluates a fixture file in the runner as well as in each worker, so nothing may start at module level");
+  });
+
+  it("the `backend-framework` skill warns the agent `that a call which sets the host header goes through node:http`", () => {
+    expect(framework).toContain("Node's `fetch` drops a `host` header, so a call that sets one goes through `node:http`.");
+  });
+});
+
+// Spec flow/implement: Requirement "The framework skills say what the duplication limit counts among end-to-end files".
+describe("Rule: The framework skills say what the duplication limit counts among end-to-end files", () => {
+  it.each([
+    ["backend-framework", "schemas/clean-backend/workstreams/backend-framework/SKILL.md"],
+    ["react-framework", "schemas/clean-react/workstreams/react-framework/SKILL.md"],
+  ])("the `%s` skill says the duplication limit `leaves end-to-end tests out and counts fixtures`", (_skill, path) => {
+    expect(read(path)).toContain("`duplication-below-threshold` leaves every `*.e2e.ts` out and counts the fixtures");
+  });
+});
+
 // Spec flow/implement: Requirement "Verify walks every action of a web product in the real local app".
 describe("Rule: Verify walks every action of a web product in the real local app", () => {
   const verify = read("schemas/shared/phases/verify/SKILL.md");

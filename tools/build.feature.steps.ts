@@ -124,6 +124,7 @@ export const repository = (): string => {
     "schemas/clean-cli-quiet/questions/ask-less.md": "Ask less.\n",
     "schemas/shared/layout.json": readFileSync(join(PACKAGE_ROOT, "schemas/shared/layout.json"), "utf8"),
     "schemas/shared/harness-paths.json": readFileSync(join(PACKAGE_ROOT, "schemas/shared/harness-paths.json"), "utf8"),
+    "docs/upgrading.md": "# Upgrading\n\n## A release\n\n1. Move the tests.\n",
     "schemas/shared/skills/setup/SKILL.md": skillText("setup"),
     "schemas/shared/instructions/flow.md":
       "---\ndescription: The flow\n---\n\nEnter through plan.\n",
@@ -424,6 +425,9 @@ export function createSteps() {
       for (const file of readdirSync(join(root, "packages")))
         writeManifest(file.slice(0, -3));
     },
+    repositoryWithoutGuide(): void {
+      rmSync(join(root, "docs/upgrading.md"));
+    },
 
     // Action
     async buildPackage(packageStep: string): Promise<void> {
@@ -562,6 +566,12 @@ export function createSteps() {
       expect(r.status, r.stderr).toBe(0);
       expect(new RegExp(`^factory ${command} `, "m").test(r.stdout)).toBe(
         presence === "present",
+      );
+    },
+    builtCommandHoldsGuide(path: string): void {
+      expect(failure?.message).toBeUndefined();
+      expect(shipped(path)).toBe(
+        readFileSync(join(root, "docs/upgrading.md"), "utf8"),
       );
     },
   };

@@ -1,5 +1,16 @@
 # Upgrading
 
+What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
+
+## End-to-end tests outside the duplication limit
+
+`duplication-below-threshold` no longer counts a file named `*.e2e.ts`, of a server or of a web product. The fixtures those tests share (`*.fixture.ts`) and every other file count at the same 2 %. Nothing has to change to keep passing. For a server at `apps/api`:
+
+1. If the project folded its end-to-end tests into rows of a table that a helper turns into tests, to pass the limit, write them back whole: one test per call, in the file of its entry (`apps/api/src/<module>/test/e2e/<entry>.e2e.ts`), with its call and its answer inside the test. Keep in a fixture only what several tests share.
+2. Check the fixture that starts the server (`apps/api/src/shared/test/e2e/http.fixture.ts`) against the one the skill of `backend-framework` now shows; the one release 5.0.0 showed left processes alive after the run. It starts the product in a process group of its own (`detached: true`) and stops the whole group when the worker ends (`process.kill(-pid, "SIGTERM")`). It gives the product only the variables its command names, never the worker's whole environment. It calls the product until it answers instead of waiting for a line on standard output. It starts nothing at module level, because the test library evaluates a fixture file in the runner too.
+3. A call that sets the `host` header goes through `node:http`: Node's `fetch` drops that header.
+4. Run `pnpm exec factory gauge run e2e --product api`, then `pnpm exec factory line check --product api`.
+
 ## End-to-end tests for a server
 
 The framework of a `clean-backend` product is now proved by end-to-end tests, the same kind a web product has, in place of the local walk release 4.0.0 asked for. `factory gauge run e2e` runs them for a product of any platform, and verify runs the end-to-end tests of the product a change builds whether or not its plan lists screens. A server with no end-to-end test has nothing to run. For a server at `apps/api`:
