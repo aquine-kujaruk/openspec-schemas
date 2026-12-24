@@ -45,6 +45,42 @@ export class ListInvoicesUseCase {
 - src/domain/application/use-cases/list-invoices.use-case.ts (archunit)
 ```
 
+## core-names-no-technology
+
+### use-case-named-after-provider
+
+```ts src/module/application/use-cases/connect-github.use-case.ts
+export class ConnectGithubUseCase {
+  execute(): string[] {
+    return [];
+  }
+}
+```
+
+```expect
+- src/module/application/use-cases/connect-github.use-case.ts (archunit)
+```
+
+### entity-named-after-protocol
+
+```ts src/module/domain/entities/oauth-grant.entity.ts
+export class OauthGrantEntity {}
+```
+
+```expect
+- src/module/domain/entities/oauth-grant.entity.ts (archunit)
+```
+
+### module-named-after-provider
+
+```ts src/stripe/domain/entities/payment.entity.ts
+export class PaymentEntity {}
+```
+
+```expect
+- src/stripe/domain/entities/payment.entity.ts (archunit)
+```
+
 ## shared-imports-no-module
 
 ### shared-imports-module

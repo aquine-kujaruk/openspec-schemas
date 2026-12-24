@@ -318,6 +318,62 @@ export class PayInvoiceUseCase {
 - src/module/application/use-cases/pay-invoice.use-case.ts (archunit)
 ```
 
+## use-case-serves-one-request
+
+### optional-input-picks-the-request
+
+```ts src/module/application/repository-interfaces/account.repository-interface.ts
+export interface AccountRepositoryInterface {
+  chooseAccount(workspace: string, account: string): Promise<void>;
+  releaseAccount(workspace: string): Promise<void>;
+}
+```
+
+```ts src/module/application/use-cases/change-account.use-case.ts
+import type { AccountRepositoryInterface } from "../repository-interfaces/account.repository-interface";
+
+export class ChangeAccountUseCase {
+  constructor(private readonly accounts: AccountRepositoryInterface) {}
+
+  async execute({ workspace, account }: { workspace: string; account: string | null }): Promise<void> {
+    if (account === null) return this.accounts.releaseAccount(workspace);
+
+    await this.accounts.chooseAccount(workspace, account);
+  }
+}
+```
+
+```expect
+- src/module/application/use-cases/change-account.use-case.ts (archunit)
+```
+
+### flag-picks-the-request
+
+```ts src/module/application/repository-interfaces/invoice.repository-interface.ts
+export interface InvoiceRepositoryInterface {
+  closeInvoice(invoiceId: string): Promise<void>;
+  archiveInvoice(invoiceId: string): Promise<void>;
+}
+```
+
+```ts src/module/application/use-cases/close-invoice.use-case.ts
+import type { InvoiceRepositoryInterface } from "../repository-interfaces/invoice.repository-interface";
+
+export class CloseInvoiceUseCase {
+  constructor(private readonly invoices: InvoiceRepositoryInterface) {}
+
+  async execute(invoiceId: string, archive: boolean): Promise<void> {
+    await this.invoices.closeInvoice(invoiceId);
+
+    if (archive) await this.invoices.archiveInvoice(invoiceId);
+  }
+}
+```
+
+```expect
+- src/module/application/use-cases/close-invoice.use-case.ts (archunit)
+```
+
 ## application-imports-only-domain
 
 ### imports-infrastructure
@@ -542,6 +598,16 @@ class PriceItemUseCase { async execute(id: string) { const item = ItemEntity.fro
 yes
 ```
 
+### request-read-from-input
+
+```ts src/catalog/application/use-cases/change-account.ts
+class ChangeAccountUseCase { async execute({ workspace, account }: { workspace: string; account: string | null }) { if (account === null) return this.accounts.releaseAccount(workspace); await this.accounts.chooseAccount(workspace, account); } }
+```
+
+```expect
+yes
+```
+
 ### reference
 
 ```ts src/catalog/application/use-cases/price.ts
@@ -552,3 +618,24 @@ class PriceItemUseCase { async execute(id: string) { const item = ItemEntity.fro
 no
 ```
 
+## S33 · technology-in-the-core
+
+### provider-in-use-case
+
+```ts src/catalog/application/use-cases/connect-github.use-case.ts
+class ConnectGithubUseCase { async execute({ workspace, oauthCode }: { workspace: string; oauthCode: string }) { const githubInstallation = await this.github.exchangeOauthCode(oauthCode); await this.connections.saveGithubInstallation({ workspace, githubInstallation }); } }
+```
+
+```expect
+yes
+```
+
+### reference
+
+```ts src/catalog/application/use-cases/choose-code-account.use-case.ts
+class ChooseCodeAccountUseCase { async execute({ workspace, account }: { workspace: string; account: string }) { const chosen = WorkspaceEntity.from(await this.workspaces.getWorkspace(workspace)).choose(account); await this.workspaces.saveWorkspace(chosen); } }
+```
+
+```expect
+no
+```
