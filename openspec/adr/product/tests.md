@@ -39,3 +39,11 @@ The kinds of test SHALL be four, each for one layer. Acceptance and unit tests p
 An end-to-end test of a server SHALL know nothing of what is inside the product, only how the product is called. How it is called SHALL be one fixture per transport, written from the procedure that says how the product is started and called; the test and the fixture SHALL import the test library and fixtures, and nothing from the product's source. The fixture SHALL start the product once for the run or once per worker, never once per test, so a test SHALL make its own data and SHALL NOT rely on a clean state or on the order of the tests. At development time the product SHALL run on in-memory infrastructure. The end-to-end tests of the product a change builds SHALL run at verification and SHALL pass, whether or not the plan lists screens, and a plan with no screens MAY carry end-to-end tasks.
 
 **Why** The person, 2026-12-24: a test coupled to handlers or route tables proves the code, not the product, and cannot run later against the real product in a sandbox. A gate tied to screens left the server unproved and refused a web plan that only moved its tests.
+
+### Decision: e2e-tests-outside-duplication · The duplication limit does not count end-to-end tests
+
+[@origin:2026-12-24-e2e-outside-duplication](https://github.com/aquine-kujaruk/openspec-schemas/issues/375) @applies:schemas @enforced:duplication-below-threshold @by:person
+
+`duplication-below-threshold` SHALL NOT count a file named `*.e2e.ts`, of a server or of a web product. It SHALL count every other file of the product at the same limit, the fixtures the end-to-end tests share (`*.fixture.ts`) among them. An end-to-end test SHALL be written whole in its own file, one test per call or per journey, and SHALL NOT be folded into a table of rows to pass the limit.
+
+**Why** The person, 2026-12-24, after mau: one test per call measured 10.8 % of duplication in 132 tests, and to pass the limit every test became a row that a helper turns into a test. The limit chose the form, a failure pointed at the helper instead of the row, and nobody could read a file without opening another.

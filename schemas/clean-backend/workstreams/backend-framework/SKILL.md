@@ -30,7 +30,13 @@ Give each runtime entry a handler named `<module>[.<name>].<transport>.handler.t
 
 The framework is proved by end-to-end tests, the same kind a web product has. For each entry the phase adds or changes (a route, a command, a tool, a function), write `src/<module>/test/e2e/<entry>.e2e.ts` in the module of the entry: one test per call the entry answers, each checking the answer it gives, refusals included.
 
-An end-to-end test knows only how the product is called. It imports the test library and fixtures, nothing from the product's source (`e2e-test-knows-only-the-call`): no handler, no route table, no schema, no use case to seed data. How the product is called is one fixture per transport, `src/shared/test/e2e/<transport>.fixture.ts`, written from the product's `local-run` procedure: it starts the product with that procedure's command, on in-memory infrastructure, and gives the tests the call. A fixture file is evaluated once per worker, so keep the started product in a module-level promise: the tests of a worker share one product, started once per worker and never once per test.
+An end-to-end test knows only how the product is called. It imports the test library and fixtures, nothing from the product's source (`e2e-test-knows-only-the-call`): no handler, no route table, no schema, no use case to seed data. How the product is called is one fixture per transport, `src/shared/test/e2e/<transport>.fixture.ts`, written from the product's `local-run` procedure: it starts the product with that procedure's command, on in-memory infrastructure, and gives the tests the call. The test library evaluates a fixture file in the runner as well as in each worker, so nothing may start at module level: the first test that asks starts the product, and its promise is kept at module level, so the tests of a worker share one product, started once per worker and never once per test.
+
+The fixture owns what it starts:
+
+- Start the product in a process group of its own (`detached: true`) and stop the whole group when the worker ends (`process.kill(-pid, "SIGTERM")`). A command such as `pnpm exec tsx` is three processes, and stopping the first leaves `tsx` and `node` alive after the run.
+- Give the product only the variables its command names, with `PATH` and `HOME`, never the worker's whole environment: a `.env` the worker read would reach the product.
+- Call the product until it answers before the tests get the call, and fail when it ends first or stays silent. A line on standard output does not say the port is open.
 
 ```ts
 // e2e.config.ts, in the product's folder: a target with no engine opens no browser and calls no model
@@ -53,7 +59,7 @@ type Server = { call(path: string, init?: RequestInit): Promise<Response> };
 const freePort = () => new Promise<number>((resolve, reject) => {
   const probe = createServer();
   probe.once("error", reject);
-  probe.listen(0, () => {
+  probe.listen(0, "127.0.0.1", () => {
     const address = probe.address();
     probe.close(() => typeof address === "object" && address ? resolve(address.port) : reject(new Error("no free port")));
   });
@@ -61,20 +67,42 @@ const freePort = () => new Promise<number>((resolve, reject) => {
 
 async function start(): Promise<Server> {
   const port = await freePort();
-  // The command of the product's local-run procedure, on in-memory infrastructure.
-  const product = spawn("pnpm", ["exec", "tsx", "src/main.ts"], { env: { ...process.env, PORT: String(port) }, stdio: ["ignore", "pipe", "inherit"] });
-  process.once("exit", () => product.kill());
-  await new Promise<void>((resolve, reject) => {
-    product.once("exit", (code) => reject(new Error(`the product stopped with ${code}`)));
-    product.stdout.once("data", () => resolve());
+  // The command of the product's local-run procedure, on in-memory infrastructure, with the variables it names and no other.
+  const product = spawn("pnpm", ["exec", "tsx", "src/main.ts"], {
+    env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", PORT: String(port) },
+    detached: true,
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+  const group = product.pid;
+  if (group === undefined) throw new Error("the product did not start");
+
+  // The worker ends: the whole group stops, pnpm with the tsx and the node it started.
+  process.once("exit", () => {
+    try {
+      process.kill(-group, "SIGTERM");
+    } catch {
+      // The group already ended.
+    }
   });
 
-  return { call: (path, init) => fetch(new URL(path, `http://127.0.0.1:${port}`), init) };
+  let ended: number | null | undefined;
+  product.once("exit", (code) => (ended = code));
+  const call: Server["call"] = (path, init) => fetch(new URL(path, `http://127.0.0.1:${port}`), init);
+
+  // Ask until it answers: a line on standard output does not say the port is open.
+  for (const deadline = Date.now() + 30_000; Date.now() < deadline; ) {
+    if (ended !== undefined) throw new Error(`the product stopped with ${ended} before it answered`);
+    if (await call("/").catch(() => null)) return { call };
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+
+  throw new Error("the product did not answer in 30 s");
 }
 
 let started: Promise<Server> | undefined;
 
 export const test = base.extend<{ server: Server }>({
+  // The first test that asks starts the product; the tests of the worker share it.
   server: async (_fixtures, use) => {
     started ??= start();
     await use(await started);
@@ -94,6 +122,6 @@ test("POST /orders without a customer is refused", async ({ server }) => {
 });
 ```
 
-The tests share their server, so each one makes the data it needs through the calls the product answers, and never relies on a clean state or on the order of the tests. Another transport gets its own fixture under the same rule: `cli.fixture.ts` runs the command and gives its output and exit code, and a queue or an event gives the message. Run one module's tests with `pnpm exec factory gauge run e2e --module <module>` and the product's with `pnpm exec factory gauge run e2e`; the project needs `e2e` in its development dependencies. What can be proved only against the deployed product is a step of the product's `production-walk` procedure, never a test.
+The tests share their server, so each one makes the data it needs through the calls the product answers, and never relies on a clean state or on the order of the tests. Another transport gets its own fixture under the same rule: `cli.fixture.ts` runs the command and gives its output and exit code, and a queue or an event gives the message. Node's `fetch` drops a `host` header, so a call that sets one goes through `node:http`. `duplication-below-threshold` leaves every `*.e2e.ts` out and counts the fixtures: write each test whole in its own file, one test per call, never as a row of a table that a helper turns into tests; what several tests share is a fixture. Run one module's tests with `pnpm exec factory gauge run e2e --module <module>` and the product's with `pnpm exec factory gauge run e2e`; the project needs `e2e` in its development dependencies. What can be proved only against the deployed product is a step of the product's `production-walk` procedure, never a test.
 
 **Check** `pnpm exec factory line check --workstream backend-framework`. The end-to-end tests are not part of this check: `pnpm exec factory gauge run e2e` runs them.

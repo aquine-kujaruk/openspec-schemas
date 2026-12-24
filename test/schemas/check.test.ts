@@ -64,6 +64,8 @@ describe("whole-product checks", () => {
     expect(deadCode.ignorePatterns ?? []).toEqual([...elsewhere, ...ignore]);
     expect(duplicates.ignorePatterns).toEqual([
       `${defaults.acceptance}/**/*.feature.test.ts`,
+      // No end-to-end test counts in the duplication limit; their fixtures do.
+      "**/*.e2e.ts",
       ...elsewhere,
       ...ignore,
     ]);

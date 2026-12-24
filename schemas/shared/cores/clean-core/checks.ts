@@ -86,6 +86,8 @@ export const wholeProduct: Check[] = [
     {
       id: "duplication-below-threshold",
       args: ["dupes", "--mode", "semantic", "--threshold", "2", "--quiet"],
-      config: (o) => ({ ignorePatterns: [testFiles(o, "acceptance", "**/*.feature.test.ts")] }),
+      // An end-to-end test is written whole in its own file, one test per call or per journey, so no
+      // `*.e2e.ts` counts, wherever it is. The fixtures those tests share still count.
+      config: (o) => ({ ignorePatterns: [testFiles(o, "acceptance", "**/*.feature.test.ts"), "**/*.e2e.ts"] }),
     },
 ];

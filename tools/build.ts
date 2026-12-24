@@ -63,6 +63,9 @@ export type BuildOptions = { root?: string; out?: string };
 
 const RECORD = "build.json";
 
+/** What each release asks a project to change. It ships inside the command, so a project reads it at `node_modules/<command>/docs/upgrading.md`. */
+const GUIDE = "docs/upgrading.md";
+
 const body = (markdown: string): string =>
   markdown.replace(/^---\n[\s\S]*?\n---\n/, "").trim();
 const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -326,6 +329,11 @@ export const build = async (
           join(command, "openspec/schemas", schema.definition.name, path),
           text,
         );
+    if (!existsSync(join(root, GUIDE)))
+      throw new Error(
+        `the package needs ${GUIDE}: the guide a project follows after an update`,
+      );
+    copy(GUIDE, join(command, GUIDE));
     write(
       join(command, "package.json"),
       `${JSON.stringify(

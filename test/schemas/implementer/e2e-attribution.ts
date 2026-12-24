@@ -26,7 +26,7 @@ export function ${name}(totals: number[], limit: number) {
 /**
  * A project with a node product `api` and a web product `web`, where the tests below write the end-to-end files.
  */
-const projectWithNodeAndWebProducts = () => {
+export const projectWithNodeAndWebProducts = () => {
   const root = scratchProject("e2e-attribution-");
   roots.push(root);
   linkTypeTooling(root, { vite: true });
@@ -46,11 +46,11 @@ const projectWithNodeAndWebProducts = () => {
   return root;
 };
 
-/** Its four functions repeat the same steps, so its clone groups push any product that reads it over the threshold. */
-const webEndToEndTestWithClones = (root: string) =>
+/** Its four functions repeat the same steps, so its clone groups push any product that counts it over the threshold. */
+export const fileWithClones = (root: string, file: string) =>
   write(
     root,
-    "apps/web/test/e2e/desk/repeated.e2e.ts",
+    file,
     [
       journey("firstJourney", "subtotal", "selected"),
       journey("secondJourney", "balance", "retained"),
@@ -59,7 +59,12 @@ const webEndToEndTestWithClones = (root: string) =>
     ].join(""),
   );
 
-const wholeProductChecksRun = (root: string, product: string) =>
+const webEndToEndTestWithClones = (root: string) => fileWithClones(root, "apps/web/test/e2e/desk/repeated.e2e.ts");
+
+/** A helper beside the tests: not a test, so the web product counts it. */
+const webEndToEndHelperWithClones = (root: string) => fileWithClones(root, "apps/web/test/e2e/desk/repeated.ts");
+
+export const wholeProductChecksRun = (root: string, product: string) =>
   self(root, ["line", "check", "--whole", "--product", product]);
 
 afterEach(() => {
@@ -70,13 +75,31 @@ afterEach(() => {
 describe("Rule: The end-to-end tests of a web product count only in its own checks", () => {
   const examples = [
     { platform: "node", product: "api", result: "kept" },
-    { platform: "web", product: "web", result: "broken" },
+    { platform: "web", product: "web", result: "kept" },
   ];
 
   for (const { platform, product, result } of examples) {
     it(`clones in an end-to-end test of the web product make \`duplication-below-threshold\` of the \`${platform}\` product \`${result}\``, () => {
       const root = projectWithNodeAndWebProducts();
       webEndToEndTestWithClones(root);
+
+      const checks = wholeProductChecksRun(root, product);
+
+      expect(checks.output).toContain("duplication-below-threshold (whole product)");
+      expect(checks.output.includes("exceeds threshold (2.0%)")).toBe(result === "broken");
+      expect(checks.status === 0).toBe(result === "kept");
+    }, 120_000);
+  }
+
+  const helperExamples = [
+    { platform: "node", product: "api", result: "kept" },
+    { platform: "web", product: "web", result: "broken" },
+  ];
+
+  for (const { platform, product, result } of helperExamples) {
+    it(`clones in a helper of the end-to-end tests of the web product make \`duplication-below-threshold\` of the \`${platform}\` product \`${result}\``, () => {
+      const root = projectWithNodeAndWebProducts();
+      webEndToEndHelperWithClones(root);
 
       const checks = wholeProductChecksRun(root, product);
 
