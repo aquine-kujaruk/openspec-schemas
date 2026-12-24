@@ -21,7 +21,7 @@ it("surfaces a malformed end-to-end report as a quality exception", async () => 
   });
   const gauges = new GaugeRunRepositoryImplementation({
     test: async () => adapter.runE2e(
-      { platform: "web", cwd: ".", root: "e2e" },
+      { platform: "web", cwd: ".", root: "e2e", holdsTests: true },
       () => ({ status: 0, output: "", report: { run: { results: {} } } }),
     ).status,
   });

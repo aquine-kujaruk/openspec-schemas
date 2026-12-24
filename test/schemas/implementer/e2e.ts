@@ -25,6 +25,18 @@ const webProductWithE2eRoot = (folder: string, e2e: string, modulePackages = fal
   return root;
 };
 
+/** A project that is one server product with module packages, whose end-to-end tool prints its arguments and whose `orders` module holds an end-to-end test or none. */
+const serverProduct = (holdsTest: boolean) => {
+  const root = scratchProject("e2e-server-");
+  roots.push(root);
+  write(root, "factory.config.ts", `export default ${JSON.stringify({ schema: "clean-backend", transports: ["http"], modulePackages: true })};\n`);
+  write(root, "node_modules/.bin/e2e", '#!/bin/sh\necho "ran with $*"\n');
+  chmodSync(join(root, "node_modules/.bin/e2e"), 0o755);
+  if (holdsTest) write(root, "src/orders/test/e2e/create-order.e2e.ts", 'import { test } from "e2e";\n\ntest("creates an order", () => {});\n');
+
+  return root;
+};
+
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
@@ -63,7 +75,9 @@ describe("Rule: The end-to-end tests of a web product run through the command", 
     ["web", 1, 1],
     ["web", 2, 2],
     ["web", 3, 2],
-    ["node", 0, 2],
+    ["node", 0, 0],
+    ["node", 1, 1],
+    ["node", 3, 2],
   ])(
     "on a `%s` product, the tool exiting `%i` makes `factory gauge run e2e` exit `%i`",
     (platform, tool, status) => {
@@ -73,13 +87,50 @@ describe("Rule: The end-to-end tests of a web product run through the command", 
         _root: string,
         env: NodeJS.ProcessEnv,
       ): E2eRun => (asked.push(env), { status: tool, output: "", report });
-      const r = runE2e({ platform, cwd: "/project", root: "test/e2e" }, run);
+      const r = runE2e({ platform, cwd: "/project", root: "test/e2e", holdsTests: true }, run);
       expect(r.status).toBe(status);
-      if (platform === "web")
-        expect(asked[0]?.E2E_TELEMETRY_DISABLED).toBe("1");
-      else expect(asked).toEqual([]);
-      if (status === 2)
-        expect(r.output).toMatch(/end-to-end|only a web product/);
+      expect(asked[0]?.E2E_TELEMETRY_DISABLED).toBe("1");
+      if (status === 2) expect(r.output).toContain("the end-to-end run could not start");
+    },
+  );
+
+  it.each([
+    ["node", "exits 0 without running the tool"],
+    ["web", "runs the tool and exits with what the tool decides"],
+  ])(
+    "a `%s` product with no end-to-end test makes `factory gauge run e2e` `%s`",
+    (platform, outcome) => {
+      const asked: string[] = [];
+      const run = (_cwd: string, root: string): E2eRun => (asked.push(root), { status: 1, output: "" });
+      const r = runE2e({ platform, cwd: "/project", root: "test/e2e", holdsTests: false }, run);
+
+      if (outcome === "exits 0 without running the tool") {
+        expect(asked).toEqual([]);
+        expect(r).toMatchObject({ status: 0, output: "the product has no end-to-end tests: nothing to run", tests: [] });
+        // the command finds out by itself whether the product holds a test
+        expect(self(serverProduct(false), ["gauge", "run", "e2e"])).toMatchObject({ status: 0, output: expect.stringContaining("no end-to-end tests") });
+        expect(self(serverProduct(true), ["gauge", "run", "e2e"]).output).toContain("ran with run src/*/test/e2e/**/*.e2e.ts --reporter list");
+        expect(self(serverProduct(true), ["gauge", "run", "e2e", "--module", "billing"]).output).toContain("no end-to-end tests");
+      } else {
+        expect(asked).toEqual(["test/e2e"]);
+        expect(r.status).toBe(1);
+      }
+    },
+    60_000,
+  );
+
+  it.each([
+    ["node", "e2e"],
+    ["web", "e2e, @e2e-dev/web, @e2e-dev/acp"],
+  ])(
+    "a `%s` product with end-to-end tests and no tool is told to add `%s`",
+    (platform, packages) => {
+      const root = scratchProject("e2e-no-tool-");
+      roots.push(root);
+      const r = runE2e({ platform, cwd: root, root: "test/e2e", holdsTests: true });
+
+      expect(r.status).toBe(2);
+      expect([...r.output.matchAll(/(@?[\w/-]+)@\d/g)].map(([, name]) => name).join(", ")).toBe(packages);
     },
   );
 

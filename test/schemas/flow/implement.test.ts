@@ -92,25 +92,36 @@ describe("Rule: The adapters workstream proves each HTTP adapter against the rea
   });
 });
 
-// Spec flow/implement: Requirement "Verify walks every call of a backend's entries on the real local product".
-describe("Rule: Verify walks every call of a backend's entries on the real local product", () => {
+// Spec flow/implement: Requirement "The framework workstream of a backend writes the end-to-end tests of its entries".
+describe("Rule: The framework workstream of a backend writes the end-to-end tests of its entries", () => {
+  const framework = read("schemas/clean-backend/workstreams/backend-framework/SKILL.md");
+  const implement = read("schemas/shared/phases/implement/SKILL.md");
   const verify = read("schemas/shared/phases/verify/SKILL.md");
 
-  function walksTheRealProduct(): void {
-    expect(verify).toContain("In a backend, a procedure of topic `local-walk` is the walk of its entries");
-    expect(verify).toContain("make every call it lists against the real local product, never against a double, and compare each answer with the one the procedure names, refusals included");
-  }
-
-  it("a backend walk where `every call gave the answer the procedure names` records `--procedure local-walk@local=passed`", () => {
-    walksTheRealProduct();
-    expect(verify).toContain("Record that walk as passed only when every call gave the answer the procedure names");
-    expect(verify).toContain("`--procedure local-walk@local=passed`");
+  it("the `backend-framework` skill tells the agent `where the end-to-end test of an entry lives`", () => {
+    expect(framework).toContain("write `src/<module>/test/e2e/<entry>.e2e.ts` in the module of the entry: one test per call the entry answers");
+    expect(framework).toContain("`src/<module>/test/e2e/` (the end-to-end tests of the module's entries and their fixtures)");
   });
 
-  it("a backend walk where `one call gave another answer` records `--procedure local-walk@local=failed`", () => {
-    walksTheRealProduct();
-    expect(verify).toContain("and as failed otherwise");
-    expect(verify).toContain("`--procedure local-walk@local=failed`");
+  it("the `backend-framework` skill tells the agent `to import only the test library and fixtures`", () => {
+    expect(framework).toContain("It imports the test library and fixtures, nothing from the product's source (`e2e-test-knows-only-the-call`)");
+    expect(framework).not.toContain("Test requests with `app.fetch`");
+  });
+
+  it("the `backend-framework` skill tells the agent `to start the product once per worker from the fixture of its transport`", () => {
+    expect(framework).toContain("How the product is called is one fixture per transport, `src/shared/test/e2e/<transport>.fixture.ts`, written from the product's `local-run` procedure");
+    expect(framework).toContain("the tests of a worker share one product, started once per worker and never once per test");
+    expect(framework).toContain("targets: [{ name: \"server\", platform: \"http\" }]");
+  });
+
+  it("the `implement` skill tells the agent `to close a phase that has an end-to-end task with the end-to-end gauge, screens or not`", () => {
+    expect(implement).toContain("A phase with an end-to-end task closes with `pnpm exec factory gauge run e2e` passing, whether or not the plan lists screens.");
+    expect(implement).toContain("In a backend, `backend-framework` writes the end-to-end tests of each entry the phase adds or changes");
+  });
+
+  it("the `verify` skill tells the agent `that a production-walk procedure is carried out only after the deploy`", () => {
+    expect(verify).toContain("A backend has no local walk: its end-to-end tests are the local proof of its entries, and `work-order inspect` runs them whether or not the plan lists screens.");
+    expect(verify).toContain("A procedure of topic `production-walk` is tagged `@env:prod`: review it by reading, and carry it out only after the deploy.");
   });
 });
 

@@ -34,10 +34,12 @@ export declare const runE2e: (
     platform,
     cwd,
     root,
+    holdsTests,
   }: {
     platform: string;
     cwd: string;
     root: string;
+    holdsTests: boolean;
   },
   run?: E2eRunner,
 ) => {

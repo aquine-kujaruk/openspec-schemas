@@ -118,3 +118,22 @@ Every HTTP handler of a `clean-backend` product SHALL export the application the
   | ------------------------- | --------------------------- |
   | http-handler-serves       | http-handler-exports-an-app |
   | http-handler-without-app  | http-handler-exports-an-app |
+
+### Requirement: e2e-test-knows-only-the-call · an end-to-end test of a backend imports nothing from the product
+
+`@by:person` [`@origin:2026-12-24-e2e-proves-the-server`](https://github.com/aquine-kujaruk/openspec-schemas/issues/369)
+
+Every file under an end-to-end root of a `clean-backend` product, a test (`*.e2e.ts`) or a fixture (`*.fixture.ts`), SHALL import only packages and the fixtures of an end-to-end root. A relative import that resolves outside every end-to-end root SHALL break the rule, so the test knows how the product is called and never its source.
+
+#### Scenario Outline: `<example>` breaks e2e-test-knows-only-the-call
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                         | rule                         |
+  | ------------------------------- | ---------------------------- |
+  | e2e-test-imports-a-handler      | e2e-test-knows-only-the-call |
+  | e2e-fixture-imports-the-product | e2e-test-knows-only-the-call |

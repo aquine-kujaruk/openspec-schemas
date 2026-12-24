@@ -40,7 +40,6 @@ export class FinalInspectionEntity {
   readonly drawings!: FinalInspectionParams["drawings"];
   readonly workstreams!: WorkstreamParams[];
   readonly procedures!: FinalInspectionParams["procedures"];
-  readonly platform!: string;
   readonly review!: FinalInspectionParams["review"];
   readonly tickedTasks!: { text: string; workstream?: string }[];
 
@@ -104,7 +103,7 @@ export class FinalInspectionEntity {
   }
 
   get runsEndToEnd(): boolean {
-    return this.builds && this.platform === "web";
+    return this.builds;
   }
 
   get prover(): string {

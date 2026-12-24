@@ -151,8 +151,8 @@ describe("Rule: What the schema gives no place or kind is never written somewher
   });
 });
 
-// Spec flow/plan: Requirement "A backend change that adds or changes an entry carries the walk of every call it answers".
-describe("Rule: A backend change that adds or changes an entry carries the walk of every call it answers", () => {
+// Spec flow/plan: Requirement "A backend change that adds or changes an entry carries the end-to-end tests of every call it answers".
+describe("Rule: A backend change that adds or changes an entry carries the end-to-end tests of every call it answers", () => {
   const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
 
   async function backendInstruction(): Promise<string> {
@@ -161,29 +161,32 @@ describe("Rule: A backend change that adds or changes an entry carries the walk 
     return definition.artifacts.find(({ id }) => id === "plan")?.instruction ?? "";
   }
 
-  async function teachesTheWalk(): Promise<string> {
+  async function teachesTheTests(): Promise<string> {
     const instruction = await backendInstruction();
 
-    expect(instruction).toContain("A change that adds or changes a route or another entry carries the product's procedure `@purpose:operate @topic:local-walk @env:local`");
-    expect(instruction).toContain("whose steps are every call that entry answers, each with the answer it gives, refusals included");
-    expect(instruction).toContain("verify carries it out on the real local product, and the agent repeats it against production after the deploy");
-    expect(skill).toContain("A backend change that adds or changes a route or another entry carries the product's `local-walk` procedure too");
+    expect(instruction).toContain("A change that adds or changes a route or another entry carries one `backend-framework` task per entry, for `src/<module>/test/e2e/<entry>.e2e.ts`");
+    expect(instruction).toContain("one test per call that entry answers, each with the answer it gives, refusals included");
+    expect(skill).toContain("A backend change that adds or changes a route or another entry carries the end-to-end tests of that entry, spiked or not");
 
     return instruction;
   }
 
-  it("a backend change that `adds a route` in a product whose runbooks `hold no local-walk procedure` carries `the local-walk procedure tagged @adds`", async () => {
-    expect(await teachesTheWalk()).toContain("(`@adds` the first time, `@modifies` after)");
-    expect(skill).toContain("spiked or not: tagged `@adds` when `openspec/runbooks` holds none");
+  it("a backend change that `adds a route` in a product whose runbooks `hold no local-run procedure` carries `the end-to-end tasks of the route, the local-run procedure and the fixture`", async () => {
+    expect(await teachesTheTests()).toContain("The first change that writes an end-to-end test carries that procedure (`@purpose:setup @topic:local-run`");
+    expect(await backendInstruction()).toContain("a task for the product's `e2e.config.ts`, whose target has no engine, and a task for each fixture");
+    expect(skill).toContain("When the product has no procedure of purpose `setup` and topic `local-run` in `openspec/runbooks`, write one in the plan (the command that serves the product on in-memory infrastructure, and how it is called)");
+    expect(skill).toContain("one for the fixture of each transport, which starts the product with that command");
   });
 
-  it("a backend change that `changes a command` in a product whose runbooks `hold the local-walk procedure` carries `the local-walk procedure tagged @modifies:local-walk`", async () => {
-    expect(await teachesTheWalk()).toContain("(`@adds` the first time, `@modifies` after)");
-    expect(skill).toContain("holds none, `@modifies:<slug>` with its `@base` otherwise. Its steps are every call that entry answers");
+  it("a backend change that `changes a command` in a product whose runbooks `hold the local-run procedure` carries `the end-to-end tasks of the command`", async () => {
+    await teachesTheTests();
+    // the procedure is written only when the product has none
+    expect(skill).toContain("When the product has no procedure of purpose `setup` and topic `local-run`");
+    expect(skill).toContain("one `backend-framework` task per entry, for one test per call it answers");
   });
 
-  it("a backend change that `changes only a use case` in a product whose runbooks `hold the local-walk procedure` carries `no local-walk procedure`", async () => {
-    // only a change that adds or changes an entry carries it
+  it("a backend change that `changes only a use case` in a product whose runbooks `hold the local-run procedure` carries `no end-to-end task`", async () => {
+    // only a change that adds or changes an entry carries them
     expect(await backendInstruction()).toContain("A change that adds or changes a route or another entry carries");
     expect(skill).toContain("A backend change that adds or changes a route or another entry carries");
   });
@@ -196,11 +199,31 @@ describe("Rule: A backend change that adds or changes an entry carries the walk 
     expect(await backendInstruction()).toContain("Infrastructure keeps its integration tests: one per repository implementation, and one contract test per adapter against the real system.");
   });
 
-  it("the backend plan instruction gives `the framework` `no kind of test, on purpose`", async () => {
+  it("the backend plan instruction gives `the framework` `end-to-end tests, one per call each entry answers`", async () => {
     const instruction = await backendInstruction();
 
-    expect(instruction).toContain("The framework has no kind of test, on purpose: no task writes a test for a route, a command, a tool or a handler, there or anywhere else.");
-    expect(instruction).toContain("It is proved by calling the served product.");
+    expect(instruction).toContain("The framework keeps its end-to-end tests, the same kind a web product has.");
+    expect(instruction).toContain("one test per call that entry answers");
+    expect(instruction).not.toContain("no kind of test");
+  });
+
+  it("the backend plan instruction says an end-to-end test `knows only how the product is called`", async () => {
+    expect(await backendInstruction()).toContain("An end-to-end test knows only how the product is called: it imports the test library and fixtures, nothing from the product's source.");
+  });
+
+  it("the backend plan instruction says an end-to-end test `shares its server and makes its own data`", async () => {
+    const instruction = await backendInstruction();
+
+    expect(instruction).toContain("which starts the product once per worker on in-memory infrastructure with the command of the product's `local-run` procedure");
+    expect(instruction).toContain("the tests share that server, so each test makes its own data and relies on no clean state and no order");
+  });
+
+  it("the backend plan instruction says an end-to-end test `leaves to a production-walk procedure only what needs the deployed product`", async () => {
+    const instruction = await backendInstruction();
+
+    expect(instruction).toContain("What can be proved only against the deployed product is a step of a procedure `@purpose:operate @topic:production-walk @env:prod`");
+    expect(instruction).toContain("what can run locally is an end-to-end test, never a step of a procedure");
+    expect(skill).toContain("What can be proved only against the deployed product is a procedure of topic `production-walk` tagged `@env:prod`");
   });
 });
 

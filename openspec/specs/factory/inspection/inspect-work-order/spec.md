@@ -185,9 +185,9 @@ In the repository the command is developed in, generation writes no test for a s
 
 ### Requirement: Verify proves the product works as a whole
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-e2e-proves-the-server`](https://github.com/aquine-kujaruk/openspec-schemas/issues/369)
 
-Verify SHALL run, besides every workstream's check and the product tests, the whole-product checks and, for a product whose platform is `web`, its end-to-end tests. It SHALL record each end-to-end test in the evidence with its result. A failing whole-product check or end-to-end test SHALL make the change not verified and SHALL be raised as feedback on the workstream that owns the file it names, or on the change when it names none. Verify SHALL change no file of the product.
+Verify SHALL run, besides every workstream's check and the product tests, the whole-product checks and the end-to-end tests of the product the change builds, whatever its platform and whether or not its plan lists screens. It SHALL record each end-to-end test in the evidence with its result. A failing whole-product check or end-to-end test SHALL make the change not verified and SHALL be raised as feedback on the workstream that owns the file it names, or on the change when it names none. A product that holds no end-to-end test SHALL record none. Verify SHALL change no file of the product.
 
 #### Scenario Outline: on a `<platform>` product, `<failure>` makes the change `<verdict>`, feedback on `<raisedOn>`
 
@@ -207,6 +207,7 @@ Verify SHALL run, besides every workstream's check and the product tests, the wh
   | web      | the end-to-end test cancel-order fails                                               | not verified | the change        |
   | node     | no-unused-files names src/orders/infrastructure/adapter-interfaces/order.adapter-interface.ts                     | not verified | infrastructure    |
   | node     | nothing fails, and it has no end-to-end tests                                        | verified     | nothing           |
+  | node     | the end-to-end test create-order fails                                               | not verified | the change        |
 
 #### Scenario Outline: the end-to-end test `<test>` `<result>` is recorded `<recorded>`
 
@@ -221,6 +222,8 @@ Verify SHALL run, besides every workstream's check and the product tests, the wh
   | -------- | ------------ | ------ | -------- |
   | web      | cancel-order | passes | passed   |
   | web      | cancel-order | fails  | failed   |
+  | node     | create-order | passes | passed   |
+  | node     | create-order | fails  | failed   |
 
 ### Requirement: A delta that only removes requirements needs no acceptance test
 

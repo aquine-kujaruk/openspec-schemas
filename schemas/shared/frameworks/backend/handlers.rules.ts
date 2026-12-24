@@ -1,5 +1,6 @@
 import { existsSync, globSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, posix } from "node:path";
+import { moduleRoots } from "factory/sdk";
 import type { Layer, Options } from "factory/sdk";
 import ts from "typescript";
 import { handlerTransport, routeSources, selectedTransports, transportOf } from "./transports.ts";
@@ -89,7 +90,27 @@ function exportsHttpApp(file: { path: string; content: string }): boolean {
   return exportsApp && !startsServer;
 }
 
+/** Where each relative import of a file leads, from the project's root: a package is not the product's source and is left out. */
+function relativeImports(file: { path: string; content: string }): string[] {
+  const named: string[] = [];
+  const visit = (node: ts.Node): void => {
+    const specifier = ts.isImportDeclaration(node) || ts.isExportDeclaration(node)
+      ? node.moduleSpecifier
+      : ts.isCallExpression(node) && (node.expression.kind === ts.SyntaxKind.ImportKeyword || ts.isIdentifier(node.expression) && node.expression.text === "require")
+        ? node.arguments[0]
+        : undefined;
+    if (specifier !== undefined && ts.isStringLiteralLike(specifier) && specifier.text.startsWith(".")) named.push(specifier.text);
+    ts.forEachChild(node, visit);
+  };
+  visit(parse(file));
+
+  return named.map((name) => posix.join(dirname(file.path).replaceAll("\\", "/"), name));
+}
+
 export const handlers = (options: Options, allowEmptyLine = false): Layer => {
+  const roots = moduleRoots.of(options);
+  const endToEnd = options.e2e.includes("{module}") ? roots.testPattern("e2e") : options.e2e + "/**";
+  const insideEndToEnd = new RegExp(roots.testPath("e2e", ".+"));
   const transports = selectedTransports(options);
   const root = options.modules.replace(/\/\*$/, "");
   const router = join(root, "shared/framework/router");
@@ -154,6 +175,14 @@ export const handlers = (options: Options, allowEmptyLine = false): Layer => {
             message: "[transport-translates-results] provide the translation file for this transport",
           }))];
         },
+      },
+      {
+        id: "e2e-test-knows-only-the-call",
+        title: "an end-to-end test and its fixtures import the test library and fixtures, nothing from the product",
+        check: () => ctx.files().inFolder(endToEnd).should().adhereTo(
+          (file) => relativeImports(file).every((path) => insideEndToEnd.test(path)),
+          "[e2e-test-knows-only-the-call] import only the test library and fixtures: an end-to-end test knows how the product is called, never its source",
+        ).check(ctx.opts),
       },
       {
         id: "controller-methods-are-static",

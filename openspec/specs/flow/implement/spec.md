@@ -255,21 +255,24 @@ In a project whose artifacts live in GitHub, an implementer whose checkout lacks
   | GitHub           | holds the change | the files it has     |
   | the local folder | holds the change | the files it has     |
 
-### Requirement: Verify walks every call of a backend's entries on the real local product
+### Requirement: The framework workstream of a backend writes the end-to-end tests of its entries
 
-`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
+`@by:person` [`@origin:2026-12-24-e2e-proves-the-server`](https://github.com/aquine-kujaruk/openspec-schemas/issues/369)
 
-The verify skill SHALL tell the agent that, in a backend, a procedure of topic `local-walk` is the walk of its entries: it SHALL serve the product locally as the procedure says, make every call the procedure lists against the real local product, never against a double, and compare each answer with the one the procedure names, refusals included. It SHALL record the walk as passed only when every call gave the answer the procedure names, and as failed otherwise, which makes the change not verified.
+The skill of `backend-framework` SHALL tell the agent to write the end-to-end tests of each entry under the end-to-end root of the entry's module, `src/<module>/test/e2e/` at the defaults, to import only the test library and fixtures, and to call the product through the fixture of its transport in `src/shared/test/e2e/`, which starts the product once per worker. The implement skill SHALL tell the agent that a phase with an end-to-end task closes with the end-to-end gauge passing, whether or not the plan lists screens. The verify skill SHALL tell the agent that the end-to-end tests are the local proof of a backend's entries, and that a procedure of topic `production-walk` is carried out only after the deploy.
 
-#### Scenario Outline: a backend walk where `<answered>` records `<outcome>`
+#### Scenario Outline: the `<skill>` skill tells the agent `<what>`
 
-- **GIVEN** the verify skill the package installs <!-- verifySkill -->
-- **WHEN** the agent walks a backend change's calls and `<answered>` <!-- agentWalksCalls -->
-- **THEN** the skill tells it to record `<outcome>` <!-- skillTellsToRecord -->
+- **GIVEN** the `<skill>` skill the package installs <!-- installedSkill -->
+- **WHEN** the agent reads how a backend's entries are proved <!-- agentReadsEntryProof -->
+- **THEN** it tells the agent `<what>` <!-- skillTells -->
 
 ##### Examples:
 
-  | answered                                    | outcome                              |
-  | ------------------------------------------- | ------------------------------------ |
-  | every call gave the answer the procedure names | --procedure local-walk@local=passed  |
-  | one call gave another answer                | --procedure local-walk@local=failed  |
+  | skill             | what                                                                                  |
+  | ----------------- | ------------------------------------------------------------------------------------- |
+  | backend-framework | where the end-to-end test of an entry lives                                           |
+  | backend-framework | to import only the test library and fixtures                                          |
+  | backend-framework | to start the product once per worker from the fixture of its transport                |
+  | implement         | to close a phase that has an end-to-end task with the end-to-end gauge, screens or not |
+  | verify            | that a production-walk procedure is carried out only after the deploy                 |

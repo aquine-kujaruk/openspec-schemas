@@ -177,18 +177,29 @@ const isSpike = (dir: string, path: string, extension?: string): boolean => {
   return existsSync(file) && statSync(file).isFile();
 };
 
+/** A target that is an end-to-end file, folder or command. */
+const END_TO_END_TARGET = /(?:^|\/)e2e(?:\/|$)|\.e2e\.ts$|(?:^|\/)e2e\.config\.ts$|\bfactory gauge run e2e\b/;
+
+/** Whether a task of the spike workstream builds a screen: one whose every target is an end-to-end file, folder or command builds none. */
+const buildsScreen = (text: string): boolean => {
+  const targets = text.match(/`[^`\n]+`/g) ?? [];
+
+  return !targets.length || targets.some((target) => !END_TO_END_TARGET.test(target.slice(1, -1).trim()));
+};
+
 /**
  * A web change lists its screens, and each one is approved by whoever could decide it, names the
- * page the implementation builds, and names its spike, a throwaway HTML file in the change.
+ * page the implementation builds, and names its spike, a throwaway HTML file in the change. A plan
+ * with no screens may still carry the end-to-end tasks of the spike workstream.
  */
 const screenApproved: Rule = (c) => {
   if (!c.spike) return [];
-  const spiked = c.plan.phases.some((p) => p.tasks.some((t) => t.workstream === c.spike));
+  const spiked = c.plan.phases.some((p) => p.tasks.some((t) => t.workstream === c.spike && buildsScreen(t.text)));
   const found: FindingParams[] = spiked && !c.plan.screens.length
     ? [
         {
           rule: "screen-approved",
-          message: `the plan has tasks of ${c.spike}, the spike workstream, and lists no screen: list each screen under ## Screens, spiked under spikes/ and approved while planning`,
+          message: `the plan has tasks of ${c.spike}, the spike workstream, and lists no screen: list each screen under ## Screens, spiked under spikes/ and approved while planning; only a task whose every target is an end-to-end file or command needs none`,
         },
       ]
     : [];
