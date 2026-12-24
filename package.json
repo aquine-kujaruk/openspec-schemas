@@ -1,6 +1,6 @@
 {
   "name": "factory",
-  "version": "3.5.0",
+  "version": "4.0.0",
   "private": true,
   "description": "OpenSpec schemas, the resources they are built from and the packages built from them.",
   "type": "module",
