@@ -24,14 +24,6 @@ A domain contract named as a schema SHALL be an executable validation with its i
 
 **Why** TypeScript-only aliases in schema files passed for validation, and 34 domain classes lacked the role their scaffold names.
 
-### Decision: branch-by-responsibility · A branch lives with the responsibility it decides
-
-@origin:2026-11-28-change-control-review-fixes @applies:schemas,factory @enforced:S25,authorize-write-acceptance,use-case-branches-on-no-closed-set @by:person
-
-A branch that decides a domain policy SHALL live in the domain; a branch in a use case SHALL only coordinate whether to perform I/O, and SHALL NOT compare a value with a member of a domain closed set.
-
-**Why** A use case reads as orchestration; a policy branch inside it is a hidden state machine. The rubric row alone let `AuthorizeWriteUseCase` branch on `PathKind`.
-
 ### Decision: process-owns-topology · The Process aggregate owns ordering and cycles
 
 @origin:2026-11-27-domain-contracts-and-topology @applies:schemas,factory @enforced:value-object-holds-several-values,process-aggregate-unit-test @by:person
