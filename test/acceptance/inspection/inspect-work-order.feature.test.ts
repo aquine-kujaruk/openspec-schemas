@@ -926,4 +926,60 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
   })
+
+  describe('Rule: The report names each ticked task that keeps a change not verified', () => {
+    // Line 292
+    test('`2` unproved and `1` proved ticked task(s) make the change `not verified` and the report names `2`', async () => {
+      const steps = createSteps()
+
+      // Given a built change with `0` scenario(s)
+      await steps.builtChangeWithScenarios('0')
+      // And every check of its workstreams passes
+      await steps.everyCheckPasses()
+      // And its plan has `2` ticked task(s) whose paths did not change and `1` whose paths changed
+      await steps.tickedTasksByState('2', '1')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And the report names `2` unproved task(s) and no proved one
+      await steps.reportNamesUnprovedTasks('2')
+    })
+
+    // Line 292
+    test('`0` unproved and `1` proved ticked task(s) make the change `verified` and the report names `0`', async () => {
+      const steps = createSteps()
+
+      // Given a built change with `0` scenario(s)
+      await steps.builtChangeWithScenarios('0')
+      // And every check of its workstreams passes
+      await steps.everyCheckPasses()
+      // And its plan has `0` ticked task(s) whose paths did not change and `1` whose paths changed
+      await steps.tickedTasksByState('0', '1')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And the report names `0` unproved task(s) and no proved one
+      await steps.reportNamesUnprovedTasks('0')
+    })
+
+    // Line 292
+    test('`0` unproved and `0` proved ticked task(s) make the change `verified` and the report names `0`', async () => {
+      const steps = createSteps()
+
+      // Given a built change with `0` scenario(s)
+      await steps.builtChangeWithScenarios('0')
+      // And every check of its workstreams passes
+      await steps.everyCheckPasses()
+      // And its plan has `0` ticked task(s) whose paths did not change and `0` whose paths changed
+      await steps.tickedTasksByState('0', '0')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And the report names `0` unproved task(s) and no proved one
+      await steps.reportNamesUnprovedTasks('0')
+    })
+  })
 })

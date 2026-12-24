@@ -165,6 +165,7 @@ export class InspectionController extends BaseController {
       ...data.scenarios.filter(({ vouchedBy }) => vouchedBy).map(({ spec }) => `  by the person's word: ${spec}`),
       ...data.unproved.map(({ result, spec, scenario }) => `  ${result}: ${spec} · ${scenario || "no generated test ran"}`),
       `- checks: ${data.failing.length ? `failing in ${data.failing.map(({ workstream }) => workstream).join(", ")}` : "every check passes"}`,
+      ...data.taskReport,
       `- review: ${review.state === "run" ? `run, ${review.warnings.length} warning(s)` : `${review.state} (${review.note})`}`,
     ];
 

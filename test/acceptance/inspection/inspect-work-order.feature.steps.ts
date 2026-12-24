@@ -46,6 +46,8 @@ export function createSteps() {
   let e2e: E2eResultParams[] = [];
   let failedE2e: string | undefined;
   let ticked: string | undefined;
+  let planTasks: string[] = [];
+  let closedTasks: string[] = [];
   let pathFacts: { changed?: string[]; known?: string[]; ignored?: string[]; present?: string[] } = {};
   const product = new Map([["src/orders/domain/order.entity.ts", "export class OrderEntity {}"]]);
   const before = [...product];
@@ -221,6 +223,14 @@ export function createSteps() {
       expect(Object.hasOwn(states, state)).toBe(true);
       pathFacts = states[state]!;
     },
+    tickedTasksByState(pending: string, closed: string): void {
+      const paths = (state: string, count: string) => Array.from({ length: Number(count) }, (_, i) => `src/orders/${state}-${i + 1}.ts`);
+      const unchanged = paths("pending", pending);
+      const changed = paths("closed", closed);
+      planTasks = [...unchanged, ...changed].map((path) => `write \`${path}\``);
+      closedTasks = changed.map((path) => `write \`${path}\``);
+      pathFacts = { changed, known: unchanged };
+    },
 
     // Action
     async verifyChange(): Promise<void> {
@@ -232,7 +242,7 @@ export function createSteps() {
           platform: platformName,
           procedures: tagged ? [{ slug: PROCEDURE, environments: [tagged], declined: probedAs === "declined" }] : [],
           review: { hasRubric: true, configured: auditConfigured, keyVariable: "OPENAI_API_KEY" },
-          tickedTasks: ticked ? [{ text: ticked }] : [],
+          tickedTasks: [...(ticked ? [ticked] : []), ...planTasks].map((text) => ({ text })),
         },
         gauges,
         checkFailures,
@@ -240,7 +250,7 @@ export function createSteps() {
         workstreamOwners,
         endToEnd: failedE2e ? [{ test: failedE2e, result: "failed" }] : e2e,
         warnings: auditWarnings,
-        ...(ticked ? { changed: ["src/orders/index.ts", ...(pathFacts.changed ?? [])], known: ["src/orders/index.ts", ...(pathFacts.known ?? [])] } : {}),
+        ...(ticked || planTasks.length ? { changed: ["src/orders/index.ts", ...(pathFacts.changed ?? [])], known: ["src/orders/index.ts", ...(pathFacts.known ?? [])] } : {}),
         ignored: pathFacts.ignored,
         present: pathFacts.present,
       });
@@ -307,6 +317,11 @@ export function createSteps() {
     },
     filesWrittenIntoChange(files: string): void {
       expect([...records.evidenceFiles.keys()].filter((file) => file.startsWith("openspec/changes/"))).toHaveLength(Number(files));
+    },
+    reportNamesUnprovedTasks(named: string): void {
+      const unproved = certificate.taskReport.filter((line) => line.startsWith("  unproved: "));
+      expect(unproved).toHaveLength(Number(named));
+      for (const task of closedTasks) expect(certificate.taskReport.join("\n")).not.toContain(task);
     },
   };
 
