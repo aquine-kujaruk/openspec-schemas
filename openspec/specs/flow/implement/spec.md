@@ -276,3 +276,56 @@ The skill of `backend-framework` SHALL tell the agent to write the end-to-end te
   | backend-framework | to start the product once per worker from the fixture of its transport                |
   | implement         | to close a phase that has an end-to-end task with the end-to-end gauge, screens or not |
   | verify            | that a production-walk procedure is carried out only after the deploy                 |
+
+### Requirement: The fixture a backend's skill shows stops what it starts
+
+`@by:person` [`@origin:2026-12-24-e2e-outside-duplication`](https://github.com/aquine-kujaruk/openspec-schemas/issues/375)
+
+The fixture of the HTTP transport that the skill of `backend-framework` shows SHALL start the product in a process group of its own and SHALL stop that whole group when the worker ends, so that no process the command started outlives the run. It SHALL give the product only the environment variables its command names, never the worker's whole environment. It SHALL call the product until it answers before it gives the tests the call, and SHALL fail when the product ends first or does not answer in time. It SHALL start the product from the first test that asks for it. The skill SHALL warn that nothing may start at module level, because the test library evaluates a fixture file in the runner as well as in each worker, and that a call which sets the `host` header goes through `node:http`, because Node's `fetch` drops that header.
+
+#### Scenario Outline: the `<skill>` skill shows a fixture that `<does>`
+
+- **GIVEN** the `<skill>` skill the package installs <!-- installedSkill -->
+- **WHEN** the agent reads the fixture of the HTTP transport <!-- agentReadsFixture -->
+- **THEN** the fixture `<does>` <!-- fixtureDoes -->
+
+##### Examples:
+
+  | skill             | does                                                                      |
+  | ----------------- | ------------------------------------------------------------------------- |
+  | backend-framework | starts the product in a process group of its own and stops the whole group |
+  | backend-framework | gives the product only the variables its command names                    |
+  | backend-framework | calls the product until it answers                                        |
+  | backend-framework | starts the product from the first test that asks for it                   |
+
+#### Scenario Outline: the `<skill>` skill warns the agent `<warning>`
+
+- **GIVEN** the `<skill>` skill the package installs <!-- installedSkill -->
+- **WHEN** the agent reads how the fixture of a transport is written <!-- agentReadsFixtureText -->
+- **THEN** it warns the agent `<warning>` <!-- skillWarns -->
+
+##### Examples:
+
+  | skill             | warning                                                              |
+  | ----------------- | -------------------------------------------------------------------- |
+  | backend-framework | that the test library evaluates a fixture file in the runner too      |
+  | backend-framework | that a call which sets the host header goes through node:http         |
+
+### Requirement: The framework skills say what the duplication limit counts among end-to-end files
+
+`@by:person` [`@origin:2026-12-24-e2e-outside-duplication`](https://github.com/aquine-kujaruk/openspec-schemas/issues/375)
+
+The skills of `backend-framework` and `react-framework` SHALL tell the agent that `duplication-below-threshold` leaves every `*.e2e.ts` file out and counts the fixtures, so that an end-to-end test is written whole in its own file, one test per call or per journey, and what several tests share is a fixture.
+
+#### Scenario Outline: the `<skill>` skill says the duplication limit `<counts>`
+
+- **GIVEN** the `<skill>` skill the package installs <!-- installedSkill -->
+- **WHEN** the agent reads how an end-to-end test is written <!-- agentReadsEndToEndTest -->
+- **THEN** it says the duplication limit `<counts>` <!-- skillSaysLimitCounts -->
+
+##### Examples:
+
+  | skill             | counts                                        |
+  | ----------------- | --------------------------------------------- |
+  | backend-framework | leaves end-to-end tests out and counts fixtures |
+  | react-framework   | leaves end-to-end tests out and counts fixtures |

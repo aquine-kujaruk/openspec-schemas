@@ -714,3 +714,24 @@ The plan instruction of `clean-backend` SHALL say that each workstream proves it
   | knows only how the product is called                                      |
   | shares its server and makes its own data                                  |
   | leaves to a production-walk procedure only what needs the deployed product |
+
+### Requirement: The skills name where the upgrade guide is
+
+`@by:person` [`@origin:2026-12-24-e2e-outside-duplication`](https://github.com/aquine-kujaruk/openspec-schemas/issues/375)
+
+The texts a project's agent reads SHALL name the upgrade guide by the place a project holds it, `node_modules/factory/docs/upgrading.md`, never by its path in the repository of the packages. The plan skill SHALL name it where it says what an `outdated` line is. The setup skill SHALL name it where it pins the command at a new version and where it relays an `outdated` line. The question policy `ask-on-commitment` SHALL name it where it asks how to migrate a product.
+
+#### Scenario Outline: the `<text>` names the upgrade guide where it says `<where>`
+
+- **GIVEN** the `<text>` the package installs <!-- installedText -->
+- **WHEN** the agent reads where it says `<where>` <!-- agentReadsWhere -->
+- **THEN** it names `node_modules/factory/docs/upgrading.md` <!-- textNamesGuide -->
+
+##### Examples:
+
+  | text                              | where                                   |
+  | --------------------------------- | --------------------------------------- |
+  | plan skill                        | what an outdated line is                |
+  | setup skill                       | to pin the command at a new version     |
+  | setup skill                       | to relay an outdated line               |
+  | question policy ask-on-commitment | how to migrate a product                |

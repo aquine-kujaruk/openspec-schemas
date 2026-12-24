@@ -706,9 +706,9 @@ For a product of any platform, `factory gauge run e2e [--module <module>] [--rep
 
 ### Requirement: Duplication counts code with the same shape
 
-`@by:person` [`@origin:2026-11-30-checks-see-what-the-editor-sees`](https://github.com/aquine-kujaruk/openspec-schemas/issues/239)
+`@by:person` [`@origin:2026-12-24-e2e-outside-duplication`](https://github.com/aquine-kujaruk/openspec-schemas/issues/375)
 
-`duplication-below-threshold` SHALL detect structural clones, where names and literals differ but the code has the same shape, and SHALL fail when more than 2 % of the product's lines are duplicated.
+`duplication-below-threshold` SHALL detect structural clones, where names and literals differ but the code has the same shape, and SHALL fail when more than 2 % of the product's lines are duplicated. It SHALL leave out every end-to-end test, a file named `*.e2e.ts`, of a product of any platform: an end-to-end test is written whole in its own file, one test per call or per journey. It SHALL count every other file under an end-to-end root like the rest of the product, the fixtures those tests share (`*.fixture.ts`) among them.
 
 #### Scenario Outline: `<duplication>` makes `duplication-below-threshold` `<result>`
 
@@ -722,6 +722,22 @@ For a product of any platform, `factory gauge run e2e [--module <module>] [--rep
   | --------------------------------------------------------------------- | ------ |
   | two controllers repeat the same 12-line wiring with different names   | broken |
   | nothing is repeated                                                   | kept   |
+
+#### Scenario Outline: clones in `<file>` of the `<platform>` product make `duplication-below-threshold` `<result>`
+
+- **GIVEN** a project with a node product `api` and a web product `web` <!-- projectWithNodeAndWebProducts -->
+- **AND** the file `<file>` repeats the same steps in several clone groups <!-- fileWithClones -->
+- **WHEN** the whole-product checks of the `<platform>` product run <!-- wholeProductChecksOfPlatformRun -->
+- **THEN** `duplication-below-threshold` is `<result>` <!-- duplicationCheckResult -->
+
+##### Examples:
+
+  | platform | file                                              | result |
+  | -------- | ------------------------------------------------- | ------ |
+  | node     | apps/api/src/orders/test/e2e/create-order.e2e.ts  | kept   |
+  | node     | apps/api/src/shared/test/e2e/http.fixture.ts      | broken |
+  | web      | apps/web/src/desk/test/e2e/morning.e2e.ts         | kept   |
+  | web      | apps/web/src/shared/test/e2e/journey.fixture.ts   | broken |
 
 ### Requirement: The check sees every error the editor shows
 
@@ -822,14 +838,28 @@ The type check SHALL apply the compiler options of the product's schema. When th
 
 ### Requirement: The end-to-end tests of a web product count only in its own checks
 
-`@by:person` [`@origin:2026-12-06-e2e-inside-the-product`](https://github.com/aquine-kujaruk/openspec-schemas/issues/335)
+`@by:person` [`@origin:2026-12-24-e2e-outside-duplication`](https://github.com/aquine-kujaruk/openspec-schemas/issues/375)
 
-The end-to-end tests of a web product, their helpers and their `e2e.config.ts` SHALL live in that product's folder and SHALL count only in its whole-product checks. `no-unused-files` and `no-unused-exports` of a web product SHALL count its end-to-end tests and its `e2e.config.ts` as reached, and SHALL report an end-to-end test left at the repository root of a project with products. The whole-product checks of any other product, `duplication-below-threshold` among them, SHALL leave the web product's end-to-end tests out.
+The end-to-end tests of a web product, their helpers and their `e2e.config.ts` SHALL live in that product's folder and SHALL count only in its whole-product checks. `no-unused-files` and `no-unused-exports` of a web product SHALL count its end-to-end tests and its `e2e.config.ts` as reached, and SHALL report an end-to-end test left at the repository root of a project with products. The whole-product checks of any other product, `duplication-below-threshold` among them, SHALL leave the web product's end-to-end files out. `duplication-below-threshold` of the web product itself SHALL count the helpers of its end-to-end tests and SHALL leave the tests out.
 
 #### Scenario Outline: clones in an end-to-end test of the web product make `duplication-below-threshold` of the `<platform>` product `<result>`
 
 - **GIVEN** a project with a node product `api` and a web product `web` <!-- projectWithNodeAndWebProducts -->
 - **AND** an end-to-end test of `web` that repeats the same steps in several clone groups <!-- webEndToEndTestWithClones -->
+- **WHEN** the whole-product checks of the `<platform>` product run <!-- wholeProductChecksOfPlatformRun -->
+- **THEN** `duplication-below-threshold` is `<result>` <!-- duplicationCheckResult -->
+
+##### Examples:
+
+  | platform | result |
+  | -------- | ------ |
+  | node     | kept   |
+  | web      | kept   |
+
+#### Scenario Outline: clones in a helper of the end-to-end tests of the web product make `duplication-below-threshold` of the `<platform>` product `<result>`
+
+- **GIVEN** a project with a node product `api` and a web product `web` <!-- projectWithNodeAndWebProducts -->
+- **AND** a helper of the end-to-end tests of `web` that repeats the same steps in several clone groups <!-- webEndToEndHelperWithClones -->
 - **WHEN** the whole-product checks of the `<platform>` product run <!-- wholeProductChecksOfPlatformRun -->
 - **THEN** `duplication-below-threshold` is `<result>` <!-- duplicationCheckResult -->
 

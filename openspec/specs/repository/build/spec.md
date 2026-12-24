@@ -278,3 +278,48 @@ The command a built package carries SHALL offer the commands a project runs and 
   | backend | clean-cli, clean-lambda, spec-plan | release            | absent   |
   | backend | clean-cli, clean-lambda, spec-plan | proof              | absent   |
   | backend | clean-cli, clean-lambda, spec-plan | expect             | absent   |
+
+### Requirement: A built package's command carries the upgrade guide
+
+`@by:person` [`@origin:2026-12-24-e2e-outside-duplication`](https://github.com/aquine-kujaruk/openspec-schemas/issues/375)
+
+The command a built package carries SHALL hold the repository's upgrade guide, `docs/upgrading.md`, as it is written and at that same path, so that a project that installs the command reads it at `node_modules/factory/docs/upgrading.md` on any machine. The guide SHALL be one of the resources the package is built from: a freshness check SHALL report a built package as stale once the guide is edited. When the repository holds no upgrade guide the build SHALL fail naming it and SHALL leave no built package.
+
+#### Scenario Outline: the command built into `<package>` holds the upgrade guide at `<path>`
+
+- **GIVEN** a package manifest `<package>` listing the schemas `<listed>` <!-- manifestListingSchemas -->
+- **WHEN** the package `<package>` is built <!-- buildPackage -->
+- **THEN** the built command holds the repository's upgrade guide at `<path>` <!-- builtCommandHoldsGuide -->
+
+##### Examples:
+
+  | package | listed               | path              |
+  | ------- | -------------------- | ----------------- |
+  | backend | clean-cli, spec-plan | docs/upgrading.md |
+
+#### Scenario Outline: `<package>` is reported `<freshness>` once the upgrade guide `<resource>` is `<state>`
+
+- **GIVEN** the package `<package>` was built <!-- packageWasBuilt -->
+- **AND** the resource `<resource>` is `<state>` since that build <!-- resourceStateSinceBuild -->
+- **WHEN** the freshness of `<package>` is checked <!-- checkFreshness -->
+- **THEN** the package is reported `<freshness>` <!-- packageReportedAs -->
+
+##### Examples:
+
+  | package | resource          | state  | freshness |
+  | ------- | ----------------- | ------ | --------- |
+  | backend | docs/upgrading.md | edited | stale     |
+
+#### Scenario Outline: a repository with no upgrade guide stops the build of `<package>` naming `<name>`
+
+- **GIVEN** a package manifest `<package>` listing the schemas `<listed>` <!-- manifestListingSchemas -->
+- **AND** the repository holds no upgrade guide <!-- repositoryWithoutGuide -->
+- **WHEN** the package `<package>` is built <!-- buildPackage -->
+- **THEN** the build fails naming `<name>` <!-- buildFailsNaming -->
+- **AND** `<builtPackages>` built package(s) called `<package>` exist <!-- builtPackagesCalled -->
+
+##### Examples:
+
+  | package | listed    | name              | builtPackages |
+  | ------- | --------- | ----------------- | ------------- |
+  | backend | clean-cli | docs/upgrading.md | 0             |
