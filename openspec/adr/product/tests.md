@@ -16,10 +16,18 @@ Semantic acceptance cases SHALL declare the expected answer independently of any
 
 **Why** The expected verdict describes the rule. A change in evaluator calls for new measurements of the same cases.
 
-### Decision: every-test-inside-its-product · A product's tests live in its folder, the end-to-end ones too
+### Decision: every-test-inside-its-product · A product's tests live in its modules
 
-@origin:2026-12-06-e2e-inside-the-product @applies:schemas,factory @enforced:no-unused-files,implementer-spec @by:person
+@origin:2026-12-24-tests-live-in-their-module @applies:schemas,factory @enforced:tests-live-in-their-module,every-file-in-a-zone,no-unused-files,implementer-spec @by:person
 
-In a project with products, every test of a product SHALL live in that product's folder: its acceptance, integration and unit tests under their roots, and the end-to-end tests of a web product, with their helpers and `e2e.config.ts`, under its end-to-end root. No test folder SHALL be shared by several products at the repository root.
+In a product with module packages nothing about its tests SHALL be global. Every test SHALL live in the test root of its kind inside a module, `<modules>/<module>/test/<kind>/`, the end-to-end tests of a web product among them, with the fixtures that support it (`<x>.fixture.ts`). What belongs to no feature module SHALL live in the test roots of `shared`. The entry SHALL be the only file of the product's code outside its modules, and the product's own `test/` folder SHALL hold nothing. A module's tests SHALL import the fixtures of `shared` and never those of another module. In a product whose modules are folders, every test SHALL live in that product's folder, under its roots. No test folder SHALL be shared by several products at the repository root.
 
-**Why** The person: every other test is already inside its module or its area, so the end-to-end tests of the web have no reason to sit outside it. Inside, the write guard, the checks and a reader find them with the product they prove.
+**Why** The person, 2026-12-24: with module packages nothing is global. A test outside every module is checked by no module's cached check, is owned by no workstream, and invites the next one beside it.
+
+### Decision: test-kinds-by-layer · Each layer has one kind of test, and a backend's framework has none
+
+@origin:2026-12-24-tests-live-in-their-module @applies:schemas @enforced:every-file-in-a-zone,tests-live-in-their-module,clean-backend-plan-instruction @by:person
+
+The kinds of test SHALL be four, each for one layer. Acceptance and unit tests prove the core. Integration tests prove infrastructure: a repository implementation over an in-memory adapter, or an adapter against the real system. End-to-end tests prove the framework of a web product. The framework of a backend SHALL have no kind of test: the agent proves it by calling the served product, locally before the change merges and in production after the deploy, following the product's `local-walk` procedure. A test of a kind the schema does not give SHALL NOT be written, there or anywhere else.
+
+**Why** The person, 2026-12-24: a test of a route repeats what acceptance already proves about the use case and proves nothing about the product that is served. Only a call to the real product shows that the route, its wiring and its deployment answer.
