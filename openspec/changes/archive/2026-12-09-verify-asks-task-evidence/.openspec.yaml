@@ -1,0 +1,6 @@
+schema: spec-plan
+created: 2026-12-09
+x-linked: [ verify-proves-tasks-by-kind ]
+skip_specs: true
+x-stage: "Phase 1: Agents read which evidence proves each kind of task"
+x-verified: 9acf65b432176bc4f7805ff83c2ea6673248a1add8e659b1d9a8724c75c12be5

@@ -9,7 +9,7 @@ import {
 } from "../schemas/inspect-work-order.schema.ts";
 
 import type { CheckFailureParams, ProcedureEvidenceParams, QualityCertificateParams } from "../schemas/quality-certificate.schema.ts";
-import type { TaskProofParams } from "../schemas/task-proof.schema.ts";
+import type { TaskKindParams, TaskProofParams } from "../schemas/task-proof.schema.ts";
 import { GaugeValueObject } from "../value-objects/gauge.value-object.ts";
 import { ScenarioResultValueObject } from "../value-objects/scenario-result.value-object.ts";
 
@@ -33,6 +33,12 @@ const DELETES = /\b(?:delete[sd]?|remove[sd]?)\b/i;
 
 /** A task that checks or reads, and may change nothing. */
 const UNCHANGED_TAG = /@unchanged\s*$/;
+
+/** A command verify may run: it starts with a known tool, possibly after environment assignments. */
+const TASK_COMMAND = /^(?:[A-Za-z_]\w*=(?:"[^"]*"|'[^']*'|\S)*\s+)*(?:pnpm|node|npx|git|apm)(?:\s|$)/;
+
+/** The runs of the commands the ticked tasks name, by command. */
+type CommandRuns = Record<string, ResourceRunParams>;
 
 export class FinalInspectionEntity {
   readonly name!: string;
@@ -68,35 +74,73 @@ export class FinalInspectionEntity {
       .filter(Boolean))];
   }
 
+  /** The first command a task names in backticks, when it names one verify may run. */
+  static commandNamedIn(task: string): string | undefined {
+    return [...task.matchAll(/`([^`\n]+)`/g)].map((match) => match[1]!.trim()).find((named) => TASK_COMMAND.test(named));
+  }
+
   /** Every file path the ticked tasks name, for the repository to look up. */
   get namedPaths(): string[] {
     return [...new Set(this.tickedTasks.flatMap(({ text }) => FinalInspectionEntity.pathsNamedIn(text)))];
   }
 
-  taskProofs({ changed, known, ignored, present }: PathFacts): TaskProofParams[] {
+  /** The commands verify runs to prove the ticked checks and artifacts, each once. */
+  commandsToRun(facts: PathFacts): string[] {
+    return [...new Set(this.sortedTasks(facts).flatMap(({ kind, command }) => kind !== "change" && command ? [command] : []))];
+  }
+
+  taskProofs(facts: PathFacts, runs: CommandRuns = {}): TaskProofParams[] {
+    const touched = (named: string) => (facts.changed ?? []).some((path) => FinalInspectionEntity.matches(named, path));
+
+    return this.sortedTasks(facts).map(({ text, workstream, kind, paths, command }): TaskProofParams => {
+      const proof = { task: text, workstream, kind, paths };
+
+      if (kind === "change")
+        return paths.some(touched) ? proof : { ...proof, missing: `names ${FinalInspectionEntity.quoted(paths)}, none of which changed on the branch` };
+
+      if (!command)
+        return { ...proof, missing: kind === "check"
+          ? "names no command verify can run to prove it"
+          : `names ${FinalInspectionEntity.quoted(paths)}, which the branch cannot show, and no command verify can run to prove it` };
+
+      const exit = runs[command]?.status ?? null;
+
+      return exit === 0
+        ? { ...proof, command, exit }
+        : { ...proof, command, exit, missing: `names \`${command}\`, which exited ${exit ?? "without a status"}` };
+    });
+  }
+
+  private sortedTasks({ changed, known, ignored, present }: PathFacts) {
     if (!changed) return [];
 
-    const matches = (named: string, path: string) =>
-      path === named || path.startsWith(`${named}/`) || path.endsWith(`/${named}`);
-
     const candidates = [...new Set([...(known ?? []), ...changed])];
-    const touched = (named: string) => changed.some((path) => matches(named, path));
 
     return this.tickedTasks.flatMap(({ text, workstream }) => {
       const paths = FinalInspectionEntity.pathsNamedIn(text)
-        .filter((named) => FILE_NAME.test(named) || candidates.some((path) => matches(named, path)));
+        .filter((named) => FILE_NAME.test(named) || candidates.some((path) => FinalInspectionEntity.matches(named, path)));
 
       if (!paths.length) return [];
 
       const deletes = DELETES.test(text);
 
-      const exempt = (named: string) =>
-        OUTSIDE_REPOSITORY.test(named) || ignored.includes(named) || (deletes && !present.includes(named));
+      const touched = (named: string) => changed.some((path) => FinalInspectionEntity.matches(named, path));
 
-      const proved = UNCHANGED_TAG.test(text) || paths.some(touched) || paths.every(exempt);
+      const unseen = (named: string) => !touched(named) && (
+        OUTSIDE_REPOSITORY.test(named) || ignored.includes(named) || (deletes && !present.includes(named)));
 
-      return [{ task: text, workstream, paths, unchanged: proved ? [] : paths.filter((named) => !exempt(named)) }];
+      const kind: TaskKindParams = UNCHANGED_TAG.test(text) ? "check" : paths.every(unseen) ? "artifact" : "change";
+
+      return [{ text, workstream, kind, paths, command: FinalInspectionEntity.commandNamedIn(text) }];
     });
+  }
+
+  private static matches(named: string, path: string): boolean {
+    return path === named || path.startsWith(`${named}/`) || path.endsWith(`/${named}`);
+  }
+
+  private static quoted(paths: string[]): string {
+    return paths.map((path) => `\`${path}\``).join(", ");
   }
 
   get builds(): boolean {

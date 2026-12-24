@@ -61,6 +61,7 @@ describe("the final inspection repository", () => {
         knownPaths: () => [],
         ignoredPaths: () => [],
         presentPaths: () => [],
+        async runTaskCommand() { return { status: 0, output: "" }; },
         async save(record) { files.writeEvidence(record); },
       };
       const inspections = new FinalInspectionRepositoryImplementation(adapter);
@@ -171,6 +172,32 @@ describe("the final inspection repository", () => {
       expect(await inspections.ignoredPaths(named)).toEqual([".vercel/output/config.json"]);
       expect(await inspections.presentPaths(named)).toEqual([".vercel/output/config.json", "tracked.json"]);
       expect(await inspections.ignoredPaths([])).toEqual([]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("runs a command a ticked task names from the root of the repository and returns its exit code", async () => {
+    const root = mkdtempSync(join(tmpdir(), "task-command-"));
+
+    try {
+      writeFileSync(join(root, "marker.json"), "{}\n");
+      const files = new QualityCertificateFileAdapter(root, ORDERS, async () => []);
+      const adapter = new FinalInspectionAdapter(root, {
+        snapshot: {
+          name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],
+          platform: "node", review: { hasRubric: false, keyVariable: "REVIEW_API_KEY", configured: false },
+        },
+        auditEnvironment: {},
+        findWorkstream: () => undefined,
+      }, files);
+
+      const inspections = new FinalInspectionRepositoryImplementation(adapter);
+      const passing = await inspections.runTaskCommand(`node -e "process.exit(require('fs').existsSync('marker.json') ? 0 : 3)"`);
+      const failing = await inspections.runTaskCommand(`node -e "console.error('broken'); process.exit(1)"`);
+
+      expect(passing.status).toBe(0);
+      expect(failing).toEqual({ status: 1, output: "broken" });
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

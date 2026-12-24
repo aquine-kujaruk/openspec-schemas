@@ -158,11 +158,15 @@ describe("Rule: The plan instruction says how verify proves a task", () => {
     for (const name of SCHEMAS) {
       const instruction = await planInstructionOf(name);
 
-      // it says a task may name what it reads and verify needs one named path to change
+      // it says a task may name what it reads and verify proves each kind of task by its evidence
       expect(instruction, name).toContain("may name what it follows or reads");
-      expect(instruction, name).toContain("Verify proves a ticked task when one path it names changed on the branch");
+      expect(instruction, name).toContain("A change is proved when one path it names changed on the branch");
+      // it says an artifact names the command that proves it
+      expect(instruction, name).toContain("names in backticks the command that proves it, and is proved when verify runs that command and it exits 0");
       // it says a task that may change nothing ends with `@unchanged` and names its command
       expect(instruction, name).toContain("ends with `@unchanged` and names in backticks the command that checks it");
+      // it says rewording a task proves nothing
+      expect(instruction, name).toContain("Rewording or retagging a task proves nothing");
     }
   });
 });
