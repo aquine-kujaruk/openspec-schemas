@@ -1,7 +1,7 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
 import { expect } from "vitest";
-import { PublishArtifactsUseCase } from "../../../factory/planning/application/use-cases/publish-artifacts.use-case.ts";
+import { PublishArchivedArtifactsUseCase } from "../../../factory/planning/application/use-cases/publish-archived-artifacts.use-case.ts";
 import { StandardizeSaga } from "../../../factory/standardization/framework/sagas/standardize.saga.ts";
 import { StandardizeWorkOrderUseCase } from "../../../factory/standardization/application/use-cases/standardize-work-order.use-case.ts";
 import {
@@ -69,7 +69,7 @@ export function createSteps() {
 
       const deltas = (await repository.listDeltas(name)).map(({ path, text }) => ({ path: path.replace(/^openspec\//, ""), text }));
       github.seed(name, [{ path: "plan.md", text: await repository.readPlan(name) }, { path: ".openspec.yaml", text: "schema: clean-backend\n" }, ...deltas]);
-      const { plan } = await new PublishArtifactsUseCase(github).execute(name, { origin });
+      const { plan } = await new PublishArchivedArtifactsUseCase(github).execute(name, origin);
 
       return { issues: github.github.issues.map(({ number }) => number), url: `https://example.test/issues/${plan}` };
     },
@@ -184,10 +184,10 @@ export function createSteps() {
 
   const requirementTags = (): string => blockAt(repository.readDrawing(SPEC) ?? "", "Requirement", "Orders are listed").split("\n")[2] ?? "";
 
-  const addDecision = (order: Planned, slug: string, area: string, topic: string, tag = "@adds"): void => {
+  const addDecision = (order: Planned, slug: string, area: string, topic: string, tag = "@adds", base?: string): void => {
     order.decisions.push({
       slug,
-      tags: [tag, `@area:${area}`, `@topic:${topic}`, ...DECISION_TAGS],
+      tags: [tag, `@area:${area}`, `@topic:${topic}`, ...DECISION_TAGS, ...(base ? [`@base:${base}`] : [])],
     });
   };
 
@@ -201,9 +201,7 @@ export function createSteps() {
       for (const slug of withoutNone(before)) standing.set(slug, ORIGIN);
     },
     verifiedChangeDecisionTagged(change: string, slug: string, tag: string): void {
-      const order = planned(change);
-      addDecision(order, slug, "product", "money", tag);
-      if (tag !== "@adds") order.decisions.at(-1)!.tags.push(`@base:${ORIGIN}`);
+      addDecision(planned(change), slug, "product", "money", tag, tag === "@adds" ? undefined : ORIGIN);
     },
     verifiedChangeLivingInAdds(change: string, place: string, kind: string): void {
       livesIn(place);
@@ -236,9 +234,7 @@ export function createSteps() {
       standing.set(target, currentOrigin);
     },
     planModifiesAsSeen(change: string, target: string, seenOrigin: string): void {
-      const order = planned(change);
-      addDecision(order, target, "product", "money", `@modifies:${target}`);
-      order.decisions.at(-1)!.tags.push(`@base:${seenOrigin}`);
+      addDecision(planned(change), target, "product", "money", `@modifies:${target}`, seenOrigin);
     },
     verifiedChangeAddsDecisionIn(change: string, slug: string, area: string, topic: string): void {
       addDecision(planned(change), slug, area, topic);

@@ -9,8 +9,8 @@ it.each([true, false])("raises feedback only when quality control hands the stag
   const check = vi.fn(async () => ({ hold, feedback: handsBack ? findings : [] }));
   const raise = vi.fn(async () => {});
 
-  await expect(new HoldStageSaga({ loadStages: async () => [], check, raise }).execute(true)).resolves.toBe(hold);
-  expect(check).toHaveBeenCalledWith(true, [], undefined);
+  await expect(new HoldStageSaga({ loadStages: async () => [], check, raise }).execute()).resolves.toBe(hold);
+  expect(check).toHaveBeenCalledWith([], undefined);
   if (handsBack) expect(raise).toHaveBeenCalledWith("add-orders", ["checks failed"]);
   else expect(raise).not.toHaveBeenCalled();
 });
@@ -18,8 +18,8 @@ it.each([true, false])("raises feedback only when quality control hands the stag
 it("hands the session of the finishing agent to the check", async () => {
   const check = vi.fn(async () => ({ hold, feedback: [] }));
 
-  await new HoldStageSaga({ loadStages: async () => [], check, raise: async () => {} }).execute(false, "s-1");
-  expect(check).toHaveBeenCalledWith(false, [], "s-1");
+  await new HoldStageSaga({ loadStages: async () => [], check, raise: async () => {} }).execute("s-1");
+  expect(check).toHaveBeenCalledWith([], "s-1");
 });
 
 it.each(["loadStages", "check", "raise"] as const)("propagates a failure in %s", async (edge) => {

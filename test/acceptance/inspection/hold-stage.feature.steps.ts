@@ -2,6 +2,7 @@
 
 import { expect } from "vitest";
 import { HoldStageUseCase } from "../../../factory/inspection/application/use-cases/hold-stage.use-case.ts";
+import { HoldTurnUseCase } from "../../../factory/inspection/application/use-cases/hold-turn.use-case.ts";
 import type { StageAwaitingParams, StageRecordParams, StageWorkstream } from "../../../factory/inspection/domain/schemas/stage-hold.schema.ts";
 import type { StageHoldValueObject } from "../../../factory/inspection/domain/value-objects/stage-hold.value-object.ts";
 import { InMemoryStageHoldRepository } from "./repositories/in-memory-stage-hold.repository.ts";
@@ -16,7 +17,8 @@ const streams: StageWorkstream[] = [
 
 export function createSteps() {
   const repository = new InMemoryStageHoldRepository();
-  const check = new HoldStageUseCase(repository);
+  const holdHelper = new HoldStageUseCase(repository);
+  const holdMain = new HoldTurnUseCase(repository);
   let building = 1;
   let made = "clean-backend";
   let failed = 0;
@@ -109,6 +111,7 @@ export function createSteps() {
           name: index === 0 ? CHANGE : `${CHANGE}-${index + 1}`,
           process: made,
           line: built,
+          helper: false,
           pendingFeedback: currentStage === "feedback awaiting a decision",
           ...(startedBy ? { owner: startedBy } : {}),
           phases: [
@@ -127,18 +130,23 @@ export function createSteps() {
         artifactsIn,
         unpublished,
       });
-      const stages = await Promise.all((await repository.listBuilding()).map(async (stage) => ({ stage, workstreams: await repository.listWorkstreams() })));
+      const stagesOf = async (helper: boolean) =>
+        Promise.all((await repository.listBuilding()).map(async (stage) => ({ stage: { ...stage, helper }, workstreams: await repository.listWorkstreams() })));
+
+      const hold = async (kind: string) => kind === "helper"
+        ? holdHelper.execute(await stagesOf(true), finishedBy)
+        : holdMain.execute(await stagesOf(false), finishedBy);
 
       if (happened === "a helper finished with checks passing") {
         const failedBefore = [...failing];
         failing.clear();
-        await check.execute(true, stages, finishedBy);
+        await hold("helper");
         for (const line of failedBefore) failing.add(line);
       }
 
-      if (alreadyReported) await check.execute(false, stages, finishedBy);
+      if (alreadyReported) await hold("main");
 
-      outcome = (await check.execute(agentKind === "helper", stages, finishedBy)).hold;
+      outcome = (await hold(agentKind)).hold;
       if (built && repository.runs.length) expect(repository.runs.every(({ line }) => line === built)).toBe(true);
     },
 

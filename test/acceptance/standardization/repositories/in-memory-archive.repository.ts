@@ -1,4 +1,4 @@
-import { PublishArtifactsUseCase } from "../../../../factory/planning/application/use-cases/publish-artifacts.use-case.ts";
+import { MoveArchivedArtifactsUseCase } from "../../../../factory/planning/application/use-cases/move-archived-artifacts.use-case.ts";
 import type { ArchiveRepositoryInterface } from "../../../../factory/standardization/application/repository-interfaces/archive.repository-interface.ts";
 import type { InMemoryPlanIssuesRepository } from "../../planning/repositories/in-memory-plan-issues.repository.ts";
 
@@ -14,7 +14,7 @@ export class InMemoryArchiveRepository implements ArchiveRepositoryInterface {
   async publishArchived(origin: string): Promise<{ url: string } | null> {
     if (!this.github) return null;
 
-    const { plan } = await new PublishArtifactsUseCase(this.github).execute(origin.slice("2026-12-08-".length), { origin, moving: true });
+    const { plan } = await new MoveArchivedArtifactsUseCase(this.github).execute(origin.slice("2026-12-08-".length), origin);
 
     return { url: `https://example.test/issues/${plan}` };
   }

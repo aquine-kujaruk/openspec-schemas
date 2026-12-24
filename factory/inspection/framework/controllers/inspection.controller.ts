@@ -4,6 +4,7 @@ import { BaseController, type CliRequest } from "../../../shared/framework/route
 import { CheckModuleUseCase } from "../../application/use-cases/check-module.use-case.ts";
 import { AwaitStageUseCase } from "../../application/use-cases/await-stage.use-case.ts";
 import { HoldStageUseCase, type StageInspection } from "../../application/use-cases/hold-stage.use-case.ts";
+import { HoldTurnUseCase } from "../../application/use-cases/hold-turn.use-case.ts";
 import { type InspectionOptions, type InspectionOutcome, InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
 import { MakeGaugesUseCase } from "../../application/use-cases/make-gauges.use-case.ts";
 import { RunGaugesUseCase } from "../../application/use-cases/run-gauges.use-case.ts";
@@ -37,6 +38,7 @@ import type { FinalInspectionRepositoryInterface } from "../../application/repos
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
 import type { FindingParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import { InspectSaga } from "../sagas/inspect.saga.ts";
+import type { StageHoldValueObject } from "../../domain/value-objects/stage-hold.value-object.ts";
 import { HoldStageSaga } from "../sagas/hold-stage.saga.ts";
 
 import { ProjectDrawingsUseCase } from "../../application/use-cases/project-drawings.use-case.ts";
@@ -185,15 +187,17 @@ export class InspectionController extends BaseController {
   }
 
   static async gate(request: CliRequest): Promise<ControllerResult> {
-    const { repository, loadStages, raise } = this.hold(this.projectRoot(request));
-    const check = new HoldStageUseCase(repository);
-    const session = typeof request.input.session_id === "string" ? request.input.session_id : undefined;
-    const saga = new HoldStageSaga({ loadStages, check: check.execute.bind(check), raise });
-    const data = await saga.execute(request.args.includes("--helper"), session);
+    if (request.args.includes("--helper")) return this.gateHelper(request);
 
-    return data.held
-      ? { data, warnings: data.reasons, failure: { kind: "refused", message: "" } }
-      : { data, warnings: data.reasons };
+    const turn = this.holding(request, false, (records) => new HoldTurnUseCase(records));
+
+    return this.verdictOf(await turn.execute(this.sessionOf(request)));
+  }
+
+  static async gateHelper(request: CliRequest): Promise<ControllerResult> {
+    const stages = this.holding(request, true, (records) => new HoldStageUseCase(records));
+
+    return this.verdictOf(await stages.execute(this.sessionOf(request)));
   }
 
   static async wait(request: CliRequest): Promise<ControllerResult> {
@@ -216,6 +220,26 @@ export class InspectionController extends BaseController {
 
       return { data: awaiting, lines: [`${name}: ${awaiting.phase} waits on ${awaiting.waitsOn} until ${end}`] };
     });
+  }
+
+  /** The saga that judges the finish of a helper, or of the main agent, with the use case that serves it. */
+  private static holding(
+    request: CliRequest, helper: boolean, serve: (records: StageHoldRepositoryInterface) => HoldStageUseCase | HoldTurnUseCase,
+  ): HoldStageSaga {
+    const { repository, loadStages, raise } = this.hold(this.projectRoot(request), helper);
+    const check = serve(repository);
+
+    return new HoldStageSaga({ loadStages, check: check.execute.bind(check), raise });
+  }
+
+  private static sessionOf({ input }: CliRequest): string | undefined {
+    return typeof input.session_id === "string" ? input.session_id : undefined;
+  }
+
+  private static verdictOf(data: StageHoldValueObject): ControllerResult {
+    return data.held
+      ? { data, warnings: data.reasons, failure: { kind: "refused", message: "" } }
+      : { data, warnings: data.reasons };
   }
 
   private static workOrders(root: string): OpenSpecAdapter {
@@ -426,7 +450,7 @@ export class InspectionController extends BaseController {
     this.plant<PlantRecordFeedback>("recordFeedback")(root, name, finding);
   }
 
-  private static hold(root: string): {
+  private static hold(root: string, helper = false): {
     repository: StageHoldRepositoryInterface;
     loadStages(): Promise<StageInspection[]>;
     raise(change: string, findings: string[]): Promise<void>;
@@ -455,12 +479,12 @@ export class InspectionController extends BaseController {
 
     return {
       repository,
-      loadStages: () => this.loadStages(root, repository),
+      loadStages: () => this.loadStages(root, repository, helper),
       async raise(change, findings) { recordFeedback(root, change, { source: "the completion gate", names: change, findings }); },
     };
   }
 
-  private static async loadStages(root: string, records: StageHoldRepositoryInterface): Promise<StageInspection[]> {
+  private static async loadStages(root: string, records: StageHoldRepositoryInterface, helper: boolean): Promise<StageInspection[]> {
     const workOrders = this.workOrders(root);
     const products = this.products;
     const schema = this.schema;
@@ -474,7 +498,7 @@ export class InspectionController extends BaseController {
       const { owner } = await records.readRecord(name);
 
       return {
-        stage: { name, process: processName, line: product, phases: plan.phases, pendingFeedback: workOrders.raised(root, name).length > 0, ...(owner ? { owner } : {}) },
+        stage: { name, process: processName, line: product, phases: plan.phases, pendingFeedback: workOrders.raised(root, name).length > 0, helper, ...(owner ? { owner } : {}) },
         workstreams: workstreams.map(([id, workstream]) => ({
           id, upstream: line?.config.workstreams[id]?.dependsOn ?? [], tests: workstream.tests ?? [],
         })),

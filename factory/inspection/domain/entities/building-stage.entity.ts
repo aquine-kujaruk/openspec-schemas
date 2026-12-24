@@ -12,6 +12,7 @@ export class BuildingStageEntity {
   readonly line?: string;
   readonly pendingFeedback?: boolean;
   readonly owner?: string;
+  readonly helper!: boolean;
   readonly phases!: Phase[];
 
   constructor(props: BuildingStageParams) {
@@ -88,26 +89,23 @@ export class BuildingStageEntity {
     return findings.map((finding) => finding.split("\n")[0]!);
   }
 
-  /** What a record keeps of the previous one: its owner and a wait that still holds. A helper that passes ends a wait on a helper. */
-  carried(previous: StageRecordParams, passedByHelper = false): Pick<StageRecordParams, "owner" | "awaiting"> {
-    const awaiting = previous.awaiting;
-    const holds = this.isAwaiting(awaiting) && !(passedByHelper && awaiting.waitsOn === "a helper");
-
+  /** What a record keeps of the previous one: its owner and a wait that still holds. */
+  private carried({ owner, awaiting }: StageRecordParams): Pick<StageRecordParams, "owner" | "awaiting"> {
     return {
-      ...(previous.owner ? { owner: previous.owner } : {}),
-      ...(holds ? { awaiting } : {}),
+      ...(owner ? { owner } : {}),
+      ...(this.isAwaiting(awaiting) ? { awaiting } : {}),
     };
   }
 
-  isWaitingForFeedback(helper: boolean, altered: boolean): boolean {
-    return !altered && Boolean(this.pendingFeedback) && !helper;
+  isWaitingForFeedback(altered: boolean): boolean {
+    return !altered && Boolean(this.pendingFeedback) && !this.helper;
   }
 
-  canComplete(helper: boolean): boolean {
-    return !helper && !this.nextPhase;
+  get canComplete(): boolean {
+    return !this.helper && !this.nextPhase;
   }
 
-  continuation(started?: string): string {
+  private continuation(started?: string): string {
     const next = this.nextPhase;
     if (!next) return `${this.name}: verify the change with factory work-order inspect ${this.name}`;
 
@@ -116,10 +114,10 @@ export class BuildingStageEntity {
     return `${this.name}: ${next.title === started || !started ? "continue" : "start"} ${next.title}${task ? ` — ${task}` : ""}`;
   }
 
-  /** While a helper builds the phase, a failure is refused once and then let pass: undefined when the failure is judged as usual. */
+  /** While a helper builds the phase, a failure is refused to the main agent once and then let pass: undefined when the failure is judged as usual. */
   reportedWhileAwaitingHelper(previous: StageRecordParams, findings: string[]): { record: StageRecordParams; refused: string[]; handed: string[] } | undefined {
     const awaiting = previous.awaiting;
-    if (awaiting?.waitsOn !== "a helper" || !this.isAwaiting(awaiting)) return undefined;
+    if (this.helper || awaiting?.waitsOn !== "a helper" || !this.isAwaiting(awaiting)) return undefined;
 
     const headlines = BuildingStageEntity.headlinesOf(findings);
     const reported = headlines.length === awaiting.reported.length && headlines.every((headline, index) => headline === awaiting.reported[index]);
@@ -131,6 +129,21 @@ export class BuildingStageEntity {
       refused: [`${this.name} is in implementation and cannot be left like this while a helper builds ${awaiting.phase}; this is reported once:`, ...findings],
       handed: [],
     };
+  }
+
+  /** The checks pass: a helper finishes and ends a wait on a helper; the main agent goes on, or yields while the phase waits. */
+  passed(previous: StageRecordParams): { record: StageRecordParams; refused: string[]; handed: string[] } {
+    const { awaiting, ...kept } = this.carried(previous);
+    const standing = this.helper && awaiting?.waitsOn === "a helper" ? undefined : awaiting;
+
+    const record: StageRecordParams = {
+      phase: previous.phase, failures: 0, waitingFor: "the agent", findings: [], ...kept, ...(standing ? { awaiting: standing } : {}),
+    };
+
+    if (this.helper) return { record, refused: [], handed: [] };
+    if (standing) return { record, refused: [], handed: [this.awaitingNotice(standing)] };
+
+    return { record, refused: [this.continuation(previous.phase)], handed: [] };
   }
 
   failed(previous: StageRecordParams, findings: string[]): { record: StageRecordParams; refused: string[]; handed: string[]; escalated: boolean } {

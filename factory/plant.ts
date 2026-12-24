@@ -37,15 +37,13 @@ import { EquipmentAdapter, PLACES } from "./maintenance/infrastructure/adapters/
 import { EquipmentRepositoryImplementation } from "./maintenance/infrastructure/repository-implementations/equipment.repository-implementation.ts";
 import { AssessWorkOrderUseCase } from "./planning/application/use-cases/assess-work-order.use-case.ts";
 import { RecordFeedbackUseCase } from "./planning/application/use-cases/record-feedback.use-case.ts";
+import { PlanningController } from "./planning/framework/controllers/planning.controller.ts";
 import { ValidateSaga } from "./planning/framework/sagas/validate.saga.ts";
 import { DecisionJudgeAdapter } from "./planning/infrastructure/adapters/decision-judge.adapter.ts";
 import { FeedbackRepositoryImplementation } from "./planning/infrastructure/repository-implementations/feedback.repository-implementation.ts";
 import { WorkOrderAssessmentRepositoryImplementation } from "./planning/infrastructure/repository-implementations/work-order-assessment.repository-implementation.ts";
 import { NotValidatable } from "./planning/domain/exceptions/planning.exceptions.ts";
-import { PublishArtifactsUseCase } from "./planning/application/use-cases/publish-artifacts.use-case.ts";
 import { LinkedPlanAdapter } from "./planning/infrastructure/adapters/linked-plan.adapter.ts";
-import { GithubIssuesAdapter } from "./planning/infrastructure/adapters/github-issues.adapter.ts";
-import { PlanIssuesRepositoryImplementation } from "./planning/infrastructure/repository-implementations/plan-issues.repository-implementation.ts";
 import { EnvironmentAdapter } from "./shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter } from "./shared/infrastructure/adapters/openspec.adapter.ts";
 import { CHANGES, DECISIONS, PROCEDURES } from "./shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
@@ -178,16 +176,10 @@ export const archiveOrder = archive.execute.bind(archive);
 
 /** Archives a change in GitHub under the name `origin` and gives its issues and the address of its plan; null in a folder project. With `moving`, it is already in the archive of the folder. */
 export async function publishArchived(root: string, name: string, origin: string, moving = false): Promise<{ issues: number[]; url: string } | null> {
-  const artifacts = (await products.readProjectConfig(root))?.artifacts;
-  if (artifacts?.place !== "github") return null;
+  const request = { command: "artifact publish", args: [name, origin], input: {}, workingDirectory: root };
+  const { data } = moving ? await PlanningController.moveArchived(request) : await PlanningController.publishArchived(request);
 
-  const github = new GithubIssuesAdapter(root, artifacts.repository);
-  const plans = new PlanIssuesRepositoryImplementation(new OpenSpecAdapter(root), github);
-  const publication = new PublishArtifactsUseCase(plans);
-  const publish = publication.execute.bind(publication);
-  const { plan, issues } = await publish(name, { origin, moving });
-
-  return { issues, url: await github.issueUrl(plan) };
+  return data ?? null;
 }
 
 export const inImplementation = async (root: string, name: string) => (await buildingWorkOrders(root)).some((order) => order.name === name);

@@ -36,6 +36,8 @@ export const BuildingStageSchema = z.object({
   line: z.string().optional(),
   pendingFeedback: z.boolean().optional(),
   owner: z.string().optional(),
+  /** The agent finishing its work on the stage is a helper of the main one. */
+  helper: z.boolean(),
   phases: z.array(z.object({
     title: z.string(),
     tasks: z.array(z.object({ done: z.boolean(), text: z.string().optional(), workstream: z.string().optional() })),

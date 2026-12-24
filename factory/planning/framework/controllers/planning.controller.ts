@@ -28,6 +28,9 @@ import { DomainException } from "../../../shared/domain/exceptions/domain.except
 import { FetchArtifactsUseCase } from "../../application/use-cases/fetch-artifacts.use-case.ts";
 import { TakeWorkOrderUseCase } from "../../application/use-cases/take-work-order.use-case.ts";
 import { PublishArtifactsUseCase } from "../../application/use-cases/publish-artifacts.use-case.ts";
+import { PublishMergedArtifactsUseCase } from "../../application/use-cases/publish-merged-artifacts.use-case.ts";
+import { PublishArchivedArtifactsUseCase } from "../../application/use-cases/publish-archived-artifacts.use-case.ts";
+import { MoveArchivedArtifactsUseCase } from "../../application/use-cases/move-archived-artifacts.use-case.ts";
 import { LinkedPlanAdapter } from "../../infrastructure/adapters/linked-plan.adapter.ts";
 import { GithubIssuesAdapter } from "../../infrastructure/adapters/github-issues.adapter.ts";
 import { PlanIssuesRepositoryImplementation } from "../../infrastructure/repository-implementations/plan-issues.repository-implementation.ts";
@@ -38,18 +41,28 @@ const runtime = new ProcessAdapter();
 
 const IN_THE_FOLDER = "the artifacts of this project live in openspec/changes/: nothing is read from or written to GitHub";
 
+/** The issues an archived change was written to, and the address of its plan. */
+type ArchivedPublication = { issues: number[]; url: string };
+
 export class PlanningController extends BaseController {
   static async publish(request: CliRequest): Promise<ControllerResult> {
-    const { args, workingDirectory: root } = request;
-    const order = this.activeOrder(root, args.find((arg) => !arg.startsWith("--")), "Name the change to publish.");
-    if ("failure" in order) return order;
+    if (request.args.includes("--merged")) return this.publishMerged(request);
 
-    return this.inGithub(root, async (plans, github) => {
-      const data = await new PublishArtifactsUseCase(plans).execute(order.name, { merged: args.includes("--merged") });
-      const numbers = (list: number[]) => list.map((number) => `#${number}`).join(", ") || "none";
+    return this.publishing(request, (plans, name) => new PublishArtifactsUseCase(plans).execute(name));
+  }
 
-      return { data, lines: [`published: ${order.name} as ${await github.issueUrl(data.plan)}`, `written: ${numbers(data.written)}; closed: ${numbers(data.closed)}`] };
-    });
+  static async publishMerged(request: CliRequest): Promise<ControllerResult> {
+    return this.publishing(request, (plans, name) => new PublishMergedArtifactsUseCase(plans).execute(name));
+  }
+
+  /** Publishes the change named first, being archived under the name given second; its data is null in a folder project. */
+  static async publishArchived(request: CliRequest): Promise<ControllerResult<ArchivedPublication | null>> {
+    return this.archiving(request, (plans, name, origin) => new PublishArchivedArtifactsUseCase(plans).execute(name, origin));
+  }
+
+  /** The same for a change that is already in the archive of the folder. */
+  static async moveArchived(request: CliRequest): Promise<ControllerResult<ArchivedPublication | null>> {
+    return this.archiving(request, (plans, name, origin) => new MoveArchivedArtifactsUseCase(plans).execute(name, origin));
   }
 
   static async fetch(request: CliRequest): Promise<ControllerResult> {
@@ -207,14 +220,49 @@ export class PlanningController extends BaseController {
     return { data, lines: [data] };
   }
 
+  private static publishing(
+    { args, workingDirectory: root }: CliRequest,
+    operation: (plans: PlanIssuesRepositoryImplementation, name: string) => Promise<{ plan: number; written: number[]; closed: number[] }>,
+  ): Promise<ControllerResult> | ControllerResult {
+    const order = this.activeOrder(root, args.find((arg) => !arg.startsWith("--")), "Name the change to publish.");
+    if ("failure" in order) return order;
+
+    return this.inGithub(root, async (plans, github) => {
+      const data = await operation(plans, order.name);
+      const numbers = (list: number[]) => list.map((number) => `#${number}`).join(", ") || "none";
+
+      return { data, lines: [`published: ${order.name} as ${await github.issueUrl(data.plan)}`, `written: ${numbers(data.written)}; closed: ${numbers(data.closed)}`] };
+    });
+  }
+
+  /** A refusal goes on as it is: the archive that asked decides what it leaves behind. */
+  private static async archiving(
+    { args: [name, origin], workingDirectory: root }: CliRequest,
+    operation: (plans: PlanIssuesRepositoryImplementation, name: string, origin: string) => Promise<{ plan: number; issues: number[] }>,
+  ): Promise<ControllerResult<ArchivedPublication | null>> {
+    if (!name || !origin) return { failure: { kind: "invalid", message: "Name the change and the name it is archived under." } };
+
+    const github = await this.issuesOf(root);
+    if (!github) return { data: null };
+
+    const { plan, issues } = await operation(new PlanIssuesRepositoryImplementation(this.documents(root), github), name, origin);
+
+    return { data: { issues, url: await github.issueUrl(plan) } };
+  }
+
+  /** The issues of the project; null when its open changes live in the folder. */
+  private static async issuesOf(root: string): Promise<GithubIssuesAdapter | null> {
+    const artifacts = (await this.plant<PlantProducts>("products").readProjectConfig(root))?.artifacts;
+
+    return artifacts?.place === "github" ? new GithubIssuesAdapter(root, artifacts.repository) : null;
+  }
+
   /** Runs the operation on the issues of the project; one whose open changes live in the folder only hears so. */
   private static async inGithub(
     root: string, operation: (plans: PlanIssuesRepositoryImplementation, github: GithubIssuesAdapter) => Promise<ControllerResult>,
   ): Promise<ControllerResult> {
-    const artifacts = (await this.plant<PlantProducts>("products").readProjectConfig(root))?.artifacts;
-    if (artifacts?.place !== "github") return { lines: [IN_THE_FOLDER] };
-
-    const github = new GithubIssuesAdapter(root, artifacts.repository);
+    const github = await this.issuesOf(root);
+    if (!github) return { lines: [IN_THE_FOLDER] };
 
     return this.answered("broken", DomainException, () => operation(new PlanIssuesRepositoryImplementation(this.documents(root), github), github));
   }

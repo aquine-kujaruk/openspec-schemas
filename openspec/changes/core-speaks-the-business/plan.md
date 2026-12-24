@@ -32,9 +32,10 @@ No module and no file of a product's domain or application is named after a prov
 - The person approved this plan beforehand, asking for the whole delivery without questions ("planéalo, impleméntalo, mergealo en main", "no me preguntes nada"), on 2026-12-24. @by:person
 - The factory keeps the new rule in this same change, in its own phase, because verify checks the factory with the rules of the working tree; a second change after the release was discarded: this one could not be verified without it. @by:agent
 - A flag of the command line picks the use case in the controller, which translates the transport; the use case never receives it. @by:agent
-- Who builds a stage, the agent or a helper, is a fact of the stage and is held by `BuildingStageEntity`; a use case per asker was discarded because every rule that reads it is already in that entity. @by:agent
+- Who builds a stage, the agent or a helper, is a fact of the stage and is held by `BuildingStageEntity`; the rules that read it stay in that entity. The main agent's turn is also held by what GitHub lacks, with or without a stage in implementation, so that request is `HoldTurnUseCase`, over `HoldStageUseCase`, which is all a helper is held by. @by:agent
 - Whether a work order can be handed off is decided by a domain object of `floor`, built by the use case from what it read; the use case keeps no test of its input. @by:agent
-- Publishing an open change, publishing one whose versions were merged, publishing an archived change and moving one archived before are four requests: each is a use case, over one that writes the issues. @by:agent
+- Publishing an open change, publishing one whose versions were merged, publishing an archived change and moving one archived before are four requests: each is a use case. What they share, writing the issues over the published ones, is the abstract `ChangePublicationUseCase` they extend; a fifth use case that writes was discarded because `controller-method-per-use-case` would ask for a controller method nothing calls. The refusals are answered by `ChangeIssuesValueObject`. @by:agent
+- `DispatchWorkOrderUseCase` takes the session's root always, the approved one when the session gives none. A session root that does not exist now fails before a refusal is said, and when archiving the address of the standing specs is read before a loose file is refused; no spec covers either order. @by:agent
 - No behaviour changes in phase 5, so it has no delta spec: the standing specs of `factory/engineering`, `factory/floor`, `factory/inspection` and `factory/planning` keep passing. @by:agent
 - `use-case-serves-one-request` flags a test of a parameter of `execute`, or of a name destructured from it: its truthiness in an `if` or a ternary, a comparison with `undefined` or `null`, and the `in` operator. A ban on every conditional was discarded: the reference module stops on what a repository answered, and the person said "almost none". @by:agent
 - `core-names-no-technology` reads the module's name and the file names under `domain` and `application` against a closed list of providers and protocols no business owns as a word. Reading every identifier was discarded: a list cannot tell `grant` the handshake step from `grant` the subsidy, and S33 asks the decision model that. @by:agent
@@ -158,13 +159,15 @@ export class ListStaleModulePackagesUseCase { execute(name: string): Promise<str
 BuildingStageParams: { /* as today */ helper: boolean }
 // factory/inspection/application/use-cases/hold-stage.use-case.ts
 execute(building: StageInspection[], session?: string): Promise<StageHoldOutcome>;
+// factory/inspection/application/use-cases/hold-turn.use-case.ts: the main agent's turn, its stages and what GitHub lacks
+export class HoldTurnUseCase { execute(building: StageInspection[], session?: string): Promise<StageHoldOutcome> }
 
 // factory/floor/domain/value-objects/handoff.value-object.ts: what was read about a work order to hand off
-export class HandoffValueObject { get refusal(): string[] | null; get command(): string | null }
+export class HandoffValueObject { get refusal(): string[] | null; get command(): string | null; get approval(): string }
 // factory/floor/application/use-cases/dispatch-work-order.use-case.ts keeps its signature and asks the value object
 
 // factory/planning/application/use-cases
-export class WriteChangeIssuesUseCase { /* writes the issues of a change over the published ones */ }
+export abstract class ChangePublicationUseCase { /* writes the issues of a change over the published ones; no execute */ }
 export class PublishArtifactsUseCase { execute(change: string): Promise<Publication> }
 export class PublishMergedArtifactsUseCase { execute(change: string): Promise<Publication> }
 export class PublishArchivedArtifactsUseCase { execute(change: string, origin: string): Promise<Publication> }
@@ -173,42 +176,52 @@ export class MoveArchivedArtifactsUseCase { execute(change: string, origin: stri
 
 The four remodels touch different modules and may go in parallel; inside each, the tasks go in series. Engineering first, as the smallest.
 
-- [ ] app-domain: remove the `check` parameter from `PrepareLineUseCase` in `factory/engineering/application/use-cases/prepare-line.use-case.ts`, so it only prepares the roots and the module packages
-- [ ] app-domain: write `ListStaleModulePackagesUseCase` in `factory/engineering/application/use-cases/list-stale-module-packages.use-case.ts`, returning what `staleModulePackages` answers for the line
-- [ ] backend-framework: in `factory/engineering/framework/controllers/engineering.controller.ts`, call `ListStaleModulePackagesUseCase` when `--check` is given and `PrepareLineUseCase` otherwise
+- [x] app-domain: remove the `check` parameter from `PrepareLineUseCase` in `factory/engineering/application/use-cases/prepare-line.use-case.ts`, so it only prepares the roots and the module packages
+- [x] app-domain: write `ListStaleModulePackagesUseCase` in `factory/engineering/application/use-cases/list-stale-module-packages.use-case.ts`, returning what `staleModulePackages` answers for the line
+- [x] backend-framework: in `factory/engineering/framework/controllers/engineering.controller.ts`, answer `--check` from a `checkPackages` method of its own, which calls `ListStaleModulePackagesUseCase`, and leave `prepare` with `PrepareLineUseCase` (`controller-method-per-use-case`)
 
 In inspection, `helper` travels from the command line to six questions `BuildingStageEntity` answers. It becomes a field of the stage, set where the stages are loaded.
 
-- [ ] app-domain: add `helper` to `BuildingStageSchema` in `factory/inspection/domain/schemas/stage-hold.schema.ts`
-- [ ] app-domain: in `factory/inspection/domain/entities/building-stage.entity.ts`, answer `isWaitingForFeedback`, `canComplete`, `carried` and `reportedWhileAwaitingHelper` from the stage's own `helper`, with no `helper` parameter, and add the question the use case asks before listing what is unpublished
-- [ ] app-domain: remove the `helper` parameter from `HoldStageUseCase` in `factory/inspection/application/use-cases/hold-stage.use-case.ts`, so every branch asks the entity
-- [ ] backend-framework: in `factory/inspection/framework/sagas/hold-stage.saga.ts`, pass the stages with their `helper` and call `check(building, session)`
-- [ ] backend-framework: in `factory/inspection/framework/controllers/inspection.controller.ts`, set `helper` from `--helper` on the stages `loadStages` returns
-- [ ] app-domain: adapt `test/acceptance/inspection/hold-stage.feature.steps.ts` and `test/unit/inspection/domain/entities/building-stage.entity.test.ts` to the new signatures, with the same cases
+- [x] app-domain: add `helper` to `BuildingStageSchema` in `factory/inspection/domain/schemas/stage-hold.schema.ts`
+- [x] app-domain: in `factory/inspection/domain/entities/building-stage.entity.ts`, answer `isWaitingForFeedback`, `canComplete` and `reportedWhileAwaitingHelper` from the stage's own `helper`, with no `helper` parameter, and add `passed`, which says what a passing stage records, refuses and hands over
+- [x] app-domain: remove the `helper` parameter from `HoldStageUseCase` in `factory/inspection/application/use-cases/hold-stage.use-case.ts`, so every branch asks the entity
+- [x] app-domain: add `withUnpublished` to `StageHoldValueObject` in `factory/inspection/domain/value-objects/stage-hold.value-object.ts`, so the changes GitHub lacks hold the turn
+- [x] app-domain: write `HoldTurnUseCase` in `factory/inspection/application/use-cases/hold-turn.use-case.ts`, which holds the main agent by its stages and by what is unpublished: a helper with no stage in implementation leaves no stage to ask
+- [x] backend-framework: in `factory/inspection/framework/sagas/hold-stage.saga.ts`, pass the stages with their `helper` and call `check(building, session)`
+- [x] backend-framework: in `factory/inspection/framework/controllers/inspection.controller.ts`, set `helper` on the stages `loadStages` returns, and answer `--helper` from a `gateHelper` method that calls `HoldStageUseCase` while `gate` calls `HoldTurnUseCase`
+- [x] app-domain: adapt `test/acceptance/inspection/hold-stage.feature.steps.ts` to the new signatures, with the same cases
+- [x] app-domain: cover what a helper changes in `BuildingStageEntity` in `test/unit/inspection/domain/entities/building-stage.entity.test.ts`
+- [x] backend-framework: adapt `test/schemas/sagas/hold-stage.test.ts` to `check(building, session)`
 
 In floor, the refusals are rules about a work order to hand off, so a value object holds them.
 
-- [ ] app-domain: write `HandoffSchema` in `factory/floor/domain/schemas/handoff.schema.ts`: the name, the verdict, whether it is published, the runner, the approved checkout and the session's checkout
-- [ ] app-domain: write `HandoffValueObject` in `factory/floor/domain/value-objects/handoff.value-object.ts`, whose `refusal` gives the lines of each refusal in today's order, and whose `command` gives the runner's command or null for the session
-- [ ] app-domain: cover `HandoffValueObject` in `test/unit/floor/domain/value-objects/handoff.value-object.test.ts`: not validatable, not ready, unpublished, another checkout, session, runner
-- [ ] app-domain: in `factory/floor/application/use-cases/dispatch-work-order.use-case.ts`, read the checkouts, build the value object and ask it, with no test of an input
+- [x] app-domain: write `HandoffSchema` in `factory/floor/domain/schemas/handoff.schema.ts`: the name, the verdict, whether it is published, the runner, the approved checkout and the session's checkout
+- [x] app-domain: write `HandoffValueObject` in `factory/floor/domain/value-objects/handoff.value-object.ts`, whose `refusal` gives the lines of each refusal in today's order, and whose `command` gives the runner's command or null for the session
+- [x] app-domain: cover `HandoffValueObject` in `test/unit/floor/domain/value-objects/handoff.value-object.test.ts`: not validatable, not ready, unpublished, another checkout, session, runner
+- [x] app-domain: in `factory/floor/application/use-cases/dispatch-work-order.use-case.ts`, read the checkouts, build the value object and ask it, with no test of an input and a `sessionRoot` that is always given
+- [x] backend-framework: in `factory/floor/framework/controllers/floor.controller.ts`, give the project root as `sessionRoot` when `--session-root` is absent
+- [x] app-domain: give `sessionRoot` in `test/acceptance/floor/dispatch-work-order.feature.steps.ts`
 
 In planning, the options `merged`, `origin` and `moving` are four requests.
 
-- [ ] app-domain: write `WriteChangeIssuesUseCase` in `factory/planning/application/use-cases/write-change-issues.use-case.ts`, holding the writing of the plan's issue and of each phase's, and the closing of the ones left over
-- [ ] app-domain: narrow `PublishArtifactsUseCase` in `factory/planning/application/use-cases/publish-artifacts.use-case.ts` to an open change: it refuses what changed in GitHub and records what it published
-- [ ] app-domain: write `PublishMergedArtifactsUseCase` in `factory/planning/application/use-cases/publish-merged-artifacts.use-case.ts`, which publishes without that refusal
-- [ ] app-domain: write `PublishArchivedArtifactsUseCase` in `factory/planning/application/use-cases/publish-archived-artifacts.use-case.ts`, which refuses a loose file and confirms what GitHub holds
-- [ ] app-domain: write `MoveArchivedArtifactsUseCase` in `factory/planning/application/use-cases/move-archived-artifacts.use-case.ts`, which reads the archive's folder and finishes the open issues
-- [ ] backend-framework: in `factory/planning/framework/controllers/planning.controller.ts`, call `PublishMergedArtifactsUseCase` when `--merged` is given
-- [ ] backend-framework: in `factory/plant.ts`, call `MoveArchivedArtifactsUseCase` or `PublishArchivedArtifactsUseCase` where `publish(name, { origin, moving })` is called today
-- [ ] app-domain: adapt `test/acceptance/planning/publish-artifacts.feature.steps.ts` and the other step adapters that build `PublishArtifactsUseCase` to the use case of each scenario
-- [ ] app-domain: verify the phase: `pnpm run factory:dev line check` prints no finding of `use-case-serves-one-request`, and `pnpm run check:factory` exits 0 but for the test of phase 6 @unchanged
+- [x] app-domain: in `factory/planning/domain/value-objects/change-issues.value-object.ts`, hold the refusals of a publication (`fromArchived` of a loose file, `requireUnedited`, `requireHeldBy`) and what a checkout records of it (`recordedAs`)
+- [x] app-domain: write the abstract `ChangePublicationUseCase` in `factory/planning/application/use-cases/publish-artifacts.use-case.ts`, which the four publications extend, holding the writing of the plan's issue and of each phase's, and the closing of the ones left over
+- [x] app-domain: narrow `PublishArtifactsUseCase` in `factory/planning/application/use-cases/publish-artifacts.use-case.ts` to an open change: it refuses what changed in GitHub and records what it published
+- [x] app-domain: write `PublishMergedArtifactsUseCase` in `factory/planning/application/use-cases/publish-merged-artifacts.use-case.ts`, which publishes without that refusal
+- [x] app-domain: write `PublishArchivedArtifactsUseCase` in `factory/planning/application/use-cases/publish-archived-artifacts.use-case.ts`, which refuses a loose file and confirms what GitHub holds
+- [x] app-domain: write `MoveArchivedArtifactsUseCase` in `factory/planning/application/use-cases/move-archived-artifacts.use-case.ts`, which reads the archive's folder and finishes the open issues
+- [x] backend-framework: in `factory/planning/framework/controllers/planning.controller.ts`, answer each publication from a method of its own: `publish`, `publishMerged` when `--merged` is given, `publishArchived` and `moveArchived`
+- [x] backend-framework: in `factory/plant.ts`, call `PlanningController.moveArchived` or `PlanningController.publishArchived` where `publish(name, { origin, moving })` was called
+- [x] app-domain: adapt `test/acceptance/planning/publish-artifacts.feature.steps.ts` to the use case of each scenario
+- [x] app-domain: adapt `test/acceptance/planning/fetch-artifacts.feature.steps.ts` to `execute(change)`
+- [x] app-domain: adapt `test/acceptance/standardization/standardize-work-order.feature.steps.ts` to `PublishArchivedArtifactsUseCase`
+- [x] app-domain: adapt `test/acceptance/standardization/repositories/in-memory-archive.repository.ts` to `MoveArchivedArtifactsUseCase`
+- [x] app-domain: verify the phase: `pnpm run factory:dev line check` prints no finding of `use-case-serves-one-request`, and `pnpm run check:factory` exits 0 but for the test of phase 6 @unchanged
 
 ### Phase 6: The stage hold test runs on this Node
 
-- [ ] in `test/integration/inspection/stage-hold-repository.test.ts`, remove the link to the installed schema with `unlinkSync` instead of `rmSync`, so the test passes where `rmSync` refuses a link to a folder
-- [ ] verify the phase: `pnpm run check` exits 0 @unchanged
+- [x] in `test/integration/inspection/stage-hold-repository.test.ts`, remove the link to the installed schema with `unlinkSync` instead of `rmSync`, so the test passes where `rmSync` refuses a link to a folder
+- [x] verify the phase: `pnpm run check` exits 0 @unchanged
 
 ## Feedback
 

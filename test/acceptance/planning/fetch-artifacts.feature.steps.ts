@@ -37,12 +37,12 @@ export function createSteps() {
       const elsewhere = new InMemoryPlanIssuesRepository();
       elsewhere.share(checkout);
       elsewhere.seed(change, filesOf(change));
-      await new PublishArtifactsUseCase(elsewhere).execute(change, { merged: false });
+      await new PublishArtifactsUseCase(elsewhere).execute(change);
     },
     async publishedChange(change: string): Promise<void> {
       name = change;
       checkout.seed(change, filesOf(change));
-      await new PublishArtifactsUseCase(checkout).execute(change, { merged: false });
+      await new PublishArtifactsUseCase(checkout).execute(change);
     },
     planIssueEdited(remote: string): void {
       if (remote === "yes") checkout.edit(github.issues[0]!.number, (body) => body.replace("Orders are listed.", "Orders are listed by date."));
