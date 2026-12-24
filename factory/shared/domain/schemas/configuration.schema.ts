@@ -90,8 +90,8 @@ export const resolveConfig = (
 
   const outside = localized.testsOutsideModules ?? [];
   const kept = localized.allowUnmatched.filter((pattern) => !outside.some((folder) => pattern.startsWith(folder + "/")));
-  // Only a web product has end-to-end tests: theirs stay outside every zone, inside each module.
-  const endToEnd = localized.platform.name === "web" ? [ModuleRootsValueObject.of(localized).testPattern("e2e")] : [];
+  // The end-to-end tests prove the framework of a product of any platform: they stay outside every zone, inside each module.
+  const endToEnd = ModuleRootsValueObject.of(localized).testPattern("e2e");
 
   return {
     ...localized,
@@ -99,7 +99,7 @@ export const resolveConfig = (
       ...kept,
       localized.modules + "/package.json",
       localized.modules + "/vite.config.ts",
-      ...endToEnd,
+      endToEnd,
     ])],
   };
 };

@@ -331,11 +331,7 @@ const createCheck = ({
   };
 
   const scopeCheck = (body: ReturnType<Check["config"]>): ReturnType<Check["config"]> => {
-    const excluded = [
-      ...product.elsewhere,
-      ...config.ignore,
-      ...(config.platform.name === "web" ? [] : [`${config.e2e}/**`]),
-    ];
+    const excluded = [...product.elsewhere, ...config.ignore];
 
     if (!excluded.length) return body;
     const { ignorePatterns = [] } = ScopedCheckResponseSchema.parse(body);

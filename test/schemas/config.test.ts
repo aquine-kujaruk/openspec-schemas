@@ -54,7 +54,7 @@ describe("project configuration overrides the implementer's defaults", () => {
     }
 
     expect(node).toContain("openspec/**");
-    expect(node).not.toContain("src/*/test/e2e/**");
+    expect(node).toContain("src/*/test/e2e/**");
     expect(web).toContain("src/*/test/e2e/**");
   });
   it("an array the project sets replaces the default", () => {

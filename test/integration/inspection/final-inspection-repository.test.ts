@@ -38,7 +38,7 @@ describe("the final inspection repository", () => {
         async load() {
           return {
             name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],
-            platform: "node", review: { hasRubric: true, keyVariable: "REVIEW_API_KEY", configured: false },
+            review: { hasRubric: true, keyVariable: "REVIEW_API_KEY", configured: false },
           };
         },
         async gauges(gauges) {
@@ -129,7 +129,7 @@ describe("the final inspection repository", () => {
       const adapter = new FinalInspectionAdapter(root, {
         snapshot: {
           name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],
-          platform: "node", review: { hasRubric: false, keyVariable: "REVIEW_API_KEY", configured: false },
+          review: { hasRubric: false, keyVariable: "REVIEW_API_KEY", configured: false },
         },
         auditEnvironment: {},
         findWorkstream: () => undefined,
@@ -159,7 +159,7 @@ describe("the final inspection repository", () => {
       const adapter = new FinalInspectionAdapter(root, {
         snapshot: {
           name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],
-          platform: "node", review: { hasRubric: false, keyVariable: "REVIEW_API_KEY", configured: false },
+          review: { hasRubric: false, keyVariable: "REVIEW_API_KEY", configured: false },
         },
         auditEnvironment: {},
         findWorkstream: () => undefined,

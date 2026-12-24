@@ -158,4 +158,30 @@ describe('Feature: architecture/handlers Specification', () => {
       await steps.brokenAsExpected()
     })
   })
+
+  describe('Rule: e2e-test-knows-only-the-call · an end-to-end test of a backend imports nothing from the product', () => {
+    // Line 107
+    test('`e2e-test-imports-a-handler` breaks e2e-test-knows-only-the-call', async () => {
+      const steps = createSteps()
+
+      // Given the example `e2e-test-imports-a-handler`
+      await steps.exampleFolder('e2e-test-imports-a-handler')
+      // When rule `e2e-test-knows-only-the-call` is checked
+      await steps.ruleChecked('e2e-test-knows-only-the-call')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 107
+    test('`e2e-fixture-imports-the-product` breaks e2e-test-knows-only-the-call', async () => {
+      const steps = createSteps()
+
+      // Given the example `e2e-fixture-imports-the-product`
+      await steps.exampleFolder('e2e-fixture-imports-the-product')
+      // When rule `e2e-test-knows-only-the-call` is checked
+      await steps.ruleChecked('e2e-test-knows-only-the-call')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
 })

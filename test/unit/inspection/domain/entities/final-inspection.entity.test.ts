@@ -24,7 +24,6 @@ describe("task proofs", () => {
     drawings: [],
     workstreams: [],
     procedures: [],
-    platform: "node",
     review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" },
     tickedTasks: [
       { text: "Explain `spikes/` and `.html`" },
@@ -52,7 +51,6 @@ describe("task proofs of tasks that name several paths", () => {
     drawings: [],
     workstreams: [],
     procedures: [],
-    platform: "node",
     review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" },
     tickedTasks: [
       { text: "Write `src/mcp.ts` following `src/api.ts`" },
@@ -77,5 +75,22 @@ describe("task proofs of tasks that name several paths", () => {
     expect(inspection.namedPaths).toEqual([
       "src/mcp.ts", "src/api.ts", "src/read.ts", ".vercel/output/config.json", "~/.claude/settings.json", "src/gone.ts", "src/kept.ts",
     ]);
+  });
+});
+
+describe("the end-to-end tests of the product a change builds", () => {
+  const inspectionOf = (workstreams: string[]) => new FinalInspectionEntity({
+    name: "orders",
+    repository: false,
+    drawings: [],
+    workstreams: workstreams.map((id) => ({ id, upstream: [], tests: [] })),
+    procedures: [],
+    review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" },
+    tickedTasks: [],
+  });
+
+  it("run for a change that builds, whatever the platform of its product, and never for one that builds nothing", () => {
+    expect(inspectionOf(["backend-framework"]).runsEndToEnd).toBe(true);
+    expect(inspectionOf([]).runsEndToEnd).toBe(false);
   });
 });

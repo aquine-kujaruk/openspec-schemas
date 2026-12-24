@@ -15,7 +15,7 @@ const fileSystem = new FileSystemAdapter();
 
 const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfaceModule, "E2E_TOOLS" | "testsOf" | "runE2e" | "test"> => {
   const { PROJECT_ROOT } = tools;
-  const { readFileSync, rmSync, writeFileSync, existsSync } = fileSystem;
+  const { readFileSync, rmSync, writeFileSync, existsSync, globSync } = fileSystem;
   const { spawnSync, environment, nodeExecutable } = runtime;
 
   const roots = () => ModuleRootsValueObject.of(tools.config);
@@ -46,8 +46,14 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
           result.status === outcomes.passed || result.status === outcomes.flaky ? "passed" : "failed",
       }));
 
+  /** What a product needs to run its end-to-end tests: a server calls its product with the library alone, without a browser engine or a model. */
+  const toolsOf = (platform: string): string[] =>
+    Object.entries(E2E_TOOLS)
+      .filter(([name]) => platform === "web" || name === "e2e")
+      .map(([name, version]) => `${name}@${version}`);
+
   /** The real tool: `e2e run <root> --reporter json`, its telemetry off, replaying a committed cache strictly. */
-  const realRunner: E2eRunner = (cwd, root, env) => {
+  const realRunner = (platform: string): E2eRunner => (cwd, root, env) => {
     const bin = join(cwd, "node_modules/.bin/e2e");
 
     const binary = existsSync(bin)
@@ -57,11 +63,7 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
     if (!existsSync(binary))
       return {
         status: 2,
-        output: `the project has no end-to-end tool: add ${Object.entries(
-          E2E_TOOLS,
-        )
-          .map(([name, version]) => `${name}@${version}`)
-          .join(", ")} to its development dependencies`,
+        output: `the project has no end-to-end tool: add ${toolsOf(platform).join(", ")} to its development dependencies`,
       };
 
     const strict = existsSync(join(cwd, ".e2e/cache"))
@@ -87,15 +89,12 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
   };
 
   const runE2e = (
-    { platform, cwd, root }: { platform: string; cwd: string; root: string },
-    run: E2eRunner = realRunner,
+    { platform, cwd, root, holdsTests }: { platform: string; cwd: string; root: string; holdsTests: boolean },
+    run: E2eRunner = realRunner(platform),
   ): { status: number; output: string; tests: E2eTest[] } => {
-    if (platform !== "web")
-      return {
-        status: 2,
-        output: `the product's platform is ${platform}: only a web product has end-to-end tests`,
-        tests: [],
-      };
+    // A server may have no entry to prove yet; a web product always has journeys, so the tool decides for it.
+    if (platform !== "web" && !holdsTests)
+      return { status: 0, output: "the product has no end-to-end tests: nothing to run", tests: [] };
 
     let result: E2eRun;
     let tests: E2eTest[];
@@ -146,8 +145,11 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
         ? roots().testRoot("e2e", module)
         : config.e2e.includes("{module}") ? roots().testPattern("e2e", "**/*.e2e.ts") : config.e2e;
 
+      const tests = selection.endsWith(".e2e.ts") ? selection : join(selection, "**/*.e2e.ts");
+
       const result = runE2e({
         platform: config.platform.name,
+        holdsTests: globSync(tests, { cwd: PROJECT_ROOT }).length > 0,
         cwd: join(PROJECT_ROOT, product.root),
         // The tool reads the selection relative to the `e2e.config.ts` of the product it runs in.
         root: posix.relative(product.root, selection),

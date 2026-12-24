@@ -1,5 +1,19 @@
 # Upgrading
 
+## End-to-end tests for a server
+
+The framework of a `clean-backend` product is now proved by end-to-end tests, the same kind a web product has, in place of the local walk release 4.0.0 asked for. `factory gauge run e2e` runs them for a product of any platform, and verify runs the end-to-end tests of the product a change builds whether or not its plan lists screens. A server with no end-to-end test has nothing to run. For a server at `apps/api`:
+
+1. Add `e2e` to the project's development dependencies, at the version `pnpm exec factory gauge run e2e --product api` names when it is missing. A server needs no browser engine and no model.
+2. Write `apps/api/e2e.config.ts` with a target that has no engine: `tests: "src/*/test/e2e/**/*.e2e.ts"` and `targets: [{ name: "server", platform: "http" }]`, as a default export that ends in `satisfies E2EConfig`.
+3. Write one fixture per transport in `apps/api/src/shared/test/e2e/`, `http.fixture.ts` for HTTP: it starts the product once per worker with the command of the product's `local-run` procedure, on in-memory infrastructure and a free port, and gives the tests the call. The skill of `backend-framework` shows one. When the product has no `local-run` procedure, the change that writes the fixture adds it.
+4. Move the local steps of the server's `local-walk` procedure into end-to-end files: each call of an entry, with the answer it gives, becomes a test in `apps/api/src/<module>/test/e2e/<entry>.e2e.ts`. A test makes its own data through the calls the product answers; the tests share their server.
+5. An end-to-end test and its fixtures import the test library and fixtures, nothing from the product's source: `e2e-test-knows-only-the-call` reports a relative import that leaves the end-to-end roots.
+6. Keep in a procedure only what can run only against the deployed product, as `@purpose:operate @topic:production-walk @env:prod`, and remove the `local-walk` procedure of the server (`@removes`) or change it into that one (`@replaces`).
+7. Run `pnpm exec factory gauge run e2e --product api`, then `pnpm exec factory line check --product api`.
+
+In a web product nothing moves. A plan with no screens may now carry tasks of `react-framework` whose every target is an end-to-end file, folder or command (`src/desk/test/e2e/morning.e2e.ts`, `e2e.config.ts`, `pnpm exec factory gauge run e2e`); a task that builds a page still needs its screen.
+
 ## Tests inside their module
 
 With module packages (`modulePackages: true`, the default of `clean-backend` and `clean-react`) nothing about a product's tests is global any more. The end-to-end root (`e2e`) is read inside each module like the other three, `src/<module>/test/e2e` by default, and no file may stay in the product's own `test/` folder: `tests-live-in-their-module` reports each one. A product with `modulePackages: false` has nothing to do. For a web product at `apps/web` and a backend at `apps/api`:
@@ -8,7 +22,7 @@ With module packages (`modulePackages: true`, the default of `clean-backend` and
 2. Move the helpers several modules share to `shared`, named as fixtures: `apps/web/test/e2e/journey.ts` becomes `apps/web/src/shared/test/e2e/journey.fixture.ts`. Update the imports.
 3. In `apps/web/e2e.config.ts`, set `tests` to `src/*/test/e2e/**/*.e2e.ts`. The configuration, `.e2e` and the command that starts the app stay where they are. Record the cache again if the tool no longer finds a test's entry under its new path.
 4. Move every other file of the product's `test/` folder to the root of its kind inside a module: a contract test to `src/<module>/test/integration/<x>-adapter.test.ts`, a support file to `<x>.fixture.ts` in the root of the tests that use it, in `shared` when several modules do. A module's tests import the fixtures of `shared`, never another module's.
-5. Delete what the schema gives no kind. The framework of a backend has no kind of test: a test of a route becomes calls in the product's `local-walk` procedure, which verify makes on the real local product.
+5. Delete what the schema gives no kind. A test of a route composed in-process becomes an end-to-end test of the served product: see [End-to-end tests for a server](#end-to-end-tests-for-a-server), which replaces the local walk this release first asked of a backend.
 6. When `factory.config.ts` sets `e2e`, it is read inside each module too; write it with `{module}` to place it yourself, as in `e2e: "journeys/{module}"`.
 7. Run `pnpm exec factory line check --product <name>` for each product and `pnpm exec factory gauge run e2e --product web`; `--module <module>` runs one module's end-to-end tests. Inside a module the end-to-end tests are type-checked and read by the rules of the modules root (`code-breathes`, `identifiers-are-words`, `no-harness-escapes`) like its other tests.
 

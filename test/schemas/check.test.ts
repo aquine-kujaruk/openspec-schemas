@@ -60,14 +60,12 @@ describe("whole-product checks", () => {
     );
     const deadCode = written[join(".fallow", "no-unused-files.json")];
     const duplicates = written[join(".fallow", "duplication-below-threshold.json")];
-    // The product is not a web product, so it leaves the end-to-end folder out too.
-    const endToEnd = `${defaults.e2e}/**`;
-    expect(deadCode.ignorePatterns ?? []).toEqual([...elsewhere, ...ignore, endToEnd]);
+    // The end-to-end tests of a server are files of the product like any other: nothing leaves them out.
+    expect(deadCode.ignorePatterns ?? []).toEqual([...elsewhere, ...ignore]);
     expect(duplicates.ignorePatterns).toEqual([
       `${defaults.acceptance}/**/*.feature.test.ts`,
       ...elsewhere,
       ...ignore,
-      endToEnd,
     ]);
     expect(deadCode.entry).toContain("tests/core/**/*.test.ts");
   });

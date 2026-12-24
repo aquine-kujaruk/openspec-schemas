@@ -437,7 +437,6 @@ export class InspectionController extends BaseController {
           environments: (tagOf(block, "env")?.value ?? "").split(",").filter(Boolean),
           declined: tagOf(block, "probed")?.value === "declined",
         })),
-        platform: config.platform.name,
         review: { hasRubric: Boolean(lineProcess?.rubrics.length), keyVariable, configured: Boolean(key) },
         tickedTasks: plan.phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({ text, workstream }))),
       },

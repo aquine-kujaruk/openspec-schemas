@@ -40,7 +40,6 @@ export function createSteps() {
   let written = true;
   let operations: string | undefined;
   const vouched: string[] = [];
-  let platformName = "node";
   let wholeOutput = "";
   const workstreamOwners = new Map<string, string>();
   let e2e: E2eResultParams[] = [];
@@ -155,7 +154,7 @@ export function createSteps() {
       else expect(word).toBe("none");
     },
     builtChangeOfPlatform(platform: string): void {
-      platformName = platform;
+      expect(["web", "node"]).toContain(platform);
     },
     wholeProductFailure(failure: string): void {
       failedE2e = /^the end-to-end test (\S+) fails$/.exec(failure)?.[1];
@@ -229,7 +228,6 @@ export function createSteps() {
         inspection: {
           name: CHANGE, repository: Boolean(suiteAssertion || delivered?.repository), drawings,
           workstreams: streams,
-          platform: platformName,
           procedures: tagged ? [{ slug: PROCEDURE, environments: [tagged], declined: probedAs === "declined" }] : [],
           review: { hasRubric: true, configured: auditConfigured, keyVariable: "OPENAI_API_KEY" },
           tickedTasks: ticked ? [{ text: ticked }] : [],

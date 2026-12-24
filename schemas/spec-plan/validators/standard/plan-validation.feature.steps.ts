@@ -256,6 +256,9 @@ export function createSteps() {
     async planSpikeTasks(tasks: string): Promise<void> {
       if (Number(tasks)) phaseTasks = ["react-framework: build `OrdersListPage`", ...phaseTasks];
     },
+    async planSpikeTask(task: string): Promise<void> {
+      phaseTasks = [`react-framework: ${task}`, ...phaseTasks];
+    },
     async decisionOfKindTaggedBy(kind: string, name: string, by: string): Promise<void> {
       const tags = by === "none" ? [] : by.split(" ");
       const requirement = (section: string) =>
