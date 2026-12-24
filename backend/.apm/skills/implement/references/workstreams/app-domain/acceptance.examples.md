@@ -52,20 +52,15 @@ export class InMemoryInvoiceRepository implements InvoiceRepositoryInterface {
 ```ts test/acceptance/module/list-invoices.feature.steps.ts
 import { expect } from "vitest";
 import { ListInvoicesUseCase } from "../../../src/module/application/use-cases/list-invoices.use-case";
-import { InvoiceStatus } from "../../../src/module/domain/schemas/invoice.schema";
 import { InMemoryInvoiceRepository } from "./repositories/in-memory-invoice.repository";
+import { paidInvoices } from "./invoices.fixture";
+import { hundredUnits } from "../shared/amounts.fixture";
 export function createSteps() {
   const invoices = new InMemoryInvoiceRepository();
   let listed = 0;
   return {
     async invoicesStored(count: string) {
-      invoices.seed(
-        Array.from({ length: Number(count) }, (_, i) => ({
-          id: `i${i}`,
-          total: 100,
-          status: InvoiceStatus.PAID,
-        })),
-      );
+      invoices.seed(paidInvoices(Number(count), hundredUnits));
     },
     async invoicesListed() {
       listed = (await new ListInvoicesUseCase(invoices).execute()).length;
@@ -85,6 +80,19 @@ export const run = async () => {
   await steps.invoicesListed();
   await steps.invoicesReturned("2");
 };
+```
+
+```ts test/acceptance/module/invoices.fixture.ts
+import { InvoiceStatus, type InvoiceParams } from "../../../src/module/domain/schemas/invoice.schema";
+
+/** The invoices the steps of this module seed their repositories with. */
+export const paidInvoices = (count: number, total: number): InvoiceParams[] =>
+  Array.from({ length: count }, (_, index) => ({ id: `i${index}`, total, status: InvoiceStatus.PAID }));
+```
+
+```ts test/acceptance/shared/amounts.fixture.ts
+/** An amount the steps of every module may use. */
+export const hundredUnits = 100;
 ```
 
 ```md openspec/specs/module/pay-invoice/spec.md
@@ -235,6 +243,16 @@ export const inMemoryInvoices = () => ({ listInvoices: async () => [] });
 
 ```expect
 - test/acceptance/module/module.fakes.ts (archunit)
+```
+
+### fixture-outside-module-folder
+
+```ts test/acceptance/invoices.fixture.ts
+export const paidInvoices = () => [];
+```
+
+```expect
+- test/acceptance/invoices.fixture.ts (archunit)
 ```
 
 ## acceptance-repository-is-a-repository
