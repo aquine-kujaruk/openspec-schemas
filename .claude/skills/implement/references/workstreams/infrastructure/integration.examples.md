@@ -5,7 +5,8 @@
 ```ts test/integration/module/invoice-repository.test.ts
 import type { InvoiceAdapterInterface, InvoiceRecordResponse } from "../../../src/module/infrastructure/adapter-interfaces/invoice.adapter-interface";
 import { InvoiceRepositoryImplementation } from "../../../src/module/infrastructure/repository-implementations/invoice.repository-implementation";
-import { InvoiceStatus } from "../../../src/module/domain/schemas/invoice.schema";
+import { paidInvoice } from "./invoices.fixture";
+import { firstId } from "../shared/ids.fixture";
 
 class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
   constructor(private readonly records: InvoiceRecordResponse[]) {}
@@ -25,10 +26,24 @@ class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
 
 export const run = async () => {
   const invoices = new InvoiceRepositoryImplementation(new InMemoryInvoiceAdapter([]));
-  await invoices.saveInvoice({ id: "1", total: 10, status: InvoiceStatus.PAID });
+  await invoices.saveInvoice(paidInvoice);
 
-  return invoices.listInvoices();
+  return { listed: await invoices.listInvoices(), found: await invoices.findInvoice(firstId) };
 };
+```
+
+```ts test/integration/module/invoices.fixture.ts
+import type { InvoiceRecordResponse } from "../../../src/module/infrastructure/adapter-interfaces/invoice.adapter-interface";
+import { InvoiceStatus } from "../../../src/module/domain/schemas/invoice.schema";
+import { firstId } from "../shared/ids.fixture";
+
+/** A record the integration tests of this module seed their adapter with. */
+export const paidInvoice: InvoiceRecordResponse = { id: firstId, total: 10, status: InvoiceStatus.PAID };
+```
+
+```ts test/integration/shared/ids.fixture.ts
+/** An id the integration tests of every module may seed with. */
+export const firstId = "1";
 ```
 
 ```ts src/module/infrastructure/adapters/http-invoice.adapter.ts
@@ -151,6 +166,16 @@ export const run = () => 1;
 
 ```expect
 - test/integration/module/invoice.test.ts (archunit)
+```
+
+### fixture-outside-module-folder
+
+```ts test/integration/invoices.fixture.ts
+export const paidInvoice = { id: "1", total: 10 };
+```
+
+```expect
+- test/integration/invoices.fixture.ts (archunit)
 ```
 
 ## contract-test-targets-adapter
