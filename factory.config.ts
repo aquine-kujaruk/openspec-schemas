@@ -8,6 +8,7 @@ import { defineFactory } from 'factory';
 export default defineFactory({
   schema: 'clean-backend',
   transports: ['cli'],
+  artifacts: { place: 'github' },
   modules: 'factory/*',
   modulePackages: false,
   entry: ['factory/*.ts'],

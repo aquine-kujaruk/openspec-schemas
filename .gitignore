@@ -15,4 +15,8 @@ playwright-report/
 test-results/
 blob-report/
 .fallow/
+openspec/changes/*/plan.md
+openspec/changes/*/specs/
+openspec/changes/*/.openspec.yaml
+openspec/changes/*/feedback.json
 # factory:end

@@ -2,7 +2,7 @@
 
 ### Decision: cli-composition-in-framework · A controller composes its module
 
-@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:controller-composes-its-module,controller-method-per-use-case @by:person
+[@origin:2026-11-28-bounded-contexts-and-sagas](https://github.com/aquine-kujaruk/openspec-schemas/issues/79) @applies:schemas,factory @enforced:controller-composes-its-module,controller-method-per-use-case @by:person
 
 Each module's controller SHALL be the composition root of its module: it builds the module's adapters, repository implementations and use cases, exposes one public method per use case or saga, and translates what a transport brings into a call and its result into output and an exit status through an `Io` port. The transport's glue (reading a hook payload, routing a command, mounting a route) SHALL live once in shared, and an outer entry SHALL only hand each controller what another context gives through a saga.
 
@@ -34,7 +34,7 @@ A work center SHALL describe its direct dependencies; the Process aggregate SHAL
 
 ### Decision: internal-ports-composed-directly · An adapter wraps an external system; contexts meet in sagas
 
-@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:adapter-wraps-external-system,repository-depends-on-adapter-interface,repository-parses-nothing,saga-orchestrates-use-cases @by:person
+[@origin:2026-11-28-bounded-contexts-and-sagas](https://github.com/aquine-kujaruk/openspec-schemas/issues/79) @applies:schemas,factory @enforced:adapter-wraps-external-system,repository-depends-on-adapter-interface,repository-parses-nothing,saga-orchestrates-use-cases @by:person
 
 An adapter SHALL wrap an external system (a package, an API, the disk, the environment) or an in-memory stand-in for one. A backend whose bounded contexts need each other SHALL coordinate them in a saga in the framework of the context that owns the entry: a process manager that calls the use cases in order, passes each one what the previous returned (records or only identifiers), and declares the compensation of every step that writes. No repository SHALL call another context.
 
@@ -66,7 +66,7 @@ A product SHALL export a value or a type only when another file imports it; entr
 
 ### Decision: adapter-interface-names-the-contract · The contract an adapter implements is its adapter interface
 
-@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:adapter-interface-paired,adapter-implements-interface,repository-depends-on-adapter-interface @by:person
+[@origin:2026-11-28-bounded-contexts-and-sagas](https://github.com/aquine-kujaruk/openspec-schemas/issues/79) @applies:schemas,factory @enforced:adapter-interface-paired,adapter-implements-interface,repository-depends-on-adapter-interface @by:person
 
 A repository implementation SHALL depend on `<Name>AdapterInterface`, declared with its record schemas in `infrastructure/adapter-interfaces/<name>.adapter-interface.ts`. A backend saga SHALL pass results of operations in other bounded contexts to the local use case.
 
@@ -74,7 +74,7 @@ A repository implementation SHALL depend on `<Name>AdapterInterface`, declared w
 
 ### Decision: adapter-parses-its-output · An adapter returns parsed records
 
-@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:repository-parses-nothing @by:person
+[@origin:2026-11-28-bounded-contexts-and-sagas](https://github.com/aquine-kujaruk/openspec-schemas/issues/79) @applies:schemas,factory @enforced:repository-parses-nothing @by:person
 
 An adapter SHALL parse the external records it returns. A repository implementation SHALL receive those records and map them to the local application contract.
 
@@ -82,7 +82,7 @@ An adapter SHALL parse the external records it returns. A repository implementat
 
 ### Decision: saga-engine-chosen-at-start · A project picks its saga engine when it starts
 
-@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:review @by:person
+[@origin:2026-11-28-bounded-contexts-and-sagas](https://github.com/aquine-kujaruk/openspec-schemas/issues/79) @applies:schemas,factory @enforced:review @by:person
 
 Whether a backend uses sagas, and the engine that runs them, SHALL be chosen by the person when the project starts, and the first saga of a product SHALL ask it; the plan SHALL draw each saga in Mermaid. Factory's sagas SHALL run in process on XState, declared as state machines, with no saga library of its own.
 
@@ -90,7 +90,7 @@ Whether a backend uses sagas, and the engine that runs them, SHALL be chosen by 
 
 ### Decision: adapter-per-external-system · One adapter wraps one external system
 
-@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:adapter-is-a-class,review @by:person
+[@origin:2026-11-28-bounded-contexts-and-sagas](https://github.com/aquine-kujaruk/openspec-schemas/issues/79) @applies:schemas,factory @enforced:adapter-is-a-class,review @by:person
 
 An adapter SHALL be a class that wraps one external system with generic operations, as an internal SDK does (for OpenSpec: read, write, update and list artifacts), and SHALL live in shared when several contexts use it; a repository states which artifact or query it needs.
 
@@ -98,7 +98,7 @@ An adapter SHALL be a class that wraps one external system with generic operatio
 
 ### Decision: model-the-domain · The domain is modelled from the process it serves
 
-@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:domain-helpers-are-private,review @by:person
+[@origin:2026-11-28-bounded-contexts-and-sagas](https://github.com/aquine-kujaruk/openspec-schemas/issues/79) @applies:schemas,factory @enforced:domain-helpers-are-private,review @by:person
 
 A product's model SHALL come from the process it serves, named in its ubiquitous language. An entity SHALL be identified by an attribute of its own that tells it apart, placed first in its schema with a comment that says so; the audit SHALL flag a module with a domain and no entity, and for a domain service outside shared it SHALL propose the object that should own the logic; an aggregate SHALL compose entities and value objects only when it guards a rule over the group.
 
@@ -106,7 +106,7 @@ A product's model SHALL come from the process it serves, named in its ubiquitous
 
 ### Decision: backend-enters-through-handlers · A backend enters through handlers and a typed route table
 
-@origin:2026-11-28-bounded-contexts-and-sagas @applies:schemas,factory @enforced:handler-enters-one-transport,route-table-is-typed,controller-methods-are-static @by:person
+[@origin:2026-11-28-bounded-contexts-and-sagas](https://github.com/aquine-kujaruk/openspec-schemas/issues/79) @applies:schemas,factory @enforced:handler-enters-one-transport,route-table-is-typed,controller-methods-are-static @by:person
 
 Every backend framework SHALL enter through handlers, one per transport, which hand what arrives to a router in shared together with the module's controllers and a route table. Each route SHALL map a source to a controller and one of its static methods, named as `XController.method.name`. A CLI's commands SHALL be noun then verb.
 
