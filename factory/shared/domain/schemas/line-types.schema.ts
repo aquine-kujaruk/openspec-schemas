@@ -100,6 +100,10 @@ export type Options = {
   e2e: string;
   /** With module packages, the folders of the product that held its tests while its modules were folders: nothing lives there. */
   testsOutsideModules?: string[];
+  /** The paths the product does not read. */
+  ignore?: string[];
+  /** The folders of the other products of the project, as patterns. */
+  elsewhere?: string[];
   base?: string[];
   entry: string[];
   frameworks: { core: VetoedParams; infrastructure: VetoedParams };

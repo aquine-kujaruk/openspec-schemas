@@ -543,6 +543,7 @@ function createProductCatalog(
       ...(merged.testsOutsideModules ? { testsOutsideModules: merged.testsOutsideModules.map((folder) => under(root, folder)) } : {}),
       entry: merged.entry.map((entry) => under(root, entry)),
       productSpecs,
+      elsewhere: others.map((other) => `${other}/**`),
       allowUnmatched: [
         ...new Set([
           ...merged.allowUnmatched,

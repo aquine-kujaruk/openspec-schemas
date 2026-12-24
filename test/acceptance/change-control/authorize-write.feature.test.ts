@@ -792,4 +792,342 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.refusalNames('api-legacy is legacy')
     })
   })
+
+  describe('Rule: A test outside the declared kinds is never written', () => {
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/src/orders/domain/entities/order.entity.test.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/domain/entities/order.entity.test.ts`
+      await steps.aboutToWrite('apps/api/src/orders/domain/entities/order.entity.test.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/src/orders/domain/entities/order.entity.spec.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/domain/entities/order.entity.spec.ts`
+      await steps.aboutToWrite('apps/api/src/orders/domain/entities/order.entity.spec.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/src/orders/test/contract/orders.test.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/contract/orders.test.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/contract/orders.test.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/src/orders/test/unit/domain/entities/helper.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/unit/domain/entities/helper.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/unit/domain/entities/helper.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/src/orders/test/e2e/orders.test.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/e2e/orders.test.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/e2e/orders.test.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/scripts/smoke.test.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/scripts/smoke.test.ts`
+      await steps.aboutToWrite('apps/api/scripts/smoke.test.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/tests/smoke.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/tests/smoke.ts`
+      await steps.aboutToWrite('apps/api/tests/smoke.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/jest.config.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/jest.config.ts`
+      await steps.aboutToWrite('apps/api/jest.config.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/unit/domain/entities/order.fixture.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/src/orders/test/integration/orders-repository.test.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/integration/orders-repository.test.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/integration/orders-repository.test.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/src/orders/test/e2e/create-order.e2e.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/e2e/create-order.e2e.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/e2e/create-order.e2e.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/src/shared/test/e2e/http.fixture.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/shared/test/e2e/http.fixture.ts`
+      await steps.aboutToWrite('apps/api/src/shared/test/e2e/http.fixture.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/e2e.config.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/e2e.config.ts`
+      await steps.aboutToWrite('apps/api/e2e.config.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 280
+    test('with module packages `on` in `api`, writing `apps/api/src/orders/domain/entities/order.entity.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/domain/entities/order.entity.ts`
+      await steps.aboutToWrite('apps/api/src/orders/domain/entities/order.entity.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 280
+    test('with module packages `off` in `api`, writing `apps/api/src/orders/test/contract/orders.test.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `off`
+      await steps.productHasModulePackages('api', 'off')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/contract/orders.test.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/contract/orders.test.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 306
+    test('the refused write of `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `not to move the file or rename it to pass`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/contract/orders.test.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/contract/orders.test.ts')
+      // Then the refusal tells the agent `not to move the file or rename it to pass`
+      await steps.refusalTells('not to move the file or rename it to pass')
+    })
+
+    // Line 306
+    test('the refused write of `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `to say what it was proving and which kind proves it`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/contract/orders.test.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/contract/orders.test.ts')
+      // Then the refusal tells the agent `to say what it was proving and which kind proves it`
+      await steps.refusalTells('to say what it was proving and which kind proves it')
+    })
+
+    // Line 306
+    test('the refused write of `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `to stop and have a separate agent review its reason`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/contract/orders.test.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/contract/orders.test.ts')
+      // Then the refusal tells the agent `to stop and have a separate agent review its reason`
+      await steps.refusalTells('to stop and have a separate agent review its reason')
+    })
+
+    // Line 306
+    test('the refused write of `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `to ask the person only if the reason stands`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/src/orders/test/contract/orders.test.ts`
+      await steps.aboutToWrite('apps/api/src/orders/test/contract/orders.test.ts')
+      // Then the refusal tells the agent `to ask the person only if the reason stands`
+      await steps.refusalTells('to ask the person only if the reason stands')
+    })
+
+    // Line 306
+    test('the refused write of `apps/api/jest.config.ts` tells the agent `not to move the file or rename it to pass`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api`
+      await steps.projectDeclaresProducts('api at apps/api')
+      // And the product `api` has module packages `on`
+      await steps.productHasModulePackages('api', 'on')
+      // And a change of the product `api` in implementation
+      await steps.changeOfProductInImplementation('api')
+      // When an agent is about to write `apps/api/jest.config.ts`
+      await steps.aboutToWrite('apps/api/jest.config.ts')
+      // Then the refusal tells the agent `not to move the file or rename it to pass`
+      await steps.refusalTells('not to move the file or rename it to pass')
+    })
+  })
 })

@@ -1,3 +1,4 @@
+import { OUTSIDE_THE_KINDS } from "../../../shared/domain/schemas/module-roots.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import type { RefusalParams } from "../schemas/authorization.schema.ts";
 import type { CommitPlacesParams, IncomingFileParams } from "../schemas/commit.schema.ts";
@@ -96,6 +97,8 @@ export class PlantAggregate {
 
     if (resolution.kind === PathKind.Harness) return this.harnessRefusal(path, resolution.area);
 
+    if (this.occupant(path)?.strays(path)) return this.strayTestRefusal(path);
+
     if (resolution.kind === PathKind.Restricted) return this.restrictedRefusal(path, resolution.area, started);
 
     if (resolution.kind === PathKind.Outside) return undefined;
@@ -119,10 +122,22 @@ export class PlantAggregate {
       return this.lines[0]?.makes(path) ? {} : undefined;
     }
 
-    const line = this.lines.filter((line) => line.occupies(path))
-      .sort((left, right) => right.folder.length - left.folder.length)[0];
+    const line = this.occupant(path);
 
     return line ? { line } : undefined;
+  }
+
+  /** The line whose folder holds `path`: the innermost one when a folder holds another. */
+  private occupant(path: string): LineEntity | undefined {
+    return this.lines.filter((line) => line.occupies(path))
+      .sort((left, right) => right.folder.length - left.folder.length)[0];
+  }
+
+  private strayTestRefusal(path: string): RefusalParams {
+    return {
+      path,
+      reason: `${path} is a test, or supports one, in the place and the form of no kind of its product (a unit, acceptance, integration or end-to-end test in the test root of its kind inside a module, or a fixture of one of them), or it configures a test runner the product does not use: it is not written. ${OUTSIDE_THE_KINDS}`,
+    };
   }
 
   private harnessRefusal(path: string, area: ProtectedAreaValueObject): RefusalParams {

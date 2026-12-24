@@ -110,6 +110,15 @@ export function createSteps() {
       building = Number(changes);
       made = schema;
     },
+    productHasModulePackages(changeProduct: string, packages: string): void {
+      const product = declared.find(({ name }) => name === changeProduct);
+      expect(product, changeProduct).toBeDefined();
+      expect(["on", "off"]).toContain(packages);
+      if (packages === "off") return;
+      const root = (kind: string) => `${product!.folder}/src/{module}/test/${kind}`;
+
+      product!.tests = { unit: root("unit"), acceptance: root("acceptance"), integration: root("integration"), e2e: root("e2e") };
+    },
 
     // Action
     async aboutToWrite(path: string): Promise<void> {
@@ -139,6 +148,17 @@ export function createSteps() {
     },
     refusalNames(words: string): void {
       expect(authorization.refusals.map(({ reason }) => reason).join("\n")).toContain(words);
+    },
+    refusalTells(instruction: string): void {
+      const said: Record<string, string> = {
+        "not to move the file or rename it to pass": "Do not move the file and do not rename it to pass.",
+        "to say what it was proving and which kind proves it": "Say what you were trying to prove and which kind proves it",
+        "to stop and have a separate agent review its reason": "stop: have a separate agent review what took your work outside the design",
+        "to ask the person only if the reason stands": "ask the person, with the evidence, only if that reason stands",
+      };
+
+      expect(Object.keys(said)).toContain(instruction);
+      expect(authorization.refusals.map(({ reason }) => reason).join("\n")).toContain(said[instruction]);
     },
   };
 }

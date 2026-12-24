@@ -537,8 +537,676 @@ describe('Feature: Keep the modules apart', () => {
     })
   })
 
+  describe('Rule: tests-are-of-a-declared-kind · a test has the place and the form of a declared kind', () => {
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/domain/entities/order.entity.test.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/domain/entities/order.entity.spec.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/domain/entities/order.entity.spec.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.spec.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/domain/entities/order.entity.spec.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/domain/entities/order.entity.spec.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/domain/entities/order.e2e.ts` holding `an end-to-end test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/domain/entities/order.e2e.ts` holding `an end-to-end test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.e2e.ts', 'an end-to-end test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/domain/entities/order.e2e.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/domain/entities/order.e2e.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/contract/orders.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/contract/orders.test.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/contract/orders.test.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/unit/domain/entities/order.entity.spec.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/unit/domain/entities/order.entity.spec.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/unit/domain/entities/order.entity.spec.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/unit/domain/entities/order.entity.spec.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/unit/domain/entities/order.entity.spec.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/unit/domain/entities/helper.ts` holding `a helper`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/unit/domain/entities/helper.ts` holding `a helper`
+      await steps.fileHolding('apps/api/src/orders/test/unit/domain/entities/helper.ts', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/unit/domain/entities/helper.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/unit/domain/entities/helper.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/e2e/orders.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/e2e/orders.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/e2e/orders.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/e2e/orders.test.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/e2e/orders.test.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/e2e/helper.ts` holding `a helper`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/e2e/helper.ts` holding `a helper`
+      await steps.fileHolding('apps/api/src/orders/test/e2e/helper.ts', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/e2e/helper.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/e2e/helper.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/integration/orders.e2e.ts` holding `an end-to-end test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/integration/orders.e2e.ts` holding `an end-to-end test`
+      await steps.fileHolding('apps/api/src/orders/test/integration/orders.e2e.ts', 'an end-to-end test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/integration/orders.e2e.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/integration/orders.e2e.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/application/use-cases/check-orders.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/application/use-cases/check-orders.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/application/use-cases/check-orders.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/application/use-cases/check-orders.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/application/use-cases/check-orders.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/framework/controllers/probe.ts` holding `a node:test test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/framework/controllers/probe.ts` holding `a node:test test`
+      await steps.fileHolding('apps/api/src/orders/framework/controllers/probe.ts', 'a node:test test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/framework/controllers/probe.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/framework/controllers/probe.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/framework/controllers/probe.ts` holding `a test with no import`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/framework/controllers/probe.ts` holding `a test with no import`
+      await steps.fileHolding('apps/api/src/orders/framework/controllers/probe.ts', 'a test with no import')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/framework/controllers/probe.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/framework/controllers/probe.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/scripts/smoke.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/scripts/smoke.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/scripts/smoke.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/scripts/smoke.test.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/scripts/smoke.test.ts', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `scripts/check-orders.mjs` holding `a node:test test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `scripts/check-orders.mjs` holding `a node:test test`
+      await steps.fileHolding('scripts/check-orders.mjs', 'a node:test test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `scripts/check-orders.mjs`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'scripts/check-orders.mjs', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `tests/smoke.js` holding `a helper`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `tests/smoke.js` holding `a helper`
+      await steps.fileHolding('tests/smoke.js', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `tests/smoke.js`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'tests/smoke.js', 'yes')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts` holding `a vitest test`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts`: `no`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts', 'no')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` holding `a helper`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` holding `a helper`
+      await steps.fileHolding('apps/api/src/orders/test/unit/domain/entities/order.fixture.ts', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts`: `no`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/unit/domain/entities/order.fixture.ts', 'no')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/acceptance/get-order/get-order.feature.steps.ts` holding `a helper`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/acceptance/get-order/get-order.feature.steps.ts` holding `a helper`
+      await steps.fileHolding('apps/api/src/orders/test/acceptance/get-order/get-order.feature.steps.ts', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/acceptance/get-order/get-order.feature.steps.ts`: `no`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/acceptance/get-order/get-order.feature.steps.ts', 'no')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/acceptance/repositories/in-memory-orders.repository.ts` holding `a helper`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/acceptance/repositories/in-memory-orders.repository.ts` holding `a helper`
+      await steps.fileHolding('apps/api/src/orders/test/acceptance/repositories/in-memory-orders.repository.ts', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/acceptance/repositories/in-memory-orders.repository.ts`: `no`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/acceptance/repositories/in-memory-orders.repository.ts', 'no')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/integration/orders-repository.test.ts` holding `a vitest test`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/integration/orders-repository.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/integration/orders-repository.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/integration/orders-repository.test.ts`: `no`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/integration/orders-repository.test.ts', 'no')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/e2e/create-order.e2e.ts` holding `an end-to-end test`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/e2e/create-order.e2e.ts` holding `an end-to-end test`
+      await steps.fileHolding('apps/api/src/orders/test/e2e/create-order.e2e.ts', 'an end-to-end test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/e2e/create-order.e2e.ts`: `no`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/e2e/create-order.e2e.ts', 'no')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/shared/test/e2e/http.fixture.ts` holding `a helper`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/shared/test/e2e/http.fixture.ts` holding `a helper`
+      await steps.fileHolding('apps/api/src/shared/test/e2e/http.fixture.ts', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/shared/test/e2e/http.fixture.ts`: `no`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/shared/test/e2e/http.fixture.ts', 'no')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/e2e.config.ts` holding `an end-to-end test`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/e2e.config.ts` holding `an end-to-end test`
+      await steps.fileHolding('apps/api/e2e.config.ts', 'an end-to-end test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/e2e.config.ts`: `no`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/e2e.config.ts', 'no')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/domain/entities/order.entity.ts` holding `a helper`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/domain/entities/order.entity.ts` holding `a helper`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.ts', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/domain/entities/order.entity.ts`: `no`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/domain/entities/order.entity.ts', 'no')
+    })
+
+    // Line 274
+    test('with module packages `off`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `off`
+      await steps.productWithModulePackages('off')
+      // And the file `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/contract/orders.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/contract/orders.test.ts`: `no`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/contract/orders.test.ts', 'no')
+    })
+
+    // Line 308
+    test('in a project with no `tsconfig.json`, tests-are-of-a-declared-kind reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the project has no `tsconfig.json`
+      await steps.projectWithoutTsconfig()
+      // And the file `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/domain/entities/order.entity.test.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
+    })
+  })
+
+  describe('Rule: fixture-declares-no-test · a fixture supports tests and declares none', () => {
+    // Line 325
+    test('fixture-declares-no-test reports `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/unit/domain/entities/order.fixture.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `fixture-declares-no-test` reports `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts`: `yes`
+      await steps.ruleReportsPath('fixture-declares-no-test', 'apps/api/src/orders/test/unit/domain/entities/order.fixture.ts', 'yes')
+    })
+
+    // Line 325
+    test('fixture-declares-no-test reports `apps/api/src/shared/test/e2e/http.fixture.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/shared/test/e2e/http.fixture.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/shared/test/e2e/http.fixture.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `fixture-declares-no-test` reports `apps/api/src/shared/test/e2e/http.fixture.ts`: `yes`
+      await steps.ruleReportsPath('fixture-declares-no-test', 'apps/api/src/shared/test/e2e/http.fixture.ts', 'yes')
+    })
+
+    // Line 325
+    test('fixture-declares-no-test reports `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` holding `a helper`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` holding `a helper`
+      await steps.fileHolding('apps/api/src/orders/test/unit/domain/entities/order.fixture.ts', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `fixture-declares-no-test` reports `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts`: `no`
+      await steps.ruleReportsPath('fixture-declares-no-test', 'apps/api/src/orders/test/unit/domain/entities/order.fixture.ts', 'no')
+    })
+  })
+
+  describe('Rule: one-test-runner · a product runs its tests with its own two runners', () => {
+    // Line 343
+    test('one-test-runner reports `apps/api/jest.config.ts` holding `a runner configuration`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/jest.config.ts` holding `a runner configuration`
+      await steps.fileHolding('apps/api/jest.config.ts', 'a runner configuration')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `apps/api/jest.config.ts`: `yes`
+      await steps.ruleReportsPath('one-test-runner', 'apps/api/jest.config.ts', 'yes')
+    })
+
+    // Line 343
+    test('one-test-runner reports `playwright.config.ts` holding `a runner configuration`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `playwright.config.ts` holding `a runner configuration`
+      await steps.fileHolding('playwright.config.ts', 'a runner configuration')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `playwright.config.ts`: `yes`
+      await steps.ruleReportsPath('one-test-runner', 'playwright.config.ts', 'yes')
+    })
+
+    // Line 343
+    test('one-test-runner reports `apps/api/.mocharc.json` holding `a runner configuration`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/.mocharc.json` holding `a runner configuration`
+      await steps.fileHolding('apps/api/.mocharc.json', 'a runner configuration')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `apps/api/.mocharc.json`: `yes`
+      await steps.ruleReportsPath('one-test-runner', 'apps/api/.mocharc.json', 'yes')
+    })
+
+    // Line 343
+    test('one-test-runner reports `apps/api/vitest.workspace.ts` holding `a runner configuration`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/vitest.workspace.ts` holding `a runner configuration`
+      await steps.fileHolding('apps/api/vitest.workspace.ts', 'a runner configuration')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `apps/api/vitest.workspace.ts`: `yes`
+      await steps.ruleReportsPath('one-test-runner', 'apps/api/vitest.workspace.ts', 'yes')
+    })
+
+    // Line 343
+    test('one-test-runner reports `apps/api/package.json` holding `a dependency on jest`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/package.json` holding `a dependency on jest`
+      await steps.fileHolding('apps/api/package.json', 'a dependency on jest')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `apps/api/package.json`: `yes`
+      await steps.ruleReportsPath('one-test-runner', 'apps/api/package.json', 'yes')
+    })
+
+    // Line 343
+    test('one-test-runner reports `apps/api/package.json` holding `a script that runs node --test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/package.json` holding `a script that runs node --test`
+      await steps.fileHolding('apps/api/package.json', 'a script that runs node --test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `apps/api/package.json`: `yes`
+      await steps.ruleReportsPath('one-test-runner', 'apps/api/package.json', 'yes')
+    })
+
+    // Line 343
+    test('one-test-runner reports `apps/api/jest.config.ts` holding `a runner configuration`: `yes` #2', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `off`
+      await steps.productWithModulePackages('off')
+      // And the file `apps/api/jest.config.ts` holding `a runner configuration`
+      await steps.fileHolding('apps/api/jest.config.ts', 'a runner configuration')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `apps/api/jest.config.ts`: `yes`
+      await steps.ruleReportsPath('one-test-runner', 'apps/api/jest.config.ts', 'yes')
+    })
+
+    // Line 343
+    test('one-test-runner reports `apps/api/vite.config.ts` holding `a runner configuration`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/vite.config.ts` holding `a runner configuration`
+      await steps.fileHolding('apps/api/vite.config.ts', 'a runner configuration')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `apps/api/vite.config.ts`: `no`
+      await steps.ruleReportsPath('one-test-runner', 'apps/api/vite.config.ts', 'no')
+    })
+
+    // Line 343
+    test('one-test-runner reports `apps/api/e2e.config.ts` holding `a runner configuration`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/e2e.config.ts` holding `a runner configuration`
+      await steps.fileHolding('apps/api/e2e.config.ts', 'a runner configuration')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `apps/api/e2e.config.ts`: `no`
+      await steps.ruleReportsPath('one-test-runner', 'apps/api/e2e.config.ts', 'no')
+    })
+
+    // Line 343
+    test('one-test-runner reports `apps/api/package.json` holding `a dependency on vitest`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/package.json` holding `a dependency on vitest`
+      await steps.fileHolding('apps/api/package.json', 'a dependency on vitest')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `apps/api/package.json`: `no`
+      await steps.ruleReportsPath('one-test-runner', 'apps/api/package.json', 'no')
+    })
+  })
+
+  describe('Rule: The rules that keep tests inside the kinds say what to do', () => {
+    // Line 368
+    test('the report of `no-tests-in-src` for `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test` tells the agent `not to move the file or rename it to pass`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the report of `no-tests-in-src` for `apps/api/src/orders/domain/entities/order.entity.test.ts` tells the agent `not to move the file or rename it to pass`
+      await steps.reportTells('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'not to move the file or rename it to pass')
+    })
+
+    // Line 368
+    test('the report of `tests-live-in-their-module` for `apps/api/test/orders.test.ts` holding `a vitest test` tells the agent `not to move the file or rename it to pass`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/test/orders.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/test/orders.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the report of `tests-live-in-their-module` for `apps/api/test/orders.test.ts` tells the agent `not to move the file or rename it to pass`
+      await steps.reportTells('tests-live-in-their-module', 'apps/api/test/orders.test.ts', 'not to move the file or rename it to pass')
+    })
+
+    // Line 368
+    test('the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test` tells the agent `not to move the file or rename it to pass`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/contract/orders.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `not to move the file or rename it to pass`
+      await steps.reportTells('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/contract/orders.test.ts', 'not to move the file or rename it to pass')
+    })
+
+    // Line 368
+    test('the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test` tells the agent `to say what it was proving and which kind proves it`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/contract/orders.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `to say what it was proving and which kind proves it`
+      await steps.reportTells('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/contract/orders.test.ts', 'to say what it was proving and which kind proves it')
+    })
+
+    // Line 368
+    test('the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test` tells the agent `to stop and have a separate agent review its reason`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/contract/orders.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `to stop and have a separate agent review its reason`
+      await steps.reportTells('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/contract/orders.test.ts', 'to stop and have a separate agent review its reason')
+    })
+
+    // Line 368
+    test('the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test` tells the agent `to ask the person only if the reason stands`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/contract/orders.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `to ask the person only if the reason stands`
+      await steps.reportTells('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/contract/orders.test.ts', 'to ask the person only if the reason stands')
+    })
+
+    // Line 368
+    test('the report of `fixture-declares-no-test` for `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` holding `a vitest test` tells the agent `not to move the file or rename it to pass`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/unit/domain/entities/order.fixture.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the report of `fixture-declares-no-test` for `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` tells the agent `not to move the file or rename it to pass`
+      await steps.reportTells('fixture-declares-no-test', 'apps/api/src/orders/test/unit/domain/entities/order.fixture.ts', 'not to move the file or rename it to pass')
+    })
+
+    // Line 368
+    test('the report of `one-test-runner` for `apps/api/jest.config.ts` holding `a runner configuration` tells the agent `not to move the file or rename it to pass`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/jest.config.ts` holding `a runner configuration`
+      await steps.fileHolding('apps/api/jest.config.ts', 'a runner configuration')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the report of `one-test-runner` for `apps/api/jest.config.ts` tells the agent `not to move the file or rename it to pass`
+      await steps.reportTells('one-test-runner', 'apps/api/jest.config.ts', 'not to move the file or rename it to pass')
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 270
+    // Line 387
     test('rubric S08 / cross-module-import is yes', async () => {
       const steps = createSteps()
 
@@ -550,7 +1218,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 270
+    // Line 387
     test('rubric S08 / reference is no', async () => {
       const steps = createSteps()
 
@@ -562,7 +1230,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 270
+    // Line 387
     test('rubric S29 / abbreviated-names is yes', async () => {
       const steps = createSteps()
 
@@ -574,7 +1242,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 270
+    // Line 387
     test('rubric S29 / spelled-names is no', async () => {
       const steps = createSteps()
 

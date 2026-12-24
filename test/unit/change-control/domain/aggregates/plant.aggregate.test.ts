@@ -97,4 +97,23 @@ describe("a legacy line", () => {
     const authorization = migration.authorize([path], []);
     expect(authorization.refusals[0]?.reason).toContain("its migration ends by deleting it");
   });
+  it("refuses a test outside the kinds of a line whose tests live in its modules, whatever is in implementation", () => {
+    const root = (kind: string) => `apps/api/src/{module}/test/${kind}`;
+    const tests = { unit: root("unit"), acceptance: root("acceptance"), integration: root("integration"), e2e: root("e2e") };
+    const line = { name: "api", folder: "apps/api", roots: ["apps/api/src"], acceptance: root("acceptance") };
+    const building = [{ name: "add-orders", process: "clean-backend", builds: true, line: "api" }];
+    const closed = PlantAggregate.from({ root: "/plant", lines: [{ ...line, tests }], protectedAreas: [], restrictedAreas: [] });
+    const open = PlantAggregate.from({ root: "/plant", lines: [line], protectedAreas: [], restrictedAreas: [] });
+
+    for (const path of ["apps/api/src/orders/domain/order.entity.test.ts", "apps/api/src/orders/test/contract/orders.test.ts", "apps/api/scripts/smoke.test.ts", "apps/api/jest.config.ts"]) {
+      const refused = closed.authorize([path], building);
+
+      expect(refused.allowed, path).toBe(false);
+      expect(refused.refusals[0]?.reason).toContain("Do not move the file and do not rename it to pass.");
+      expect(open.authorize([path], building).allowed, path).toBe(true);
+    }
+
+    for (const path of ["apps/api/src/orders/test/unit/domain/order.entity.test.ts", "apps/api/src/shared/test/e2e/http.fixture.ts", "apps/api/e2e.config.ts", "apps/api/src/orders/domain/order.entity.ts"])
+      expect(closed.authorize([path], building).allowed, path).toBe(true);
+  });
 });

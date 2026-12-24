@@ -1,9 +1,9 @@
 import { spawnSync } from "node:child_process";
-import { globSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { globSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, matchesGlob, resolve } from "node:path";
-import { codeOnly, glued, moduleRoots, not } from "factory/sdk";
+import { codeOnly, glued, moduleRoots, not, OUTSIDE_THE_KINDS } from "factory/sdk";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
 
@@ -31,6 +31,61 @@ const NO_ANY_FOLDERS = [
 const DIRECTIVE =
   /(?:\/\/|\/\*)[^\n]*(?:\b(?:eslint|oxlint)-disable\b|\bfallow-ignore\b|@ts-(?:ignore|nocheck|expect-error)\b)/;
 const CAST_THROUGH_UNKNOWN = /\bas\s+unknown\s+as\b/;
+
+/** Folders no product reads: what is installed, what is planned and what a build leaves. A folder whose name starts with a dot belongs to a tool. */
+const UNREAD = new Set(["node_modules", "apm_modules", "openspec", "dist", "build", "coverage"]);
+const CODE = /\.[cm]?[jt]sx?$/;
+
+/** An import of a library tests are written with, whatever the file is named. */
+const TEST_LIBRARY =
+  /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|^\s*import\s+)["'](?:vitest|node:test|e2e|jest|@jest\/globals|mocha|chai|ava|uvu|tap|bun:test|@playwright\/test|cypress|jasmine|supertest|@testing-library\/[^"']+)["']/m;
+
+/** A test declared with the globals of a runner: the line starts with the call and its title. */
+const DECLARES_TEST = /^[ \t]*(?:describe|it|test)(?:\.(?:only|skip|each|concurrent|todo))?\(\s*["'`]/m;
+
+/** The runners a product does not use, as the packages that bring them. */
+const OTHER_RUNNERS = [
+  "jest", "ts-jest", "babel-jest", "@jest/globals", "mocha", "jasmine", "karma", "ava", "tap", "uvu",
+  "@playwright/test", "cypress", "webdriverio", "@wdio/cli", "nightwatch", "testcafe", "qunit",
+];
+
+/** A script that runs the test runner built into a runtime. */
+const BUILT_IN_RUNNER = /\bnode\b[^&|;]*\s--test\b|\bbun\s+test\b|\bdeno\s+test\b/;
+
+/** The files of the project a product reads, read from the folder and never from the import graph: a rule over them holds with no `tsconfig.json`. */
+const filesRead = (o: Options): string[] => {
+  const left = [...(o.ignore ?? []), ...(o.elsewhere ?? [])];
+
+  return globSync(["**/*", "**/.*"], {
+    withFileTypes: true,
+    exclude: (entry) => UNREAD.has(entry.name) || (entry.isDirectory() && entry.name.startsWith(".")),
+  })
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .filter((path) => !left.some((pattern) => matchesGlob(path, pattern) || path.startsWith(`${pattern}/`)));
+};
+
+const textOf = (path: string): string => {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    return "";
+  }
+};
+
+/** What a `package.json` holds that brings another test runner: a dependency on one, or a script that runs a built-in one. */
+const otherRunnerIn = (path: string): string | undefined => {
+  try {
+    const manifest = JSON.parse(readFileSync(path, "utf8")) as Record<string, Record<string, string> | undefined>;
+    const packages = ["dependencies", "devDependencies", "optionalDependencies", "peerDependencies"].flatMap((group) => Object.keys(manifest[group] ?? {}));
+    const dependency = OTHER_RUNNERS.find((runner) => packages.includes(runner));
+    const script = Object.entries(manifest.scripts ?? {}).find(([, command]) => BUILT_IN_RUNNER.test(command))?.[0];
+
+    return dependency ? `dependency on ${dependency}` : script ? `script ${script}` : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 /** identifiers-are-words: oxlint's `id-length`, with the three names short by convention. */
 const ID_LENGTH = { min: 3, exceptions: ["i", "j", "id"] };
@@ -87,6 +142,16 @@ export const modules = (o: Options): Layer => ({
         .inFolder(`${root}/${to}/**`)
         .check(ctx.opts);
     const all = async (checks: Promise<unknown[]>[]) => (await Promise.all(checks)).flat();
+    let listed: string[] | undefined;
+    // One reading of the folder serves the three rules that judge the project's files.
+    const read = () => (listed ??= filesRead(o));
+    const selected = (path: string) => !ctx.modules || ctx.modules.some((name) => path.startsWith(`${root}/${name}/`));
+    const layout = (kind: "unit" | "acceptance" | "integration" | "e2e") => roots.testRoot(kind, "<module>");
+
+    const kinds =
+      `unit (${layout("unit")}/**/<x>.test.ts), acceptance (${layout("acceptance")}/<use-case>/<use-case>.feature.steps.ts, its generated .feature.test.ts and repositories/in-memory-<x>.repository.ts), `
+      + `integration (${layout("integration")}/**/<x>.test.ts) and end-to-end (${layout("e2e")}/**/<x>.e2e.ts), each with its fixtures (<x>.fixture.ts)`;
+
     return [
       {
         id: "modules-are-isolated",
@@ -148,7 +213,7 @@ export const modules = (o: Options): Layer => ({
             .should()
             .adhereTo(
               (file) => !/\.(test|spec)\.tsx?$/.test(file.path) || (o.modulePackages && tests.some((pattern) => matchesGlob(file.path, pattern))),
-              "[no-tests-in-src] put the test in its module's configured test root",
+              `[no-tests-in-src] the layers of a module hold no test: a test lives in the test root of its kind. ${OUTSIDE_THE_KINDS}`,
             )
             .check(ctx.opts),
       },
@@ -160,8 +225,50 @@ export const modules = (o: Options): Layer => ({
             .filter((entry) => entry.isFile())
             .map((entry) => ({
               fileInfo: { path: join(entry.parentPath, entry.name) },
-              message: `[tests-live-in-their-module] a test and the fixtures that support it live in a module: move it to ${root}/<module>/test/<kind>/, or to ${root}/shared/test/<kind>/ when it belongs to no feature module; with module packages ${folder} holds nothing`,
+              message: `[tests-live-in-their-module] with module packages ${folder} holds nothing: a test of a declared kind, and the fixtures that support it, belong in ${root}/<module>/test/<kind>/, or in ${root}/shared/test/<kind>/ when they belong to no feature module, and a file of no kind does not go there. ${OUTSIDE_THE_KINDS}`,
             }))),
+      },
+      {
+        id: "tests-are-of-a-declared-kind",
+        title: "with module packages, a test and what supports it has the place and the form of a declared kind",
+        check: async () => (o.modulePackages ? read() : [])
+          .filter((path) => CODE.test(path) && selected(path) && !roots.kindOf(path))
+          .filter((path) => !moduleRoots.configuresOwnRunner(path) && !moduleRoots.configuresOtherRunner(path))
+          .filter((path) => {
+            if (moduleRoots.namesTest(path)) return true;
+            const text = textOf(path);
+
+            return TEST_LIBRARY.test(text) || DECLARES_TEST.test(text);
+          })
+          .map((path) => ({
+            fileInfo: { path },
+            message: `[tests-are-of-a-declared-kind] this file is a test, or supports one, and has the place and the form of no kind this product has: ${kinds}. ${OUTSIDE_THE_KINDS}`,
+          })),
+      },
+      {
+        id: "fixture-declares-no-test",
+        title: "a fixture, or an in-memory repository of the acceptance tests, declares no test",
+        check: async () => read()
+          .filter((path) => selected(path) && roots.kindOf(path) && /(?:\.fixture|\.repository)\.ts$/.test(path))
+          .filter((path) => DECLARES_TEST.test(textOf(path)))
+          .map((path) => ({
+            fileInfo: { path },
+            message: `[fixture-declares-no-test] a fixture supports the tests of its kind and declares none with describe, it or test: a test named as a fixture is a test in the form of no kind. ${OUTSIDE_THE_KINDS}`,
+          })),
+      },
+      {
+        id: "one-test-runner",
+        title: "a product runs its tests with the runner of its schema and the end-to-end tool, and with no other",
+        check: async () => (ctx.modules ? [] : read()).flatMap((path) => {
+          const brings = moduleRoots.configuresOtherRunner(path)
+            ? "configuration"
+            : basename(path) === "package.json" ? otherRunnerIn(path) : undefined;
+
+          return brings ? [{
+            fileInfo: { path },
+            message: `[one-test-runner] this ${brings} brings a test runner the product does not use: its tests run with the runner its schema names and its end-to-end tests with the end-to-end tool, and a test another runner would run is a test outside the kinds. ${OUTSIDE_THE_KINDS}`,
+          }] : [];
+        }),
       },
       {
         id: "code-breathes",
