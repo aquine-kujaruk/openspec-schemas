@@ -58,19 +58,26 @@ This change touches the schemas side. After the paragraph that begins "Plan and 
 
 > On a person's machine, leave nothing behind that served one run or one investigation: caches, build output, reports, screenshots, logs, downloads, throwaway databases, programs you started, folders under the system's temporary folder. Git ignoring a file does not remove it. Delete it in the turn that stops needing it, also when the run fails. When you remove the worktree of a merged change, delete also what `factory` kept for it under the temporary folder: `factory-state/<worktree folder>-*` and `factory-incoming-<change>-*`; its reading copies under `factory-reading/` stay for a week, because the person may still open them. Ask before you delete what a person gave you, what another session uses or what exists nowhere else. In a cloud session, whose machine disappears with it, skip this.
 
-- [ ] Add that paragraph to `schemas/shared/instructions/flow.md`.
-- [ ] Cover it in `test/schemas/flow/plan.test.ts` with the test "the flow instruction leaves nothing behind", whose comment names the spec `flow/plan`.
-- [ ] Say it in one sentence after the paragraph on worktrees in `docs/flow.md`.
+- [x] Add that paragraph to `schemas/shared/instructions/flow.md`.
+- [x] Cover it in `test/schemas/flow/plan.test.ts` with the test "the flow instruction leaves nothing behind", whose comment names the spec `flow/plan`.
+- [x] Say it in one sentence after the paragraph on worktrees in `docs/flow.md`.
 
 The check writes its configuration in a new folder and deletes that folder in a `finally`, once oxlint has answered.
 
-- [ ] Delete the folder of the configuration in `schemas/shared/cores/clean-core/workstreams/modules/modules.rules.ts`.
+- [x] Delete the folder of the configuration in `schemas/shared/cores/clean-core/workstreams/modules/modules.rules.ts`.
+
+The tests of the package make their fixtures in the temporary folder, in more than 40 files. One global setup points `TMPDIR` to a single folder for the whole run and deletes it when the run ends, also when a test fails.
+
+- [x] Run the tests in one temporary folder that `tools/temporary-folder.ts` creates and deletes, as the global setup of `vitest.config.ts`.
+- [x] Give the installer the fixture folder of each scenario as `TMPDIR` in `tools/install.feature.steps.ts`.
 
 Run `pnpm run test:changed` after each task, then close the phase with the schemas check. Count the folders `identifiers-are-words-*` before and after it: the number is the same.
 
-- [ ] Verify the phase with `pnpm run check:schemas`.
+- [x] Verify the phase with `pnpm run check:schemas`.
 
 ## Feedback
+
+- **the implement phase**: One run of the schemas check left about 300 folders of test fixtures in the temporary folder. The decision nothing-temporary-is-left covers the checks of the package, so the tests now work in one folder that the run deletes when it ends.
 
 ## Next step
 
