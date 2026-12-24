@@ -61,9 +61,9 @@ export default {
 
 A command runner takes the change wherever it runs: the plan and specs must reach that place (push them, sync the folder) before the command starts the implementation there.
 
-## Where open changes live
+## Where changes live
 
-`artifacts` in `factory.config.ts` says where an open change lives while it is planned and built:
+`artifacts` in `factory.config.ts` says where a change lives, while it is planned and built and once it is archived:
 
 ```ts
 export default {
@@ -79,21 +79,33 @@ export default {
 
 In GitHub, a change is one issue and each phase of its plan a sub-issue of it:
 
-- The plan's issue holds the plan without its phases, the front matter, `.openspec.yaml` and `feedback.json` folded away, the delta specs no phase proves and a link to each spike.
+- The plan's issue holds the plan without its phases, the front matter, `.openspec.yaml` and `feedback.json` folded away, the delta specs no phase proves and a link to each file an issue cannot hold, such as a spike.
 - A phase's sub-issue holds that phase with its tasks, and the delta specs it proves, folded away.
+- Each delta spec links the standing spec it goes to. Its path (`specs/<product>/<module>/<use-case>/spec.md`) is what says so; nothing else is needed to place it.
 - The issues join back into the files byte for byte. A body over 65,536 characters is refused, naming the phase to split.
 
-The plan's issue is labelled `plan`, `approved` once the plan records `approved_at`, and `building` once an implementer has taken it.
+The plan's issue is labelled `plan`, `approved` once the plan records `approved_at`, and `building` once an implementer has taken it. It also has one `spec:<product>/<module>` label per module its delta specs touch, to search by: `gh issue list --label spec:api/orders --state all`.
 
-The files under `openspec/changes/<name>/` are then a working copy: setup ignores `plan.md`, `specs/`, `.openspec.yaml` and `feedback.json` there. The spikes, the evidence, the consolidated specs, the decisions, the runbooks and the archive stay in the repository.
+The files under `openspec/changes/<name>/` are then a working copy: setup ignores `plan.md`, `specs/`, `.openspec.yaml` and `feedback.json` there. The spikes are committed on the branch.
+
+Archiving publishes the change a last time, with the label `archived` and the name it was archived under, reads the issues back to check they give its files, consolidates its specs, decisions and procedures, and removes its folder. Only what stands stays in the repository. Each decision, procedure and requirement links the plan that last wrote it:
+
+```md
+[@origin:2026-12-08-add-orders](https://github.com/acme/shop/issues/46) @applies:domain
+
+`@by:person` [`@origin:2026-12-08-add-orders`](https://github.com/acme/shop/issues/46)
+```
+
+In a folder project the archive stays under `openspec/changes/archive/` and the origin has no link. A spike must be in a commit before archiving: the plan links it there. When a branch is abandoned after archiving, `factory artifact fetch <number>` writes the files back.
 
 | Command | What it does |
 | --- | --- |
 | `factory artifact publish <change> [--merged]` | Writes the files to the issues. It refuses to overwrite an issue edited in GitHub since this checkout last saw it; `--merged` writes once both versions are merged |
 | `factory artifact fetch <change\|number>` | Writes the issues into the files. When both sides changed, the files stay and GitHub's version is left beside them to merge |
 | `factory work-order take [<change>]` | Takes an approved plan nobody is building, the oldest when none is named, marks it `building` and fetches it |
+| `factory artifact move` | Moves the changes already archived in the folder to closed plans, the oldest first, links them from what stands and removes them from the folder |
 
-The completion gate holds a turn that would leave an open change with something GitHub lacks, `work-order dispatch` refuses such a change, and archiving publishes it first and prints the line that closes its issues from the pull request.
+The completion gate holds a turn that would leave an open change with something GitHub lacks, `work-order dispatch` refuses such a change, and archiving prints the line that closes its issues from the pull request.
 
 The commands call GitHub through `gh`, signed in with access to the repository's issues. Anyone who can read the repository can read its plans: in a public repository they are public.
 

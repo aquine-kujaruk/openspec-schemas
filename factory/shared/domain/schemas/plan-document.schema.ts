@@ -40,13 +40,20 @@ const PlanSchema = z.object({
 export type PlanParams = z.infer<typeof PlanSchema>;
 
 const TAG = /@([a-z][a-z-]*)(?::(\S+))?/g;
+const LINKED_TAG = /\[(`?@[^\]`]+`?)\]\([^()\s]*\)/g;
 const TASK = /^\s*[-*] \[([ xX])\] (.*)$/;
 const ITEM = /^(?:[-*]|\d+\.) (.*)$/;
 const BLOCK = /^### (Decision|Procedure|Screen): (\S+)(?: · (.*))?$/;
 const WORKSTREAM = /^([a-z][a-z0-9-]*):\s+\S/;
 
+/** A tag that links somewhere, `[@origin:x](https://…)`, read as the tag it holds. */
+export const withoutLinks = (line: string): string => line.replace(LINKED_TAG, "$1");
+
+/** True for a line that holds only tags in code spans, linked or not. */
+export const isRequirementTagLine = (line: string): boolean => /^(?:`@[^`]*`\s*)+$/.test(withoutLinks(line).trim());
+
 export const tagsOf = (line: string): TagParams[] =>
-  [...line.matchAll(TAG)].map((match) => ({ name: match[1]!, value: match[2] }));
+  [...withoutLinks(line).matchAll(TAG)].map((match) => ({ name: match[1]!, value: match[2] }));
 
 export const operationsOf = (block: BlockParams): TagParams[] =>
   block.tags.filter((tag) => (OPERATIONS as readonly string[]).includes(tag.name));
@@ -217,8 +224,7 @@ export const deltaRequirementsOf = (text: string): DeltaRequirementParams[] => {
 
     if (current && first && line.trim()) {
       first = false;
-      const tagged = /^`(@[^`]*)`$/.exec(line.trim());
-      if (tagged) current.tags = tagsOf(tagged[1]!);
+      if (isRequirementTagLine(line)) current.tags = tagsOf(withoutLinks(line).replaceAll("`", " "));
     }
   }
 

@@ -1,0 +1,5 @@
+schema: spec-plan
+created: 2026-12-08
+x-linked: [ archive-lives-in-github ]
+x-stage: "Phase 1: The skills and the documentation follow the archive"
+x-verified: 84671eebf23bfe551f02a42f9feb23d577651095415ab392c9f13bd02745fc49

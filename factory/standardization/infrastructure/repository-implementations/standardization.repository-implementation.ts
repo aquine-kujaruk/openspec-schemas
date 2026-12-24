@@ -1,6 +1,8 @@
-import type { StandardizationRepositoryInterface } from "../../application/repository-interfaces/standardization.repository-interface.ts";
+import type { DeltaSpec, StandardizationRepositoryInterface } from "../../application/repository-interfaces/standardization.repository-interface.ts";
 import { indexStanding } from "../../../shared/domain/schemas/standing-record.schema.ts";
-import { DECISIONS, PROCEDURES, type OpenSpecAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import { DECISIONS, PROCEDURES, SPECIFICATIONS, type OpenSpecAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+
+const DELTAS = "specs/";
 
 export class StandardizationRepositoryImplementation implements StandardizationRepositoryInterface {
   private readonly resource: OpenSpecAdapterInterface;
@@ -11,6 +13,12 @@ export class StandardizationRepositoryImplementation implements StandardizationR
 
   readPlan(name: string): Promise<string> {
     return this.resource.readPlan(name);
+  }
+
+  async listDeltas(folder: string): Promise<DeltaSpec[]> {
+    return this.resource.changeFiles(folder)
+      .filter(({ path }) => path.startsWith(DELTAS))
+      .map(({ path, text }) => ({ path: `${SPECIFICATIONS}/${path.slice(DELTAS.length)}`, text }));
   }
 
   async listStanding() {

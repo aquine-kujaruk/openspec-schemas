@@ -1,5 +1,16 @@
 # Upgrading
 
+## The archive in GitHub
+
+In a project with `artifacts: { place: "github" }`, archiving now leaves the change in GitHub and removes its folder. The changes archived before stay under `openspec/changes/archive/` until you move them:
+
+1. Sign `gh` in with access to the repository's issues and start from a clean tree on a branch of its own.
+2. Run `pnpm exec factory artifact move`. It writes each archived change as a closed plan, links it from the specs, decisions and procedures it last wrote, and removes it from the folder. When GitHub limits the requests it waits and goes on.
+3. It prints each change it left with the reason. Solve it and run the command again: it goes on with what is left and repeats no plan.
+4. Run `pnpm exec factory line check`, then commit the removed folder with the links.
+
+A plan published before its issues were marked is not recognized, and the command writes a new one.
+
 ## Open changes in GitHub
 
 Open changes stay in the folder unless a project says otherwise. To move a project that has open changes to GitHub:

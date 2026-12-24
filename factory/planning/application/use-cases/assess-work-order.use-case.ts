@@ -33,9 +33,11 @@ export class AssessWorkOrderUseCase {
     const missing = this.policy.planFindings(change);
     const findings = change.plan === undefined ? missing : await this.judgeAndValidate(root, change, change.plan, process);
 
+    const links = new Map(await Promise.all(change.linked.map(async (linked) => [linked, await this.records.findLinks(root, linked)] as const)));
+
     findings.push(
       ...this.policy.productFindings(change, process.products, process.workstreams.length > 0),
-      ...this.policy.linkFindings(change, (name) => this.records.findWorkOrder(root, name) ?? this.records.findArchivedWorkOrder(root, name)),
+      ...this.policy.linkFindings(change, links),
     );
 
     const blocking = findings.filter((finding) => !finding.advice);

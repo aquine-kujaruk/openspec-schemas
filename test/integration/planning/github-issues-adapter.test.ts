@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
@@ -24,6 +25,8 @@ const issue = (number: number, extra: Record<string, unknown> = {}) => ({
   number, id: number * 10, title: `Issue ${number}`, body: "text", state: "open", labels: [{ name: "plan" }],
   created_at: "2026-12-07T10:00:00Z", ...extra,
 });
+
+const REPOSITORY = { html_url: "https://example.test/acme/shop", default_branch: "trunk" };
 
 describe("the GitHub issues adapter", () => {
   let home: string;
@@ -53,13 +56,13 @@ describe("the GitHub issues adapter", () => {
     const base = "GET repos/acme/shop/issues?labels=plan&state=open&per_page=100";
     answers({
       [`${base}&page=1`]: { stdout: Array.from({ length: 100 }, (_, index) => issue(index + 1)) },
-      [`${base}&page=2`]: { stdout: [issue(101, { pull_request: {} }), issue(102, { body: "<!-- factory:change add-orders -->\n", state: "open" })] },
+      [`${base}&page=2`]: { stdout: [issue(101, { pull_request: {} }), issue(102, { body: "<!-- factory:change add-orders -->\n<!-- factory:note -->\n\nArchived as `2026-12-08-add-orders`.\n", state: "open" })] },
     });
 
     const found = await github().listIssues("plan", "open");
 
     expect(found).toHaveLength(101);
-    expect(found.at(-1)).toMatchObject({ number: 102, change: "add-orders", labels: ["plan"], open: true });
+    expect(found.at(-1)).toMatchObject({ number: 102, change: "add-orders", origin: "2026-12-08-add-orders", labels: ["plan"], open: true });
     expect(calls()).toHaveLength(2);
   });
 
@@ -110,9 +113,49 @@ describe("the GitHub issues adapter", () => {
   });
 
   it("asks for the checkout's own repository when the project names none", async () => {
-    answers({ "GET repos/{owner}/{repo}": { stdout: { html_url: "https://example.test/acme/shop" } } });
+    answers({ "GET repos/{owner}/{repo}": { stdout: REPOSITORY } });
 
-    expect(await new GithubIssuesAdapter(home).fileUrl("openspec/changes/add-orders/spikes/orders.html"))
-      .toBe("https://example.test/acme/shop/blob/HEAD/openspec/changes/add-orders/spikes/orders.html");
+    expect(await new GithubIssuesAdapter(home).issueUrl(46)).toBe("https://example.test/acme/shop/issues/46");
+  });
+
+  it("links a file at the commit that holds it, in the repository of the checkout, and on the branch until one does", async () => {
+    answers({ "GET repos/{owner}/{repo}": { stdout: REPOSITORY } });
+    const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", ...args], { cwd: home, encoding: "utf8" }).trim();
+    git("init", "-q", "-b", "add-orders");
+    writeFileSync(join(home, "orders.html"), "<p>1</p>");
+
+    expect(await github().fileAt("orders.html")).toEqual({ url: "https://example.test/acme/shop/blob/add-orders/orders.html", committed: false });
+
+    git("add", "orders.html");
+    git("commit", "-q", "-m", "one");
+    const commit = git("rev-parse", "HEAD");
+    git("commit", "-q", "--allow-empty", "-m", "two");
+
+    expect(await github().fileAt("orders.html")).toEqual({ url: `https://example.test/acme/shop/blob/${commit}/orders.html`, committed: true });
+
+    writeFileSync(join(home, "orders.html"), "<p>2</p>");
+
+    expect((await github().fileAt("orders.html")).committed).toBe(false);
+    expect(await github().standingUrl("openspec/specs")).toBe("https://example.test/acme/shop/blob/trunk/openspec/specs");
+  });
+
+  it("waits and tries again when GitHub answers a rate limit, and gives up after five times", async () => {
+    const limited = { status: 1, stderr: "gh: You have exceeded a secondary rate limit (HTTP 403)" };
+    answers({ "GET repos/acme/shop/issues/46": limited });
+    const waits: number[] = [];
+
+    const adapter = new GithubIssuesAdapter(home, "acme/shop", (milliseconds) => {
+      waits.push(milliseconds);
+      if (waits.length === 2) answers({ "GET repos/acme/shop/issues/46": { stdout: issue(46) } });
+    });
+
+    expect(await adapter.findIssue(46)).toMatchObject({ number: 46 });
+    expect(waits).toEqual([60_000, 60_000]);
+
+    answers({ "GET repos/acme/shop/issues/46": limited });
+    waits.push(0);
+
+    await expect(adapter.findIssue(46)).rejects.toThrow(/secondary rate limit/);
+    expect(waits).toHaveLength(8);
   });
 });

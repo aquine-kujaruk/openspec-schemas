@@ -3,8 +3,11 @@ import type { ControllerResult } from "../../../shared/framework/router/controll
 import type { RaisedResponse } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { DEVELOPING, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { MoveArchiveUseCase } from "../../application/use-cases/move-archive.use-case.ts";
 import { StandardizeWorkOrderUseCase } from "../../application/use-cases/standardize-work-order.use-case.ts";
 import type { ArchiveFinding } from "../../domain/schemas/standardization.schema.ts";
+import { ArchivedPlanAdapter } from "../../infrastructure/adapters/archived-plan.adapter.ts";
+import { ArchiveRepositoryImplementation } from "../../infrastructure/repository-implementations/archive.repository-implementation.ts";
 import { StandardizationRepositoryImplementation } from "../../infrastructure/repository-implementations/standardization.repository-implementation.ts";
 import { StandardizeSaga } from "../sagas/standardize.saga.ts";
 
@@ -14,7 +17,7 @@ type ReadEvidence = (root: string, name: string) => { verdict: string; digest: s
 type DigestOf = (root: string, name: string) => Promise<string>;
 type Findings = (name: string) => Promise<ArchiveFinding[]>;
 type RecordFeedback = (root: string, name: string, finding: RaisedResponse) => void;
-type PublishOrder = (root: string, name: string) => Promise<number[] | null>;
+type PublishArchived = (root: string, name: string, origin: string, moving?: boolean) => Promise<{ issues: number[]; url: string } | null>;
 type ArchiveOrder = (name: string, origin: string) => Promise<{ success: boolean; output: string }>;
 
 export class StandardizationController extends BaseController {
@@ -46,6 +49,25 @@ export class StandardizationController extends BaseController {
       : { data, lines };
   }
 
+  static async move({ workingDirectory: root }: CliRequest): Promise<ControllerResult<{ moved: string[] }>> {
+    const documents = this.documents(root);
+
+    const archive = new ArchiveRepositoryImplementation(documents, new ArchivedPlanAdapter(root, this.plant<PublishArchived>("publishArchived")));
+
+    const report = await new MoveArchiveUseCase(archive, new StandardizationRepositoryImplementation(documents)).execute();
+    if (!report) return { data: { moved: [] }, lines: ["the changes of this project live in its folder, archived ones too: nothing moves"] };
+
+    const { moved, left } = report;
+    if (moved.length) self(root, ["gauge", "make"]);
+
+    const lines = [...moved.map((origin) => `moved: ${origin}`), ...left.map(({ origin, reason }) => `still in the folder: ${origin} — ${reason}`)];
+    const data = { moved };
+
+    return left.length
+      ? { data, lines, failure: { kind: "broken", message: "" } }
+      : { data, lines: lines.length ? lines : ["no archived change in the folder"] };
+  }
+
   private static documents(root: string): OpenSpecAdapter {
     return new OpenSpecAdapter(root);
   }
@@ -72,8 +94,9 @@ export class StandardizationController extends BaseController {
         this.plant<RecordFeedback>("recordFeedback")(root, name, { source: "the archive", names: block, findings: [message] });
       },
 
-      publish: (name) => this.plant<PublishOrder>("publishArtifacts")(root, name),
+      publish: (name, origin) => this.plant<PublishArchived>("publishArchived")(root, name, origin),
       archive: (name, origin) => this.plant<ArchiveOrder>("archiveOrder")(name, origin),
+      removeArchived: (origin) => documents.removeArchived(origin),
       async makeGauges() { self(root, ["gauge", "make"]); },
       today: () => new Date().toISOString().slice(0, 10),
       standardize: new StandardizeWorkOrderUseCase(new StandardizationRepositoryImplementation(documents)),

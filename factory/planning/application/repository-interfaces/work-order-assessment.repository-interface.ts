@@ -15,7 +15,8 @@ export type WorkOrderProcess = {
 
 export interface WorkOrderAssessmentRepositoryInterface {
   findWorkOrder(root: string, name: string): ChangeParams | undefined;
-  findArchivedWorkOrder(root: string, name: string): ChangeParams | undefined;
+  /** The changes a change of the project links, open or archived, wherever it lives; null when there is none of that name. */
+  findLinks(root: string, name: string): Promise<string[] | null>;
   listWorkOrders(root: string): string[];
   listStanding(root: string): ConsolidatedParams;
   findJudge(root: string, product?: string): Promise<Judge | null>;

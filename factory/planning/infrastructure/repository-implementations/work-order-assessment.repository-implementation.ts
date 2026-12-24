@@ -2,20 +2,27 @@ import type { WorkOrderAssessmentRepositoryInterface } from "../../application/r
 import { indexStanding } from "../../../shared/domain/schemas/standing-record.schema.ts";
 import { DECISIONS, PROCEDURES, type OpenSpecAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import type { DecisionJudgeAdapterInterface } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
+import type { LinkedPlanAdapterInterface } from "../adapter-interfaces/linked-plan.adapter-interface.ts";
 import type { JudgementRequestParams } from "../../domain/schemas/work-order-assessment.schema.ts";
 
 export class WorkOrderAssessmentRepositoryImplementation implements WorkOrderAssessmentRepositoryInterface {
   private readonly orders: OpenSpecAdapterInterface;
   private readonly judges: DecisionJudgeAdapterInterface;
+  private readonly plans: LinkedPlanAdapterInterface;
 
-  constructor(orders: OpenSpecAdapterInterface, judges: DecisionJudgeAdapterInterface) {
+  constructor(orders: OpenSpecAdapterInterface, judges: DecisionJudgeAdapterInterface, plans: LinkedPlanAdapterInterface) {
     this.orders = orders;
     this.judges = judges;
+    this.plans = plans;
   }
 
   findWorkOrder(root: string, name: string) { return this.orders.readChange(root, name); }
 
-  findArchivedWorkOrder(root: string, name: string) { return this.orders.readArchivedChange(root, name); }
+  async findLinks(root: string, name: string) {
+    const held = this.orders.readChange(root, name) ?? this.orders.readArchivedChange(root, name);
+
+    return held ? held.linked : this.plans.linksOf(root, name);
+  }
 
   listWorkOrders(root: string) { return this.orders.activeChanges(root); }
 

@@ -226,4 +226,102 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueMarked('plan, approved')
     })
   })
+
+  describe('Rule: The plan\'s issue is found by the modules its specs belong to', () => {
+    // Line 101
+    test('a change with the specs `api/orders/get-order` is marked `spec:api/orders`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` whose delta specs are `api/orders/get-order` is published
+      await steps.publishedWithSpecs('add-orders', 'api/orders/get-order')
+      // And since then its delta specs are `api/orders/get-order`
+      await steps.specsSince('api/orders/get-order')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then its issue is marked with the modules `spec:api/orders`
+      await steps.issueMarkedWithModules('spec:api/orders')
+    })
+
+    // Line 101
+    test('a change with the specs `api/orders/get-order, api/orders/list-orders` is marked `spec:api/orders`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` whose delta specs are `api/orders/get-order` is published
+      await steps.publishedWithSpecs('add-orders', 'api/orders/get-order')
+      // And since then its delta specs are `api/orders/get-order, api/orders/list-orders`
+      await steps.specsSince('api/orders/get-order, api/orders/list-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then its issue is marked with the modules `spec:api/orders`
+      await steps.issueMarkedWithModules('spec:api/orders')
+    })
+
+    // Line 101
+    test('a change with the specs `api/orders/get-order, web/orders/read-orders` is marked `spec:api/orders, spec:web/orders`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` whose delta specs are `api/orders/get-order` is published
+      await steps.publishedWithSpecs('add-orders', 'api/orders/get-order')
+      // And since then its delta specs are `api/orders/get-order, web/orders/read-orders`
+      await steps.specsSince('api/orders/get-order, web/orders/read-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then its issue is marked with the modules `spec:api/orders, spec:web/orders`
+      await steps.issueMarkedWithModules('spec:api/orders, spec:web/orders')
+    })
+
+    // Line 101
+    test('a change with the specs `api/refunds/ask-refund` is marked `spec:api/refunds`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` whose delta specs are `api/orders/get-order` is published
+      await steps.publishedWithSpecs('add-orders', 'api/orders/get-order')
+      // And since then its delta specs are `api/refunds/ask-refund`
+      await steps.specsSince('api/refunds/ask-refund')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then its issue is marked with the modules `spec:api/refunds`
+      await steps.issueMarkedWithModules('spec:api/refunds')
+    })
+
+    // Line 101
+    test('a change with the specs `glossary` is marked `none`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` whose delta specs are `api/orders/get-order` is published
+      await steps.publishedWithSpecs('add-orders', 'api/orders/get-order')
+      // And since then its delta specs are `glossary`
+      await steps.specsSince('glossary')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then its issue is marked with the modules `none`
+      await steps.issueMarkedWithModules('none')
+    })
+  })
+
+  describe('Rule: A published delta spec links the standing spec it goes to', () => {
+    // Line 121
+    test('the delta spec `api/orders/list-orders` links `openspec/specs/api/orders/list-orders/spec.md`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` has `2` phase(s) and the first one proves `api/orders/list-orders`
+      await steps.changeWithPhases('add-orders', '2', 'api/orders/list-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then the delta spec `api/orders/list-orders` is shown under its path and links `openspec/specs/api/orders/list-orders/spec.md`
+      await steps.specLinksStanding('api/orders/list-orders', 'openspec/specs/api/orders/list-orders/spec.md')
+    })
+
+    // Line 121
+    test('the delta spec `orders/list-orders` links `openspec/specs/orders/list-orders/spec.md`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` has `0` phase(s) and the first one proves `orders/list-orders`
+      await steps.changeWithPhases('add-orders', '0', 'orders/list-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then the delta spec `orders/list-orders` is shown under its path and links `openspec/specs/orders/list-orders/spec.md`
+      await steps.specLinksStanding('orders/list-orders', 'openspec/specs/orders/list-orders/spec.md')
+    })
+  })
 })

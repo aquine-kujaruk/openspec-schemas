@@ -28,6 +28,7 @@ import { DomainException } from "../../../shared/domain/exceptions/domain.except
 import { FetchArtifactsUseCase } from "../../application/use-cases/fetch-artifacts.use-case.ts";
 import { TakeWorkOrderUseCase } from "../../application/use-cases/take-work-order.use-case.ts";
 import { PublishArtifactsUseCase } from "../../application/use-cases/publish-artifacts.use-case.ts";
+import { LinkedPlanAdapter } from "../../infrastructure/adapters/linked-plan.adapter.ts";
 import { GithubIssuesAdapter } from "../../infrastructure/adapters/github-issues.adapter.ts";
 import { PlanIssuesRepositoryImplementation } from "../../infrastructure/repository-implementations/plan-issues.repository-implementation.ts";
 
@@ -101,7 +102,7 @@ export class PlanningController extends BaseController {
     const root = request.workingDirectory;
     const [name] = request.args;
     if (!name) return { failure: { kind: "invalid", message: "Name the change to assess." } };
-    const assess = new AssessWorkOrderUseCase(new WorkOrderAssessmentRepositoryImplementation(this.documents(root), this.decisions()));
+    const assess = new AssessWorkOrderUseCase(new WorkOrderAssessmentRepositoryImplementation(this.documents(root), this.decisions(), LinkedPlanAdapter.forProject(this.plant<PlantProducts>("products"))));
 
     const validation = new ValidateSaga({
       processOf: (root, name) => this.loadProcess(root, assess.processName(root, name, this.schemaNames())),

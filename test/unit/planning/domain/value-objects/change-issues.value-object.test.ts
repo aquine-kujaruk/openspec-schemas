@@ -27,8 +27,10 @@ const files = (text: string, specs: string[] = []): File[] => [
 
 const sorted = (list: File[]) => [...list].sort((left, right) => left.path.localeCompare(right.path));
 
-const roundTrip = (change: string, given: File[], spikes: { path: string; url: string }[] = []) => {
-  const published = ChangeIssuesValueObject.fromFiles(change, given, spikes);
+const STANDING = "https://example.test/blob/main/openspec/specs";
+
+const roundTrip = (change: string, given: File[], others: { path: string; url: string }[] = [], origin?: string) => {
+  const published = ChangeIssuesValueObject.fromFiles(change, given, { standing: STANDING, others, origin });
   const fetched = ChangeIssuesValueObject.fromIssues(published.issues);
   expect(fetched.change).toBe(change);
   expect(sorted(fetched.files)).toEqual(sorted(given));
@@ -57,6 +59,24 @@ describe("the issues of a change", () => {
     expect(issues[0]!.body).toContain(`[${spike.path}](${spike.url})`);
   });
 
+  it("says the name it was archived under, and is open when only its plan says so", () => {
+    const given = files(plan([phase(1)], "Archived as `2026-12-01-other`."));
+
+    expect(roundTrip("add-orders", given).origin).toBeNull();
+
+    const archived = roundTrip("add-orders", given, [], "2026-12-08-add-orders");
+    expect(archived.origin).toBe("2026-12-08-add-orders");
+    expect(archived.labels(["plan", "building", "urgent"])).toEqual(["plan", "archived", "urgent"]);
+  });
+
+  it("cuts the label of a module to what GitHub holds", () => {
+    const module = `api/${"orders-".repeat(10)}x`;
+    const [, label] = roundTrip("add-orders", files(plan([]), [`${module}/list-orders`])).labels([]);
+
+    expect(label).toHaveLength(50);
+    expect(`spec:${module}`.startsWith(label!)).toBe(true);
+  });
+
   it.each([
     ["a tag", "Taken @by:person today.", "@<span></span>by:person"],
     ["a table", "| by | pull request |\n| --- | --- |\n| @name | #12 |", "| @<span></span>name | #<span></span>12 |"],
@@ -83,7 +103,7 @@ describe("the issues of a change", () => {
 
   it("reads a body the web editor saved with carriage returns", () => {
     const given = files(plan([phase(1)]));
-    const { issues } = ChangeIssuesValueObject.fromFiles("add-orders", given, []);
+    const { issues } = ChangeIssuesValueObject.fromFiles("add-orders", given, { standing: STANDING });
     const edited = issues.map((issue) => ({ ...issue, body: issue.body.replaceAll("\n", "\r\n") }));
 
     expect(sorted(ChangeIssuesValueObject.fromIssues(edited).files)).toEqual(sorted(given));
@@ -92,7 +112,7 @@ describe("the issues of a change", () => {
   it("refuses a text longer than an issue holds, naming its phase", () => {
     const long = `${phase(2)}\n${"x".repeat(66_000)}\n`;
 
-    expect(() => ChangeIssuesValueObject.fromFiles("add-orders", files(plan([phase(1), long])), []))
+    expect(() => ChangeIssuesValueObject.fromFiles("add-orders", files(plan([phase(1), long])), { standing: STANDING }))
       .toThrow(/phase 2 of add-orders/);
   });
 

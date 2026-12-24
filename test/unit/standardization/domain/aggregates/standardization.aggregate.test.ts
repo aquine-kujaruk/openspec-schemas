@@ -6,10 +6,10 @@ const folders = { Decision: "openspec/adr", Procedure: "openspec/runbooks" };
 const procedures = new Map<string, { file: string }>();
 const origin = "2026-11-28-add-order";
 
-function standardizer(decision: string, product?: string) {
+function standardizer(decision: string, product?: string, url?: string) {
   const plan = parsePlan(`# Work order\n\n## Architecture decisions\n\n${decision}\n`);
 
-  return new StandardizationAggregate({ workOrder: "add-order", origin, line: product, decisions: plan.decisions, procedures: [] });
+  return new StandardizationAggregate({ workOrder: "add-order", origin: { name: origin, url }, line: product, decisions: plan.decisions, procedures: [] });
 }
 
 describe("standardizing a work order", () => {
@@ -40,5 +40,15 @@ describe("standardizing a work order", () => {
       path, before,
       after: `# orders\n\n### Decision: new-id · Order identity\n\n@origin:${origin} @applies:api\n\nThe order has an identity.\n`,
     }]);
+  });
+
+  it("links the plan that wrote a block, and replaces a link with the next one", () => {
+    const path = "openspec/adr/product/orders.md";
+    const before = "# orders\n\n### Decision: old-id · Identifier\n\n[@origin:2026-11-01-earlier](https://example.test/issues/4) @applies:api\n\nIt stands.\n";
+    const subject = standardizer("### Decision: new-id · Order identity\n\n@renames:old-id\n\nIt stands.", undefined, "https://example.test/issues/46");
+    const work = { folders, standing: { decisions: new Map([["old-id", { file: path }]]), procedures } };
+
+    expect(subject.standardize(work, new Map([[path, before]]))[0]!.after)
+      .toContain(`\n\n[@origin:${origin}](https://example.test/issues/46) @applies:api\n\n`);
   });
 });

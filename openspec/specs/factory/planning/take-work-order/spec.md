@@ -29,9 +29,9 @@ Taking work with no name SHALL choose the oldest open plan that is approved and 
 
 ### Requirement: A named plan is taken only when it is free and approved
 
-`@by:agent`
+`@by:agent` `@origin:2026-12-08-archive-lives-in-github`
 
-Taking a named plan SHALL take it when it is approved and nobody is building it, and SHALL otherwise say why not and take nothing.
+Taking a named plan SHALL take it when it is approved, nobody is building it and it is not archived, and SHALL otherwise say why not and take nothing.
 
 #### Scenario Outline: taking `<change>`, which is `<state>`, gives `<outcome>`
 
@@ -46,3 +46,4 @@ Taking a named plan SHALL take it when it is approved and nobody is building it,
   | add-orders | approved     | taken                |
   | add-orders | not approved | it is not approved   |
   | add-orders | being built  | it is being built    |
+  | add-orders | archived     | it is archived       |

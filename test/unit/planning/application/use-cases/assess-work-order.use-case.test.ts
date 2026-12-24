@@ -15,7 +15,7 @@ const setup = (judge: Judge | null, requests: JudgementRequestParams[]) => {
   let seen: Candidate["judged"] | undefined;
   const records: WorkOrderAssessmentRepositoryInterface = {
     findWorkOrder: (_root, name) => ({ name, dir: "/c", schema: "spec-plan", plan: PLAN, noBehaviour: true, deltaSpecs: [], linked: [] }),
-    findArchivedWorkOrder: () => undefined,
+    findLinks: async () => null,
     listWorkOrders: () => ["c"],
     listStanding: () => ({ decisions: new Map(), procedures: new Map() }),
     findJudge: async () => judge,

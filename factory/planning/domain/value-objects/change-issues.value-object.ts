@@ -11,6 +11,10 @@ const PLAN = "plan.md";
 const SPECS = "specs/";
 const PLAN_LABEL = "plan";
 const APPROVED_LABEL = "approved";
+const BUILDING_LABEL = "building";
+const ARCHIVED_LABEL = "archived";
+const MODULE_LABEL = "spec:";
+const LABEL_LIMIT = 50;
 
 const MARKER = /^<!-- factory:(change|file|note)(?: ([^\n]*?))? -->$/gm;
 const NOTE = "<!-- factory:note -->";
@@ -25,9 +29,12 @@ const REFERENCE = /(?<![A-Za-z0-9/])@(?:<span><\/span>)*(?=\w)|#(?:<span><\/span
 const NEUTRALIZED = /(?<![A-Za-z0-9/])@(?:<span><\/span>)+(?=\w)|#(?:<span><\/span>)+(?=\d)/g;
 
 type Slices = { front?: string; head: string; phases: string[]; tail: string };
-type Spike = { path: string; url: string };
+type OtherFile = { path: string; url: string };
 
-/** An open change as the issues that hold it: the plan's first, then one per phase. Each slice of a file is marked, so they join back byte for byte. */
+/** What an issue says besides its files: where the standing specs are, the files it cannot hold and the name the change was archived under. */
+type Surroundings = { standing: string; others?: OtherFile[]; origin?: string };
+
+/** A change as the issues that hold it: the plan's first, then one per phase. Each slice of a file is marked, so they join back byte for byte. */
 export class ChangeIssuesValueObject {
   readonly change!: string;
   readonly issues!: IssueTextParams[];
@@ -37,11 +44,11 @@ export class ChangeIssuesValueObject {
     validateSchema(this, ChangeIssuesSchema, props);
   }
 
-  static fromFiles(change: string, files: ChangeFileParams[], spikes: Spike[]): ChangeIssuesValueObject {
+  static fromFiles(change: string, files: ChangeFileParams[], surroundings: Surroundings): ChangeIssuesValueObject {
     const plan = files.find(({ path }) => path === PLAN);
     if (!plan) throw new PlanningException(`${change} has no ${PLAN} to publish`);
 
-    const issues = ChangeIssuesValueObject.written(change, plan.text, files.filter(({ path }) => path !== PLAN), spikes);
+    const issues = ChangeIssuesValueObject.written(change, plan.text, files.filter(({ path }) => path !== PLAN), surroundings);
     const long = issues.find(({ body }) => [...body].length > BODY_LIMIT);
 
     if (long) {
@@ -76,6 +83,11 @@ export class ChangeIssuesValueObject {
     return plan !== undefined && parsePlan(plan.text).approvedAt !== undefined;
   }
 
+  /** True when these issues give back exactly `files`. */
+  holds(files: ChangeFileParams[]): boolean {
+    return ChangeIssuesValueObject.same(this.files, files);
+  }
+
   changedSince(published: PublishedIssueParams[]): IssueTextParams[] {
     return this.issues.filter((issue) => {
       const before = published.find(({ phase }) => phase === issue.phase);
@@ -105,11 +117,32 @@ export class ChangeIssuesValueObject {
       || new ChangeFilesValueObject({ change: this.change, files: local }).isRecordedIn(state);
   }
 
-  /** The labels of the plan's issue: those it has, marked as a plan and as approved exactly while the plan says so. */
-  labels(current: string[]): string[] {
-    const kept = current.filter((label) => label !== PLAN_LABEL && label !== APPROVED_LABEL);
+  /** The name the change was archived under; null while it is open. */
+  get origin(): string | null {
+    const plan = this.issues.find(({ phase }) => phase === null);
 
-    return [PLAN_LABEL, ...(this.approved ? [APPROVED_LABEL] : []), ...kept];
+    return /^Archived as `([^`\n]+)`\.$/m.exec(plan?.body.split(/^<!-- factory:file /m)[0] ?? "")?.[1] ?? null;
+  }
+
+  /** The labels of the plan's issue: what the plan says, the modules of its specs and the labels people added. */
+  labels(current: string[]): string[] {
+    const own = [PLAN_LABEL, APPROVED_LABEL, ARCHIVED_LABEL, ...(this.origin ? [BUILDING_LABEL] : [])];
+    const kept = current.filter((label) => !own.includes(label) && !label.startsWith(MODULE_LABEL));
+
+    return [
+      PLAN_LABEL,
+      ...(this.approved ? [APPROVED_LABEL] : []),
+      ...(this.origin ? [ARCHIVED_LABEL] : []),
+      ...this.modules.map((module) => `${MODULE_LABEL}${module}`.slice(0, LABEL_LIMIT)),
+      ...kept,
+    ];
+  }
+
+  /** The modules of the delta specs: the path of each one without its use case. */
+  private get modules(): string[] {
+    const modules = this.files.flatMap(({ path }) => /^specs\/(.+)\/[^/]+\/[^/]+$/.exec(path)?.[1] ?? []);
+
+    return [...new Set(modules)].sort();
   }
 
   private static same(left: ChangeFileParams[], right: ChangeFileParams[]): boolean {
@@ -117,7 +150,9 @@ export class ChangeIssuesValueObject {
       && left.every(({ path, text }) => right.some((other) => other.path === path && other.text === text));
   }
 
-  private static written(change: string, plan: string, files: ChangeFileParams[], spikes: Spike[]): IssueTextParams[] {
+  private static written(
+    change: string, plan: string, files: ChangeFileParams[], { standing, others = [], origin }: Surroundings,
+  ): IssueTextParams[] {
     const { front, head, phases, tail } = ChangeIssuesValueObject.slices(plan);
     const unplaced = new Map(files.filter(({ path }) => path.startsWith(SPECS)).map((file) => [file.path, file]));
 
@@ -136,7 +171,7 @@ export class ChangeIssuesValueObject {
 
       const body = [
         ChangeIssuesValueObject.slice(PLAN, index + 2, text),
-        ...proven.map((file) => ChangeIssuesValueObject.fold(file.path, ChangeIssuesValueObject.slice(file.path, 1, file.text))),
+        ...proven.map((file) => ChangeIssuesValueObject.deltaSpec(file, standing)),
         NOTE,
       ].join("");
 
@@ -147,14 +182,15 @@ export class ChangeIssuesValueObject {
 
     const body = [
       `<!-- factory:change ${change} -->\n`,
+      origin === undefined ? "" : ChangeIssuesValueObject.note(`\nArchived as \`${origin}\`.\n`),
       front === undefined ? "" : ChangeIssuesValueObject.fold("front matter", ChangeIssuesValueObject.fenced(PLAN, front)),
       ChangeIssuesValueObject.slice(PLAN, 1, head),
       subIssues.length
         ? ChangeIssuesValueObject.note(`\nEach phase is a sub-issue:\n\n${subIssues.map(({ title }) => `- ${ChangeIssuesValueObject.neutralized(title)}`).join("\n")}\n`)
         : "",
       tail ? ChangeIssuesValueObject.slice(PLAN, phases.length + 2, tail) : "",
-      spikes.length ? ChangeIssuesValueObject.note(`\n**Spikes**\n\n${spikes.map(({ path, url }) => `- [${path}](${url})`).join("\n")}\n`) : "",
-      ...[...unplaced.values()].map((file) => ChangeIssuesValueObject.fold(file.path, ChangeIssuesValueObject.slice(file.path, 1, file.text))),
+      others.length ? ChangeIssuesValueObject.note(`\n**Other files**\n\n${others.map(({ path, url }) => `- [${path}](${url})`).join("\n")}\n`) : "",
+      ...[...unplaced.values()].map((file) => ChangeIssuesValueObject.deltaSpec(file, standing)),
       ...records.map((file) => ChangeIssuesValueObject.fold(file.path, ChangeIssuesValueObject.fenced(file.path, file.text))),
       NOTE,
     ].join("");
@@ -201,6 +237,13 @@ export class ChangeIssuesValueObject {
 
   private static fold(label: string, content: string): string {
     return `${ChangeIssuesValueObject.note(`\n<details><summary>${label}</summary>\n`)}${content}${ChangeIssuesValueObject.note("\n</details>\n")}`;
+  }
+
+  private static deltaSpec({ path, text }: ChangeFileParams, standing: string): string {
+    const goesTo = path.slice(SPECS.length);
+    const link = ChangeIssuesValueObject.note(`\nGoes to [openspec/specs/${goesTo}](${standing}/${encodeURI(goesTo)}).\n`);
+
+    return ChangeIssuesValueObject.fold(path, `${link}${ChangeIssuesValueObject.slice(path, 1, text)}`);
   }
 
   /** A slice of Markdown, numbered from 1 in the order its file reads. */

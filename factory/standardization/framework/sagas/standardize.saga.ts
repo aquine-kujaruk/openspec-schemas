@@ -1,8 +1,9 @@
 import { assign, fromPromise, setup } from "xstate";
 import { runSaga, sagaStep } from "../../../shared/framework/saga.ts";
-import type { ArchiveFinding, ClosingOrder, StandingChange } from "../../application/repository-interfaces/standardization.repository-interface.ts";
+import type { ArchiveFinding, ClosingOrder, DeltaSpec, StandingChange } from "../../application/repository-interfaces/standardization.repository-interface.ts";
 import type { StandardizeWorkOrderUseCase } from "../../application/use-cases/standardize-work-order.use-case.ts";
 
+type Publication = { issues: number[]; url: string };
 type ArchiveRun = { success: boolean; output: string };
 type Closed = { change: string; place: "archived" | "still active"; archivedAs?: string; reason?: string; closing?: string };
 
@@ -13,15 +14,21 @@ type StandardizationOperations = {
   currentDigest(name: string): Promise<string>;
   validate(name: string): Promise<ArchiveFinding[]>;
   raise(name: string, block: string, message: string): Promise<void>;
-  /** Writes the change as it was finished to GitHub and gives its issues, the plan's first; null when it lives in the folder. */
-  publish(name: string): Promise<number[] | null>;
+  /** Archives the change in GitHub and gives its issues, the plan's first, and the plan's address; null when it lives in the folder. */
+  publish(name: string, origin: string): Promise<Publication | null>;
   archive(name: string, origin: string): Promise<ArchiveRun>;
+  /** Takes an archived change out of the repository: GitHub holds it. */
+  removeArchived(origin: string): Promise<void>;
   makeGauges(): Promise<void>;
   today(): string;
 };
 
 type Input = StandardizationOperations & { order: ClosingOrder; origin: string };
-type Context = Input & { edits: StandingChange[]; failure?: unknown; reason?: string; closing?: string };
+type Context = Input & { edits: StandingChange[]; deltas: DeltaSpec[]; publication: Publication | null; failure?: unknown; reason?: string };
+
+const originOf = ({ origin, publication }: Context) => ({ name: origin, ...(publication ? { url: publication.url } : {}) });
+
+const closingLine = (issues: number[]): string => issues.map((issue, index) => `${index ? "closes" : "Closes"} #${issue}`).join(", ");
 
 const standardize = setup({
   types: {} as { input: Input; context: Context; output: Closed },
@@ -39,14 +46,19 @@ const standardize = setup({
 
       return input.standardize.validationHold(findings);
     }),
-    publish: fromPromise(({ input }: { input: Input }) => input.publish(input.order.name)),
-    plan: fromPromise(({ input }: { input: Input }) => input.standardize.execute(input.order, input.origin)),
+    publish: fromPromise(({ input }: { input: Input }) => input.publish(input.order.name, input.origin)),
+    plan: fromPromise(async ({ input }: { input: Context }) => ({
+      edits: await input.standardize.execute(input.order, originOf(input)),
+      deltas: await input.standardize.listDeltas(input.order.name),
+    })),
     apply: fromPromise(({ input }: { input: Context }) => input.standardize.apply(input.edits)),
     archive: fromPromise(({ input }: { input: Input }) => input.archive(input.order.name, input.origin)),
+    stamp: fromPromise(({ input }: { input: Context }) => input.standardize.stampRequirements(input.deltas, originOf(input))),
+    remove: fromPromise(({ input }: { input: Context }) => input.removeArchived(input.origin)),
     undo: fromPromise(({ input }: { input: Context }) => input.standardize.undo(input.edits)),
   },
 }).createMachine({
-  context: ({ input }) => ({ ...input, edits: [] }),
+  context: ({ input }) => ({ ...input, edits: [], deltas: [], publication: null }),
   initial: "inspecting",
   states: {
     inspecting: {
@@ -75,7 +87,7 @@ const standardize = setup({
         input: ({ context }) => context,
         onDone: {
           target: "planning",
-          actions: assign({ closing: ({ event }) => event.output?.map((issue, index) => `${index ? "closes" : "Closes"} #${issue}`).join(", ") }),
+          actions: assign({ publication: ({ event }) => event.output }),
         },
         onError: {
           target: "done",
@@ -88,7 +100,7 @@ const standardize = setup({
       invoke: {
         ...sagaStep(),
         src: "plan",
-        onDone: { target: "standardizing", actions: assign({ edits: ({ event }) => event.output }) },
+        onDone: { target: "standardizing", actions: assign(({ event }) => event.output) },
       },
     },
     standardizing: {
@@ -104,12 +116,23 @@ const standardize = setup({
         src: "archive",
         input: ({ context }) => context,
         onDone: [
-          { guard: ({ event }) => event.output.success, target: "done" },
+          { guard: ({ event }) => event.output.success, target: "stamping" },
           { target: "compensating", actions: assign({ reason: ({ event }) => `the specification tool did not archive it:\n${event.output.output}` }) },
         ],
         onError: { target: "compensating", actions: assign({ failure: ({ event }) => event.error }) },
       },
     },
+    stamping: {
+      invoke: {
+        ...sagaStep(),
+        src: "stamp",
+        onDone: [
+          { guard: ({ context }) => context.publication !== null, target: "removing" },
+          { target: "done" },
+        ],
+      },
+    },
+    removing: { invoke: { ...sagaStep(), src: "remove", onDone: "done" } },
     compensating: {
       invoke: {
         src: "undo",
@@ -127,7 +150,7 @@ const standardize = setup({
   },
   output: ({ context }): Closed => context.reason
     ? { change: context.order.name, place: "still active", reason: context.reason }
-    : { change: context.order.name, place: "archived", archivedAs: context.origin, ...(context.closing ? { closing: context.closing } : {}) },
+    : { change: context.order.name, place: "archived", archivedAs: context.origin, ...(context.publication ? { closing: closingLine(context.publication.issues) } : {}) },
 });
 
 export class StandardizeSaga {

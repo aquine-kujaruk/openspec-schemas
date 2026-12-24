@@ -1,8 +1,11 @@
 import { tagOf, type BlockParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
+import type { OriginValueObject } from "../value-objects/origin.value-object.ts";
 import { StandingRecordSchema, type StandingRecordParams } from "../schemas/standing-record.schema.ts";
 
 type Kind = "Decision" | "Procedure";
+
+const ORIGIN_TAG = /\[@origin:[^\]]+\]\([^()\s]*\)|@origin:\S+/;
 
 export class StandingRecordEntity {
   readonly slug!: string;
@@ -12,7 +15,7 @@ export class StandingRecordEntity {
     validateSchema(this, StandingRecordSchema, props);
   }
 
-  static from(kind: Kind, block: BlockParams, origin: string): StandingRecordEntity {
+  static from(kind: Kind, block: BlockParams, origin: OriginValueObject): StandingRecordEntity {
     const heading = StandingRecordEntity.heading(kind, block);
 
     const tags = (kind === "Procedure" ? ["env", "probed", "keys", "by"] : ["applies", "enforced", "by"])
@@ -22,15 +25,15 @@ export class StandingRecordEntity {
         return tag?.value ? [`@${name}:${tag.value}`] : [];
       });
 
-    const provenance = [`@origin:${origin}`, ...tags].join(" ");
+    const provenance = [origin.tag, ...tags].join(" ");
     const body = kind === "Procedure" ? [block.body.trim()] : StandingRecordEntity.ruleText(block.body);
 
     return new StandingRecordEntity({ slug: block.slug, text: [heading, provenance, ...body].join("\n\n") });
   }
 
-  renamed(kind: Kind, block: BlockParams, origin: string): StandingRecordEntity {
+  renamed(kind: Kind, block: BlockParams, origin: OriginValueObject): StandingRecordEntity {
     const [, tags, ...rest] = this.text.split("\n\n");
-    const text = [StandingRecordEntity.heading(kind, block), tags!.replace(/@origin:\S+/, `@origin:${origin}`), ...rest].join("\n\n");
+    const text = [StandingRecordEntity.heading(kind, block), tags!.replace(ORIGIN_TAG, () => origin.tag), ...rest].join("\n\n");
 
     return new StandingRecordEntity({ slug: block.slug, text });
   }

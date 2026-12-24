@@ -30,14 +30,14 @@ export function createSteps() {
   const plan: Plan = { phases: 2, body: "- Orders are listed.", approved: false, ticked: [] };
   let living = "GitHub";
   let name = "";
-  let specs: ReturnType<typeof deltaSpec>[] = [];
+  let deltas: ReturnType<typeof deltaSpec>[] = [];
   let failure: unknown;
   let said: string[] = [];
 
   const seed = () => repository.seed(name, [
     { path: "plan.md", text: planOf(name, plan) },
     { path: ".openspec.yaml", text: "schema: clean-backend\n" },
-    ...specs,
+    ...deltas,
   ]);
 
   const issues = () => repository.github.issues.filter((issue) => !issue.dropped);
@@ -88,7 +88,7 @@ export function createSteps() {
       name = change;
       plan.phases = Number(phases);
       plan.proves = spec;
-      specs = [deltaSpec(spec)];
+      deltas = [deltaSpec(spec)];
       seed();
     },
     async publishedChange(change: string): Promise<void> {
@@ -122,6 +122,16 @@ export function createSteps() {
       name = change;
       expect(["missing", "recorded"]).toContain(approval);
       plan.approved = approval === "recorded";
+      seed();
+    },
+    async publishedWithSpecs(change: string, before: string): Promise<void> {
+      name = change;
+      deltas = [deltaSpec(before)];
+      seed();
+      await publish.execute(name, { merged: false });
+    },
+    specsSince(specs: string): void {
+      deltas = specs.split(", ").map(deltaSpec);
       seed();
     },
 
@@ -180,6 +190,15 @@ export function createSteps() {
     },
     issueMarked(marks: string): void {
       expect(planIssue().labels.join(", ")).toBe(marks);
+    },
+    issueMarkedWithModules(marks: string): void {
+      expect(failure).toBeUndefined();
+      expect(planIssue().labels.filter((label) => label.startsWith("spec:")).join(", ") || "none").toBe(marks);
+    },
+    specLinksStanding(spec: string, standing: string): void {
+      const holder = issues().find((issue) => issue.body.includes(`<!-- factory:file specs/${spec}/spec.md `))!;
+      expect(holder.body).toContain(`<summary>specs/${spec}/spec.md</summary>`);
+      expect(holder.body).toContain(`[${standing}](https://example.test/blob/main/${standing})`);
     },
   };
 }

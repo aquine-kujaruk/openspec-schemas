@@ -1,6 +1,8 @@
 import { operationsOf, tagOf, type BlockParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { StandingRecordEntity } from "../entities/standing-record.entity.ts";
+import type { OriginParams } from "../schemas/origin.schema.ts";
+import { OriginValueObject } from "../value-objects/origin.value-object.ts";
 import { StandardizationSchema, type ArchiveFinding, type Certificate, type StandingChange, type StandardizationParams } from "../schemas/standardization.schema.ts";
 
 type Kind = "Decision" | "Procedure";
@@ -13,7 +15,7 @@ const VERIFIED = "verified";
 
 export class StandardizationAggregate {
   readonly workOrder!: string;
-  readonly origin!: string;
+  readonly origin!: OriginParams;
   readonly line!: string;
   readonly decisions!: BlockParams[];
   readonly procedures!: BlockParams[];
@@ -21,10 +23,11 @@ export class StandardizationAggregate {
 
   constructor(props: StandardizationParams) {
     validateSchema(this, StandardizationSchema, props);
+    const origin = new OriginValueObject(this.origin);
 
     this.proposed = new Map([
-      ["Decision", new Map(this.decisions.map((block) => [block.slug, StandingRecordEntity.from("Decision", block, this.origin)]))],
-      ["Procedure", new Map(this.procedures.map((block) => [block.slug, StandingRecordEntity.from("Procedure", block, this.origin)]))],
+      ["Decision", new Map(this.decisions.map((block) => [block.slug, StandingRecordEntity.from("Decision", block, origin)]))],
+      ["Procedure", new Map(this.procedures.map((block) => [block.slug, StandingRecordEntity.from("Procedure", block, origin)]))],
     ]);
   }
 
@@ -64,7 +67,7 @@ export class StandardizationAggregate {
       const records = open(from!, kind).records;
       const index = records.findIndex((record) => record.slug === operation.value);
 
-      if (operation.name === "renames") records[index] = records[index]!.renamed(kind, block, this.origin);
+      if (operation.name === "renames") records[index] = records[index]!.renamed(kind, block, new OriginValueObject(this.origin));
       else if (operation.name === "removes") records.splice(index, 1);
       else if (from === target) records[index] = next;
       else {

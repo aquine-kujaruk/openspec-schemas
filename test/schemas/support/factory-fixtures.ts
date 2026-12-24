@@ -3,8 +3,9 @@ import { FileSystemAdapter } from "../../../factory/shared/infrastructure/adapte
 import { parse } from "yaml";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { realpathSync, symlinkSync } from "node:fs";
+import { delimiter, dirname, join } from "node:path";
+import { execFileSync } from "node:child_process";
+import { chmodSync, realpathSync, symlinkSync } from "node:fs";
 
 const fileSystem = new FileSystemAdapter();
 
@@ -173,3 +174,62 @@ export const readyChange = (
 export const hasLayerSpecs = (): boolean => existsSync(join(PACKAGE_ROOT, ARCHITECTURE_SPECS));
 
 export const SKIPPED_WITHOUT_SPECS = `skipped: ${ARCHITECTURE_SPECS} is absent`;
+
+// A `gh` of the test's own that keeps issues, sub-issues and labels in a file beside it.
+const GH = `#!/usr/bin/env node
+const fs = require("node:fs");
+const path = require("node:path");
+const file = path.join(__dirname, "github.json");
+const github = JSON.parse(fs.readFileSync(file, "utf8"));
+const [, endpoint, , method, input] = process.argv.slice(2);
+const body = input ? JSON.parse(fs.readFileSync(0, "utf8")) : null;
+const [, route, query] = /^repos\\/[^/]+\\/[^/?]+([^?]*)(?:\\?(.*))?$/.exec(endpoint);
+const asked = new URLSearchParams(query);
+const missing = () => { process.stderr.write("gh: Not Found (HTTP 404)"); process.exit(1); };
+const find = (number) => github.issues.find((issue) => issue.number === Number(number)) ?? missing();
+const named = (labels) => labels.map((name) => ({ name }));
+const [, kind, id, sub] = /^(?:\\/(issues|labels))?(?:\\/([^/]+))?(\\/sub_issues)?$/.exec(route);
+const page = (issues) => issues.slice((asked.get("page") - 1) * asked.get("per_page"), asked.get("page") * asked.get("per_page"));
+const answer = () => {
+  if (!kind) return { html_url: "https://example.test/acme/shop", default_branch: "main" };
+  if (kind === "labels") {
+    if (method === "POST") github.labels.push(body.name);
+    return github.labels.includes(method === "POST" ? body.name : decodeURIComponent(id)) ? {} : missing();
+  }
+  if (sub && method === "POST") return find(id).children.push(body.sub_issue_id), {};
+  if (sub) return page(find(id).children.map((child) => github.issues.find((issue) => issue.id === child)));
+  if (method === "PATCH") return Object.assign(find(id), body, body.labels ? { labels: named(body.labels) } : {});
+  if (method === "POST") {
+    const number = github.issues.length + 46;
+    const issue = { ...body, number, id: number * 10, state: "open", labels: named(body.labels), children: [], created_at: "2026-12-08T10:00:00Z" };
+    return github.issues.push(issue), issue;
+  }
+  if (id) return find(id);
+  return page(github.issues.filter((issue) => issue.state === asked.get("state") && issue.labels.some(({ name }) => name === asked.get("labels"))));
+};
+process.stdout.write(JSON.stringify(answer()));
+fs.writeFileSync(file, JSON.stringify(github));
+`;
+
+type Issue = { number: number; title: string; body: string; state: string; state_reason?: string; labels: { name: string }[] };
+
+/** A GitHub of the test's own: the folder to remove after it, the environment that puts its `gh` first and the issues it holds. */
+export const fakeGithub = () => {
+  const home = mkdtempSync(join(tmpdir(), "fake-github-"));
+  writeFileSync(join(home, "gh"), GH);
+  chmodSync(join(home, "gh"), 0o755);
+  writeFileSync(join(home, "github.json"), JSON.stringify({ issues: [], labels: [] }));
+
+  return {
+    home,
+    path: `${home}${delimiter}${process.env.PATH}`,
+    issues: (): Issue[] => JSON.parse(readFileSync(join(home, "github.json"), "utf8")).issues,
+  };
+};
+
+export const commitAll = (root: string): void => {
+  const git = (...args: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.test", ...args], { cwd: root, stdio: "pipe" });
+  git("init", "-q");
+  git("add", "-A");
+  git("commit", "-qm", "all");
+};

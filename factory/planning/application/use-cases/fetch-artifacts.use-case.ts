@@ -13,7 +13,7 @@ export class FetchArtifactsUseCase {
   }
 
   async execute(change: string): Promise<Fetched> {
-    const published = await this.plans.findIssues(change);
+    const published = await this.plans.listIssues(change);
 
     if (!published.length)
       throw new PlanningException(/^\d+$/.test(change) ? `issue ${change} holds no plan` : `${change} has no issue`);

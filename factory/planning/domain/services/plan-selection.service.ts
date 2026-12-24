@@ -2,6 +2,7 @@ import type { PublishedIssueParams } from "../schemas/change-issues.schema.ts";
 
 const APPROVED_LABEL = "approved";
 const BUILDING_LABEL = "building";
+const ARCHIVED_LABEL = "archived";
 
 type OpenPlan = PublishedIssueParams & { change: string; createdAt: string };
 type Selection = { plan: OpenPlan } | { reason: string };
@@ -29,6 +30,7 @@ export class PlanSelectionService {
   }
 
   private refusal({ labels }: OpenPlan): string | undefined {
+    if (labels.includes(ARCHIVED_LABEL)) return "it is archived";
     if (!labels.includes(APPROVED_LABEL)) return "it is not approved";
 
     return labels.includes(BUILDING_LABEL) ? "it is being built" : undefined;

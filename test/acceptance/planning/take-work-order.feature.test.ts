@@ -101,5 +101,17 @@ describe('Feature: factory/planning/take-work-order Specification', () => {
       // Then it gives `it is being built`
       await steps.takingGives('it is being built')
     })
+
+    // Line 30
+    test('taking `add-orders`, which is `archived`, gives `it is archived`', async () => {
+      const steps = createSteps()
+
+      // Given the plan `add-orders` is `archived`
+      await steps.planIs('add-orders', 'archived')
+      // When an implementer takes `add-orders`
+      await steps.takeNamed('add-orders')
+      // Then it gives `it is archived`
+      await steps.takingGives('it is archived')
+    })
   })
 })

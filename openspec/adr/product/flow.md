@@ -104,13 +104,13 @@ In a web change, `react-framework` SHALL test every page in each of its failure 
 
 **Why** Stubs and in-memory adapters passed while the real app failed: the joins between the screens, the adapters and the API were proven by nothing until someone opened the app.
 
-### Decision: changes-live-where-configured · Open changes live where the project says
+### Decision: changes-live-where-configured · Changes live where the project says, open and archived
 
-@origin:2026-12-08-artifacts-live-in-github @applies:factory,phases @enforced:publish-artifacts-acceptance,fetch-artifacts-acceptance,completion-gate @by:person
+@origin:2026-12-08-archive-lives-in-github @applies:factory,phases @enforced:publish-artifacts-acceptance,fetch-artifacts-acceptance,standardize-work-order-acceptance,move-archive-acceptance,completion-gate @by:person
 
-An open change SHALL live in the place its project configures: the local folder, or GitHub as one issue per plan with one sub-issue per phase. In GitHub, the files under `openspec/changes/` SHALL be a working copy that publishes to the issues and is rebuilt from them without loss. What stands (specs, decisions, procedures) and the archive SHALL live in the repository.
+A change SHALL live, open and archived, in the place its project configures: the local folder, or GitHub as one issue per plan with one sub-issue per phase. In GitHub, the files under `openspec/changes/` SHALL be a working copy that publishes to the issues, is rebuilt from them without loss and leaves the repository when the change is archived. What stands (specs, decisions, procedures) SHALL live in the repository, and each block SHALL link the plan that last wrote it. The path of a delta spec SHALL say which standing spec it goes to; a label SHALL only help to find it.
 
-**Why** A plan is the handoff of what is being decided. The person reads it, and the implementer takes it, wherever each of them is, without the checkout where it was written.
+**Why** A plan is the handoff of what is being decided. The person reads it, and the implementer takes it, wherever each of them is, without the checkout where it was written. Once archived it is history: kept beside what stands, it buries the standard in old text.
 
 ### Decision: decisions-enter-the-plan-as-taken · A decision enters the plan the moment it is taken
 

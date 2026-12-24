@@ -1,4 +1,4 @@
-import type { ArchiveFinding, ClosingOrder as Order, StandingChange, StandardizationRepositoryInterface } from "../../../../factory/standardization/application/repository-interfaces/standardization.repository-interface.ts";
+import type { ArchiveFinding, ClosingOrder as Order, DeltaSpec, StandingChange, StandardizationRepositoryInterface } from "../../../../factory/standardization/application/repository-interfaces/standardization.repository-interface.ts";
 
 type Certificate = { verdict: string; digest: string };
 type Finding = ArchiveFinding;
@@ -9,6 +9,8 @@ export type ClosingOrderFixture = Order & {
   verifiedDigest?: string;
   findings: Finding[];
   drawings: Record<string, string>;
+  /** The delta specs as written, for a change that does more than add. */
+  deltas?: Record<string, string>;
 };
 
 export class InMemoryStandardizationRepository implements StandardizationRepositoryInterface {
@@ -52,6 +54,13 @@ export class InMemoryStandardizationRepository implements StandardizationReposit
     return this.orders.get(name)?.plan ?? "";
   }
 
+  async listDeltas(name: string): Promise<DeltaSpec[]> {
+    const order = this.orders.get(name);
+    const added = Object.entries(order?.drawings ?? {}).map(([path, text]) => [path, `## ADDED Requirements\n\n${text}`] as const);
+
+    return Object.entries(order?.deltas ?? Object.fromEntries(added)).map(([path, text]) => ({ path: this.specPath(path), text }));
+  }
+
   async listStanding(): Promise<Standing> {
     const decisions: Standing["standing"]["decisions"] = new Map();
     const procedures: Standing["standing"]["procedures"] = new Map();
@@ -65,6 +74,9 @@ export class InMemoryStandardizationRepository implements StandardizationReposit
   }
 
   async readStandingFile(path: string): Promise<string | null> {
+    const drawing = this.drawings.get(this.drawingAt(path));
+    if (drawing !== undefined) return drawing;
+
     return this.standingFiles.get(path) ?? null;
   }
 
@@ -73,7 +85,8 @@ export class InMemoryStandardizationRepository implements StandardizationReposit
   }
 
   async writeStandingFile(path: string, text: StandingChange["after"]): Promise<void> {
-    if (text === null) this.standingFiles.delete(path);
+    if (text !== null && this.drawings.has(this.drawingAt(path))) this.drawings.set(this.drawingAt(path), text);
+    else if (text === null) this.standingFiles.delete(path);
     else this.standingFiles.set(path, text);
   }
 
@@ -88,6 +101,14 @@ export class InMemoryStandardizationRepository implements StandardizationReposit
 
   async makeGauges(): Promise<void> {
     for (const [path, revision] of this.drawings) this.gauges.set(path, revision);
+  }
+
+  async removeArchived(origin: string): Promise<void> {
+    this.closedOrders.delete(origin);
+  }
+
+  seedDrawing(path: string, text: string): void {
+    this.drawings.set(path, text);
   }
 
   today(): string {
@@ -108,6 +129,14 @@ export class InMemoryStandardizationRepository implements StandardizationReposit
 
   gaugeCount(): number {
     return this.gauges.size;
+  }
+
+  private specPath(drawing: string): string {
+    return `openspec/specs/${drawing}/spec.md`;
+  }
+
+  private drawingAt(path: string): string {
+    return path.replace(/^openspec\/specs\/|\/spec\.md$/g, "");
   }
 
   staleGaugeCount(): number {
