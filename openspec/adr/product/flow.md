@@ -90,11 +90,11 @@ When a change moves a product to a schema, or a schema version, that breaks much
 
 ### Decision: change-in-own-worktree · Each session works its change in a worktree of its own
 
-@origin:2026-12-05-each-session-its-own-worktree @applies:phases,schemas @enforced:flow-instruction @by:person
+@origin:2026-12-11-worktree-outside-the-projects @applies:phases,schemas @enforced:flow-instruction @by:person
 
-An agent session SHALL plan and build each change in a git worktree of its own, on that change's branch, and SHALL work only there. It SHALL NOT switch the branch of a checkout another session may be using. When the checkout it started in is not on its change's branch, it SHALL create a worktree instead. In a new worktree it SHALL run `pnpm install` and `pnpm exec factory equipment inspect --fix` before anything else.
+An agent session SHALL plan and build each change in a git worktree of its own, on that change's branch, and SHALL work only there. It SHALL NOT switch the branch of a checkout another session may be using. When the checkout it started in is not on its change's branch, it SHALL create a worktree instead, at `~/.worktrees/<repo>/<branch>`, never beside the original checkout or inside it. In a new worktree it SHALL run `pnpm install` and `pnpm exec factory equipment inspect --fix` before anything else. Once the change is archived and its pull request merged into `main`, it SHALL remove the worktree and its branch (`git worktree remove`, `git branch -d`, `git worktree prune`) and run `git pull --ff-only` in the original checkout.
 
-**Why** Sessions that shared one checkout switched each other's branch, left uncommitted changes in each other's way, orphaned a plan, and were held by each other's completion gate (mau, 2026-12-04).
+**Why** Sessions that shared one checkout switched each other's branch, left uncommitted changes in each other's way, orphaned a plan, and were held by each other's completion gate (mau, 2026-12-04). Worktrees with no set place and no end piled up as sibling folders of the projects: 12 of them on 2026-12-11, ten already merged.
 
 ### Decision: web-proves-each-workstream-apart · Each workstream of a web change proves itself before verify joins them
 
@@ -114,8 +114,8 @@ A change SHALL live, open and archived, in the place its project configures: the
 
 ### Decision: decisions-enter-the-plan-as-taken · A decision enters the plan the moment it is taken
 
-@origin:2026-12-08-phases-write-to-github @applies:phases @enforced:plan-skill,completion-gate @by:person
+@origin:2026-12-08-multi-part-intentions-in-one-session @applies:phases @enforced:plan-skill,completion-gate @by:person
 
-A phase SHALL write each decision in the change's artifacts in the step that receives it, before asking or showing anything else, whatever the channel it came through and wherever the artifacts live. It SHALL NOT gather decisions to write them at the end.
+A phase SHALL write each decision in the change's artifacts in the step that receives it, before asking or showing anything else, whatever the channel it came through and wherever the artifacts live. It SHALL NOT gather decisions to write them at the end. When an intention has several parts, the plan phase SHALL decide all of them with the person in one design session before it opens any change, SHALL write each decision in that session's synthesis the moment it is taken, and SHALL then open the changes from the synthesis, each linking it and the others.
 
-**Why** An artifact is the handoff of what is being decided in real time. Gathered decisions are lost when a session ends, and nobody else can start from them meanwhile.
+**Why** An artifact is the handoff of what is being decided in real time. Gathered decisions are lost when a session ends, and nobody else can start from them meanwhile. The parts of one intention decide each other: planning one first fixes choices the others had to weigh, and leaving the rest for another session loses what the first one settled.

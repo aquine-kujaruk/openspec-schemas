@@ -1,0 +1,4 @@
+schema: spec-plan
+created: 2026-12-11
+x-stage: "Phase 1: The flow instruction places each worktree and removes it once merged"
+x-verified: 643e3aa259d7104fed95b5784c7c8dc43866b281a4ba408201f4c7669b11d6fe

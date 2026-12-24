@@ -38,6 +38,10 @@ Every decision a change writes says who took it: `@by:person` when the person de
 
 The plan's last open question is always the person's approval, with links to the plan, each delta spec and each spike. Approving records `approved_at` in the plan's front matter, and a change is not ready without it. In that same turn the plan phase runs `factory work-order dispatch <change>`, which hands the change to the implementation.
 
+## An intention with several parts
+
+When an intention has several parts to resolve, so that it would open more than one change (a bug, a redesign, tests and telemetry), the plan phase opens no change yet. The person takes every decision of every part in one `hash-it-out` session, never one part now and the others in another session, and each decision is written in that session's synthesis as it is taken. Once the person approves the synthesis, the plan phase opens the changes from it, each citing the synthesis under Decisions, approved with its date and listing the others under `x-linked`, and they are built one after another in the background as `factory work-order dispatch` says. An intention with one part keeps the flow above, and no runner is turned on.
+
 ## Where a change is built
 
 `implement.runner` in `factory.config.ts` says where an approved change is built:
@@ -123,6 +127,6 @@ The clean core has four kinds of test: acceptance (`test/acceptance/<module>/`),
 
 For a product with module packages, `factory stage start` prints the Vite Plus checks for the modules touched by the phase and their dependents. Run them after each task. Run the phase’s full check before starting the next phase.
 
-Each session plans and builds its change in a git worktree of its own, on the change's branch, and never switches the branch of a checkout another session may be using; in a new worktree it runs `pnpm install` and `pnpm exec factory equipment inspect --fix` first.
+Each session plans and builds its change in a git worktree of its own, on the change's branch, and never switches the branch of a checkout another session may be using. It creates the worktree at `~/.worktrees/<repo>/<branch>`, never beside the original checkout or inside it; in a new worktree it runs `pnpm install` and `pnpm exec factory equipment inspect --fix` first. Once the change is archived and its pull request merged into `main`, it removes the worktree and its branch and pulls `main` in the original checkout.
 
 A command runner starts in the approved checkout. When it launches another session, bind that session to the printed absolute path. In T3, compare the receiving thread’s workspace or worktree with `Approved checkout`. Changing the shell directory leaves the thread binding as it was. For a session runner, use `factory work-order dispatch <change> --session-root <path>` to check the receiving workspace.

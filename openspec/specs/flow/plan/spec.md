@@ -47,7 +47,7 @@ The plan phase SHALL write the change's first proposal from its own decisions be
 
 `@by:person`
 
-When the person answers open questions, or takes a decision without being asked, the plan phase SHALL record each decision in the artifacts in that same update, tagged as taken by the person, and SHALL remove its question from the plan. It SHALL do so before it asks or shows anything else, whether the answer came in the conversation or on a design session's page. It SHALL NOT wait for a synthesis, for the rest of the answers or for the approval. In a project whose artifacts live in GitHub, the update SHALL be published in that same step.
+When the person answers open questions, or takes a decision without being asked, the plan phase SHALL record each decision in the artifacts in that same update, tagged as taken by the person, and SHALL remove its question from the plan. It SHALL do so before it asks or shows anything else, whether the answer came in the conversation or on a design session's page. It SHALL NOT wait for a synthesis, for the rest of the answers or for the approval. For an intention with several parts, decided before any change opens, the artifact that receives each decision SHALL be the session's synthesis. In a project whose artifacts live in GitHub, the update SHALL be published in that same step.
 
 #### Scenario Outline: answering `<answered>` of `<openBefore>` leaves `<open>` open
 
@@ -512,7 +512,7 @@ When a change of a product that is not web creates the product's modules, adds a
 
 `@by:person`
 
-The flow instruction the package installs SHALL tell the agent to plan and build each change in a git worktree of its own, on the change's own branch, and to work only there. It SHALL tell the agent never to switch the branch of a checkout another session may be using, and to create a worktree instead when the checkout it started in is not on its change's branch. It SHALL tell the agent to run `pnpm install` and `pnpm exec factory equipment inspect --fix` in a new worktree, which restore what git does not carry.
+The flow instruction the package installs SHALL tell the agent to plan and build each change in a git worktree of its own, on the change's own branch, and to work only there. It SHALL tell the agent never to switch the branch of a checkout another session may be using, and to create a worktree instead when the checkout it started in is not on its change's branch, at `~/.worktrees/<repo>/<branch>`, never beside the original checkout or inside it. It SHALL tell the agent to run `pnpm install` and `pnpm exec factory equipment inspect --fix` in a new worktree, which restore what git does not carry. It SHALL tell the agent to remove the worktree and its branch once the change is archived and its pull request merged into `main`, and to update the original checkout.
 
 #### Scenario: the flow instruction keeps each session in its own worktree
 
@@ -520,7 +520,9 @@ The flow instruction the package installs SHALL tell the agent to plan and build
 - **WHEN** the instruction is read <!-- readFlowInstruction -->
 - **THEN** it says to plan and build each change in a worktree of its own, on its own branch <!-- instructionSaysOwnWorktree -->
 - **AND** it says never to switch the branch of a checkout another session may be using <!-- instructionForbidsSwitchingSharedCheckout -->
+- **AND** it says to create the worktree at `~/.worktrees/<repo>/<branch>`, never beside the original checkout or inside it <!-- instructionSaysWorktreeOutsideProjects -->
 - **AND** it says to run `pnpm install` and `pnpm exec factory equipment inspect --fix` in a new worktree <!-- instructionSaysPrepareWorktree -->
+- **AND** it says to remove the worktree and its branch once the change is merged into `main` <!-- instructionSaysRemoveMergedWorktree -->
 
 ### Requirement: The plan instruction names a delta spec by its path
 
@@ -603,3 +605,24 @@ When a change lists screens, its plan SHALL carry the product's procedure of top
   | 1       | hold no local-walk procedure   | the local-walk procedure tagged @adds                      |
   | 2       | hold the local-walk procedure  | the local-walk procedure tagged @modifies:local-walk       |
   | 0       | hold the local-walk procedure  | no local-walk procedure                                    |
+
+### Requirement: An intention with several parts is decided in one session before any change opens
+
+`@by:person`
+
+When an intention has several parts to resolve, so that it would open more than one change, the plan phase SHALL take every decision of every part with the person in one `hash-it-out` session before it opens any change. It SHALL NOT plan one part and leave the others for another session. It SHALL save one synthesis that covers every part, and SHALL then open the changes from it, each linking the synthesis and the other changes, to be built in the background as `work-order dispatch` says. An intention with one part SHALL keep the flow it has, and this rule SHALL NOT turn on any runner.
+
+#### Scenario Outline: an intention with the parts `<parts>` is decided in `<sessions>` session(s) and opens `<opened>` change(s) linked to `<linkedTo>`
+
+- **GIVEN** an intention with the parts `<parts>` <!-- intentionWithParts -->
+- **WHEN** the plan phase takes it to the person <!-- planPhaseTakesIntention -->
+- **THEN** the person decides it in `<sessions>` session(s) <!-- decidedInSessions -->
+- **AND** `<openBefore>` change(s) are open before the session ends <!-- changesOpenBeforeSessionEnds -->
+- **AND** `<opened>` change(s) are opened, each linked to `<linkedTo>` <!-- changesOpenedLinkedTo -->
+
+##### Examples:
+
+  | parts                                  | sessions | openBefore | opened | linkedTo           |
+  | -------------------------------------- | -------- | ---------- | ------ | ------------------ |
+  | a bug, a redesign, tests and telemetry | 1        | 0          | 4      | the same synthesis |
+  | a new behaviour                        | 1        | 1          | 1      | no synthesis       |
