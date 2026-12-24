@@ -7,6 +7,16 @@ import { codeOnly, glued, moduleRoots, not } from "factory/sdk";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
 
+/** Providers and protocols no business owns as a word: a name of the core that holds one names a technology. */
+const TECHNOLOGY_NAMES = new Set([
+  "github", "gitlab", "bitbucket", "oauth", "saml", "jwt", "http", "https", "graphql", "grpc", "webhook",
+  "sql", "sqlite", "mysql", "postgres", "mongo", "dynamo", "dynamodb", "redis", "kafka", "s3", "lambda",
+  "aws", "azure", "firebase", "supabase", "stripe", "paypal", "slack", "openai", "anthropic", "llm",
+]);
+
+const namesTechnology = (name: string): boolean =>
+  name.toLowerCase().split(/[^a-z0-9]+/).some((word) => TECHNOLOGY_NAMES.has(word));
+
 const LAYER_NAMES = ["framework", "domain", "application", "infrastructure"];
 
 /** Where the core declares no `any`: adapters and the entry are the boundary and keep their freedom. */
@@ -100,6 +110,21 @@ export const modules = (o: Options): Layer => ({
             .map((entry) => ({
               fileInfo: { path: join(entry.parentPath, entry.name) },
               message: "[module-name-is-not-a-layer] name the module for its bounded context; framework, domain, application and infrastructure are the layers every module holds",
+            }))),
+      },
+      {
+        id: "core-names-no-technology",
+        title: "no module, and no file of its domain or application, is named after a provider or a protocol",
+        check: async () => present()
+          .filter((name) => !ctx.modules || ctx.modules.includes(name))
+          .flatMap((name) => globSync(`${root}/${name}/**/*`, { withFileTypes: true })
+            .filter((entry) => entry.isFile())
+            .map((entry) => join(entry.parentPath, entry.name))
+            .filter((path) => namesTechnology(name)
+              || (/\/(domain|application)\//.test(path.slice(`${root}/${name}`.length)) && namesTechnology(basename(path))))
+            .map((path) => ({
+              fileInfo: { path },
+              message: "[core-names-no-technology] name the module and the files of its domain and application for what the business does or holds (`choose-code-account`), never for a provider or a protocol (`connect-github`, `oauth-grant`): a technology is named only in infrastructure",
             }))),
       },
       {

@@ -84,12 +84,12 @@ A use case that tests its own parameter is asking which request it was given. Th
 
 The rule comes first, then its two cases, which name no provider so that only this rule flags them. The tasks go in series.
 
-- [ ] app-domain: write `use-case-serves-one-request` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.rules.ts`, so a use case that tests a parameter of `execute` (its truthiness in an `if` or a ternary, a comparison with `undefined` or `null`, the `in` operator) is a finding
-- [ ] app-domain: write the case `optional-input-picks-the-request` under a new `## use-case-serves-one-request` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`: `ChangeAccountUseCase.execute({ workspace, account })` that disconnects when `account === null` and chooses otherwise
-- [ ] app-domain: write the case `flag-picks-the-request` under `## use-case-serves-one-request` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`: `CloseInvoiceUseCase.execute(invoiceId, archive)` with `if (archive)`
-- [ ] app-domain: record what the tools report on both cases with `pnpm run factory:dev expect application`, so each `expect` block in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md` names its use case file under archunit
-- [ ] app-domain: regenerate `schemas/shared/cores/clean-core/workstreams/app-domain/application.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the two new cases
-- [ ] app-domain: verify the phase: `pnpm exec vitest run schemas/shared/cores/clean-core/workstreams/app-domain/application.feature.test.ts` exits 0 @unchanged
+- [x] app-domain: write `use-case-serves-one-request` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.rules.ts`, so a use case that tests a parameter of `execute` (its truthiness in an `if` or a ternary, a comparison with `undefined` or `null`, the `in` operator) is a finding
+- [x] app-domain: write the case `optional-input-picks-the-request` under a new `## use-case-serves-one-request` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`: `ChangeAccountUseCase.execute({ workspace, account })` that disconnects when `account === null` and chooses otherwise
+- [x] app-domain: write the case `flag-picks-the-request` under `## use-case-serves-one-request` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`: `CloseInvoiceUseCase.execute(invoiceId, archive)` with `if (archive)`
+- [x] app-domain: record what the tools report on both cases with `pnpm run factory:dev expect application`, so each `expect` block in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md` names its use case file under archunit
+- [x] app-domain: regenerate `schemas/shared/cores/clean-core/workstreams/app-domain/application.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the two new cases
+- [x] app-domain: verify the phase: `pnpm exec vitest run schemas/shared/cores/clean-core/workstreams/app-domain/application.feature.test.ts` exits 0 @unchanged
 
 ### Phase 2: The core names no technology
 
@@ -102,13 +102,13 @@ The rule reads names, not code: the folder of the module and the base name of ev
 { id: "core-names-no-technology" } // a module, and a file of domain or application, named with a word of the list
 ```
 
-- [ ] modules: write `core-names-no-technology` in `schemas/shared/cores/clean-core/workstreams/modules/modules.rules.ts`, so a module, or a file of its `domain` or `application`, whose name holds a word of the list is a finding on that file, or on every file of the module
-- [ ] modules: write the case `use-case-named-after-provider` under a new `## core-names-no-technology` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`: `src/module/application/use-cases/connect-github.use-case.ts`
-- [ ] modules: write the case `entity-named-after-protocol` under `## core-names-no-technology` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`: `src/module/domain/entities/oauth-grant.entity.ts`
-- [ ] modules: write the case `module-named-after-provider` under `## core-names-no-technology` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`: `src/stripe/domain/entities/payment.entity.ts`
-- [ ] modules: record what the tools report on the three cases with `pnpm run factory:dev expect modules`, so each `expect` block in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md` names its file under archunit
-- [ ] modules: regenerate `schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the three new cases
-- [ ] modules: verify the phase: `pnpm exec vitest run schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts` exits 0 @unchanged
+- [x] modules: write `core-names-no-technology` in `schemas/shared/cores/clean-core/workstreams/modules/modules.rules.ts`, so a module, or a file of its `domain` or `application`, whose name holds a word of the list is a finding on that file, or on every file of the module
+- [x] modules: write the case `use-case-named-after-provider` under a new `## core-names-no-technology` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`: `src/module/application/use-cases/connect-github.use-case.ts`
+- [x] modules: write the case `entity-named-after-protocol` under `## core-names-no-technology` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`: `src/module/domain/entities/oauth-grant.entity.ts`
+- [x] modules: write the case `module-named-after-provider` under `## core-names-no-technology` in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md`: `src/stripe/domain/entities/payment.entity.ts`
+- [x] modules: record what the tools report on the three cases with `pnpm run factory:dev expect modules`, so each `expect` block in `schemas/shared/cores/clean-core/workstreams/modules/modules.examples.md` names its file under archunit
+- [x] modules: regenerate `schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts` with `pnpm run factory:dev gauge make`, so it runs the three new cases
+- [x] modules: verify the phase: `pnpm exec vitest run schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts` exits 0 @unchanged
 
 ### Phase 3: The decision model judges the names and the branches
 
@@ -121,22 +121,22 @@ A list cannot hold every technology, nor tell a parameter named for a step of a 
 
 The rows first, then their cases, then the scores, in series: a score is recorded for the question as it stands.
 
-- [ ] app-domain: replace the row `S25` in `schemas/shared/cores/clean-core/review/RUBRIC.md` with the one above
-- [ ] app-domain: add the row `S33` to `schemas/shared/cores/clean-core/review/RUBRIC.md`, after S32, as above
-- [ ] app-domain: write the case `request-read-from-input`, expecting `yes`, under `## S25 · policy-branch-in-use-case` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`: a use case that disconnects or chooses by `account === null`
-- [ ] app-domain: write the section `## S33 · technology-in-the-core` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md` with the case `provider-in-use-case`, expecting `yes` (`ConnectGithubUseCase.execute({ workspace, grant })`), and its `reference`, expecting `no` (`ChooseCodeAccountUseCase.execute({ workspace, account })`)
-- [ ] app-domain: refresh `schemas/shared/cores/clean-core/workstreams/app-domain/application.scores.json` with `pnpm run factory:dev expect application --changed`, so S25 and S33 hold a score for their questions as they stand
-- [ ] app-domain: verify the phase: `pnpm exec vitest run schemas/shared/cores/clean-core/workstreams/app-domain/application.feature.test.ts test/schemas/audit-rubric.test.ts` exits 0 @unchanged
+- [x] app-domain: replace the row `S25` in `schemas/shared/cores/clean-core/review/RUBRIC.md` with the one above
+- [x] app-domain: add the row `S33` to `schemas/shared/cores/clean-core/review/RUBRIC.md`, after S32, as above
+- [x] app-domain: write the case `request-read-from-input`, expecting `yes`, under `## S25 · policy-branch-in-use-case` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md`: a use case that disconnects or chooses by `account === null`
+- [x] app-domain: write the section `## S33 · technology-in-the-core` in `schemas/shared/cores/clean-core/workstreams/app-domain/application.examples.md` with the case `provider-in-use-case`, expecting `yes` (`ConnectGithubUseCase.execute({ workspace, grant })`), and its `reference`, expecting `no` (`ChooseCodeAccountUseCase.execute({ workspace, account })`)
+- [x] app-domain: refresh `schemas/shared/cores/clean-core/workstreams/app-domain/application.scores.json` with `pnpm run factory:dev expect application --changed`, so S25 and S33 hold a score for their questions as they stand
+- [x] app-domain: verify the phase: `pnpm exec vitest run schemas/shared/cores/clean-core/workstreams/app-domain/application.feature.test.ts test/schemas/audit-rubric.test.ts` exits 0 @unchanged
 
 ### Phase 4: The skills stop the name before the code
 
 The name of a use case is born in the plan, so the plan skill asks the question there. The app-domain skill sends a spec so named back instead of building it, and teaches both rules where it teaches the others. These tasks may go in parallel.
 
-- [ ] add to step 10 of `schemas/shared/phases/plan/SKILL.md` that, before a delta spec is named, its module and its use case are checked against one question (would the name stand if the provider, the protocol or the mechanism were replaced?) and renamed for what its user achieves when it would not
-- [ ] app-domain: add to the How paragraph of `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` that a spec whose module or use case names a provider, a protocol or a mechanism is not built: it goes back as feedback on the change (`core-names-no-technology`, S33)
-- [ ] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md`, where it teaches S18 and S25, that a use case serves the one request its name says and never tests its own input to find out which (`use-case-serves-one-request`)
-- [ ] modules: add `core-names-no-technology` to the Owns line of `schemas/shared/cores/clean-core/workstreams/modules/SKILL.md`
-- [ ] verify the phase: `pnpm run check:schemas` exits 0 @unchanged
+- [x] add to step 10 of `schemas/shared/phases/plan/SKILL.md` that, before a delta spec is named, its module and its use case are checked against one question (would the name stand if the provider, the protocol or the mechanism were replaced?) and renamed for what its user achieves when it would not
+- [x] app-domain: add to the How paragraph of `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md` that a spec whose module or use case names a provider, a protocol or a mechanism is not built: it goes back as feedback on the change (`core-names-no-technology`, S33)
+- [x] app-domain: add to `schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md`, where it teaches S18 and S25, that a use case serves the one request its name says and never tests its own input to find out which (`use-case-serves-one-request`)
+- [x] modules: add `core-names-no-technology` to the Owns line of `schemas/shared/cores/clean-core/workstreams/modules/SKILL.md`
+- [x] verify the phase: `pnpm run check:schemas` exits 0 @unchanged
 
 ## Feedback
 
