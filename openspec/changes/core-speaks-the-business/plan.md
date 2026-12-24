@@ -22,14 +22,20 @@ No module and no file of a product's domain or application is named after a prov
 - S25 lets a use case branch "on whether to read, write or stop", and `use-case-branches-on-no-closed-set` only catches a comparison with a member of a closed set. A branch on an optional parameter passes both. Source: `schemas/shared/cores/clean-core/review/RUBRIC.md` and `application.rules.ts`, 2026-12-24.
 - The reference module keeps `if (!props) throw new InvoiceNotFoundException(invoiceId)` in two use cases: a branch on what a repository answered, never on the input. Source: `application.examples.md`, section `reference`, 2026-12-24.
 - No file under `factory/*/domain` or `factory/*/application` holds one of the words the new naming rule lists. 18 of the factory's 30 use cases hold a conditional, some on their own input (`origin === undefined` in `publish-artifacts.use-case.ts`, `args.includes("--written")` in `make-reading-copies.use-case.ts`). Source: `find` and `grep` over `factory`, 2026-12-24.
-- `pnpm exec factory` is the last release, so a rule this change adds binds the factory's own code one release later, when `factory equipment inspect` prints it as `outdated`. Source: `CONTRIBUTING.md` line 88, 2026-12-24.
+- `factory work-order inspect` of the working tree checks the factory's own code with the rules of the working tree: `use-case-serves-one-request` flags `prepare-line`, `dispatch-work-order`, `hold-stage` and `publish-artifacts`, and `core-names-no-technology` flags nothing. Source: `pnpm run factory:dev work-order inspect core-speaks-the-business`, 2026-12-24.
+- `test/integration/inspection/stage-hold-repository.test.ts` fails on `main` at 4.0.0 with `Path is a directory`: `rmSync` refuses a link to a folder on Node 24.13. Source: `pnpm exec vitest run test/integration/inspection/stage-hold-repository.test.ts` in the original checkout, 2026-12-24.
 - The decision model's key is in the `.env` of the original checkout and was copied to this worktree, where git ignores it. Source: `git check-ignore .env`, 2026-12-24.
 
 ## Decisions
 
 - The person does not review the pull request: it is merged once `pnpm run check` passes. @by:person
 - The person approved this plan beforehand, asking for the whole delivery without questions ("planéalo, impleméntalo, mergealo en main", "no me preguntes nada"), on 2026-12-24. @by:person
-- This change is of the `schemas` side. The factory's own use cases that break the new rules are adapted by the change `adapt-to-rules-<version>` the plan skill opens once the release is installed; adapting them here was discarded because a change touches one side. @by:agent
+- The factory keeps the new rule in this same change, in its own phase, because verify checks the factory with the rules of the working tree; a second change after the release was discarded: this one could not be verified without it. @by:agent
+- A flag of the command line picks the use case in the controller, which translates the transport; the use case never receives it. @by:agent
+- Who builds a stage, the agent or a helper, is a fact of the stage and is held by `BuildingStageEntity`; a use case per asker was discarded because every rule that reads it is already in that entity. @by:agent
+- Whether a work order can be handed off is decided by a domain object of `floor`, built by the use case from what it read; the use case keeps no test of its input. @by:agent
+- Publishing an open change, publishing one whose versions were merged, publishing an archived change and moving one archived before are four requests: each is a use case, over one that writes the issues. @by:agent
+- No behaviour changes in phase 5, so it has no delta spec: the standing specs of `factory/engineering`, `factory/floor`, `factory/inspection` and `factory/planning` keep passing. @by:agent
 - `use-case-serves-one-request` flags a test of a parameter of `execute`, or of a name destructured from it: its truthiness in an `if` or a ternary, a comparison with `undefined` or `null`, and the `in` operator. A ban on every conditional was discarded: the reference module stops on what a repository answered, and the person said "almost none". @by:agent
 - `core-names-no-technology` reads the module's name and the file names under `domain` and `application` against a closed list of providers and protocols no business owns as a word. Reading every identifier was discarded: a list cannot tell `grant` the handshake step from `grant` the subsidy, and S33 asks the decision model that. @by:agent
 - The list holds `github`, `gitlab`, `bitbucket`, `oauth`, `saml`, `jwt`, `http`, `https`, `graphql`, `grpc`, `webhook`, `sql`, `sqlite`, `mysql`, `postgres`, `mongo`, `dynamo`, `dynamodb`, `redis`, `kafka`, `s3`, `lambda`, `aws`, `azure`, `firebase`, `supabase`, `stripe`, `paypal`, `slack`, `openai`, `anthropic` and `llm`. `agent`, `model`, `git` and `issue` stay out: a business may own them. @by:agent
@@ -138,6 +144,74 @@ The name of a use case is born in the plan, so the plan skill asks the question 
 - [x] modules: add `core-names-no-technology` to the Owns line of `schemas/shared/cores/clean-core/workstreams/modules/SKILL.md`
 - [x] verify the phase: `pnpm run check:schemas` exits 0 @unchanged
 
+### Phase 5: The factory keeps the rule
+
+Four use cases of the factory test their own input. Each is remodelled so that the request is known before the use case runs: a flag of the command line picks a use case in the controller, and a fact the domain owns moves into the domain object that already decides with it. No test is renamed to pass the rule: a parameter that still picks what a use case does is the defect, whatever it is called. Behaviour stays as the standing specs say.
+
+```ts
+// factory/engineering/application/use-cases/prepare-line.use-case.ts
+execute(name: string): Promise<string[]>;
+// factory/engineering/application/use-cases/list-stale-module-packages.use-case.ts
+export class ListStaleModulePackagesUseCase { execute(name: string): Promise<string[]> }
+
+// factory/inspection/domain/schemas/stage-hold.schema.ts: who builds the stage is a fact of it
+BuildingStageParams: { /* as today */ helper: boolean }
+// factory/inspection/application/use-cases/hold-stage.use-case.ts
+execute(building: StageInspection[], session?: string): Promise<StageHoldOutcome>;
+
+// factory/floor/domain/value-objects/handoff.value-object.ts: what was read about a work order to hand off
+export class HandoffValueObject { get refusal(): string[] | null; get command(): string | null }
+// factory/floor/application/use-cases/dispatch-work-order.use-case.ts keeps its signature and asks the value object
+
+// factory/planning/application/use-cases
+export class WriteChangeIssuesUseCase { /* writes the issues of a change over the published ones */ }
+export class PublishArtifactsUseCase { execute(change: string): Promise<Publication> }
+export class PublishMergedArtifactsUseCase { execute(change: string): Promise<Publication> }
+export class PublishArchivedArtifactsUseCase { execute(change: string, origin: string): Promise<Publication> }
+export class MoveArchivedArtifactsUseCase { execute(change: string, origin: string): Promise<Publication> }
+```
+
+The four remodels touch different modules and may go in parallel; inside each, the tasks go in series. Engineering first, as the smallest.
+
+- [ ] app-domain: remove the `check` parameter from `PrepareLineUseCase` in `factory/engineering/application/use-cases/prepare-line.use-case.ts`, so it only prepares the roots and the module packages
+- [ ] app-domain: write `ListStaleModulePackagesUseCase` in `factory/engineering/application/use-cases/list-stale-module-packages.use-case.ts`, returning what `staleModulePackages` answers for the line
+- [ ] backend-framework: in `factory/engineering/framework/controllers/engineering.controller.ts`, call `ListStaleModulePackagesUseCase` when `--check` is given and `PrepareLineUseCase` otherwise
+
+In inspection, `helper` travels from the command line to six questions `BuildingStageEntity` answers. It becomes a field of the stage, set where the stages are loaded.
+
+- [ ] app-domain: add `helper` to `BuildingStageSchema` in `factory/inspection/domain/schemas/stage-hold.schema.ts`
+- [ ] app-domain: in `factory/inspection/domain/entities/building-stage.entity.ts`, answer `isWaitingForFeedback`, `canComplete`, `carried` and `reportedWhileAwaitingHelper` from the stage's own `helper`, with no `helper` parameter, and add the question the use case asks before listing what is unpublished
+- [ ] app-domain: remove the `helper` parameter from `HoldStageUseCase` in `factory/inspection/application/use-cases/hold-stage.use-case.ts`, so every branch asks the entity
+- [ ] backend-framework: in `factory/inspection/framework/sagas/hold-stage.saga.ts`, pass the stages with their `helper` and call `check(building, session)`
+- [ ] backend-framework: in `factory/inspection/framework/controllers/inspection.controller.ts`, set `helper` from `--helper` on the stages `loadStages` returns
+- [ ] app-domain: adapt `test/acceptance/inspection/hold-stage.feature.steps.ts` and `test/unit/inspection/domain/entities/building-stage.entity.test.ts` to the new signatures, with the same cases
+
+In floor, the refusals are rules about a work order to hand off, so a value object holds them.
+
+- [ ] app-domain: write `HandoffSchema` in `factory/floor/domain/schemas/handoff.schema.ts`: the name, the verdict, whether it is published, the runner, the approved checkout and the session's checkout
+- [ ] app-domain: write `HandoffValueObject` in `factory/floor/domain/value-objects/handoff.value-object.ts`, whose `refusal` gives the lines of each refusal in today's order, and whose `command` gives the runner's command or null for the session
+- [ ] app-domain: cover `HandoffValueObject` in `test/unit/floor/domain/value-objects/handoff.value-object.test.ts`: not validatable, not ready, unpublished, another checkout, session, runner
+- [ ] app-domain: in `factory/floor/application/use-cases/dispatch-work-order.use-case.ts`, read the checkouts, build the value object and ask it, with no test of an input
+
+In planning, the options `merged`, `origin` and `moving` are four requests.
+
+- [ ] app-domain: write `WriteChangeIssuesUseCase` in `factory/planning/application/use-cases/write-change-issues.use-case.ts`, holding the writing of the plan's issue and of each phase's, and the closing of the ones left over
+- [ ] app-domain: narrow `PublishArtifactsUseCase` in `factory/planning/application/use-cases/publish-artifacts.use-case.ts` to an open change: it refuses what changed in GitHub and records what it published
+- [ ] app-domain: write `PublishMergedArtifactsUseCase` in `factory/planning/application/use-cases/publish-merged-artifacts.use-case.ts`, which publishes without that refusal
+- [ ] app-domain: write `PublishArchivedArtifactsUseCase` in `factory/planning/application/use-cases/publish-archived-artifacts.use-case.ts`, which refuses a loose file and confirms what GitHub holds
+- [ ] app-domain: write `MoveArchivedArtifactsUseCase` in `factory/planning/application/use-cases/move-archived-artifacts.use-case.ts`, which reads the archive's folder and finishes the open issues
+- [ ] backend-framework: in `factory/planning/framework/controllers/planning.controller.ts`, call `PublishMergedArtifactsUseCase` when `--merged` is given
+- [ ] backend-framework: in `factory/plant.ts`, call `MoveArchivedArtifactsUseCase` or `PublishArchivedArtifactsUseCase` where `publish(name, { origin, moving })` is called today
+- [ ] app-domain: adapt `test/acceptance/planning/publish-artifacts.feature.steps.ts` and the other step adapters that build `PublishArtifactsUseCase` to the use case of each scenario
+- [ ] app-domain: verify the phase: `pnpm run factory:dev line check` prints no finding of `use-case-serves-one-request`, and `pnpm run check:factory` exits 0 but for the test of phase 6 @unchanged
+
+### Phase 6: The stage hold test runs on this Node
+
+- [ ] in `test/integration/inspection/stage-hold-repository.test.ts`, remove the link to the installed schema with `unlinkSync` instead of `rmSync`, so the test passes where `rmSync` refuses a link to a folder
+- [ ] verify the phase: `pnpm run check` exits 0 @unchanged
+
 ## Feedback
+
+- **the verify phase**: The check of app-domain runs the rules of the working tree over the factory's own code, so the factory keeps use-case-serves-one-request in this change: prepare-line, dispatch-work-order, hold-stage and publish-artifacts test their own input. The integration test stage-hold-repository fails on main 4.0.0 too, on Node 24.13, where rmSync refuses a link to a folder; it is repaired here so the change can be verified. Two phases are added and no phase is undone.
 
 ## Next step
