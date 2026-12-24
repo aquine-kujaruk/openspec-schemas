@@ -602,9 +602,9 @@ The checks that only make sense once every workstream's work is joined (`no-unus
 
 ### Requirement: The end-to-end tests of a web product run through the command
 
-`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
+`@by:person` [`@origin:2026-12-24-e2e-proves-the-server`](https://github.com/aquine-kujaruk/openspec-schemas/issues/369)
 
-For a `web` product, `factory gauge run e2e [--module <module>] [--report <file>]` SHALL run the pinned test tool with telemetry off. It SHALL run the tool in the product's folder, where its `e2e.config.ts` sits, over the product's end-to-end tests: the end-to-end root, `test/e2e` inside that folder by default, in a product whose modules are folders, and the end-to-end tests of every module, `<modules>/<module>/test/e2e` by default, in a product with module packages. With `--module` it SHALL run only that module's end-to-end root. It SHALL exit 0 on success, 1 on test failure, or 2 with the cause when the run cannot start. For other platforms it SHALL report that they have no end-to-end tests and exit 2.
+For a product of any platform, `factory gauge run e2e [--module <module>] [--report <file>]` SHALL run the pinned test tool with telemetry off. It SHALL run the tool in the product's folder, where its `e2e.config.ts` sits, over the product's end-to-end tests: the end-to-end root, `test/e2e` inside that folder by default, in a product whose modules are folders, and the end-to-end tests of every module, `<modules>/<module>/test/e2e` by default, in a product with module packages. With `--module` it SHALL run only that module's end-to-end root. It SHALL exit 0 on success, 1 on test failure, or 2 with the cause when the run cannot start. A product that is not `web` and holds no end-to-end test SHALL print that it has none and exit 0 without the tool; a `web` product SHALL run the tool even then. When the tool is missing it SHALL exit 2 naming the packages to add: `e2e` alone for a product that is not `web`, since a server needs no browser engine and no model.
 
 #### Scenario Outline: on a `<platform>` product, the tool exiting `<tool>` makes `factory gauge run e2e` exit `<status>`
 
@@ -621,7 +621,9 @@ For a `web` product, `factory gauge run e2e [--module <module>] [--report <file>
   | web      | 1    | 1      |
   | web      | 2    | 2      |
   | web      | 3    | 2      |
-  | node     | 0    | 2      |
+  | node     | 0    | 0      |
+  | node     | 1    | 1      |
+  | node     | 3    | 2      |
 
 #### Scenario Outline: the web product at `<root>` with its end-to-end root at `<setting>` runs the tool over `<folder>`
 
@@ -651,6 +653,33 @@ For a `web` product, `factory gauge run e2e [--module <module>] [--report <file>
   | apps/web | on       | gauge run e2e --module orders | src/orders/test/e2e        |
   | .        | on       | gauge run e2e --module orders | src/orders/test/e2e        |
   | apps/web | off      | gauge run e2e --module orders | test/e2e/orders            |
+
+#### Scenario Outline: a `<platform>` product with no end-to-end test makes `factory gauge run e2e` `<outcome>`
+
+- **GIVEN** a product of platform `<platform>` with no end-to-end test <!-- productOfPlatformWithoutE2e -->
+- **WHEN** `factory gauge run e2e` runs <!-- e2eCommandRuns -->
+- **THEN** it `<outcome>` <!-- e2eCommandOutcome -->
+
+##### Examples:
+
+  | platform | outcome                                             |
+  | -------- | --------------------------------------------------- |
+  | node     | exits 0 without running the tool                    |
+  | web      | runs the tool and exits with what the tool decides  |
+
+#### Scenario Outline: a `<platform>` product with end-to-end tests and no tool is told to add `<packages>`
+
+- **GIVEN** a product of platform `<platform>` with end-to-end tests <!-- productOfPlatformWithE2e -->
+- **AND** a project without the end-to-end tool <!-- projectWithoutE2eTool -->
+- **WHEN** `factory gauge run e2e` runs <!-- e2eCommandRuns -->
+- **THEN** it exits 2 naming `<packages>` <!-- e2eCommandNamesPackages -->
+
+##### Examples:
+
+  | platform | packages                          |
+  | -------- | --------------------------------- |
+  | node     | e2e                               |
+  | web      | e2e, @e2e-dev/web, @e2e-dev/acp   |
 
 ### Requirement: Whole-product checks see the same product the zones see
 
@@ -849,9 +878,9 @@ In a product with module packages, the end-to-end root SHALL resolve inside each
 
 ### Requirement: With module packages the product's own test folder is no place
 
-`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
+`@by:person` [`@origin:2026-12-24-e2e-proves-the-server`](https://github.com/aquine-kujaruk/openspec-schemas/issues/369)
 
-In a product with module packages, the patterns that may stay outside every zone SHALL leave out the folder its test roots shared while its modules were folders (`test/e2e/**`, `test/*.ts` and `test/**/*.md` at the defaults). For a web product they SHALL include the end-to-end root of each module; for any other platform they SHALL NOT, since only a web product has end-to-end tests. A product whose modules are folders SHALL keep the patterns it had.
+In a product with module packages, the patterns that may stay outside every zone SHALL leave out the folder its test roots shared while its modules were folders (`test/e2e/**`, `test/*.ts` and `test/**/*.md` at the defaults). They SHALL include the end-to-end root of each module, for a product of any platform: the framework of a server is proved by end-to-end tests too. A product whose modules are folders SHALL keep the patterns it had.
 
 #### Scenario Outline: the `<schema>` product at `<root>` with module packages `<packages>` lets `<pattern>` stay outside every zone: `<allowed>`
 
@@ -867,7 +896,7 @@ In a product with module packages, the patterns that may stay outside every zone
   | clean-react   | apps/web | on       | apps/web/test/*.ts         | no      |
   | clean-react   | apps/web | on       | apps/web/test/**/*.md      | no      |
   | clean-react   | apps/web | on       | apps/web/src/*/test/e2e/** | yes     |
-  | clean-backend | apps/api | on       | apps/api/src/*/test/e2e/** | no      |
+  | clean-backend | apps/api | on       | apps/api/src/*/test/e2e/** | yes     |
   | clean-backend | apps/api | on       | apps/api/test/*.ts         | no      |
   | clean-backend | apps/api | off      | apps/api/test/*.ts         | yes     |
   | clean-react   | apps/web | off      | apps/web/test/e2e/**       | yes     |

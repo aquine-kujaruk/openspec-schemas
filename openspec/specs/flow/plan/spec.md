@@ -666,26 +666,26 @@ The flow instruction the package installs SHALL tell the agent that, when what i
 - **AND** it says to hand the reason for leaving the rule to a separate agent to review <!-- instructionSaysSeparateReview -->
 - **AND** it says to ask the person, if the reason stands, with what the thing is, the name proposed and the evidence that the design should change <!-- instructionSaysAskWithEvidence -->
 
-### Requirement: A backend change that adds or changes an entry carries the walk of every call it answers
+### Requirement: A backend change that adds or changes an entry carries the end-to-end tests of every call it answers
 
-`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
+`@by:person` [`@origin:2026-12-24-e2e-proves-the-server`](https://github.com/aquine-kujaruk/openspec-schemas/issues/369)
 
-The plan instruction of `clean-backend` SHALL say that each workstream proves itself with the kind of test of its layer: acceptance and unit tests for the core, and integration tests for infrastructure, one per repository implementation and one contract test per adapter against the real system. It SHALL say that the framework of a backend has no kind of test, on purpose, and that no task writes one, there or anywhere else. It SHALL say that a change that adds or changes a route or another entry carries the product's procedure of topic `local-walk`, tagged `@purpose:operate` and `@env:local`: `@adds` the first time, `@modifies` after. Its steps SHALL be every call that entry answers, each with the answer it gives, refusals included. It SHALL say that verify carries the procedure out on the real local product and that the agent repeats it against production after the deploy.
+The plan instruction of `clean-backend` SHALL say that each workstream proves itself with the kind of test of its layer: acceptance and unit tests for the core, integration tests for infrastructure, one per repository implementation and one contract test per adapter against the real system, and end-to-end tests for the framework, the same kind a web product has. It SHALL say that a change that adds or changes a route or another entry carries one `backend-framework` task per entry, for `src/<module>/test/e2e/<entry>.e2e.ts`, with one test per call that entry answers and each answer, refusals included. It SHALL say that an end-to-end test knows only how the product is called, that how it is called is one fixture per transport which starts the product once per worker on in-memory infrastructure with the command of the product's `local-run` procedure, and that each test makes its own data. It SHALL say that the first change that writes an end-to-end test carries that procedure, the product's `e2e.config.ts` and each fixture, and that what can be proved only against the deployed product is a procedure of topic `production-walk` tagged `@env:prod`. The plan skill SHALL say the same for a backend change.
 
-#### Scenario Outline: a backend change that `<touches>` in a product whose runbooks `<standing>` carries `<walk>`
+#### Scenario Outline: a backend change that `<touches>` in a product whose runbooks `<standing>` carries `<proof>`
 
 - **GIVEN** an intention whose backend change `<touches>` <!-- backendIntention -->
 - **AND** a product whose runbooks `<standing>` <!-- productRunbooks -->
 - **WHEN** the plan phase writes the first proposal <!-- writeFirstProposal -->
-- **THEN** the plan carries `<walk>` <!-- planCarriesWalk -->
+- **THEN** the plan carries `<proof>` <!-- planCarriesProof -->
 
 ##### Examples:
 
-  | touches                      | standing                      | walk                                                 |
-  | ---------------------------- | ----------------------------- | ---------------------------------------------------- |
-  | adds a route                 | hold no local-walk procedure  | the local-walk procedure tagged @adds                |
-  | changes a command            | hold the local-walk procedure | the local-walk procedure tagged @modifies:local-walk |
-  | changes only a use case      | hold the local-walk procedure | no local-walk procedure                              |
+  | touches                 | standing                     | proof                                                                    |
+  | ----------------------- | ---------------------------- | ------------------------------------------------------------------------ |
+  | adds a route            | hold no local-run procedure  | the end-to-end tasks of the route, the local-run procedure and the fixture |
+  | changes a command       | hold the local-run procedure | the end-to-end tasks of the command                                      |
+  | changes only a use case | hold the local-run procedure | no end-to-end task                                                       |
 
 #### Scenario Outline: the backend plan instruction gives `<layer>` `<kind>`
 
@@ -695,8 +695,22 @@ The plan instruction of `clean-backend` SHALL say that each workstream proves it
 
 ##### Examples:
 
-  | layer          | kind                                                                              |
-  | -------------- | --------------------------------------------------------------------------------- |
-  | the core       | acceptance and unit tests                                                         |
+  | layer          | kind                                                                                   |
+  | -------------- | -------------------------------------------------------------------------------------- |
+  | the core       | acceptance and unit tests                                                              |
   | infrastructure | integration tests, one per repository implementation and one contract test per adapter |
-  | the framework  | no kind of test, on purpose                                                       |
+  | the framework  | end-to-end tests, one per call each entry answers                                      |
+
+#### Scenario Outline: the backend plan instruction says an end-to-end test `<rule>`
+
+- **GIVEN** the plan instruction of `clean-backend` <!-- backendPlanInstruction -->
+- **WHEN** the agent reads how an end-to-end test is written <!-- agentReadsEndToEnd -->
+- **THEN** it says the test `<rule>` <!-- instructionSaysTest -->
+
+##### Examples:
+
+  | rule                                                                      |
+  | ------------------------------------------------------------------------- |
+  | knows only how the product is called                                      |
+  | shares its server and makes its own data                                  |
+  | leaves to a production-walk procedure only what needs the deployed product |

@@ -272,9 +272,9 @@ Each procedure of purpose `access` that adds, modifies, replaces or renames SHAL
 
 ### Requirement: Every screen a web change lists is approved
 
-`@by:agent` [`@origin:2026-12-01-factory-runs-on-clean-backend`](https://github.com/aquine-kujaruk/openspec-schemas/issues/283)
+`@by:agent` [`@origin:2026-12-24-e2e-proves-the-server`](https://github.com/aquine-kujaruk/openspec-schemas/issues/369)
 
-In a change whose schema declares a spike workstream, each block under `## Screens` SHALL carry the tag `@approved`, valued with the date it was approved or with `declined` when the person declined to see it, SHALL name the page the implementation will build (`@page`), and SHALL name its spike (`@spike`), an HTML file under the change's `spikes/` folder that exists. A plan with a task of the spike workstream SHALL list at least one screen. Validation SHALL report the change as not ready, naming the screen or the tag, otherwise. A change whose schema declares no spike workstream SHALL NOT be asked for screens.
+In a change whose schema declares a spike workstream, each block under `## Screens` SHALL carry the tag `@approved`, valued with the date it was approved or with `declined` when the person declined to see it, SHALL name the page the implementation will build (`@page`), and SHALL name its spike (`@spike`), an HTML file under the change's `spikes/` folder that exists. A plan with a task of the spike workstream SHALL list at least one screen, unless every target of each such task is an end-to-end file, folder or command: a path with an `e2e` segment, a `*.e2e.ts` file, `e2e.config.ts` or `factory gauge run e2e`. Validation SHALL report the change as not ready, naming the screen or the tag, otherwise. A change whose schema declares no spike workstream SHALL NOT be asked for screens.
 
 #### Scenario Outline: a `<schema>` change with a screen approved `<approved>` and `<tasks>` spike task(s) is `<readiness>`
 
@@ -298,7 +298,24 @@ In a change whose schema declares a spike workstream, each block under `## Scree
   | clean-react   | orders-list | 2026-11-16 | lies outside the change | 1     | not ready |
   | clean-react   | no screen   | none       | is not named            | 1     | not ready |
   | clean-react   | no screen   | none       | is not named            | 0     | ready     |
-  | clean-backend | no screen   | none       | is not named            | 0     | ready     |
+
+#### Scenario Outline: a `<schema>` change with no screen whose spike task is `<task>` is `<readiness>`
+
+- **GIVEN** a change made with the schema `<schema>` <!-- changeWithSchema -->
+- **AND** its plan has the task `<task>` of the spike workstream <!-- planSpikeTask -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | schema      | task                                                                | readiness |
+  | ----------- | ------------------------------------------------------------------- | --------- |
+  | clean-react | write the journey `src/desk/test/e2e/morning.e2e.ts`                | ready     |
+  | clean-react | move `test/e2e/desk` to `src/desk/test/e2e`                         | ready     |
+  | clean-react | in `e2e.config.ts`, name the tests as `src/*/test/e2e/**/*.e2e.ts`  | ready     |
+  | clean-react | run `pnpm exec factory gauge run e2e --product web`                 | ready     |
+  | clean-react | build `OrdersListPage`                                              | not ready |
+  | clean-react | write `src/desk/test/e2e/morning.e2e.ts` and build `OrdersListPage` | not ready |
 
 ### Requirement: Every decision names who took it
 

@@ -24,10 +24,18 @@ In a product with module packages nothing about its tests SHALL be global. Every
 
 **Why** The person, 2026-12-24: with module packages nothing is global. A test outside every module is checked by no module's cached check, is owned by no workstream, and invites the next one beside it.
 
-### Decision: test-kinds-by-layer · Each layer has one kind of test, and a backend's framework has none
+### Decision: test-kinds-by-layer · Each layer has one kind of test, and end-to-end tests prove the framework
 
-[@origin:2026-12-24-tests-live-in-their-module](https://github.com/aquine-kujaruk/openspec-schemas/issues/364) @applies:schemas @enforced:every-file-in-a-zone,tests-live-in-their-module,clean-backend-plan-instruction @by:person
+[@origin:2026-12-24-e2e-proves-the-server](https://github.com/aquine-kujaruk/openspec-schemas/issues/369) @applies:schemas,factory @enforced:every-file-in-a-zone,tests-live-in-their-module,clean-backend-plan-instruction,inspect-work-order-spec @by:person
 
-The kinds of test SHALL be four, each for one layer. Acceptance and unit tests prove the core. Integration tests prove infrastructure: a repository implementation over an in-memory adapter, or an adapter against the real system. End-to-end tests prove the framework of a web product. The framework of a backend SHALL have no kind of test: the agent proves it by calling the served product, locally before the change merges and in production after the deploy, following the product's `local-walk` procedure. A test of a kind the schema does not give SHALL NOT be written, there or anywhere else.
+The kinds of test SHALL be four, each for one layer. Acceptance and unit tests prove the core. Integration tests prove infrastructure: a repository implementation over an in-memory adapter, or an adapter against the real system. End-to-end tests prove the framework, of a web product and of a server alike, under the same name and in the same place: `<modules>/<module>/test/e2e/`. No fifth kind SHALL exist. A test of a route, a command or a handler composed in-process SHALL NOT be written in any other root.
 
-**Why** The person, 2026-12-24: a test of a route repeats what acceptance already proves about the use case and proves nothing about the product that is served. Only a call to the real product shows that the route, its wiring and its deployment answer.
+**Why** The person, 2026-12-24, after trying it against mau's server: a walk made by hand proves the entries once, and an end-to-end test proves them on every change, in seconds, with no browser and no model.
+
+### Decision: e2e-knows-only-the-call · An end-to-end test of a server knows only how the product is called
+
+[@origin:2026-12-24-e2e-proves-the-server](https://github.com/aquine-kujaruk/openspec-schemas/issues/369) @applies:schemas,factory @enforced:e2e-test-knows-only-the-call,inspect-work-order-spec,screen-approved @by:person
+
+An end-to-end test of a server SHALL know nothing of what is inside the product, only how the product is called. How it is called SHALL be one fixture per transport, written from the procedure that says how the product is started and called; the test and the fixture SHALL import the test library and fixtures, and nothing from the product's source. The fixture SHALL start the product once for the run or once per worker, never once per test, so a test SHALL make its own data and SHALL NOT rely on a clean state or on the order of the tests. At development time the product SHALL run on in-memory infrastructure. The end-to-end tests of the product a change builds SHALL run at verification and SHALL pass, whether or not the plan lists screens, and a plan with no screens MAY carry end-to-end tasks.
+
+**Why** The person, 2026-12-24: a test coupled to handlers or route tables proves the code, not the product, and cannot run later against the real product in a sandbox. A gate tied to screens left the server unproved and refused a web plan that only moved its tests.
