@@ -1,0 +1,4 @@
+schema: clean-backend
+created: 2026-12-14
+x-stage: "Phase 1: line check records its result and `--last` reads it"
+x-verified: e08831e69ee7984b7839bfe2eea674068f6f7e5b1f3431d4011f40ef44e5e55b

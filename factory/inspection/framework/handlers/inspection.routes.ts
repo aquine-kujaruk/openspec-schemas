@@ -5,7 +5,7 @@ export const sources = {
   moduleCheck: { command: "module check", usage: "module check <module> [--product <name>]: checks one module's rules and tests", product: true },
   verify: { command: "work-order inspect", usage: "work-order inspect <change> [--proved <spec>]: runs the checks and tests and writes the quality certificate" },
   rules: { command: "standard compare", usage: "standard compare [--json] [--product <name>]: lists the changed standards and where they fail" },
-  check: { command: "line check", usage: "line check [--workstream <id>] [--product <name>]: checks the standards for a line", product: true },
+  check: { command: "line check", usage: "line check [--workstream <id>] [--last] [--product <name>]: checks the standards for a line and records its result; --last reports the recorded result", product: true },
   generate: { command: "gauge make", usage: "gauge make [--check] [--product <name>]: makes acceptance gauges from the drawings", product: true },
   test: { command: "gauge run", usage: "gauge run <acceptance|integration|unit|e2e> [--report <file>] [--product <name>]: runs one kind of gauge", product: true },
   gate: { command: "stage hold", usage: "stage hold [--helper]: judges whether an operator can finish", input: true },
