@@ -90,4 +90,54 @@ describe("module test roots", () => {
     expect(ModuleRootsValueObject.of(packaged).testRoot("e2e", "billing")).toBe("test/e2e/billing");
     expect(ModuleRootsValueObject.of(packaged).testPattern("e2e", "**/*.e2e.ts")).toBe("test/e2e/*/**/*.e2e.ts");
   });
+  it("names the kind a path is of by its place and its form, for both layouts", () => {
+    const inside = ModuleRootsValueObject.of(ModuleRootsValueObject.localize(packaged));
+    const folders = ModuleRootsValueObject.of(packaged);
+
+    expect(inside.kindOf("apps/api/src/orders/test/unit/domain/order.entity.test.ts")).toBe("unit");
+    expect(inside.kindOf("apps/api/src/orders/test/unit/domain/order.fixture.ts")).toBe("unit");
+    expect(inside.kindOf("apps/api/src/orders/test/acceptance/get-order/get-order.feature.steps.ts")).toBe("acceptance");
+    expect(inside.kindOf("apps/api/src/orders/test/acceptance/get-order/get-order.feature.test.ts")).toBe("acceptance");
+    expect(inside.kindOf("apps/api/src/orders/test/acceptance/repositories/in-memory-orders.repository.ts")).toBe("acceptance");
+    expect(inside.kindOf("apps/api/src/orders/test/integration/orders-repository.test.ts")).toBe("integration");
+    expect(inside.kindOf("apps/api/src/orders/test/e2e/create-order.e2e.ts")).toBe("e2e");
+    expect(inside.kindOf("apps/api/src/shared/test/e2e/http.fixture.ts")).toBe("e2e");
+    expect(folders.kindOf("test/unit/orders/domain/order.entity.test.ts")).toBe("unit");
+  });
+
+  it("names no kind for a file outside every root or in a form of none", () => {
+    const inside = ModuleRootsValueObject.of(ModuleRootsValueObject.localize(packaged));
+
+    expect(inside.kindOf("apps/api/src/orders/domain/order.entity.test.ts")).toBeUndefined();
+    expect(inside.kindOf("apps/api/src/orders/test/contract/orders.test.ts")).toBeUndefined();
+    expect(inside.kindOf("apps/api/src/orders/test/unit/domain/order.entity.spec.ts")).toBeUndefined();
+    expect(inside.kindOf("apps/api/src/orders/test/unit/domain/helper.ts")).toBeUndefined();
+    expect(inside.kindOf("apps/api/src/orders/test/e2e/orders.test.ts")).toBeUndefined();
+    expect(inside.kindOf("apps/api/src/orders/test/integration/orders.e2e.ts")).toBeUndefined();
+    expect(inside.kindOf("apps/api/src/orders/test/acceptance/orders.test.ts")).toBeUndefined();
+  });
+
+  it("takes a code file for a test by the form of its name or by a folder named for tests", () => {
+    expect(ModuleRootsValueObject.namesTest("src/orders/domain/order.entity.spec.ts")).toBe(true);
+    expect(ModuleRootsValueObject.namesTest("src/orders/domain/order.e2e.ts")).toBe(true);
+    expect(ModuleRootsValueObject.namesTest("scripts/smoke.test.mjs")).toBe(true);
+    expect(ModuleRootsValueObject.namesTest("src/orders/get-order.feature.steps.ts")).toBe(true);
+    expect(ModuleRootsValueObject.namesTest("tests/smoke.js")).toBe(true);
+    expect(ModuleRootsValueObject.namesTest("src/orders/__tests__/order.ts")).toBe(true);
+    expect(ModuleRootsValueObject.namesTest("src/orders/domain/order.entity.ts")).toBe(false);
+    expect(ModuleRootsValueObject.namesTest("src/orders/test/unit/orders.json")).toBe(false);
+    expect(ModuleRootsValueObject.namesTest("src/contest/domain/latest.ts")).toBe(false);
+  });
+
+  it("tells the configuration of another runner from that of the product's own", () => {
+    for (const file of ["jest.config.ts", "apps/api/playwright.config.mjs", "cypress.config.js", "apps/api/.mocharc.json", ".mocharc", "karma.conf.js", "vitest.workspace.ts", "cypress.json", ".taprc"])
+      expect(ModuleRootsValueObject.configuresOtherRunner(file), file).toBe(true);
+
+    for (const file of ["vite.config.ts", "apps/api/vitest.config.ts", "apps/api/e2e.config.ts", "factory.config.ts", "src/orders/framework/config.ts"])
+      expect(ModuleRootsValueObject.configuresOtherRunner(file), file).toBe(false);
+
+    expect(ModuleRootsValueObject.configuresOwnRunner("apps/api/e2e.config.ts")).toBe(true);
+    expect(ModuleRootsValueObject.configuresOwnRunner("apps/api/src/orders/vite.config.ts")).toBe(true);
+    expect(ModuleRootsValueObject.configuresOwnRunner("apps/api/jest.config.ts")).toBe(false);
+  });
 });

@@ -17,6 +17,29 @@ const workstream = ruleIds(architecture, basename(import.meta.dirname));
 
 const CLI = fileURLToPath(new URL("../../../../../../factory/main.ts", import.meta.url));
 
+const manifest = (extra: Record<string, unknown>): string => JSON.stringify({ name: "api", private: true, type: "module", ...extra });
+
+/** What a row says a file holds, as the text written to it. */
+const CONTENTS: Record<string, string> = {
+  "a helper": "export const support = 1;\n",
+  "a vitest test": 'import { describe, expect, it } from "vitest";\n\ndescribe("order", () => {\n  it("adds", () => {\n    expect(1 + 1).toBe(2);\n  });\n});\n',
+  "a node:test test": 'import assert from "node:assert";\nimport { test } from "node:test";\n\ntest("adds", () => {\n  assert.equal(1 + 1, 2);\n});\n',
+  "an end-to-end test": 'import { expect, test } from "e2e";\n\ntest("answers", async () => {\n  expect(1 + 1).toBe(2);\n});\n',
+  "a test with no import": 'describe("order", () => {\n  it("adds", () => {});\n});\n',
+  "a runner configuration": "export default {};\n",
+  "a dependency on jest": manifest({ devDependencies: { jest: "30.0.0" } }),
+  "a dependency on vitest": manifest({ devDependencies: { vitest: "5.0.5" } }),
+  "a script that runs node --test": manifest({ scripts: { smoke: "node --test scripts" } }),
+};
+
+/** What each instruction of the delta spec reads as in a report. */
+const INSTRUCTIONS: Record<string, string> = {
+  "not to move the file or rename it to pass": "Do not move the file and do not rename it to pass.",
+  "to say what it was proving and which kind proves it": "Say what you were trying to prove and which kind proves it",
+  "to stop and have a separate agent review its reason": "stop: have a separate agent review what took your work outside the design",
+  "to ask the person only if the reason stands": "ask the person, with the evidence, only if that reason stands",
+};
+
 export function createSteps() {
   const semantic = createRubricSteps(layer, import.meta.dirname);
   let current = "";
@@ -77,6 +100,13 @@ export const isReady = (value: Status) => value.status === "ready";
     },
     fileAt(path: string): void {
       write(path, "export const support = 1;\n");
+    },
+    fileHolding(path: string, content: string): void {
+      expect(Object.keys(CONTENTS)).toContain(content);
+      write(path, path.endsWith(".json") && content === "a runner configuration" ? "{}\n" : CONTENTS[content]!);
+    },
+    projectWithoutTsconfig(): void {
+      rmSync(join(fixture, "tsconfig.json"));
     },
 
     // Action
@@ -139,6 +169,28 @@ export const isReady = (value: Status) => value.status === "ready";
         expect(scopeOutput).toContain("archunit (names and shape)");
         expect(named, scopeOutput).toBe(reported === "yes");
         if (named) expect(scopeStatus, scopeOutput).toBe(1);
+      } finally {
+        rmSync(fixture, { recursive: true, force: true });
+      }
+    },
+    ruleReportsPath(rule: string, path: string, reported: string): void {
+      try {
+        const named = scopeOutput.split("\n").some((line) => line.includes(`${path}: [${rule}]`));
+
+        expect(scopeOutput).toContain("archunit (names and shape)");
+        expect(named, scopeOutput).toBe(reported === "yes");
+        if (named) expect(scopeStatus, scopeOutput).toBe(1);
+      } finally {
+        rmSync(fixture, { recursive: true, force: true });
+      }
+    },
+    reportTells(rule: string, path: string, instruction: string): void {
+      try {
+        const report = scopeOutput.split("\n").find((line) => line.includes(`${path}: [${rule}]`));
+
+        expect(Object.keys(INSTRUCTIONS)).toContain(instruction);
+        expect(report, scopeOutput).toBeDefined();
+        expect(report).toContain(INSTRUCTIONS[instruction]);
       } finally {
         rmSync(fixture, { recursive: true, force: true });
       }

@@ -2,6 +2,23 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## No test outside the declared kinds
+
+With module packages (`modulePackages: true`, the default of `clean-backend` and `clean-react`) the kinds of test are a closed list that rules hold: a unit test (`src/<module>/test/unit/**/<x>.test.ts`), an acceptance test (`src/<module>/test/acceptance/<use-case>/<use-case>.feature.steps.ts`, its generated `.feature.test.ts` and `repositories/in-memory-<x>.repository.ts`), an integration test (`src/<module>/test/integration/**/<x>.test.ts`) and an end-to-end test (`src/<module>/test/e2e/**/<x>.e2e.ts`), each with its fixtures (`<x>.fixture.ts`). Three rules of the `modules` workstream are new, and `factory line check` fails on each:
+
+- `tests-are-of-a-declared-kind` reports every code file that is a test, or supports one, and has the place and the form of none of those kinds. It takes a file for one by the form of its name (`*.test.*`, `*.spec.*`, `*.e2e.*`, `*.cy.*`, `*.fixture.*`, `*.feature.steps.*`), by a folder of its path (`test`, `tests`, `__tests__`, `__mocks__`, `e2e`, `cypress`, `playwright`), by a test library it imports (`vitest`, `node:test`, `e2e`, `jest`, `mocha`, `chai`, `supertest`, `@testing-library/*` and others) or by a test it declares with `describe`, `it` or `test`. It reads the whole project except the ignored paths, the other products, `node_modules`, `openspec` and the folders whose name starts with a dot, so a script under `scripts/` that calls a test library is reported too. It needs no `tsconfig.json`, and it reads the folder, not git: build output kept in a folder with another name than `dist`, `build` or `coverage` goes in `ignore`. A product with `modulePackages: false` is not judged by it.
+- `fixture-declares-no-test` reports a fixture, or an in-memory repository of the acceptance tests, that declares a test.
+- `one-test-runner` reports, in every product, the configuration of another test runner (`jest.config.*`, `playwright.config.*`, `cypress.config.*`, `.mocharc.*`, `karma.conf.*`, `vitest.workspace.*` and others), a `package.json` that depends on one, and a script that runs `node --test`, `bun test` or `deno test`.
+
+The write guard refuses the same files before they exist, where the path alone gives them away: inside a product with module packages, a file whose name or folder marks it as a test and that is of no kind, and the configuration of another runner. It refuses them whatever change is in implementation.
+
+The reports of those rules, of `no-tests-in-src` and of `tests-live-in-their-module`, and the guard's refusal, end with the same instruction, written for whatever model reads it. For each file one of them reports:
+
+1. Do not move the file and do not rename it to pass.
+2. Say what the file was trying to prove and which kind proves it, and write that test in the place and the form of its kind; then delete the file.
+3. If no kind proves it, stop: have a separate agent review what took the work outside the design, and ask the person, with the evidence, only if that reason stands. A new kind of test is a change of the schema, never a folder a change adds.
+4. Run `pnpm exec factory line check --product <product>`.
+
 ## End-to-end tests outside the duplication limit
 
 `duplication-below-threshold` no longer counts a file named `*.e2e.ts`, of a server or of a web product. The fixtures those tests share (`*.fixture.ts`) and every other file count at the same 2 %. Nothing has to change to keep passing. For a server at `apps/api`:

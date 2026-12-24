@@ -68,3 +68,4 @@ export { rubricWarnings } from "./inspection/infrastructure/adapters/rubric-evid
 export { PlantAdapter } from "./engineering/infrastructure/adapters/plant.adapter.ts";
 
 export { ModuleRootsValueObject as moduleRoots } from "./shared/domain/value-objects/module-roots.value-object.ts";
+export { OUTSIDE_THE_KINDS } from "./shared/domain/schemas/module-roots.schema.ts";

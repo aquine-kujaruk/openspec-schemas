@@ -316,3 +316,135 @@ No module, and no file under its `domain` or `application`, SHALL hold in its na
   | use-case-named-after-provider | core-names-no-technology |
   | entity-named-after-protocol   | core-names-no-technology |
   | module-named-after-provider   | core-names-no-technology |
+
+### Requirement: tests-are-of-a-declared-kind · a test has the place and the form of a declared kind
+
+`@by:person` [`@origin:2026-12-24-no-test-outside-the-kinds`](https://github.com/aquine-kujaruk/openspec-schemas/issues/380)
+
+In a product with module packages the kinds of test SHALL be a closed list, each in the test root of its kind inside a module, `<modules>/<module>/test/<kind>/` at the defaults, and in the form of its name: a unit test (`<x>.test.ts`), an acceptance test (`<use-case>.feature.steps.ts`, its generated `<use-case>.feature.test.ts` and `repositories/in-memory-<x>.repository.ts`), an integration test (`<x>.test.ts`) and an end-to-end test (`<x>.e2e.ts`), each with the fixtures that support it (`<x>.fixture.ts`). Every file the product reads that is a test, or supports one, SHALL have the place and the form of one of them. A file is a test, or supports one, when its name has the form of one (`*.test.*`, `*.spec.*`, `*.e2e.*`, `*.cy.*`, `*.fixture.*`, `*.feature.steps.*`), when a folder of its path is named for tests (`test`, `tests`, `__tests__`, `__mocks__`, `e2e`, `cypress`, `playwright`), when it imports a test library, or when it declares a test with `describe`, `it` or `test`. The configuration of the product's own runners (`vite.config.ts`, `vitest.config.ts`, `e2e.config.ts`) SHALL NOT break the rule. The rule SHALL read the files of the project itself, so that it holds in a project with no `tsconfig.json`; it SHALL leave out the paths the configuration ignores and the folders of the other products. A product whose modules are folders SHALL NOT break this rule.
+
+#### Scenario Outline: with module packages `<packages>`, tests-are-of-a-declared-kind reports `<path>` holding `<content>`: `<reported>`
+
+- **GIVEN** a product with module packages `<packages>` <!-- productWithModulePackages -->
+- **AND** the file `<path>` holding `<content>` <!-- fileHolding -->
+- **WHEN** the modules workstream of the product is checked <!-- modulesWorkstreamChecked -->
+- **THEN** `<rule>` reports `<path>`: `<reported>` <!-- ruleReportsPath -->
+
+##### Examples:
+
+  | packages | path                                                                           | content                 | rule                         | reported |
+  | -------- | ------------------------------------------------------------------------------ | ----------------------- | ---------------------------- | -------- |
+  | on       | apps/api/src/orders/domain/entities/order.entity.test.ts                       | a vitest test           | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/domain/entities/order.entity.spec.ts                       | a vitest test           | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/domain/entities/order.e2e.ts                               | an end-to-end test      | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/test/contract/orders.test.ts                               | a vitest test           | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/test/unit/domain/entities/order.entity.spec.ts             | a vitest test           | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/test/unit/domain/entities/helper.ts                        | a helper                | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/test/e2e/orders.test.ts                                    | a vitest test           | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/test/e2e/helper.ts                                         | a helper                | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/test/integration/orders.e2e.ts                             | an end-to-end test      | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/application/use-cases/check-orders.ts                      | a vitest test           | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/framework/controllers/probe.ts                             | a node:test test        | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/framework/controllers/probe.ts                             | a test with no import   | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/scripts/smoke.test.ts                                                 | a vitest test           | tests-are-of-a-declared-kind | yes      |
+  | on       | scripts/check-orders.mjs                                                       | a node:test test        | tests-are-of-a-declared-kind | yes      |
+  | on       | tests/smoke.js                                                                 | a helper                | tests-are-of-a-declared-kind | yes      |
+  | on       | apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts             | a vitest test           | tests-are-of-a-declared-kind | no       |
+  | on       | apps/api/src/orders/test/unit/domain/entities/order.fixture.ts                 | a helper                | tests-are-of-a-declared-kind | no       |
+  | on       | apps/api/src/orders/test/acceptance/get-order/get-order.feature.steps.ts       | a helper                | tests-are-of-a-declared-kind | no       |
+  | on       | apps/api/src/orders/test/acceptance/repositories/in-memory-orders.repository.ts | a helper               | tests-are-of-a-declared-kind | no       |
+  | on       | apps/api/src/orders/test/integration/orders-repository.test.ts                 | a vitest test           | tests-are-of-a-declared-kind | no       |
+  | on       | apps/api/src/orders/test/e2e/create-order.e2e.ts                               | an end-to-end test      | tests-are-of-a-declared-kind | no       |
+  | on       | apps/api/src/shared/test/e2e/http.fixture.ts                                   | a helper                | tests-are-of-a-declared-kind | no       |
+  | on       | apps/api/e2e.config.ts                                                         | an end-to-end test      | tests-are-of-a-declared-kind | no       |
+  | on       | apps/api/src/orders/domain/entities/order.entity.ts                            | a helper                | tests-are-of-a-declared-kind | no       |
+  | off      | apps/api/src/orders/test/contract/orders.test.ts                               | a vitest test           | tests-are-of-a-declared-kind | no       |
+
+#### Scenario Outline: in a project with no `tsconfig.json`, tests-are-of-a-declared-kind reports `<path>` holding `<content>`: `<reported>`
+
+- **GIVEN** a product with module packages `<packages>` <!-- productWithModulePackages -->
+- **AND** the project has no `tsconfig.json` <!-- projectWithoutTsconfig -->
+- **AND** the file `<path>` holding `<content>` <!-- fileHolding -->
+- **WHEN** the modules workstream of the product is checked <!-- modulesWorkstreamChecked -->
+- **THEN** `<rule>` reports `<path>`: `<reported>` <!-- ruleReportsPath -->
+
+##### Examples:
+
+  | packages | path                                                     | content       | rule                         | reported |
+  | -------- | -------------------------------------------------------- | ------------- | ---------------------------- | -------- |
+  | on       | apps/api/src/orders/domain/entities/order.entity.test.ts | a vitest test | tests-are-of-a-declared-kind | yes      |
+
+### Requirement: fixture-declares-no-test · a fixture supports tests and declares none
+
+`@by:person` [`@origin:2026-12-24-no-test-outside-the-kinds`](https://github.com/aquine-kujaruk/openspec-schemas/issues/380)
+
+A fixture of any kind (`<x>.fixture.ts`) and an in-memory repository of the acceptance tests SHALL NOT declare a test with `describe`, `it` or `test`: a test named as a fixture would be a test in the form of no kind.
+
+#### Scenario Outline: fixture-declares-no-test reports `<path>` holding `<content>`: `<reported>`
+
+- **GIVEN** a product with module packages `<packages>` <!-- productWithModulePackages -->
+- **AND** the file `<path>` holding `<content>` <!-- fileHolding -->
+- **WHEN** the modules workstream of the product is checked <!-- modulesWorkstreamChecked -->
+- **THEN** `<rule>` reports `<path>`: `<reported>` <!-- ruleReportsPath -->
+
+##### Examples:
+
+  | packages | path                                                           | content       | rule                     | reported |
+  | -------- | -------------------------------------------------------------- | ------------- | ------------------------ | -------- |
+  | on       | apps/api/src/orders/test/unit/domain/entities/order.fixture.ts | a vitest test | fixture-declares-no-test | yes      |
+  | on       | apps/api/src/shared/test/e2e/http.fixture.ts                   | a vitest test | fixture-declares-no-test | yes      |
+  | on       | apps/api/src/orders/test/unit/domain/entities/order.fixture.ts | a helper      | fixture-declares-no-test | no       |
+
+### Requirement: one-test-runner · a product runs its tests with its own two runners
+
+`@by:person` [`@origin:2026-12-24-no-test-outside-the-kinds`](https://github.com/aquine-kujaruk/openspec-schemas/issues/380)
+
+The tests of a product SHALL run with the unit runner the schema names and its end-to-end tests with the end-to-end tool, and with no other. No file the product reads SHALL be the configuration of another test runner (`jest.config.*`, `playwright.config.*`, `cypress.config.*`, `karma.conf.*`, `ava.config.*`, `wdio.conf.*`, `vitest.workspace.*`, `.mocharc.*`, `cypress.json`, `jasmine.json`, `.taprc`), and no `package.json` the product reads SHALL depend on one or hold a script that runs the built-in runner of a runtime (`node --test`, `bun test`, `deno test`).
+
+#### Scenario Outline: one-test-runner reports `<path>` holding `<content>`: `<reported>`
+
+- **GIVEN** a product with module packages `<packages>` <!-- productWithModulePackages -->
+- **AND** the file `<path>` holding `<content>` <!-- fileHolding -->
+- **WHEN** the modules workstream of the product is checked <!-- modulesWorkstreamChecked -->
+- **THEN** `<rule>` reports `<path>`: `<reported>` <!-- ruleReportsPath -->
+
+##### Examples:
+
+  | packages | path                         | content                           | rule            | reported |
+  | -------- | ---------------------------- | --------------------------------- | --------------- | -------- |
+  | on       | apps/api/jest.config.ts      | a runner configuration            | one-test-runner | yes      |
+  | on       | playwright.config.ts         | a runner configuration            | one-test-runner | yes      |
+  | on       | apps/api/.mocharc.json       | a runner configuration            | one-test-runner | yes      |
+  | on       | apps/api/vitest.workspace.ts | a runner configuration            | one-test-runner | yes      |
+  | on       | apps/api/package.json        | a dependency on jest              | one-test-runner | yes      |
+  | on       | apps/api/package.json        | a script that runs node --test    | one-test-runner | yes      |
+  | off      | apps/api/jest.config.ts      | a runner configuration            | one-test-runner | yes      |
+  | on       | apps/api/vite.config.ts      | a runner configuration            | one-test-runner | no       |
+  | on       | apps/api/e2e.config.ts       | a runner configuration            | one-test-runner | no       |
+  | on       | apps/api/package.json        | a dependency on vitest            | one-test-runner | no       |
+
+### Requirement: The rules that keep tests inside the kinds say what to do
+
+`@by:person` [`@origin:2026-12-24-no-test-outside-the-kinds`](https://github.com/aquine-kujaruk/openspec-schemas/issues/380)
+
+The report of `no-tests-in-src`, `tests-live-in-their-module`, `tests-are-of-a-declared-kind`, `fixture-declares-no-test` and `one-test-runner` SHALL tell whoever reads it what to do, since a model other than the one that wrote the rule reads it: not to move the file or rename it to pass; to say what it was trying to prove and which kind proves it; and, when no kind does, to stop, have a separate agent review what took the work outside the design, and ask the person, with the evidence, only if that reason stands.
+
+#### Scenario Outline: the report of `<rule>` for `<path>` holding `<content>` tells the agent `<instruction>`
+
+- **GIVEN** a product with module packages `<packages>` <!-- productWithModulePackages -->
+- **AND** the file `<path>` holding `<content>` <!-- fileHolding -->
+- **WHEN** the modules workstream of the product is checked <!-- modulesWorkstreamChecked -->
+- **THEN** the report of `<rule>` for `<path>` tells the agent `<instruction>` <!-- reportTells -->
+
+##### Examples:
+
+  | packages | rule                         | path                                                           | content                | instruction                                              |
+  | -------- | ---------------------------- | -------------------------------------------------------------- | ---------------------- | -------------------------------------------------------- |
+  | on       | no-tests-in-src              | apps/api/src/orders/domain/entities/order.entity.test.ts       | a vitest test          | not to move the file or rename it to pass                |
+  | on       | tests-live-in-their-module   | apps/api/test/orders.test.ts                                   | a vitest test          | not to move the file or rename it to pass                |
+  | on       | tests-are-of-a-declared-kind | apps/api/src/orders/test/contract/orders.test.ts               | a vitest test          | not to move the file or rename it to pass                |
+  | on       | tests-are-of-a-declared-kind | apps/api/src/orders/test/contract/orders.test.ts               | a vitest test          | to say what it was proving and which kind proves it      |
+  | on       | tests-are-of-a-declared-kind | apps/api/src/orders/test/contract/orders.test.ts               | a vitest test          | to stop and have a separate agent review its reason      |
+  | on       | tests-are-of-a-declared-kind | apps/api/src/orders/test/contract/orders.test.ts               | a vitest test          | to ask the person only if the reason stands              |
+  | on       | fixture-declares-no-test     | apps/api/src/orders/test/unit/domain/entities/order.fixture.ts | a vitest test          | not to move the file or rename it to pass                |
+  | on       | one-test-runner              | apps/api/jest.config.ts                                        | a runner configuration | not to move the file or rename it to pass                |

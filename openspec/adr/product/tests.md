@@ -47,3 +47,11 @@ An end-to-end test of a server SHALL know nothing of what is inside the product,
 `duplication-below-threshold` SHALL NOT count a file named `*.e2e.ts`, of a server or of a web product. It SHALL count every other file of the product at the same limit, the fixtures the end-to-end tests share (`*.fixture.ts`) among them. An end-to-end test SHALL be written whole in its own file, one test per call or per journey, and SHALL NOT be folded into a table of rows to pass the limit.
 
 **Why** The person, 2026-12-24, after mau: one test per call measured 10.8 % of duplication in 132 tests, and to pass the limit every test became a row that a helper turns into a test. The limit chose the form, a failure pointed at the helper instead of the row, and nobody could read a file without opening another.
+
+### Decision: no-test-outside-the-kinds · A test outside the declared kinds is not written
+
+[@origin:2026-12-24-no-test-outside-the-kinds](https://github.com/aquine-kujaruk/openspec-schemas/issues/380) @applies:schemas,factory @enforced:tests-are-of-a-declared-kind,fixture-declares-no-test,one-test-runner,authorize-write-spec @by:person
+
+The kinds of test SHALL be a closed list that rules hold, not instructions: unit, acceptance, integration and end-to-end, each with its place and the form of its name, and their fixtures. A file that is a test, or supports one, and is of none of them SHALL fail the line check, and the write guard SHALL refuse it where its path gives it away. An agent that finds it could write such a test SHALL NOT write it, move it or rename it: it SHALL say what it was trying to prove and which kind proves it, and when none does it SHALL stop, have a separate agent review what took the work outside the design, and ask the person, with the evidence, only if that reason stands. The message of each rule SHALL say so, because the message is what the agent reads.
+
+**Why** The person, 2026-12-24: the design of the tests exists to cure a fault many models have, writing tests outside the established kinds and outside their format. The package will run with models other than Claude, so prose in a skill is not enough.
