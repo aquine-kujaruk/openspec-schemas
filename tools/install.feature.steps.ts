@@ -128,6 +128,7 @@ export function createSteps() {
         encoding: "utf8",
         env: {
           PATH: bin,
+          TMPDIR: base,
           HOME: home,
           FACTORY_REPOSITORY: releases,
           APM_INSTALLER: join(base, "apm-installer"),
