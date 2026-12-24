@@ -138,6 +138,72 @@ describe("Rule: What serves one run is deleted when that run ends", () => {
   });
 });
 
+// Spec flow/plan: Requirement "What the schema gives no place or kind is never written somewhere else".
+describe("Rule: What the schema gives no place or kind is never written somewhere else", () => {
+  const instruction = readFileSync(
+    new URL("../../../schemas/shared/instructions/flow.md", import.meta.url), "utf8",
+  );
+
+  it("the flow instruction keeps the agent from parking a file aside", () => {
+    expect(instruction).toContain("When what you are about to write has no place or no kind in the schema, or breaks one of its rules, never write it somewhere else.");
+    expect(instruction).toContain("Hand your reason for leaving the rule to a separate agent to review");
+    expect(instruction).toContain("only if the reason stands, ask the person, saying what the thing is, the name you propose for it and the evidence that the design should change");
+  });
+});
+
+// Spec flow/plan: Requirement "A backend change that adds or changes an entry carries the walk of every call it answers".
+describe("Rule: A backend change that adds or changes an entry carries the walk of every call it answers", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+
+  async function backendInstruction(): Promise<string> {
+    const { definition } = await schema.loadSchema("clean-backend");
+
+    return definition.artifacts.find(({ id }) => id === "plan")?.instruction ?? "";
+  }
+
+  async function teachesTheWalk(): Promise<string> {
+    const instruction = await backendInstruction();
+
+    expect(instruction).toContain("A change that adds or changes a route or another entry carries the product's procedure `@purpose:operate @topic:local-walk @env:local`");
+    expect(instruction).toContain("whose steps are every call that entry answers, each with the answer it gives, refusals included");
+    expect(instruction).toContain("verify carries it out on the real local product, and the agent repeats it against production after the deploy");
+    expect(skill).toContain("A backend change that adds or changes a route or another entry carries the product's `local-walk` procedure too");
+
+    return instruction;
+  }
+
+  it("a backend change that `adds a route` in a product whose runbooks `hold no local-walk procedure` carries `the local-walk procedure tagged @adds`", async () => {
+    expect(await teachesTheWalk()).toContain("(`@adds` the first time, `@modifies` after)");
+    expect(skill).toContain("spiked or not: tagged `@adds` when `openspec/runbooks` holds none");
+  });
+
+  it("a backend change that `changes a command` in a product whose runbooks `hold the local-walk procedure` carries `the local-walk procedure tagged @modifies:local-walk`", async () => {
+    expect(await teachesTheWalk()).toContain("(`@adds` the first time, `@modifies` after)");
+    expect(skill).toContain("holds none, `@modifies:<slug>` with its `@base` otherwise. Its steps are every call that entry answers");
+  });
+
+  it("a backend change that `changes only a use case` in a product whose runbooks `hold the local-walk procedure` carries `no local-walk procedure`", async () => {
+    // only a change that adds or changes an entry carries it
+    expect(await backendInstruction()).toContain("A change that adds or changes a route or another entry carries");
+    expect(skill).toContain("A backend change that adds or changes a route or another entry carries");
+  });
+
+  it("the backend plan instruction gives `the core` `acceptance and unit tests`", async () => {
+    expect(await backendInstruction()).toContain("The core keeps its acceptance and unit tests.");
+  });
+
+  it("the backend plan instruction gives `infrastructure` `integration tests, one per repository implementation and one contract test per adapter`", async () => {
+    expect(await backendInstruction()).toContain("Infrastructure keeps its integration tests: one per repository implementation, and one contract test per adapter against the real system.");
+  });
+
+  it("the backend plan instruction gives `the framework` `no kind of test, on purpose`", async () => {
+    const instruction = await backendInstruction();
+
+    expect(instruction).toContain("The framework has no kind of test, on purpose: no task writes a test for a route, a command, a tool or a handler, there or anywhere else.");
+    expect(instruction).toContain("It is proved by calling the served product.");
+  });
+});
+
 // Spec flow/plan: Requirement "A web change's screens are spiked while planning".
 describe("Rule: A web change's screens are spiked while planning", () => {
   const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");

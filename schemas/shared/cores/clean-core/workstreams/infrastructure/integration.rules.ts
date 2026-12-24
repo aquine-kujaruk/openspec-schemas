@@ -3,7 +3,7 @@ import { moduleRoots } from "factory/sdk";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
 
-/** Integration: one test per repository implementation, over an in-memory adapter typed by the real adapter interface, and one contract test per adapter, against the real system. Spec: `openspec/specs/architecture/integration`. */
+/** Integration: one test per repository implementation, over an in-memory adapter typed by the real adapter interface, and one contract test per adapter, against the real system; what several tests share is a fixture of its module. Spec: `openspec/specs/architecture/integration`. */
 export const integration = (o: Options): Layer => {
   const roots = moduleRoots.of(o);
   const layout = roots.testRoot("integration", "<module>");
@@ -24,6 +24,8 @@ export const integration = (o: Options): Layer => {
       const contractPath = new RegExp(roots.testPath("integration", "([^/]+)-adapter\\.test\\.ts"));
       /** A contract test proves an adapter against the real system, so the repository rule leaves it out. */
       const isContractTest = (file: string) => file.endsWith("-adapter.test.ts");
+      /** A fixture supports the tests of its module and is none of them: both rules leave it out. */
+      const fixture = new RegExp(roots.testPath("integration", "(?:.+/)?[^/]+\\.fixture\\.ts"));
       return [
         {
           id: "integration-test-targets-repository-implementation",
@@ -34,7 +36,7 @@ export const integration = (o: Options): Layer => {
               .inFolder(zone)
               .should()
               .adhereTo((f) => {
-                if (isContractTest(f.path)) return true;
+                if (isContractTest(f.path) || fixture.test(f.path)) return true;
                 const m = path.exec(f.path);
                 return (
                   !!m &&
@@ -42,7 +44,7 @@ export const integration = (o: Options): Layer => {
                     `${root}/${m[1]}/infrastructure/repository-implementations/${m[2]}.repository-implementation.ts`,
                   )
                 );
-              }, `[integration-test-targets-repository-implementation] the path is ${layout}/<x>-repository.test.ts and that repository implementation exists in ${root}`)
+              }, `[integration-test-targets-repository-implementation] the path is ${layout}/<x>-repository.test.ts and that repository implementation exists in ${root}; what the tests share is a fixture, ${layout}/<x>.fixture.ts`)
               .check(ctx.opts),
         },
         {

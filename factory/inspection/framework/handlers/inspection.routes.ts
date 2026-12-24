@@ -7,7 +7,7 @@ export const sources = {
   rules: { command: "standard compare", usage: "standard compare [--json] [--product <name>]: lists the changed standards and where they fail" },
   check: { command: "line check", usage: "line check [--workstream <id>] [--product <name>]: checks the standards for a line", product: true },
   generate: { command: "gauge make", usage: "gauge make [--check] [--product <name>]: makes acceptance gauges from the drawings", product: true },
-  test: { command: "gauge run", usage: "gauge run <acceptance|integration|unit|e2e> [--report <file>] [--product <name>]: runs one kind of gauge", product: true },
+  test: { command: "gauge run", usage: "gauge run <acceptance|integration|unit|e2e> [--module <module>] [--report <file>] [--product <name>]: runs one kind of gauge", product: true },
   gate: { command: "stage hold", usage: "stage hold [--helper]: judges whether an operator can finish", input: true },
   wait: { command: "stage wait", usage: "stage wait <change> --on <helper|person>: records that the phase being built waits on a helper or on the person" },
 } satisfies Record<string, CliSource>;

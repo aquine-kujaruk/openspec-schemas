@@ -25,7 +25,7 @@ describe("Rule: The spike workstream builds the approved screens and writes thei
 
   it("the journey `cancel a pending order` is `passing against the stub controllers` once `react-framework, its screens against stubs` is built", () => {
     expect(framework).toContain("Run `pnpm exec factory gauge run e2e` until they pass against the stubs");
-    expect(implement).toContain("writes the end-to-end test of each journey the screen lists under `test/e2e/<module>/`, passing against the stubs");
+    expect(implement).toContain("writes the end-to-end test of each journey the screen lists under the end-to-end root of the screen's module (`src/<module>/test/e2e/` at the defaults), passing against the stubs");
   });
 
   it("the journey `cancel a pending order` is `passing against the in-memory adapters` once `react-framework, its real controllers after the core` is built", () => {
@@ -46,7 +46,7 @@ describe("Rule: The spike workstream builds the approved screens and writes thei
 
   const failureTest = () => {
     // one test per operation the page calls, in the phase that replaces the stubs, at the page's failures file
-    expect(framework).toContain("In the phase that replaces the stubs, after the real controllers are in, write for every page the change adds or changes its failure tests, at `test/e2e/<module>/<page>.failures.e2e.ts`: one test per operation the page calls.");
+    expect(framework).toContain("In the phase that replaces the stubs, after the real controllers are in, write for every page the change adds or changes its failure tests, at `src/<module>/test/e2e/<page>.failures.e2e.ts`: one test per operation the page calls.");
     // each test switches its operation to fail before the page loads and checks the state the screen lists
     expect(framework).toContain("Each test switches its operation to fail before the page loads, and checks the state the screen lists for that failure");
     expect(framework).toContain("browser.addInitScript((operations) => { globalThis.failingOperations = operations; }");
@@ -56,6 +56,19 @@ describe("Rule: The spike workstream builds the approved screens and writes thei
   it("the page `orders-list` failing on `listOrders` shows `the orders section says it could not load, with Retry`", failureTest);
 
   it("the page `orders-list` failing on `cancelOrder` shows `the order stays Pending and a notice says why`", failureTest);
+
+  it("the react-framework skill places `the end-to-end test of a journey` at `src/<module>/test/e2e/<journey>.e2e.ts`", () => {
+    expect(framework).toContain("write its end-to-end test at `src/<module>/test/e2e/<journey>.e2e.ts`, in the module of its screen");
+    expect(framework).toContain("its `tests` as `src/*/test/e2e/**/*.e2e.ts`");
+    expect(framework).not.toContain("`test/e2e/");
+  });
+
+  it("the react-framework skill places `the failure tests of a page` at `src/<module>/test/e2e/<page>.failures.e2e.ts`", failureTest);
+
+  it("the react-framework skill places `a helper the journeys of several modules share` at `src/shared/test/e2e/<name>.fixture.ts`", () => {
+    expect(framework).toContain("a helper the journeys of several modules share is a fixture at `src/shared/test/e2e/<name>.fixture.ts`");
+    expect(framework).toContain("nothing lives in the product's own `test/` folder");
+  });
 });
 
 // Spec flow/implement: Requirement "The adapters workstream proves each HTTP adapter against the real API".
@@ -76,6 +89,28 @@ describe("Rule: The adapters workstream proves each HTTP adapter against the rea
   it("the adapters skill teaches `the instance module`", () => {
     expect(adapters).toContain("the instance module picks the in-memory implementation, seeded with the approved spike's data, only in mode `e2e` (`import.meta.env.MODE === \"e2e\"`), and the HTTP adapter in every other mode, never on `DEV`");
     expect(adapters).toContain("The instance module builds that set, in mode `e2e`, from `globalThis.failingOperations`, which the end-to-end test of a page sets with `browser.addInitScript` before the page loads");
+  });
+});
+
+// Spec flow/implement: Requirement "Verify walks every call of a backend's entries on the real local product".
+describe("Rule: Verify walks every call of a backend's entries on the real local product", () => {
+  const verify = read("schemas/shared/phases/verify/SKILL.md");
+
+  function walksTheRealProduct(): void {
+    expect(verify).toContain("In a backend, a procedure of topic `local-walk` is the walk of its entries");
+    expect(verify).toContain("make every call it lists against the real local product, never against a double, and compare each answer with the one the procedure names, refusals included");
+  }
+
+  it("a backend walk where `every call gave the answer the procedure names` records `--procedure local-walk@local=passed`", () => {
+    walksTheRealProduct();
+    expect(verify).toContain("Record that walk as passed only when every call gave the answer the procedure names");
+    expect(verify).toContain("`--procedure local-walk@local=passed`");
+  });
+
+  it("a backend walk where `one call gave another answer` records `--procedure local-walk@local=failed`", () => {
+    walksTheRealProduct();
+    expect(verify).toContain("and as failed otherwise");
+    expect(verify).toContain("`--procedure local-walk@local=failed`");
   });
 });
 

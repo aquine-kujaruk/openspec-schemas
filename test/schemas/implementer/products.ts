@@ -36,6 +36,46 @@ const WEB_PRODUCTS = {
   },
 };
 
+const PACKAGED = {
+  products: {
+    web: { root: "apps/web", schema: "clean-react", modulePackages: true },
+    shop: { root: "apps/shop", schema: "clean-react", modulePackages: true, e2e: "journeys" },
+    desk: { root: "apps/desk", schema: "clean-react", modulePackages: true, e2e: "flows/{module}" },
+  },
+};
+
+/** Spec: `implementer`, "With module packages the end-to-end root sits inside each module". */
+describe("Rule: With module packages the end-to-end root sits inside each module", () => {
+  it.each([
+    ["apps/web", "test/e2e", "apps/web/src/{module}/test/e2e"],
+    ["apps/shop", "journeys", "apps/shop/src/{module}/journeys"],
+    ["apps/desk", "flows/{module}", "apps/desk/flows/{module}"],
+  ])("the web product at `%s` with module packages and its `e2e` at `%s` resolves it to `%s`", async (root, _setting, resolved) => {
+    const products = await projectProducts(project(PACKAGED));
+
+    expect(products.find((product) => product.root === root)!.config.e2e).toBe(resolved);
+  });
+});
+
+/** Spec: `implementer`, "With module packages the product's own test folder is no place". */
+describe("Rule: With module packages the product's own test folder is no place", () => {
+  it.each([
+    ["clean-react", "apps/web", "on", "apps/web/test/e2e/**", "no"],
+    ["clean-react", "apps/web", "on", "apps/web/test/*.ts", "no"],
+    ["clean-react", "apps/web", "on", "apps/web/test/**/*.md", "no"],
+    ["clean-react", "apps/web", "on", "apps/web/src/*/test/e2e/**", "yes"],
+    ["clean-backend", "apps/api", "on", "apps/api/src/*/test/e2e/**", "no"],
+    ["clean-backend", "apps/api", "on", "apps/api/test/*.ts", "no"],
+    ["clean-backend", "apps/api", "off", "apps/api/test/*.ts", "yes"],
+    ["clean-react", "apps/web", "off", "apps/web/test/e2e/**", "yes"],
+  ])("the `%s` product at `%s` with module packages `%s` lets `%s` stay outside every zone: `%s`", async (schema, root, packages, pattern, allowed) => {
+    const entry = { root, schema, modulePackages: packages === "on", ...(schema === "clean-backend" ? { transports: ["cli"] } : {}) };
+    const [product] = await projectProducts(project({ products: { only: entry } }));
+
+    expect(product!.config.allowUnmatched.includes(pattern)).toBe(allowed === "yes");
+  });
+});
+
 describe("Rule: A project declares its products by folder", () => {
   it.each([
     ["api", "modules", "apps/api/src/*"],

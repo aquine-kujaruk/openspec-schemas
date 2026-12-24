@@ -29,7 +29,7 @@ const OFF = [
 /** What the product reaches from: its entries, every test and the configuration. */
 type CheckOptions = Parameters<Check["config"]>[0];
 
-const testFiles = (options: CheckOptions, kind: "acceptance" | "integration" | "unit", pattern = "**/*.test.ts") =>
+const testFiles = (options: CheckOptions, kind: "acceptance" | "integration" | "unit" | "e2e", pattern = "**/*.test.ts") =>
   options[kind].includes("{module}")
     ? moduleRoots.of(options).testPattern(kind, pattern)
     : options[kind] + "/" + pattern;
@@ -41,7 +41,7 @@ const reached = (o: CheckOptions): string[] => [
   testFiles(o, "unit"),
   testFiles(o, "integration"),
   // The end-to-end tests of a web product and the configuration they run with.
-  `${o.e2e}/**/*.e2e.ts`,
+  testFiles(o, "e2e", "**/*.e2e.ts"),
   "**/e2e.config.ts",
   // The helpers beside the acceptance root (`test/*.ts`), in the product's own folder.
   `${posix.dirname(o.acceptance)}/*.ts`,

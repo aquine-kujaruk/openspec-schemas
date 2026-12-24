@@ -18,12 +18,26 @@ export class InvoiceValueObject {
 ```ts test/unit/module/domain/value-objects/invoice.value-object.test.ts
 import { expect, test } from "vitest";
 import { InvoiceValueObject } from "../../../../../src/module/domain/value-objects/invoice.value-object";
-import { InvoiceStatus } from "../../../../../src/module/domain/schemas/invoice.schema";
+import { paidInvoice } from "../../invoices.fixture";
+import { tenUnits } from "../../../shared/amounts.fixture";
 
 test("an invoice retains its total", () => {
-  const invoice = new InvoiceValueObject({ id: "1", total: 10, status: InvoiceStatus.PAID });
-  expect(invoice.total).toBe(10);
+  const invoice = new InvoiceValueObject(paidInvoice);
+  expect(invoice.total).toBe(tenUnits);
 });
+```
+
+```ts test/unit/module/invoices.fixture.ts
+import { InvoiceStatus, type InvoiceParams } from "../../../src/module/domain/schemas/invoice.schema";
+import { tenUnits } from "../shared/amounts.fixture";
+
+/** The invoice the unit tests of this module build their objects from. */
+export const paidInvoice: InvoiceParams = { id: "1", total: tenUnits, status: InvoiceStatus.PAID };
+```
+
+```ts test/unit/shared/amounts.fixture.ts
+/** An amount the unit tests of every module may use. */
+export const tenUnits = 10;
 ```
 
 ## unit-test-targets-core-file
@@ -60,6 +74,16 @@ export const run = () => 1;
 
 ```expect
 - test/unit/module/infrastructure/repository-implementations/invoice.repository-implementation.test.ts (archunit)
+```
+
+### fixture-outside-module-folder
+
+```ts test/unit/invoices.fixture.ts
+export const paidInvoice = { id: "1", total: 10 };
+```
+
+```expect
+- test/unit/invoices.fixture.ts (archunit)
 ```
 
 ## unit-imports-only-the-core

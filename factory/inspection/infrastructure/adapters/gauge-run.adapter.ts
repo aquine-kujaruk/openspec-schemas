@@ -129,15 +129,28 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
   const test = async (args: string[]): Promise<number> => {
     const [kind] = args;
     const report = args.indexOf("--report");
+    const option = args.indexOf("--module");
+    const module = option === -1 ? undefined : args[option + 1];
+
+    if (option !== -1 && !module) {
+      console.error("Name a module after --module.");
+
+      return 2;
+    }
 
     if (kind === "e2e") {
       const { config, product } = tools;
 
+      // One module's folder, or every module's tests: the tool takes a glob of files, never one of folders.
+      const selection = module
+        ? roots().testRoot("e2e", module)
+        : config.e2e.includes("{module}") ? roots().testPattern("e2e", "**/*.e2e.ts") : config.e2e;
+
       const result = runE2e({
         platform: config.platform.name,
         cwd: join(PROJECT_ROOT, product.root),
-        // The tool reads the folder relative to the `e2e.config.ts` of the product it runs in.
-        root: posix.relative(product.root, config.e2e),
+        // The tool reads the selection relative to the `e2e.config.ts` of the product it runs in.
+        root: posix.relative(product.root, selection),
       });
 
       console.log(result.output);
@@ -167,15 +180,6 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
       console.error(
         "the project has no test runner: add vitest to its development dependencies",
       );
-
-      return 2;
-    }
-
-    const option = args.indexOf("--module");
-    const module = option === -1 ? undefined : args[option + 1];
-
-    if (option !== -1 && !module) {
-      console.error("Name a module after --module.");
 
       return 2;
     }

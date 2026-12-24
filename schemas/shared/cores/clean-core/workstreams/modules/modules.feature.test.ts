@@ -4,7 +4,7 @@ import { createSteps } from './modules.feature.steps.js'
 
 describe('Feature: Keep the modules apart', () => {
   describe('Rule: modules-are-isolated · modules do not import one another', () => {
-    // Line 13
+    // Line 15
     test('`imports-another-module` breaks modules-are-isolated', async () => {
       const steps = createSteps()
 
@@ -15,10 +15,38 @@ describe('Feature: Keep the modules apart', () => {
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })
+
+    // Line 24
+    test('with module packages `on`, a test of `orders` that imports the fixture of `shared` `keeps` modules-are-isolated', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And an integration test of `orders` that imports the fixture of `shared`
+      await steps.testImportsFixtureOf('shared')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the test `keeps` modules-are-isolated
+      await steps.isolationOutcome('keeps')
+    })
+
+    // Line 24
+    test('with module packages `on`, a test of `orders` that imports the fixture of `billing` `breaks` modules-are-isolated', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And an integration test of `orders` that imports the fixture of `billing`
+      await steps.testImportsFixtureOf('billing')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the test `breaks` modules-are-isolated
+      await steps.isolationOutcome('breaks')
+    })
   })
 
   describe('Rule: shared-imports-no-module · shared imports nothing from a module', () => {
-    // Line 26
+    // Line 39
     test('`shared-imports-module` breaks shared-imports-no-module', async () => {
       const steps = createSteps()
 
@@ -32,7 +60,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: no-import-cycles · modules form no import cycles', () => {
-    // Line 39
+    // Line 52
     test('`import-cycle` breaks no-import-cycles', async () => {
       const steps = createSteps()
 
@@ -46,7 +74,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: every-file-in-a-zone · every file of src belongs to a zone', () => {
-    // Line 52
+    // Line 65
     test('`file-outside-every-zone` breaks every-file-in-a-zone', async () => {
       const steps = createSteps()
 
@@ -60,7 +88,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: no-tests-in-src · src holds no test', () => {
-    // Line 67
+    // Line 80
     test('`test-inside-src` breaks no-tests-in-src', async () => {
       const steps = createSteps()
 
@@ -74,7 +102,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: schema-package-only-at-boundaries · the schema package is imported only where shapes are declared', () => {
-    // Line 82
+    // Line 95
     test('`schema-package-in-entity` breaks schema-package-only-at-boundaries', async () => {
       const steps = createSteps()
 
@@ -86,7 +114,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 82
+    // Line 95
     test('`schema-package-in-use-case` breaks schema-package-only-at-boundaries', async () => {
       const steps = createSteps()
 
@@ -98,7 +126,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 82
+    // Line 95
     test('`schema-package-in-repository` breaks schema-package-only-at-boundaries', async () => {
       const steps = createSteps()
 
@@ -112,7 +140,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: no-any-in-core · the core declares no any', () => {
-    // Line 99
+    // Line 112
     test('`any-in-entity` breaks no-any-in-core', async () => {
       const steps = createSteps()
 
@@ -124,7 +152,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 99
+    // Line 112
     test('`any-in-repository` breaks no-any-in-core', async () => {
       const steps = createSteps()
 
@@ -136,7 +164,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 99
+    // Line 112
     test('`record-any-in-use-case` breaks no-any-in-core', async () => {
       const steps = createSteps()
 
@@ -150,7 +178,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: no-raw-error-in-core · domain and application throw only domain exceptions', () => {
-    // Line 114
+    // Line 127
     test('`raw-error-in-entity` breaks no-raw-error-in-core', async () => {
       const steps = createSteps()
 
@@ -162,7 +190,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 114
+    // Line 127
     test('`raw-error-in-use-case` breaks no-raw-error-in-core', async () => {
       const steps = createSteps()
 
@@ -176,7 +204,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: no-harness-escapes · product code never switches the harness off', () => {
-    // Line 128
+    // Line 141
     test('`lint-rule-disabled` breaks no-harness-escapes', async () => {
       const steps = createSteps()
 
@@ -188,7 +216,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 128
+    // Line 141
     test('`type-error-suppressed` breaks no-harness-escapes', async () => {
       const steps = createSteps()
 
@@ -200,7 +228,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 128
+    // Line 141
     test('`type-error-expected` breaks no-harness-escapes', async () => {
       const steps = createSteps()
 
@@ -212,7 +240,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 128
+    // Line 141
     test('`cast-through-unknown` breaks no-harness-escapes', async () => {
       const steps = createSteps()
 
@@ -226,7 +254,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: A reference module satisfies every cross-module rule', () => {
-    // Line 144
+    // Line 157
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -240,7 +268,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: A module check reports findings on the selected module', () => {
-    // Line 155
+    // Line 168
     test('the check for `shared` reports `neither the rule violation nor the unused file`', async () => {
       const steps = createSteps()
 
@@ -254,7 +282,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.moduleScopeOutcome('neither the rule violation nor the unused file')
     })
 
-    // Line 155
+    // Line 168
     test('the check for `production` reports `only the rule violation`', async () => {
       const steps = createSteps()
 
@@ -268,7 +296,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.moduleScopeOutcome('only the rule violation')
     })
 
-    // Line 155
+    // Line 168
     test('the check for `whole line` reports `the rule violation and the unused file`', async () => {
       const steps = createSteps()
 
@@ -284,7 +312,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: code-breathes · statements are separated by blank lines', () => {
-    // Line 173
+    // Line 186
     test('`return-glued` breaks code-breathes', async () => {
       const steps = createSteps()
 
@@ -296,7 +324,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 173
+    // Line 186
     test('`multiline-glued` breaks code-breathes', async () => {
       const steps = createSteps()
 
@@ -308,7 +336,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 173
+    // Line 186
     test('`multiline-block-glued` breaks code-breathes', async () => {
       const steps = createSteps()
 
@@ -320,7 +348,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 173
+    // Line 186
     test('`members-glued` breaks code-breathes', async () => {
       const steps = createSteps()
 
@@ -334,7 +362,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: identifiers-are-words · every identifier is a whole word', () => {
-    // Line 191
+    // Line 204
     test('`one-letter-parameter` breaks identifiers-are-words', async () => {
       const steps = createSteps()
 
@@ -346,7 +374,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 191
+    // Line 204
     test('`two-letter-schema-field` breaks identifiers-are-words', async () => {
       const steps = createSteps()
 
@@ -360,7 +388,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: module-name-is-not-a-layer · a module is never named after a layer', () => {
-    // Line 207
+    // Line 220
     test('`module-named-framework` breaks module-name-is-not-a-layer', async () => {
       const steps = createSteps()
 
@@ -372,7 +400,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 207
+    // Line 220
     test('`module-named-domain` breaks module-name-is-not-a-layer', async () => {
       const steps = createSteps()
 
@@ -385,8 +413,94 @@ describe('Feature: Keep the modules apart', () => {
     })
   })
 
+  describe('Rule: tests-live-in-their-module · with module packages a test lives in its module', () => {
+    // Line 236
+    test('with module packages `on`, tests-live-in-their-module reports `apps/api/test/orders.test.ts`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/test/orders.test.ts`
+      await steps.fileAt('apps/api/test/orders.test.ts')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then tests-live-in-their-module reports `apps/api/test/orders.test.ts`: `yes`
+      await steps.strayTestReported('apps/api/test/orders.test.ts', 'yes')
+    })
+
+    // Line 236
+    test('with module packages `on`, tests-live-in-their-module reports `apps/api/test/integration/server.fixture.ts`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/test/integration/server.fixture.ts`
+      await steps.fileAt('apps/api/test/integration/server.fixture.ts')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then tests-live-in-their-module reports `apps/api/test/integration/server.fixture.ts`: `yes`
+      await steps.strayTestReported('apps/api/test/integration/server.fixture.ts', 'yes')
+    })
+
+    // Line 236
+    test('with module packages `on`, tests-live-in-their-module reports `apps/api/test/e2e/orders/pay.e2e.ts`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/test/e2e/orders/pay.e2e.ts`
+      await steps.fileAt('apps/api/test/e2e/orders/pay.e2e.ts')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then tests-live-in-their-module reports `apps/api/test/e2e/orders/pay.e2e.ts`: `yes`
+      await steps.strayTestReported('apps/api/test/e2e/orders/pay.e2e.ts', 'yes')
+    })
+
+    // Line 236
+    test('with module packages `on`, tests-live-in-their-module reports `apps/api/src/orders/test/integration/server.fixture.ts`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/integration/server.fixture.ts`
+      await steps.fileAt('apps/api/src/orders/test/integration/server.fixture.ts')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then tests-live-in-their-module reports `apps/api/src/orders/test/integration/server.fixture.ts`: `no`
+      await steps.strayTestReported('apps/api/src/orders/test/integration/server.fixture.ts', 'no')
+    })
+
+    // Line 236
+    test('with module packages `on`, tests-live-in-their-module reports `apps/api/src/shared/test/integration/server.fixture.ts`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/shared/test/integration/server.fixture.ts`
+      await steps.fileAt('apps/api/src/shared/test/integration/server.fixture.ts')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then tests-live-in-their-module reports `apps/api/src/shared/test/integration/server.fixture.ts`: `no`
+      await steps.strayTestReported('apps/api/src/shared/test/integration/server.fixture.ts', 'no')
+    })
+
+    // Line 236
+    test('with module packages `off`, tests-live-in-their-module reports `apps/api/test/orders.test.ts`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `off`
+      await steps.productWithModulePackages('off')
+      // And the file `apps/api/test/orders.test.ts`
+      await steps.fileAt('apps/api/test/orders.test.ts')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then tests-live-in-their-module reports `apps/api/test/orders.test.ts`: `no`
+      await steps.strayTestReported('apps/api/test/orders.test.ts', 'no')
+    })
+  })
+
   describe('Rule: core-names-no-technology · the core is never named after a technology', () => {
-    // Line 223
+    // Line 257
     test('`use-case-named-after-provider` breaks core-names-no-technology', async () => {
       const steps = createSteps()
 
@@ -398,7 +512,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 223
+    // Line 257
     test('`entity-named-after-protocol` breaks core-names-no-technology', async () => {
       const steps = createSteps()
 
@@ -410,7 +524,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 223
+    // Line 257
     test('`module-named-after-provider` breaks core-names-no-technology', async () => {
       const steps = createSteps()
 
@@ -424,7 +538,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 236
+    // Line 270
     test('rubric S08 / cross-module-import is yes', async () => {
       const steps = createSteps()
 
@@ -436,7 +550,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 236
+    // Line 270
     test('rubric S08 / reference is no', async () => {
       const steps = createSteps()
 
@@ -448,7 +562,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 236
+    // Line 270
     test('rubric S29 / abbreviated-names is yes', async () => {
       const steps = createSteps()
 
@@ -460,7 +574,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 236
+    // Line 270
     test('rubric S29 / spelled-names is no', async () => {
       const steps = createSteps()
 
