@@ -128,6 +128,17 @@ export const modules = (o: Options): Layer => ({
             .check(ctx.opts),
       },
       {
+        id: "tests-live-in-their-module",
+        title: "with module packages, nothing lives in the folder the product's test roots shared",
+        check: async () => (o.testsOutsideModules ?? []).flatMap((folder) =>
+          globSync(`${folder}/**/*`, { withFileTypes: true, exclude: (entry) => entry.name === "node_modules" })
+            .filter((entry) => entry.isFile())
+            .map((entry) => ({
+              fileInfo: { path: join(entry.parentPath, entry.name) },
+              message: `[tests-live-in-their-module] a test and the fixtures that support it live in a module: move it to ${root}/<module>/test/<kind>/, or to ${root}/shared/test/<kind>/ when it belongs to no feature module; with module packages ${folder} holds nothing`,
+            }))),
+      },
+      {
         id: "code-breathes",
         title: `statements in ${root} leave a blank line around blocks and before returns or throws`,
         check: () =>

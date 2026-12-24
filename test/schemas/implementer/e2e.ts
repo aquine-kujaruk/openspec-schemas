@@ -11,10 +11,10 @@ const { self } = new ProcessAdapter();
 const roots: string[] = [];
 
 /** A project with one web product, whose end-to-end tool only prints the folder it runs in and its arguments. */
-const webProductWithE2eRoot = (folder: string, e2e: string) => {
+const webProductWithE2eRoot = (folder: string, e2e: string, modulePackages = false) => {
   const root = scratchProject("e2e-root-");
   roots.push(root);
-  const product = { schema: "clean-react", e2e };
+  const product = { schema: "clean-react", e2e, modulePackages };
   const config = folder === "." ? product : { products: { web: { root: folder, ...product } } };
   write(root, "factory.config.ts", `export default ${JSON.stringify(config)};\n`);
 
@@ -93,6 +93,22 @@ describe("Rule: The end-to-end tests of a web product run through the command", 
       const root = webProductWithE2eRoot(folder, setting);
       const run = self(root, ["gauge", "run", "e2e"]);
       expect(run.output).toContain(`ran in ${join(realpathSync(root), folder)} with run ${over} --reporter list`);
+      expect(run.status).toBe(0);
+    },
+    60_000,
+  );
+
+  it.each([
+    ["apps/web", "on", "gauge run e2e", "src/*/test/e2e/**/*.e2e.ts"],
+    ["apps/web", "on", "gauge run e2e --module orders", "src/orders/test/e2e"],
+    [".", "on", "gauge run e2e --module orders", "src/orders/test/e2e"],
+    ["apps/web", "off", "gauge run e2e --module orders", "test/e2e/orders"],
+  ])(
+    "the web product at `%s` with module packages `%s` runs `%s` over `%s`",
+    (folder, packages, command, selection) => {
+      const root = webProductWithE2eRoot(folder, "test/e2e", packages === "on");
+      const run = self(root, command.split(" "));
+      expect(run.output).toContain(`ran in ${join(realpathSync(root), folder)} with run ${selection} --reporter list`);
       expect(run.status).toBe(0);
     },
     60_000,

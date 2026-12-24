@@ -70,6 +70,7 @@ const ConfigDefaultsResponseSchema = z.object({
   integration: z.string(),
   unit: z.string(),
   e2e: z.string(),
+  testsOutsideModules: StringsResponseSchema.optional(),
   base: StringsResponseSchema.optional(),
   entry: StringsResponseSchema,
   frameworks: FrameworksResponseSchema,

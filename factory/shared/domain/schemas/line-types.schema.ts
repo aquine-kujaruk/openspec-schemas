@@ -98,6 +98,8 @@ export type Options = {
   integration: string;
   unit: string;
   e2e: string;
+  /** With module packages, the folders of the product that held its tests while its modules were folders: nothing lives there. */
+  testsOutsideModules?: string[];
   base?: string[];
   entry: string[];
   frameworks: { core: VetoedParams; infrastructure: VetoedParams };

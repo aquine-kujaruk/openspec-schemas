@@ -1,5 +1,17 @@
 # Upgrading
 
+## Tests inside their module
+
+With module packages (`modulePackages: true`, the default of `clean-backend` and `clean-react`) nothing about a product's tests is global any more. The end-to-end root (`e2e`) is read inside each module like the other three, `src/<module>/test/e2e` by default, and no file may stay in the product's own `test/` folder: `tests-live-in-their-module` reports each one. A product with `modulePackages: false` has nothing to do. For a web product at `apps/web` and a backend at `apps/api`:
+
+1. Move each module's end-to-end tests: `git mv apps/web/test/e2e/<module> apps/web/src/<module>/test/e2e`.
+2. Move the helpers several modules share to `shared`, named as fixtures: `apps/web/test/e2e/journey.ts` becomes `apps/web/src/shared/test/e2e/journey.fixture.ts`. Update the imports.
+3. In `apps/web/e2e.config.ts`, set `tests` to `src/*/test/e2e/**/*.e2e.ts`. The configuration, `.e2e` and the command that starts the app stay where they are. Record the cache again if the tool no longer finds a test's entry under its new path.
+4. Move every other file of the product's `test/` folder to the root of its kind inside a module: a contract test to `src/<module>/test/integration/<x>-adapter.test.ts`, a support file to `<x>.fixture.ts` in the root of the tests that use it, in `shared` when several modules do. A module's tests import the fixtures of `shared`, never another module's.
+5. Delete what the schema gives no kind. The framework of a backend has no kind of test: a test of a route becomes calls in the product's `local-walk` procedure, which verify makes on the real local product.
+6. When `factory.config.ts` sets `e2e`, it is read inside each module too; write it with `{module}` to place it yourself, as in `e2e: "journeys/{module}"`.
+7. Run `pnpm exec factory line check --product <name>` for each product and `pnpm exec factory gauge run e2e --product web`; `--module <module>` runs one module's end-to-end tests. Inside a module the end-to-end tests are type-checked and read by the rules of the modules root (`code-breathes`, `identifiers-are-words`, `no-harness-escapes`) like its other tests.
+
 ## The archive in GitHub
 
 In a project with `artifacts: { place: "github" }`, archiving now leaves the change in GitHub and removes its folder. The changes archived before stay under `openspec/changes/archive/` until you move them:
@@ -21,6 +33,8 @@ Open changes stay in the folder unless a project says otherwise. To move a proje
 4. Remove its files from git's index, keeping them on disk: `git rm --cached -r openspec/changes/<change>/plan.md openspec/changes/<change>/specs openspec/changes/<change>/.openspec.yaml`, plus `feedback.json` when it has one. Commit that with the configuration.
 
 ## End-to-end tests inside the product
+
+This step came first: it moved the end-to-end folder into the web product. A product with module packages then moves it again, into its modules, as [Tests inside their module](#tests-inside-their-module) says.
 
 In a project with `products`, the end-to-end root (`e2e`, `test/e2e` by default) is now read inside the web product's folder, like its other roots. A project with one product at the repository root has nothing to do. For a web product at `apps/web`:
 

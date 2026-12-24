@@ -4,7 +4,7 @@ import { createSteps } from './acceptance.feature.steps.js'
 
 describe('Feature: Write the acceptance tests', () => {
   describe('Rule: acceptance-test-targets-use-case · acceptance tests target an existing use case', () => {
-    // Line 13
+    // Line 15
     test('`steps-without-use-case` breaks acceptance-test-targets-use-case', async () => {
       const steps = createSteps()
 
@@ -16,7 +16,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 13
+    // Line 15
     test('`steps-without-spec` breaks acceptance-test-targets-use-case', async () => {
       const steps = createSteps()
 
@@ -28,7 +28,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 13
+    // Line 15
     test('`hand-written-test` breaks acceptance-test-targets-use-case', async () => {
       const steps = createSteps()
 
@@ -40,7 +40,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 13
+    // Line 15
     test('`test-outside-module-folder` breaks acceptance-test-targets-use-case', async () => {
       const steps = createSteps()
 
@@ -52,7 +52,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 13
+    // Line 15
     test('`helper-outside-repositories` breaks acceptance-test-targets-use-case', async () => {
       const steps = createSteps()
 
@@ -63,10 +63,22 @@ describe('Feature: Write the acceptance tests', () => {
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })
+
+    // Line 15
+    test('`fixture-outside-module-folder` breaks acceptance-test-targets-use-case', async () => {
+      const steps = createSteps()
+
+      // Given the example `fixture-outside-module-folder`
+      await steps.exampleFolder('fixture-outside-module-folder')
+      // When rule `acceptance-test-targets-use-case` is checked
+      await steps.ruleChecked('acceptance-test-targets-use-case')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
   })
 
   describe('Rule: acceptance-repository-is-a-repository · acceptance repositories are repositories of their module', () => {
-    // Line 32
+    // Line 35
     test('`repository-without-interface` breaks acceptance-repository-is-a-repository', async () => {
       const steps = createSteps()
 
@@ -78,7 +90,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 32
+    // Line 35
     test('`repository-with-constructor-args` breaks acceptance-repository-is-a-repository', async () => {
       const steps = createSteps()
 
@@ -90,7 +102,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 32
+    // Line 35
     test('`repository-misnamed` breaks acceptance-repository-is-a-repository', async () => {
       const steps = createSteps()
 
@@ -104,7 +116,7 @@ describe('Feature: Write the acceptance tests', () => {
   })
 
   describe('Rule: acceptance-throws-domain-exceptions · acceptance throws no raw error', () => {
-    // Line 47
+    // Line 50
     test('`steps-throw-raw-error` breaks acceptance-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -116,7 +128,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 47
+    // Line 50
     test('`repository-throws-foreign-exception` breaks acceptance-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -130,7 +142,7 @@ describe('Feature: Write the acceptance tests', () => {
   })
 
   describe('Rule: A reference module satisfies the acceptance rules', () => {
-    // Line 61
+    // Line 64
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -144,7 +156,7 @@ describe('Feature: Write the acceptance tests', () => {
   })
 
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 68
+    // Line 71
     test('rubric S07 / untested-operation is yes', async () => {
       const steps = createSteps()
 
@@ -156,7 +168,7 @@ describe('Feature: Write the acceptance tests', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 68
+    // Line 71
     test('rubric S07 / reference is no', async () => {
       const steps = createSteps()
 

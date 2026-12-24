@@ -88,12 +88,18 @@ export const resolveConfig = (
 
   if (!localized.modulePackages) return localized;
 
+  const outside = localized.testsOutsideModules ?? [];
+  const kept = localized.allowUnmatched.filter((pattern) => !outside.some((folder) => pattern.startsWith(folder + "/")));
+  // Only a web product has end-to-end tests: theirs stay outside every zone, inside each module.
+  const endToEnd = localized.platform.name === "web" ? [ModuleRootsValueObject.of(localized).testPattern("e2e")] : [];
+
   return {
     ...localized,
     allowUnmatched: [...new Set([
-      ...localized.allowUnmatched,
+      ...kept,
       localized.modules + "/package.json",
       localized.modules + "/vite.config.ts",
+      ...endToEnd,
     ])],
   };
 };
