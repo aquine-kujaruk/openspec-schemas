@@ -318,3 +318,56 @@ In a project that declares a product as legacy, a path inside that product's fol
   | products                                                   | changeProduct | path                        | words                |
   | ---------------------------------------------------------- | ------------- | --------------------------- | -------------------- |
   | api at apps/api, api-legacy at apps/api-legacy marked legacy | api           | apps/api-legacy/src/main.ts | api-legacy is legacy |
+
+### Requirement: A test outside the declared kinds is never written
+
+`@by:person` [`@origin:2026-12-24-no-test-outside-the-kinds`](https://github.com/aquine-kujaruk/openspec-schemas/issues/380)
+
+In a product with module packages the guard SHALL refuse the write of a file whose name or folder marks it as a test, or as what supports one, and that has the place and the form of no declared kind: a unit, acceptance, integration or end-to-end test in the test root of its kind inside a module, or a fixture of one of them. It SHALL refuse it whatever change is in implementation, before the file exists. It SHALL refuse the same way the configuration of a test runner the product does not use. The refusal SHALL tell the agent not to move the file or rename it to pass, to say what it was trying to prove and which kind proves it, and, when no kind does, to stop, have a separate agent review what took the work outside the design, and ask the person only if that reason stands. A product whose modules are folders, a legacy product and a path outside every product SHALL be judged as before.
+
+#### Scenario Outline: with module packages `<packages>` in `<changeProduct>`, writing `<path>` is `<verdict>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **AND** the product `<changeProduct>` has module packages `<packages>` <!-- productHasModulePackages -->
+- **AND** a change of the product `<changeProduct>` in implementation <!-- changeOfProductInImplementation -->
+- **WHEN** an agent is about to write `<path>` <!-- aboutToWrite -->
+- **THEN** the write is `<verdict>` <!-- writeVerdict -->
+
+##### Examples:
+
+  | products        | changeProduct | packages | path                                                               | verdict |
+  | --------------- | ------------- | -------- | ------------------------------------------------------------------ | ------- |
+  | api at apps/api | api           | on       | apps/api/src/orders/domain/entities/order.entity.test.ts           | refused |
+  | api at apps/api | api           | on       | apps/api/src/orders/domain/entities/order.entity.spec.ts           | refused |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/contract/orders.test.ts                   | refused |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/unit/domain/entities/helper.ts            | refused |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/e2e/orders.test.ts                        | refused |
+  | api at apps/api | api           | on       | apps/api/scripts/smoke.test.ts                                     | refused |
+  | api at apps/api | api           | on       | apps/api/tests/smoke.ts                                            | refused |
+  | api at apps/api | api           | on       | apps/api/jest.config.ts                                            | refused |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts | allowed |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/unit/domain/entities/order.fixture.ts     | allowed |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/integration/orders-repository.test.ts     | allowed |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/e2e/create-order.e2e.ts                   | allowed |
+  | api at apps/api | api           | on       | apps/api/src/shared/test/e2e/http.fixture.ts                       | allowed |
+  | api at apps/api | api           | on       | apps/api/e2e.config.ts                                             | allowed |
+  | api at apps/api | api           | on       | apps/api/src/orders/domain/entities/order.entity.ts                | allowed |
+  | api at apps/api | api           | off      | apps/api/src/orders/test/contract/orders.test.ts                   | allowed |
+
+#### Scenario Outline: the refused write of `<path>` tells the agent `<instruction>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **AND** the product `<changeProduct>` has module packages `<packages>` <!-- productHasModulePackages -->
+- **AND** a change of the product `<changeProduct>` in implementation <!-- changeOfProductInImplementation -->
+- **WHEN** an agent is about to write `<path>` <!-- aboutToWrite -->
+- **THEN** the refusal tells the agent `<instruction>` <!-- refusalTells -->
+
+##### Examples:
+
+  | products        | changeProduct | packages | path                                             | instruction                                         |
+  | --------------- | ------------- | -------- | ------------------------------------------------ | --------------------------------------------------- |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/contract/orders.test.ts | not to move the file or rename it to pass           |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/contract/orders.test.ts | to say what it was proving and which kind proves it |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/contract/orders.test.ts | to stop and have a separate agent review its reason |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/contract/orders.test.ts | to ask the person only if the reason stands         |
+  | api at apps/api | api           | on       | apps/api/jest.config.ts                          | not to move the file or rename it to pass           |
