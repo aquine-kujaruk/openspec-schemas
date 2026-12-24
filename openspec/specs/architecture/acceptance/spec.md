@@ -12,7 +12,7 @@ Every rule is verified against the cases in `schemas/<schema>/workstreams/<works
 
 ### Requirement: acceptance-test-targets-use-case · acceptance tests target an existing use case
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 Every file under `test/acceptance` SHALL be `<module>/<x>.feature.steps.ts`, `<module>/<x>.feature.test.ts`, `<module>/repositories/in-memory-<name>.repository.ts` or a fixture of a module, `<module>/**/<x>.fixture.ts`, `shared` included. For every `<x>` of a steps or test file, the product spec `<module>/<x>` under the configured product specs root and `src/<module>/application/use-cases/<x>.use-case.ts` SHALL exist: spec, steps and use case are one behavior, and a hand-written test has no spec behind it. A fixture is a support file of the steps, never a test.
 

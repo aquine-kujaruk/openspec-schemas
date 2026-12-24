@@ -7,7 +7,7 @@ Writing an open change to the place its project configures, so the person and wh
 
 ### Requirement: A change is published as one issue with one sub-issue per phase
 
-`@by:person`
+`@by:person` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 In a project whose artifacts live in GitHub, publishing a change SHALL write its plan as one issue, SHALL write each phase as a sub-issue of it, in order, and SHALL write each delta spec inside the sub-issue of the phase that proves it. A delta spec no phase proves SHALL go in the plan's issue. In a project whose artifacts live in the local folder, publishing SHALL write nothing and say so.
 
@@ -29,7 +29,7 @@ In a project whose artifacts live in GitHub, publishing a change SHALL write its
 
 ### Requirement: Publishing again writes only what changed
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 Publishing a change already in GitHub SHALL write only the issues whose text differs, SHALL create the sub-issue of a new phase, and SHALL close the sub-issue of a phase the plan no longer has. It SHALL never create a second issue for the same plan.
 
@@ -52,7 +52,7 @@ Publishing a change already in GitHub SHALL write only the issues whose text dif
 
 ### Requirement: An edit made in GitHub is never overwritten
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 When an issue of the change was edited in GitHub after the last publication or fetch of this checkout, publishing SHALL write nothing and SHALL say to fetch the change. Once the person or the agent merged both versions, publishing with that said SHALL write the merged one.
 
@@ -74,7 +74,7 @@ When an issue of the change was edited in GitHub after the last publication or f
 
 ### Requirement: Publishing mentions nobody and links nothing by accident
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 A tag or a number in the text of an artifact SHALL read in GitHub as it is written, and SHALL NOT mention an account or link another issue.
 
@@ -93,7 +93,7 @@ A tag or a number in the text of an artifact SHALL read in GitHub as it is writt
 
 ### Requirement: The plan's issue says whether it is approved
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 The issue of a plan SHALL be marked as a plan, and as approved exactly while the plan records the person's approval.
 
@@ -112,7 +112,7 @@ The issue of a plan SHALL be marked as a plan, and as approved exactly while the
 
 ### Requirement: The plan's issue is found by the modules its specs belong to
 
-`@by:person` `@origin:2026-12-08-archive-lives-in-github`
+`@by:person` [`@origin:2026-12-08-archive-lives-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/339)
 
 The issue of a plan SHALL be marked with the module of each delta spec it holds, which is the path of the spec without its use case. It SHALL carry one mark per module, exactly while the change has a delta spec of it. A spec that belongs to no module SHALL add no mark.
 
@@ -135,7 +135,7 @@ The issue of a plan SHALL be marked with the module of each delta spec it holds,
 
 ### Requirement: A published delta spec links the standing spec it goes to
 
-`@by:person` `@origin:2026-12-08-archive-lives-in-github`
+`@by:person` [`@origin:2026-12-08-archive-lives-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/339)
 
 Each delta spec in an issue SHALL be shown under its whole path, which names its product, its module and its use case, and SHALL link the standing spec of that path.
 

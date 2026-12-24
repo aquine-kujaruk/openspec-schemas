@@ -27,6 +27,8 @@ The build SHALL emit, for the package it is asked for, one schema for each schem
 
 ### Requirement: A schema definition names resources that exist
 
+[`@origin:2026-11-15-share-the-clean-core`](https://github.com/aquine-kujaruk/openspec-schemas/issues/102)
+
 A schema definition SHALL name its validator and its question policy, MAY name one core and MAY name workstreams. The build SHALL look for a core among the cores of the shared folder. It SHALL look for every other resource a definition names in the definition's own folder, then in the folder of each definition it extends, then in the shared folder. When a definition names a resource that is in none of them, the build SHALL fail naming that resource and SHALL leave no built package.
 
 #### Scenario Outline: a definition naming the missing `<kind>` `<name>` stops the build
@@ -106,6 +108,8 @@ A built package SHALL run each tool at the one exact version its manifest pins, 
 
 ### Requirement: A resource is held where the definitions naming it put it
 
+[`@origin:2026-11-15-share-the-clean-core`](https://github.com/aquine-kujaruk/openspec-schemas/issues/102)
+
 A resource SHALL be held in the folder of the definition that names it. A resource named by a definition and by the definitions that extend it SHALL be held in the folder of the one they extend. A resource named by two definitions neither of which extends the other SHALL be held in the shared folder. A workstream a core lists SHALL be held in that core's folder, `cores/<core>` of the shared folder. The build SHALL fail, naming the resource and the folder it belongs in, when a resource is held anywhere else.
 
 #### Scenario Outline: the `<kind>` `<name>` held in `<held>` is accepted when `<relation>`
@@ -145,6 +149,8 @@ A resource SHALL be held in the folder of the definition that names it. A resour
 
 ### Requirement: A package declares the skills of its tools instead of carrying them
 
+[`@origin:2026-11-14-declare-packaged-skills`](https://github.com/aquine-kujaruk/openspec-schemas/issues/82)
+
 For each skill a package's manifest takes from one of its tools, the built package SHALL declare that skill for the agent package manager to install: the folder of the skill in the tool's repository, at the tag of the version the manifest pins for that tool. The built package SHALL hold no copy of the skill. When the tool does not say where its repository is, the build SHALL fail naming the tool and the skill and SHALL leave no built package.
 
 #### Scenario Outline: the skill `<skill>` of `<tool>` at `<version>` is declared as `<dependency>`
@@ -180,7 +186,7 @@ For each skill a package's manifest takes from one of its tools, the built packa
 
 ### Requirement: A schema builds through the workstreams of its core and its own
 
-`@by:person`
+`@by:person` [`@origin:2026-11-21-one-react-workstream`](https://github.com/aquine-kujaruk/openspec-schemas/issues/170)
 
 A core SHALL list its workstreams and, for each one, the workstreams it waits for. A schema that names a core SHALL build through the core's workstreams followed by the workstreams its own definition names. Its definition MAY say what each of its own workstreams waits for, and MAY add to what a workstream of the core waits for. The build SHALL fail naming the workstream when a definition names one its core already lists.
 
@@ -216,6 +222,8 @@ A core SHALL list its workstreams and, for each one, the workstreams it waits fo
 
 ### Requirement: A package declares a skill that lives in a repository of its own
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 For each skill a package's manifest takes from a repository at a commit, the built package SHALL declare that skill for the agent package manager to install: the folder of the skill in that repository, at that commit. The built package SHALL hold no copy of the skill. When the manifest gives no commit, the build SHALL fail naming the skill and SHALL leave no built package.
 
 #### Scenario Outline: the skill `<skill>` of the repository `<repository>` at `<commit>` is declared as `<dependency>`
@@ -249,7 +257,7 @@ For each skill a package's manifest takes from a repository at a commit, the bui
 
 ### Requirement: A built package's command offers only what a project runs
 
-`@by:person`
+`@by:person` [`@origin:2026-11-17-factory-in-clean-core`](https://github.com/aquine-kujaruk/openspec-schemas/issues/127)
 
 The command a built package carries SHALL offer the commands a project runs and SHALL NOT carry or offer the commands only the repository of the packages runs: building and releasing packages, proving a package in an empty project, and recording what the examples of the rules report.
 

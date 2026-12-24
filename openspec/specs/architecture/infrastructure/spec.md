@@ -166,7 +166,7 @@ The reference module of the workstream that owns this layer, assembled from the 
 
 ### Requirement: repository-returns-records · infrastructure repositories return records, not domain objects
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-use-cases-hydrate-through-the-domain`](https://github.com/aquine-kujaruk/openspec-schemas/issues/204)
 
 A repository implementation SHALL return the records its adapter validated and SHALL NOT construct or import an entity, aggregate or value object; the use case hydrates them through the domain.
 
@@ -185,7 +185,7 @@ A repository implementation SHALL return the records its adapter validated and S
 
 ### Requirement: repository-depends-on-adapter-interface · infrastructure repositories receive their adapters typed by the adapter interface
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 Every constructor parameter of a class in `infrastructure/repository-implementations` SHALL be typed by an `<Name>AdapterInterface` interface, never by another module's operation, and the file SHALL import nothing from `infrastructure/adapters`: a repository is a pure function of its adapter interfaces, so a test replaces them with fakes.
 
@@ -224,7 +224,7 @@ A class in `infrastructure/repository-implementations` SHALL call no record sche
 
 ### Requirement: adapter-response-ends-in-response · what an adapter interface returns ends in Response
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-names-say-what-they-are`](https://github.com/aquine-kujaruk/openspec-schemas/issues/260)
 
 A type or schema an adapter interface declares for what its methods return SHALL end in `Response` (`WriteBoundaryRecordResponse`, `WriteBoundaryRecordResponseSchema`), as a schema-inferred type of the domain ends in `Params`.
 

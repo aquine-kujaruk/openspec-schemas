@@ -4,7 +4,7 @@ import { createSteps } from './ui.feature.steps.js'
 
 describe('Feature: architecture/ui Specification', () => {
   describe('Rule: ui-reaches-core-through-controllers · framework ui reaches the core only through controllers', () => {
-    // Line 13
+    // Line 15
     test('`imports-query` breaks ui-reaches-core-through-controllers', async () => {
       const steps = createSteps()
 
@@ -16,7 +16,7 @@ describe('Feature: architecture/ui Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 13
+    // Line 15
     test('`imports-store` breaks ui-reaches-core-through-controllers', async () => {
       const steps = createSteps()
 
@@ -28,7 +28,7 @@ describe('Feature: architecture/ui Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 13
+    // Line 15
     test('`imports-infrastructure` breaks ui-reaches-core-through-controllers', async () => {
       const steps = createSteps()
 
@@ -40,7 +40,7 @@ describe('Feature: architecture/ui Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 13
+    // Line 15
     test('`reads-cache-itself` breaks ui-reaches-core-through-controllers', async () => {
       const steps = createSteps()
 
@@ -54,7 +54,7 @@ describe('Feature: architecture/ui Specification', () => {
   })
 
   describe('Rule: jsx-only-in-ui · framework keeps JSX in ui, bridges and the entry', () => {
-    // Line 29
+    // Line 33
     test('`jsx-outside-ui` breaks jsx-only-in-ui', async () => {
       const steps = createSteps()
 
@@ -68,7 +68,7 @@ describe('Feature: architecture/ui Specification', () => {
   })
 
   describe('Rule: jsx-neither-compares-nor-counts · framework JSX neither compares nor counts', () => {
-    // Line 42
+    // Line 48
     test('`jsx-compares-and-counts` breaks jsx-neither-compares-nor-counts', async () => {
       const steps = createSteps()
 
@@ -82,7 +82,7 @@ describe('Feature: architecture/ui Specification', () => {
   })
 
   describe('Rule: ui-never-persists · framework ui, bridges and the entry navigate but never persist', () => {
-    // Line 55
+    // Line 63
     test('`ui-persists` breaks ui-never-persists', async () => {
       const steps = createSteps()
 
@@ -96,7 +96,7 @@ describe('Feature: architecture/ui Specification', () => {
   })
 
   describe('Rule: A reference module satisfies the whole layer', () => {
-    // Line 68
+    // Line 78
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -110,7 +110,7 @@ describe('Feature: architecture/ui Specification', () => {
   })
 
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 75
+    // Line 85
     test('rubric S23 / local-selection is yes', async () => {
       const steps = createSteps()
 
@@ -122,7 +122,7 @@ describe('Feature: architecture/ui Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 75
+    // Line 85
     test('rubric S23 / reference is no', async () => {
       const steps = createSteps()
 

@@ -11,6 +11,8 @@ Every rule is verified against the cases in `schemas/<schema>/workstreams/<works
 
 ### Requirement: ui-reaches-core-through-controllers · framework ui reaches the core only through controllers
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 A file in `framework/ui` SHALL import only domain, controllers, view-models and other `ui` files, and SHALL NOT read or write the query cache itself: everything a page needs arrives through one controller hook, so the page is built and shown against a stub of it.
 
 #### Scenario Outline: `<example>` breaks ui-reaches-core-through-controllers
@@ -30,6 +32,8 @@ A file in `framework/ui` SHALL import only domain, controllers, view-models and 
 
 ### Requirement: jsx-only-in-ui · framework keeps JSX in ui, bridges and the entry
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 Every `.tsx` file SHALL live in `framework/ui`, `framework/bridges` or be the entry.
 
 #### Scenario Outline: `<example>` breaks jsx-only-in-ui
@@ -45,6 +49,8 @@ Every `.tsx` file SHALL live in `framework/ui`, `framework/bridges` or be the en
   | jsx-outside-ui | jsx-only-in-ui |
 
 ### Requirement: jsx-neither-compares-nor-counts · framework JSX neither compares nor counts
+
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
 
 No `.tsx` file in `framework/ui` SHALL contain `===`, `!==`, `>=`, `<=` or `.length`: the controller or the ViewModel expose `isSelected`, `isEmpty`, `count`.
 
@@ -62,6 +68,8 @@ No `.tsx` file in `framework/ui` SHALL contain `===`, `!==`, `>=`, `<=` or `.len
 
 ### Requirement: ui-never-persists · framework ui, bridges and the entry navigate but never persist
 
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+
 A file in `framework/ui`, `framework/bridges` or the entry SHALL NOT use the persistence or network globals of the configured platform: they belong to `infrastructure/adapters`; navigation globals stay allowed.
 
 #### Scenario Outline: `<example>` breaks ui-never-persists
@@ -77,6 +85,8 @@ A file in `framework/ui`, `framework/bridges` or the entry SHALL NOT use the per
   | ui-persists | ui-never-persists |
 
 ### Requirement: A reference module satisfies the whole layer
+
+[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
 
 The reference module of the workstream that owns this layer, assembled from the `## reference` sections of its example files and of the workstreams it depends on, SHALL break no rule of that workstream.
 

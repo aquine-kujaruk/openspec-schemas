@@ -8,7 +8,7 @@ Exercise each repository implementation over an in-memory adapter that implement
 
 ### Requirement: integration-test-targets-repository-implementation · integration tests target an existing repository implementation
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 Every file under `test/integration` other than an adapter's contract test (`*-adapter.test.ts`) or a fixture of a module (`<module>/**/<x>.fixture.ts`, `shared` included) SHALL be at `test/integration/<module>/<x>-repository.test.ts`, and `src/<module>/infrastructure/repository-implementations/<x>.repository-implementation.ts` SHALL exist: the test proves the glue between interface and adapter interface, so it names the implementation it proves. A fixture is a support file of the tests, never a test: it SHALL sit inside a module's folder of the root.
 
@@ -39,7 +39,7 @@ The reference module of the workstream that owns this layer, assembled from the 
 
 ### Requirement: contract-test-targets-adapter · contract tests target an existing adapter
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
 
 Every file under `test/integration` named `*-adapter.test.ts` SHALL be at `test/integration/<module>/<x>-adapter.test.ts`, and `src/<module>/infrastructure/adapters/<x>.adapter.ts` SHALL exist: the contract test proves that adapter against the real system, so it names the adapter it proves.
 

@@ -1,13 +1,9 @@
-import { existsSync, globSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { PlanningException } from "../../../../../factory/planning/domain/exceptions/planning.exceptions.ts";
 import { ChangeIssuesValueObject } from "../../../../../factory/planning/domain/value-objects/change-issues.value-object.ts";
 
 type File = { path: string; text: string };
 
-const ARCHIVE = fileURLToPath(new URL("../../../../../openspec/changes/archive", import.meta.url));
 const SPEC = "## ADDED Requirements\n\n### Requirement: Orders are listed\n\n`@by:person`\n\n- **WHEN** listed <!-- listOrders -->\n";
 const METADATA = "schema: clean-backend\ncreated: 2026-12-07\n";
 
@@ -124,31 +120,5 @@ describe("the issues of a change", () => {
 
   it("reads no plan in an issue without its marker", () => {
     expect(() => ChangeIssuesValueObject.fromIssues([{ phase: null, title: "x", body: "A bug." }])).toThrow(PlanningException);
-  });
-
-  it("gives back every archived change as it is", () => {
-    const oversized: string[] = [];
-
-    for (const folder of readdirSync(ARCHIVE)) {
-      const dir = join(ARCHIVE, folder);
-      const paths = [...["plan.md", ".openspec.yaml", "feedback.json"].filter((path) => existsSync(join(dir, path))), ...globSync("specs/**/*.md", { cwd: dir })];
-      if (!paths.includes("plan.md")) continue;
-      const name = folder.replace(/^\d{4}-\d{2}-\d{2}-/, "");
-      const given = paths.map((path) => ({ path, text: readFileSync(join(dir, path), "utf8") }));
-
-      try {
-        roundTrip(name, given);
-      } catch (failure) {
-        expect(String(failure)).toContain("an issue holds 65536");
-        oversized.push(name);
-
-        // Its files still come back, a delta spec at a time.
-        for (const spec of given.filter(({ path }) => path.startsWith("specs/")))
-          roundTrip(name, [...given.filter(({ path }) => !path.startsWith("specs/")), spec]);
-      }
-    }
-
-    // Planned before phases named what they prove, so every delta spec lands in the plan's issue.
-    expect(oversized).toEqual(["factory-as-clean-backend", "bounded-contexts-and-sagas"]);
   });
 });

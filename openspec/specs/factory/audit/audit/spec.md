@@ -218,7 +218,7 @@ A model warning for a domain service outside `shared` SHALL propose a domain obj
 
 ### Requirement: review-full-pass · a full review judges every file of the declared modules
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-domain-rules-catch-corruption`](https://github.com/aquine-kujaruk/openspec-schemas/issues/251)
 
 `factory line audit --full` SHALL judge every core file of the modules the product declares, whatever the recorded pass, and SHALL record the pass as any review does.
 
@@ -238,7 +238,7 @@ A model warning for a domain service outside `shared` SHALL propose a domain obj
 
 ### Requirement: review-gives-checklist · a warning says where the corruption hides
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-domain-rules-catch-corruption`](https://github.com/aquine-kujaruk/openspec-schemas/issues/251)
 
 A rubric row MAY carry a checklist: the signs, in code, of the corruption its question asks about. The review SHALL send the checklist to the model with the question, and every warning of that row SHALL print it under the finding, so that the agent fixing it knows where to look.
 
@@ -250,7 +250,7 @@ A rubric row MAY carry a checklist: the signs, in code, of the corruption its qu
 
 ### Requirement: review-reads-row-kinds · the review treats a row by the kind it declares, never by its id
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-factory-knows-no-schema`](https://github.com/aquine-kujaruk/openspec-schemas/issues/255)
 
 A rubric row MAY declare a kind in its `Kind` column: `entity-schema` (asked only of a schema that defines an entity, which the row's checklist or the core's layout names), `inventory` (judged across a context's files, reporting a context with a domain and no entity), or `ownership` (its warning proposes a domain object of the context to own the logic). The review SHALL apply each behaviour to every row of that kind, whatever its id, and SHALL treat a row with no kind as a plain per-file question. Which folder holds the domain and which suffix marks an entity SHALL be read from the core the product is built with, not from the review.
 

@@ -74,7 +74,7 @@ A handoff SHALL identify the checkout containing the approved change. A local ru
 
 ### Requirement: A change is handed off as GitHub holds it
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 In a project whose artifacts live in GitHub, the handoff SHALL hand off nothing while the change has something GitHub lacks, and SHALL say to publish it.
 

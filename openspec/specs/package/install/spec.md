@@ -7,7 +7,7 @@ Installing a package in a project with one command: the installer checks the mac
 
 ### Requirement: One command installs a released package and sets the project up
 
-`@by:person`
+`@by:person` [`@origin:2026-11-17-publish-from-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/136)
 
 Run in a project's root, the installer SHALL install the package it is asked for at the highest released version, or at the version it is asked for, SHALL make the project depend on the command at that version, and SHALL run setup with repair, ending with what setup still reports. When the version asked for was never released, it SHALL install nothing, SHALL exit with status 1 and SHALL name the released versions.
 
@@ -30,7 +30,7 @@ Run in a project's root, the installer SHALL install the package it is asked for
 
 ### Requirement: The installer installs for the agents asked
 
-`@by:agent`
+`@by:agent` [`@origin:2026-11-17-publish-from-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/136)
 
 The installer SHALL install the package for the agents it is asked for, and for every agent the package names when it is asked for none. It SHALL pin the command whichever of them it installed for. When it is asked for an agent the package does not name, it SHALL install nothing and SHALL exit with status 1, naming the agents the package names.
 
@@ -54,7 +54,7 @@ The installer SHALL install the package for the agents it is asked for, and for 
 
 ### Requirement: The installer names what the machine lacks and installs only the package manager
 
-`@by:agent`
+`@by:agent` [`@origin:2026-11-17-publish-from-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/136)
 
 Before it installs anything, the installer SHALL check the machine. When the agent package manager is missing, it SHALL install it at the version the package names and go on. When Node, at the version the package needs or later, pnpm or git is missing, it SHALL install nothing, SHALL exit with status 1 and SHALL name what is missing and the version it needs.
 

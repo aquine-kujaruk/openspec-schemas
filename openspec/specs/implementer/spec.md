@@ -8,6 +8,8 @@ The implementer of a schema: the phase that generates the product's code and che
 
 ### Requirement: The implementer declares its workstreams and their dependencies
 
+[`@origin:2026-11-16-e2e-and-spikes-for-the-web`](https://github.com/aquine-kujaruk/openspec-schemas/issues/107)
+
 Every workstream SHALL declare its layers in the `workstream.ts` of its folder, `workstreams/<workstream>/` under the schema that names it or under the core that lists it, and the configuration's `workstreams` section SHALL list every workstream with the workstreams it depends on. Loading the implementer SHALL fail, naming the workstreams involved, when the configuration and the folders disagree, when a dependency names no declared workstream, or when the dependencies form a cycle.
 
 #### Scenario Outline: a dependency on the unknown workstream `<dependency>` is rejected
@@ -49,6 +51,8 @@ Every workstream SHALL declare its layers in the `workstream.ts` of its folder, 
   | adapters   | modules    | adapters → modules → adapters |
 
 ### Requirement: Workstreams run in dependency order
+
+[`@origin:2026-11-16-e2e-and-spikes-for-the-web`](https://github.com/aquine-kujaruk/openspec-schemas/issues/107)
 
 A workstream SHALL start only after every workstream it depends on in the configured topology has finished. Workstreams with no dependency path between them MAY run at the same time.
 
@@ -94,6 +98,8 @@ A workstream SHALL start only after every workstream it depends on in the config
 
 ### Requirement: Every layer belongs to exactly one workstream
 
+[`@origin:2026-11-15-share-the-clean-core`](https://github.com/aquine-kujaruk/openspec-schemas/issues/102)
+
 Every layer of the architecture SHALL be owned by exactly one workstream. Loading the implementer SHALL fail, naming the layer, when no workstream or more than one workstream claims it.
 
 #### Scenario Outline: layer `<layer>` claimed by `<claimants>` is rejected
@@ -128,6 +134,8 @@ Every layer of the architecture SHALL be owned by exactly one workstream. Loadin
 
 ### Requirement: A workstream folder holds everything its agent reads
 
+[`@origin:2026-11-16-e2e-and-spikes-for-the-web`](https://github.com/aquine-kujaruk/openspec-schemas/issues/107)
+
 For every layer a workstream owns, the workstream's folder (`workstreams/<workstream>/` under its schema or under its core) SHALL hold that layer's rules (`<layer>.rules.ts`), examples (`<layer>.examples.md`), step adapter (`<layer>.feature.steps.ts`) and generated tests (`<layer>.feature.test.ts`). Every workstream folder SHALL hold the workstream's declaration (`workstream.ts`) and its skill (`SKILL.md`). This repository's tests SHALL fail naming the path of a missing file.
 
 #### Scenario Outline: `<path>` is missing
@@ -157,7 +165,7 @@ For every layer a workstream owns, the workstream's folder (`workstreams/<workst
 
 ### Requirement: A workstream can be checked alone
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 `factory line check --workstream <workstream> [--module <module>]` SHALL evaluate the rules of the layers that workstream owns, its own whole-product rules and the checks of every workstream it depends on, transitively, and no other rule. When a module is given, it SHALL report only files of that module. When the workstream is unknown, it SHALL exit with status 2 and list the declared workstreams.
 
@@ -292,7 +300,7 @@ For every product spec under the configured product specs root (`productSpecs`, 
 
 ### Requirement: The implementer prepares the configured roots before any workstream
 
-`@by:agent`
+`@by:agent` [`@origin:2026-11-17-unit-test-zone`](https://github.com/aquine-kujaruk/openspec-schemas/issues/155)
 
 The configuration SHALL name the roots the product lives in (`modules`, `acceptance`, `integration`, `unit`, `entry`), and `factory line prepare` SHALL create every configured root that does not exist. The implementer skill SHALL make prepare its first step, before seams and workstreams.
 
@@ -367,7 +375,7 @@ The rules that relate modules to one another (`modules-are-isolated`, `shared-im
 
 ### Requirement: The command's own tests are generated from its specs as changes in implementation leave them
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-artifacts-are-declared`](https://github.com/aquine-kujaruk/openspec-schemas/issues/272)
 
 In the repository the command is developed in, generation SHALL write the tests of each spec as that spec will stand once the changes in implementation are archived, so that a delta spec of a change being built has its tests without being copied into the consolidated specs. A change in implementation SHALL contribute only the delta specs proved by its phases up to the one it is building, so that a delta spec a later phase proves waits for that phase. A change that is ready but whose implementation has not started SHALL NOT change the generated tests.
 
@@ -389,7 +397,7 @@ In the repository the command is developed in, generation SHALL write the tests 
 
 ### Requirement: Every scaffold renders into a file its layer accepts
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 A layer's examples MAY hold scaffolds, one per kind, in a section of their own. For every scaffold, this repository's tests SHALL render it with a sample name and module, and SHALL fail naming the scaffold when the rendered file is not at the path its layer's vocabulary gives that kind, or breaks a rule of its layer that reads that file alone.
 
@@ -423,7 +431,7 @@ A layer's examples MAY hold scaffolds, one per kind, in a section of their own. 
 
 ### Requirement: A project declares its products by folder
 
-`@by:person`
+`@by:person` [`@origin:2026-12-06-e2e-inside-the-product`](https://github.com/aquine-kujaruk/openspec-schemas/issues/335)
 
 Each entry of `products` in `factory.config.ts` SHALL declare one product with its folder (`root`), its schema and its own settings. A product's configuration SHALL resolve from its schema's defaults, then the project's top level, then its own entry, with its roots relative to its folder, the end-to-end root among them. Without `products`, the project SHALL have one product at the repository root.
 
@@ -458,7 +466,7 @@ Each entry of `products` in `factory.config.ts` SHALL declare one product with i
 
 ### Requirement: Each product's specs and acceptance tests live under that product
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-factory-runs-on-clean-backend`](https://github.com/aquine-kujaruk/openspec-schemas/issues/283)
 
 `@by:agent`
 
@@ -480,7 +488,7 @@ In a project with products, the product specs root of a product SHALL default to
 
 ### Requirement: Checks run over each product alone
 
-`@by:person`
+`@by:person` [`@origin:2026-11-15-products-per-folder`](https://github.com/aquine-kujaruk/openspec-schemas/issues/94)
 
 `factory line check` SHALL run each product's rules over that product's folder with that product's schema, and a rule broken in one product SHALL fail only that product.
 
@@ -499,6 +507,8 @@ In a project with products, the product specs root of a product SHALL default to
   | api, worker | worker | worker  |
 
 ### Requirement: A schema picks the platform whose globals are the environment
+
+[`@origin:2026-11-15-share-the-clean-core`](https://github.com/aquine-kujaruk/openspec-schemas/issues/102)
 
 The defaults of a schema SHALL name one platform, and the globals that platform lists SHALL be the environment the rules keep out of every layer that may not reach it. The command SHALL know the platforms `node` and `web`, and a project configuration MAY name either.
 
@@ -519,7 +529,7 @@ The defaults of a schema SHALL name one platform, and the globals that platform 
 
 ### Requirement: A schema's own workstreams join its core's in one topology
 
-`@by:person`
+`@by:person` [`@origin:2026-11-21-one-react-workstream`](https://github.com/aquine-kujaruk/openspec-schemas/issues/170)
 
 The workstreams a schema adds SHALL be ordered together with the workstreams of its core: each one waits for the workstreams the schema's defaults name, and a workstream of the core waits, besides its own dependencies, for the ones the schema adds to it. Every layer a schema adds SHALL be owned by exactly one of the schema's own workstreams, and a schema that adds a framework SHALL add it as one workstream that owns every layer of it.
 
@@ -567,7 +577,7 @@ The workstreams a schema adds SHALL be ordered together with the workstreams of 
 
 ### Requirement: Whole-product checks belong to no workstream
 
-`@by:person`
+`@by:person` [`@origin:2026-12-04-type-check-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/309)
 
 The checks that only make sense once every workstream's work is joined (`no-unused-files`, `no-unused-exports`, `duplication-below-threshold`, `no-type-errors`) SHALL belong to no workstream: `factory line check --workstream <workstream>` SHALL NOT evaluate them, whatever the workstream, and `factory line check` with no workstream SHALL evaluate them after every workstream's rules. A core SHALL NOT list a workstream that owns no layer.
 
@@ -592,7 +602,7 @@ The checks that only make sense once every workstream's work is joined (`no-unus
 
 ### Requirement: The end-to-end tests of a web product run through the command
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 For a `web` product, `factory gauge run e2e [--module <module>] [--report <file>]` SHALL run the pinned test tool with telemetry off. It SHALL run the tool in the product's folder, where its `e2e.config.ts` sits, over the product's end-to-end tests: the end-to-end root, `test/e2e` inside that folder by default, in a product whose modules are folders, and the end-to-end tests of every module, `<modules>/<module>/test/e2e` by default, in a product with module packages. With `--module` it SHALL run only that module's end-to-end root. It SHALL exit 0 on success, 1 on test failure, or 2 with the cause when the run cannot start. For other platforms it SHALL report that they have no end-to-end tests and exit 2.
 
@@ -644,7 +654,7 @@ For a `web` product, `factory gauge run e2e [--module <module>] [--report <file>
 
 ### Requirement: Whole-product checks see the same product the zones see
 
-`@by:agent`
+`@by:agent` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 `no-unused-files`, `no-unused-exports` and `duplication-below-threshold` SHALL leave out every path the configuration lists under `ignore`, as the zones of the workstreams do, and `no-unused-files` and `no-unused-exports` SHALL count every test under the configured acceptance, unit and integration roots as reached. `no-unused-exports` SHALL report an exported value or type no other file imports, and SHALL treat the configured entry files as the product's public surface.
 
@@ -667,7 +677,7 @@ For a `web` product, `factory gauge run e2e [--module <module>] [--report <file>
 
 ### Requirement: Duplication counts code with the same shape
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-checks-see-what-the-editor-sees`](https://github.com/aquine-kujaruk/openspec-schemas/issues/239)
 
 `duplication-below-threshold` SHALL detect structural clones, where names and literals differ but the code has the same shape, and SHALL fail when more than 2 % of the product's lines are duplicated.
 
@@ -686,7 +696,7 @@ For a `web` product, `factory gauge run e2e [--module <module>] [--report <file>
 
 ### Requirement: The check sees every error the editor shows
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-checks-see-what-the-editor-sees`](https://github.com/aquine-kujaruk/openspec-schemas/issues/239)
 
 `pnpm run check` SHALL type-check with the TypeScript version the project pins for its editor, and with the same configuration. An error the editor shows on a file of the product SHALL make the check fail.
 
@@ -704,7 +714,7 @@ For a `web` product, `factory gauge run e2e [--module <module>] [--report <file>
 
 ### Requirement: A legacy product is declared by its folder alone and no check runs over it
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-legacy-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/287)
 
 An entry of `products` in `factory.config.ts` marked `legacy: true` SHALL declare a legacy product with its folder (`root`) and no schema. The command SHALL run no check, no generation and no test over a legacy product, and its folder SHALL stay outside every other product's zones. `factory line check` SHALL name each legacy product as unchecked and SHALL fail only on the products it checks.
 
@@ -737,7 +747,7 @@ An entry of `products` in `factory.config.ts` marked `legacy: true` SHALL declar
 
 ### Requirement: Type errors fail the whole-product check
 
-`@by:person`
+`@by:person` [`@origin:2026-12-04-type-check-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/309)
 
 `factory line check` with no workstream, and verify, SHALL type-check each product of `clean-backend` or `clean-react` with the project's TypeScript under the rule `no-type-errors`. The check SHALL cover the files the product reaches: its entries, its modules and the tests under the configured acceptance, unit and integration roots. It SHALL leave out every path the configuration lists under `ignore` and the generated acceptance tests (`*.feature.test.ts`). It SHALL fail naming each file that holds a type error.
 
@@ -759,7 +769,7 @@ An entry of `products` in `factory.config.ts` marked `legacy: true` SHALL declar
 
 ### Requirement: A product's own tsconfig overrides the schema's options
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-04-type-check-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/309)
 
 The type check SHALL apply the compiler options of the product's schema. When the product's folder, or the repository root, holds a `tsconfig.json`, its options SHALL override the schema's. A `clean-backend` product SHALL type Node and the ES2024 library, and no DOM. A `clean-react` product SHALL also type the DOM, JSX and Vite's client.
 
@@ -783,7 +793,7 @@ The type check SHALL apply the compiler options of the product's schema. When th
 
 ### Requirement: The end-to-end tests of a web product count only in its own checks
 
-`@by:person`
+`@by:person` [`@origin:2026-12-06-e2e-inside-the-product`](https://github.com/aquine-kujaruk/openspec-schemas/issues/335)
 
 The end-to-end tests of a web product, their helpers and their `e2e.config.ts` SHALL live in that product's folder and SHALL count only in its whole-product checks. `no-unused-files` and `no-unused-exports` of a web product SHALL count its end-to-end tests and its `e2e.config.ts` as reached, and SHALL report an end-to-end test left at the repository root of a project with products. The whole-product checks of any other product, `duplication-below-threshold` among them, SHALL leave the web product's end-to-end tests out.
 
@@ -819,7 +829,7 @@ The end-to-end tests of a web product, their helpers and their `e2e.config.ts` S
 
 ### Requirement: With module packages the end-to-end root sits inside each module
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 In a product with module packages, the end-to-end root SHALL resolve inside each module like the acceptance, integration and unit roots: `<modules>/{module}/<e2e>`, which is `<modules>/{module}/test/e2e` by default. A root the project writes with `{module}` SHALL be kept as written, under the product's folder.
 
@@ -839,7 +849,7 @@ In a product with module packages, the end-to-end root SHALL resolve inside each
 
 ### Requirement: With module packages the product's own test folder is no place
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 In a product with module packages, the patterns that may stay outside every zone SHALL leave out the folder its test roots shared while its modules were folders (`test/e2e/**`, `test/*.ts` and `test/**/*.md` at the defaults). For a web product they SHALL include the end-to-end root of each module; for any other platform they SHALL NOT, since only a web product has end-to-end tests. A product whose modules are folders SHALL keep the patterns it had.
 
@@ -864,7 +874,7 @@ In a product with module packages, the patterns that may stay outside every zone
 
 ### Requirement: With module packages the end-to-end tests of a module are reached from its folder
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 In a web product with module packages, `no-unused-files` SHALL count as reached every end-to-end test under a module's end-to-end root and every fixture those tests import, the fixtures of `shared`'s end-to-end root among them. It SHALL report a fixture no test imports, and an end-to-end test left in the product's own `test/e2e` folder.
 

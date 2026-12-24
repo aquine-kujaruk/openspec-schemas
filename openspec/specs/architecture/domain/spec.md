@@ -30,7 +30,7 @@ The domain SHALL contain only the folders `entities`, `aggregates`, `value-objec
 
 ### Requirement: entity-validates-with-schema · domain entities, aggregates and value objects validate with their schema
 
-`@by:person`
+`@by:person` [`@origin:2026-11-17-accept-explicit-import-extensions`](https://github.com/aquine-kujaruk/openspec-schemas/issues/117)
 
 Every file in `entities`, `aggregates` or `value-objects` SHALL import its schema from `../schemas/<name>.schema` with or without a source extension and validate its props in the constructor with `validateSchema(this, XSchema, props)` from `shared/domain/schemas`: one validation path, one common validation exception that names the object and carries the schema error.
 
@@ -134,7 +134,7 @@ In every module, exactly one class across `domain/exceptions/*.exceptions.ts` SH
 
 ### Requirement: closed-set-lives-in-schema · domain closed sets are enums declared in schemas
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 Every `enum` of the core (domain, application, infrastructure) SHALL be declared in `domain/schemas`, next to the schema that validates it with the schema package's enum form; a set over an enum (the dead statuses, the terminable types) lives beside the enum. An external contract's enum MAY live in `infrastructure/adapter-interfaces`.
 
@@ -198,7 +198,7 @@ The reference module of the workstream that owns this layer, assembled from the 
 
 ### Requirement: class-name-carries-role · domain classes carry their role in their exported name
 
-`@by:person`
+`@by:person` [`@origin:2026-11-27-domain-contracts-and-topology`](https://github.com/aquine-kujaruk/openspec-schemas/issues/177)
 
 Every class exported from a file in `entities`, `aggregates` or `value-objects` SHALL end in the role its folder names: `XEntity`, `XAggregate`, `XValueObject`. The file name and the class name say the same thing, so a reader never has to open the file to know what the class is.
 
@@ -218,7 +218,7 @@ Every class exported from a file in `entities`, `aggregates` or `value-objects` 
 
 ### Requirement: schema-validates-at-runtime · domain schemas declare a runtime schema
 
-`@by:agent`
+`@by:agent` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 Every file in `schemas` SHALL declare at least one runtime schema, a constant named `XSchema`, and infer its types from it where the shapes match; the schema is exported only when another file uses it. A type that describes a function may stay hand-written next to it. The shared validation helper that exports `validateSchema` is exempt. A file of TypeScript types alone validates nothing, though its name says it does.
 
@@ -237,7 +237,7 @@ Every file in `schemas` SHALL declare at least one runtime schema, a constant na
 
 ### Requirement: value-object-holds-several-values · value objects hold a coherent set of values
 
-`@by:person`
+`@by:person` [`@origin:2026-11-27-domain-contracts-and-topology`](https://github.com/aquine-kujaruk/openspec-schemas/issues/177)
 
 The schema a value object validates with SHALL NOT be a `z.object` of exactly one key. A value of one field is a validated field of its owner's schema, not a class that wraps it; an empty `z.object({})` is a scaffold not yet filled in.
 
@@ -255,7 +255,7 @@ The schema a value object validates with SHALL NOT be a `z.object` of exactly on
 
 ### Requirement: domain-helpers-are-private · a domain file declares only its class
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 A file of `domain/entities`, `domain/aggregates`, `domain/value-objects` or `domain/services` SHALL declare no function and export no type at the top level: a helper is a private method of the file's class and a type lives in `domain/schemas`.
 
@@ -274,7 +274,7 @@ A file of `domain/entities`, `domain/aggregates`, `domain/value-objects` or `dom
 
 ### Requirement: closed-set-validated-by-schema · a closed set of the schemas is validated by its enum
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 A closed set a file of `domain/schemas` declares as a constant object (`export const PathKind = { … } as const`) SHALL be validated in the same file by the schema package's enum form built from it (`z.enum(PathKind)`).
 
@@ -292,7 +292,7 @@ A closed set a file of `domain/schemas` declares as a constant object (`export c
 
 ### Requirement: inferred-type-ends-in-params · a type inferred from a schema ends in Params
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-names-say-what-they-are`](https://github.com/aquine-kujaruk/openspec-schemas/issues/260)
 
 A type declared with `z.infer`, `z.input` or `z.output` SHALL end in `Params`, so that a reader knows at a glance it comes from a schema: `WriteRequestParams`, `ReleaseWorkOrderParams`. The variable that holds it stays `props` in a constructor.
 
@@ -311,7 +311,7 @@ A type declared with `z.infer`, `z.input` or `z.output` SHALL end in `Params`, s
 
 ### Requirement: constructor-takes-only-props · a domain object is built from its props alone
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-domain-rules-catch-corruption`](https://github.com/aquine-kujaruk/openspec-schemas/issues/251)
 
 The constructor of an entity, aggregate or value object SHALL take exactly one parameter, `props`, typed by its schema. Anything else the object needs to compute is passed to the method that computes it, or is a method of the object once it is built (`ledger.generateHash(hashContent)`).
 
@@ -330,7 +330,7 @@ The constructor of an entity, aggregate or value object SHALL take exactly one p
 
 ### Requirement: schema-file-describes-an-object · a domain schema file describes an object, not a primitive
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-domain-rules-catch-corruption`](https://github.com/aquine-kujaruk/openspec-schemas/issues/251)
 
 A file in `domain/schemas` SHALL NOT declare only a schema of a primitive (`z.string().min(1)`, `z.number()`): such a field is written in the schema of the object that owns it, and the object's attribute is typed with the primitive (`readonly id!: string`). A closed set is not a primitive and keeps its enum.
 

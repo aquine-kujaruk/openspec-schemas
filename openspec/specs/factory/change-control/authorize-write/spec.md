@@ -49,7 +49,7 @@ When the guard refuses a write to product code, it SHALL name the phase through 
 
 ### Requirement: An agent never writes the harness
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-factory-runs-on-clean-backend`](https://github.com/aquine-kujaruk/openspec-schemas/issues/283)
 
 `@by:agent`
 
@@ -101,7 +101,7 @@ When one write touches several files, the guard SHALL judge each file by the rul
 
 ### Requirement: A change's own artifacts are writable while it is active
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-artifacts-are-declared`](https://github.com/aquine-kujaruk/openspec-schemas/issues/272)
 
 The guard SHALL allow a write to a file of an active change, whether or not it is in implementation, only when the change's schema declares that file, as an artifact or as a record a phase writes. It SHALL refuse a write to any other file of the change, naming the files the schema declares and telling the agent to ask the person where the new one belongs.
 
@@ -125,7 +125,7 @@ The guard SHALL allow a write to a file of an active change, whether or not it i
 
 ### Requirement: Product code opens only to a change whose schema builds it
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-factory-runs-on-clean-backend`](https://github.com/aquine-kujaruk/openspec-schemas/issues/283)
 
 `@by:agent`
 
@@ -170,7 +170,7 @@ In a project with products, a path inside a product's folder SHALL be writable o
 
 ### Requirement: A write the policy already resolved reads no work order
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-factory-runs-on-clean-backend`](https://github.com/aquine-kujaruk/openspec-schemas/issues/283)
 
 `@by:agent`
 
@@ -245,7 +245,7 @@ A project MAY add protected areas in its factory configuration, each with a name
 
 ### Requirement: A project restricts parts of its tree to a change in implementation
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-factory-runs-on-clean-backend`](https://github.com/aquine-kujaruk/openspec-schemas/issues/283)
 
 `@by:agent`
 
@@ -286,7 +286,7 @@ A project MAY name restricted areas in its factory configuration, each with a na
 
 ### Requirement: A legacy product's folder opens only to a change that names it and builds no product code
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-legacy-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/287)
 
 In a project that declares a product as legacy, a path inside that product's folder SHALL be writable only while a change that names that product, made with a schema that builds no product code, is in implementation. A change of any other product SHALL NOT open it, and a change of the legacy product SHALL open no other product's folder. A refusal SHALL say that the product is legacy and that its migration ends by deleting it.
 

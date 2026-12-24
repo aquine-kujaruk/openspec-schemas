@@ -157,7 +157,7 @@ The reference module of the workstream that owns this layer, assembled from the 
 
 ### Requirement: required-part-throws-in-domain · a missing required part fails in the domain
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-use-cases-hydrate-through-the-domain`](https://github.com/aquine-kujaruk/openspec-schemas/issues/204)
 
 When a use case needs a part of an aggregate that is missing, the domain SHALL throw its exception through a required lookup, and the use case SHALL NOT throw for it; an optional lookup stays for callers that accept absence.
 
@@ -175,7 +175,7 @@ When a use case needs a part of an aggregate that is missing, the domain SHALL t
 
 ### Requirement: use-case-branches-on-no-closed-set · a use case leaves closed-set policy to the domain
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 No file in `application/use-cases` SHALL compare a value with a member of a closed set (`resolution.kind === PathKind.Harness`) nor switch over one: which case applies is a policy the domain object decides, and the use case asks it, branching only on whether to read, write or stop.
 
@@ -193,7 +193,7 @@ No file in `application/use-cases` SHALL compare a value with a member of a clos
 
 ### Requirement: use-case-serves-one-request · a use case serves the one request its name says
 
-`@by:person` `@origin:2026-12-24-core-speaks-the-business`
+`@by:person` [`@origin:2026-12-24-core-speaks-the-business`](https://github.com/aquine-kujaruk/openspec-schemas/issues/355)
 
 No file in `application/use-cases` SHALL test a parameter of `execute`, or a name destructured from one, to find out which request it was given: its truthiness in an `if` or a ternary, a comparison with `undefined` or `null`, or the `in` operator. Each request is a use case of its own, and the use case branches only on what a domain object or a repository answered.
 

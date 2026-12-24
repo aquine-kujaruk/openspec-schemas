@@ -7,7 +7,7 @@ Judging what an agent is about to send to the repository's history before it com
 
 ### Requirement: A commit or a push carries only files the project has a place for
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-06-commit-guard`](https://github.com/aquine-kujaruk/openspec-schemas/issues/332)
 
 When an agent is about to commit or push, the guard SHALL judge every file that would enter the history for the first time. It SHALL allow a file inside a product's roots or folder, inside a restricted area, inside a part of the harness, among the files the package names as every project's own (its manifest, its lockfiles and its instruction files), inside a committable area the project declares, or among the files the schema of an active change declares. It SHALL refuse any other file.
 
@@ -33,7 +33,7 @@ When an agent is about to commit or push, the guard SHALL judge every file that 
 
 ### Requirement: Tool scratch output never enters the history
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-06-commit-guard`](https://github.com/aquine-kujaruk/openspec-schemas/issues/332)
 
 The guard SHALL refuse a file inside a place the package names as tool scratch output, wherever it sits, even inside a product's roots or a committable area, and SHALL refuse a file the project's ignore rules match that the command, or an earlier command, added by force. A committable area SHALL NOT open a place of scratch output.
 
@@ -84,7 +84,7 @@ The guard SHALL refuse a file inside a place the package names as tool scratch o
 
 ### Requirement: Files the history already holds are never judged
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-06-commit-guard`](https://github.com/aquine-kujaruk/openspec-schemas/issues/332)
 
 The guard SHALL judge only files that would enter the history for the first time. A change to a file the history already holds, or its deletion, SHALL be allowed wherever the file sits, so generated files a project keeps in its history (replay caches, lockfiles, consolidated artifacts) pass as before.
 
@@ -106,7 +106,7 @@ The guard SHALL judge only files that would enter the history for the first time
 
 ### Requirement: A push carries only files a commit could carry
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-06-commit-guard`](https://github.com/aquine-kujaruk/openspec-schemas/issues/332)
 
 When an agent is about to push, the guard SHALL judge, by the rules of a commit, every file that the commits the remote lacks add to the history, including a file a later unpushed commit deletes, whoever made those commits, and SHALL refuse the push when it would refuse any of them. A command that both commits and pushes SHALL be judged as both.
 
@@ -141,7 +141,7 @@ When an agent is about to push, the guard SHALL judge, by the rules of a commit,
 
 ### Requirement: A refused commit says what to do with each file
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-06-commit-guard`](https://github.com/aquine-kujaruk/openspec-schemas/issues/332)
 
 When the guard refuses a commit or a push, it SHALL name each refused file and say what to do with it: tool scratch output is deleted or left out of the commit, and a file of a kind the change needs is placed in a product or a declared area, or the person declares its place in the factory configuration. It SHALL tell the agent never to bypass the guard.
 
@@ -160,7 +160,7 @@ When the guard refuses a commit or a push, it SHALL name each refused file and s
 
 ### Requirement: A command that neither commits nor pushes is not judged
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-06-commit-guard`](https://github.com/aquine-kujaruk/openspec-schemas/issues/332)
 
 The guard SHALL allow, without reading the project, any command that does not commit or push, including one whose here-document holds git commands it only writes. It SHALL read a command wrapped in a shell, in `eval` or in a command that runs another (`sudo`, `timeout`, `xargs`…) through what it runs, and a git alias through what the alias runs. When it cannot tell what a committing command stages, it SHALL judge every untracked file the ignore rules do not match; a substitution that stages nothing, such as a commit message written through `$(…)`, SHALL NOT make it judge them. The person's own commits and pushes, made outside an agent, SHALL NOT pass through the guard.
 
@@ -206,7 +206,7 @@ The guard SHALL allow, without reading the project, any command that does not co
 
 ### Requirement: A command whose repository the guard cannot tell is refused
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-06-commit-guard`](https://github.com/aquine-kujaruk/openspec-schemas/issues/332)
 
 When a command commits or pushes and the guard cannot tell which repository it works in, because a directory it moves to is a variable or a substitution, its git subcommands commit or push in more than one directory, or it names its repository through `--git-dir`, `--work-tree` or a `GIT_DIR` assignment, the guard SHALL refuse it, whatever files it would carry, and SHALL say how to write it so the guard can judge it. A `cd` anywhere in the command SHALL move the directory every later git subcommand runs in, and a `git -C` only its own.
 

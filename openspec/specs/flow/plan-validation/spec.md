@@ -156,7 +156,7 @@ A procedure SHALL name where a credential is kept and SHALL NOT contain a creden
 
 ### Requirement: Every task belongs to one workstream of the schema
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-tasks-woven-into-the-plan`](https://github.com/aquine-kujaruk/openspec-schemas/issues/301)
 
 `@by:agent`
 
@@ -202,7 +202,7 @@ A change SHALL either hold at least one delta spec or be marked as changing no b
 
 ### Requirement: A change names one declared product of its schema
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-legacy-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/287)
 
 `@by:agent`
 
@@ -229,6 +229,8 @@ In a project with products, validation SHALL report a change not ready when it n
 
 ### Requirement: Linked changes name each other
 
+[`@origin:2026-11-15-products-per-folder`](https://github.com/aquine-kujaruk/openspec-schemas/issues/94)
+
 A change MAY link the other changes of its intention. Validation SHALL report a change not ready when a change it links does not exist, active or archived, or does not link it back.
 
 #### Scenario Outline: `<change>` linking `<linked>`, which links `<back>`, is `<readiness>`
@@ -247,6 +249,8 @@ A change MAY link the other changes of its intention. Validation SHALL report a 
   | add-orders-api | missing-change | none           | not ready |
 
 ### Requirement: An access procedure records that it was probed
+
+[`@origin:2026-11-16-probe-resources-while-planning`](https://github.com/aquine-kujaruk/openspec-schemas/issues/112)
 
 Each procedure of purpose `access` that adds, modifies, replaces or renames SHALL carry the tag `@probed`, valued with the date of the probe or with `declined` when the person declined the call. Validation SHALL report the change as not ready, naming the tag, when an access procedure lacks it or carries another value. A procedure of any other purpose SHALL NOT need it.
 
@@ -268,7 +272,7 @@ Each procedure of purpose `access` that adds, modifies, replaces or renames SHAL
 
 ### Requirement: Every screen a web change lists is approved
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-01-factory-runs-on-clean-backend`](https://github.com/aquine-kujaruk/openspec-schemas/issues/283)
 
 In a change whose schema declares a spike workstream, each block under `## Screens` SHALL carry the tag `@approved`, valued with the date it was approved or with `declined` when the person declined to see it, SHALL name the page the implementation will build (`@page`), and SHALL name its spike (`@spike`), an HTML file under the change's `spikes/` folder that exists. A plan with a task of the spike workstream SHALL list at least one screen. Validation SHALL report the change as not ready, naming the screen or the tag, otherwise. A change whose schema declares no spike workstream SHALL NOT be asked for screens.
 
@@ -298,7 +302,7 @@ In a change whose schema declares a spike workstream, each block under `## Scree
 
 ### Requirement: Every decision names who took it
 
-`@by:person`
+`@by:person` [`@origin:2026-11-27-architecture-decisions-reach-the-person`](https://github.com/aquine-kujaruk/openspec-schemas/issues/175)
 
 Each line under the plan's Decisions, each architecture decision, procedure and screen of the plan, and each requirement a delta spec of the change adds or modifies SHALL carry exactly one of `@by:person` and `@by:agent`; a requirement carries it as the first line of its text. Validation SHALL report the change as not ready, naming the decision, while one carries neither, both, or another value.
 
@@ -330,7 +334,7 @@ Each line under the plan's Decisions, each architecture decision, procedure and 
 
 ### Requirement: A change is ready only once the person approved its plan
 
-`@by:agent`
+`@by:agent` [`@origin:2026-11-17-approve-then-implement`](https://github.com/aquine-kujaruk/openspec-schemas/issues/119)
 
 The plan SHALL record the person's approval as `approved_at` in its front matter, valued with the date of the approval. Validation SHALL report the change as not ready, naming the approval, while the plan records none or records a value that is not a date.
 
@@ -350,7 +354,7 @@ The plan SHALL record the person's approval as `approved_at` in its front matter
 
 ### Requirement: An architecture decision the agent took states its basis
 
-`@by:person`
+`@by:person` [`@origin:2026-11-27-agent-decisions-state-their-basis`](https://github.com/aquine-kujaruk/openspec-schemas/issues/172)
 
 An architecture decision tagged `@by:agent` SHALL carry exactly one `@basis`: `@basis:precedent:<slug>` when a consolidated decision, named by its slug, already settled the same kind of choice, or `@basis:no-fork` when no option it weighs changes what the product can do or for whom. Validation SHALL report the change as not ready, naming the decision, while one carries no basis, several, another value, or a precedent that names no consolidated decision. An architecture decision tagged `@by:person` SHALL NOT need a basis.
 
@@ -375,7 +379,7 @@ An architecture decision tagged `@by:agent` SHALL carry exactly one `@basis`: `@
 
 ### Requirement: The decision model judges the basis of an agent's architecture decision
 
-`@by:person`
+`@by:person` [`@origin:2026-11-27-agent-decisions-state-their-basis`](https://github.com/aquine-kujaruk/openspec-schemas/issues/172)
 
 When the project configures the key of its decision model, validation SHALL ask that model, for each architecture decision tagged `@by:agent`, whether its basis holds: for `@basis:no-fork`, that no option the decision weighs changes what the product can do or for whom (where the data lives, local or online, on which devices or for how many people, which outside services it needs, what it costs); for `@basis:precedent:<slug>`, that the consolidated decision it names settles the same kind of choice. Each answer SHALL be recorded in the change with the model that gave it and the text it judged, and the same text SHALL NOT be asked again. Validation SHALL report the change as not ready, naming the decision and telling the agent to ask the person, while the model is less than 90 % sure the basis holds, or while it could not be asked. Without the key, validation SHALL NOT ask it.
 
@@ -415,7 +419,7 @@ When the project configures the key of its decision model, validation SHALL ask 
 
 ### Requirement: Every task names what it changes
 
-`@by:person`
+`@by:person` [`@origin:2026-11-29-plan-tasks-small-and-checkable`](https://github.com/aquine-kujaruk/openspec-schemas/issues/223)
 
 Every task SHALL name, in backticks, at least one thing a verifier can find: a file or folder path, a symbol, or a command. A phase's last task SHALL name the command that verifies the phase. Validation SHALL report the change as not ready when a task names nothing in backticks, or when the last task of a phase names no command.
 
@@ -436,7 +440,7 @@ Every task SHALL name, in backticks, at least one thing a verifier can find: a f
 
 ### Requirement: The decision model judges whether each task is one checkable step
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-task-judgement-advises`](https://github.com/aquine-kujaruk/openspec-schemas/issues/269)
 
 When the project configures the key of its decision model, validation SHALL ask that model, for each task, whether it is one step a verifier can check against the repository on its own: it changes one file, one object or one command's behaviour, or runs one command, and says what is true once it is done. Each answer SHALL be recorded in the change with the model that gave it and the text it judged, and the same text SHALL NOT be asked again. Validation SHALL list as advice, naming the task and telling the agent to split it, every task the model is less than 90 % sure of, or could not be asked about. The advice SHALL NOT make the change not ready. Without the key, validation SHALL NOT ask it.
 
@@ -459,7 +463,7 @@ When the project configures the key of its decision model, validation SHALL ask 
 
 ### Requirement: A decision's spike is a file the change holds
 
-`@by:agent`
+`@by:agent` [`@origin:2026-11-30-decisions-are-multimodal`](https://github.com/aquine-kujaruk/openspec-schemas/issues/247)
 
 A line under the plan's Decisions tagged `@spike` SHALL name a file under the change's `spikes/` folder that exists, in any medium. Validation SHALL report the change as not ready, naming the decision, otherwise.
 
@@ -481,7 +485,7 @@ A line under the plan's Decisions tagged `@spike` SHALL name a file under the ch
 
 ### Requirement: A change holds only the files its schema declares
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-artifacts-are-declared`](https://github.com/aquine-kujaruk/openspec-schemas/issues/272)
 
 Every file of an open change SHALL be one its schema declares, as an artifact or as a record a phase writes. Validation SHALL report the change as not ready, naming each undeclared file and telling the agent to ask the person where it belongs.
 
@@ -505,7 +509,7 @@ Every file of an open change SHALL be one its schema declares, as an artifact or
 
 ### Requirement: Every delta spec is proved by one phase
 
-`@by:person`
+`@by:person` [`@origin:2026-12-05-proves-names-the-change-spec`](https://github.com/aquine-kujaruk/openspec-schemas/issues/320)
 
 Each phase of a plan MAY name, on a `**Proves**` line, the delta specs of the change it makes pass, each as its path under the change's `specs/` folder without `/spec.md`. In a change of a product, a name MAY leave out the product, because the change has one: `<module>/<use-case>` names the same delta spec as `<product>/<module>/<use-case>`. Every delta spec of a change that has phases SHALL be proved by exactly one phase, and a phase SHALL name only delta specs the change holds. Validation SHALL report the change as not ready otherwise, naming the spec. It SHALL report the names of one phase that match no delta spec in one finding, which says how a delta spec is named.
 
@@ -543,7 +547,7 @@ Each phase of a plan MAY name, on a `**Proves**` line, the delta specs of the ch
 
 ### Requirement: A task that leaves its files unchanged names the command that checks it
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-05-tasks-say-what-they-leave-unchanged`](https://github.com/aquine-kujaruk/openspec-schemas/issues/322)
 
 A task MAY end with the tag `@unchanged` when it may leave every file it names as it is: a check, a read or a run. Such a task SHALL name in backticks a command that a verifier can run. Validation SHALL report the change as not ready when a task tagged `@unchanged` names no command, and SHALL judge a task the same way whether it is ticked or not.
 
@@ -567,7 +571,7 @@ A task MAY end with the tag `@unchanged` when it may leave every file it names a
 
 ### Requirement: A removed requirement holds only its name
 
-`@by:person`
+`@by:person` [`@origin:2026-12-05-validate-removed-requirements`](https://github.com/aquine-kujaruk/openspec-schemas/issues/324)
 
 A requirement a delta spec lists under `## REMOVED Requirements` SHALL hold only its `### Requirement:` heading, with its tags on a line above the heading. Verify cannot read a delta spec whose removed requirement holds any text under its heading: a reason, a migration note, a comment, a scenario or a tag line. Validation SHALL report the change as not ready for each removed requirement that holds text, naming the requirement and the delta spec and saying that a REMOVED requirement holds only its name, and SHALL judge the requirements a delta spec adds or modifies as before.
 
@@ -594,7 +598,7 @@ A requirement a delta spec lists under `## REMOVED Requirements` SHALL hold only
 
 ### Requirement: A web change that lists screens carries the walk of the app
 
-`@by:person`
+`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
 
 In a change whose schema declares a spike workstream, a plan that lists at least one screen SHALL carry a procedure tagged `@topic:local-walk` whose `@env` names `local`. Validation SHALL report the change as not ready otherwise, naming the procedure to add. A plan that lists no screen, and a change whose schema declares no spike workstream, SHALL NOT be asked for it.
 

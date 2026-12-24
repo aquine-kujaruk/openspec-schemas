@@ -2,7 +2,7 @@
 
 ### Decision: probe-while-planning · Every access a change needs is probed before it is ready
 
-@origin:2026-11-16-probe-resources-while-planning @applies:phases,schemas,toolkit @enforced:procedure-probed,doctor
+[@origin:2026-11-16-probe-resources-while-planning](https://github.com/aquine-kujaruk/openspec-schemas/issues/112) @applies:phases,schemas,toolkit @enforced:procedure-probed,doctor
 
 The plan phase SHALL smoke-test, with a minimal authenticated read under the agent's real permissions, every access the change will use, and SHALL write each as a procedure of purpose `access` carrying `@probed`. What a probe lacks (a key, an authentication scheme, a permission, approval to read `prod`) SHALL be an open question, which the person MAY answer by declining it: the procedure is then written with `@probed:declined` and the change MAY be ready. A change SHALL NOT be ready while an access procedure it adds or changes carries no `@probed`. Verify SHALL NOT fail a change on a declined access it was given no outcome for. `factory equipment inspect` SHALL note a key a consolidated access procedure names in `@keys` and the environment lacks.
 
@@ -10,7 +10,7 @@ The plan phase SHALL smoke-test, with a minimal authenticated read under the age
 
 ### Decision: spike-while-planning · A web change is spiked as throwaway HTML while planning and tested end to end while implementing
 
-@origin:2026-11-21-one-react-workstream @applies:phases,schemas,toolkit @enforced:screen-approved @by:person
+[@origin:2026-11-21-one-react-workstream](https://github.com/aquine-kujaruk/openspec-schemas/issues/170) @applies:phases,schemas,toolkit @enforced:screen-approved @by:person
 
 A schema whose platform is `web` SHALL declare a spike workstream. The plan of a change that touches what a user sees SHALL spike its screens as self-contained HTML files under the change's `spikes/` folder, SHALL get each screen approved by whoever can decide it (`@approved`), and SHALL write the journeys through it in plain words; it SHALL NOT write the product's code. The spike workstream SHALL build those screens first, from the approved spikes and against stub controllers, and SHALL write the end-to-end tests of their journeys. When it later replaces its stubs with the real controllers over the core, the same tests SHALL keep passing, the doubles sitting at the adapters.
 
@@ -18,7 +18,7 @@ A schema whose platform is `web` SHALL declare a spike workstream. The plan of a
 
 ### Decision: phases-in-one-run · A started implementation builds every pending phase in one run
 
-@origin:2026-12-05-gate-waits-on-work-in-flight @applies:phases @enforced:implement-skill,completion-gate @by:agent
+[@origin:2026-12-05-gate-waits-on-work-in-flight](https://github.com/aquine-kujaruk/openspec-schemas/issues/315) @applies:phases @enforced:implement-skill,completion-gate @by:agent
 
 The main agent SHALL start in the checkout of the approved plan, build its pending phases in order, close each with its verification task and continue through verification. On an attempted stop, a passing phase with pending work SHALL return the next action, unless the main agent declared with `factory stage wait` that the phase waits on a helper building it or on the person. Feedback, a check that repeatedly fails, input only the person can give and a phase a helper is building remain valid stops. The completion gate SHALL hold only the session that started the stage, when the stage records one.
 
@@ -26,7 +26,7 @@ The main agent SHALL start in the checkout of the approved plan, build its pendi
 
 ### Decision: decisions-name-who-took-them · Every decision a change writes says whether the person or the agent took it
 
-@origin:2026-11-17-approve-then-implement @applies:schemas,phases,toolkit @enforced:decision-authored @by:person
+[@origin:2026-11-17-approve-then-implement](https://github.com/aquine-kujaruk/openspec-schemas/issues/119) @applies:schemas,phases,toolkit @enforced:decision-authored @by:person
 
 Every decision a change writes SHALL carry `@by:person` or `@by:agent`: each line under the plan's Decisions, each architecture decision, procedure and screen, and each requirement a delta spec adds or modifies. Validation SHALL report a change not ready while one lacks it, and archiving SHALL keep it in what it consolidates.
 
@@ -34,7 +34,7 @@ Every decision a change writes SHALL carry `@by:person` or `@by:agent`: each lin
 
 ### Decision: approve-then-implement · The person's approval is the plan's last question and starts the implementation where the project says
 
-@origin:2026-11-17-approve-then-implement @applies:phases,schemas,toolkit @enforced:plan-approved,handoff-spec @by:person
+[@origin:2026-11-17-approve-then-implement](https://github.com/aquine-kujaruk/openspec-schemas/issues/119) @applies:phases,schemas,toolkit @enforced:plan-approved,handoff-spec @by:person
 
 The plan SHALL end with the person's approval as its last open question, shown with links to the change's artifacts themselves. A change SHALL NOT be ready until its plan records that approval. Once approved, the change SHALL be handed in the same turn to the implementation the project configures: the same session by default, or a command the project names.
 
@@ -42,7 +42,7 @@ The plan SHALL end with the person's approval as its last open question, shown w
 
 ### Decision: read-in-your-language · Artifacts are shown in the person's language and kept in English
 
-@origin:2026-11-17-approve-then-implement @applies:phases,toolkit @enforced:reading-spec @by:person
+[@origin:2026-11-17-approve-then-implement](https://github.com/aquine-kujaruk/openspec-schemas/issues/119) @applies:phases,toolkit @enforced:reading-spec @by:person
 
 The artifacts of `openspec/` SHALL stay in English in the repository. When a language other than English is configured, by the project or by the person's environment, every artifact the agent shows the person SHALL be shown as a copy translated into that language, kept under the system's temporary folder and never in the repository, translated by a small, fast model, with code, identifiers, names, tags and the specs' keywords left in English.
 
@@ -50,7 +50,7 @@ The artifacts of `openspec/` SHALL stay in English in the repository. When a lan
 
 ### Decision: archive-is-history · Consolidated artifacts are the reference; archived changes are context
 
-@origin:2026-11-29-the-archive-is-history @applies:flow @enforced:plan-skill,write-guard @by:person
+[@origin:2026-11-29-the-archive-is-history](https://github.com/aquine-kujaruk/openspec-schemas/issues/230) @applies:flow @enforced:plan-skill,write-guard @by:person
 
 Planning and exploration SHALL take as reference only the consolidated specs, decisions and procedures. Archived changes SHALL be immutable and read only for context. Between two archived changes that disagree on something never consolidated, the newer SHALL win. A change that disagrees with something consolidated SHALL modify it.
 
@@ -58,7 +58,7 @@ Planning and exploration SHALL take as reference only the consolidated specs, de
 
 ### Decision: decisions-are-multimodal · A decision better seen than read is decided on its spike
 
-@origin:2026-11-30-decisions-are-multimodal @applies:phases,schemas @enforced:decision-spike-held,plan-skill @by:person
+[@origin:2026-11-30-decisions-are-multimodal](https://github.com/aquine-kujaruk/openspec-schemas/issues/247) @applies:phases,schemas @enforced:decision-spike-held,plan-skill @by:person
 
 A decision of any schema's change MAY be written as a spike: a file under the change's `spikes/` folder a self-contained HTML page by default, or an image, an audio or a video when a page cannot show the decision. The plan phase SHALL make it while the question is open, SHALL show it to the person where they decide, SHALL take their notes on it as their answer, and SHALL name it on the decision it settles with `@spike:spikes/<file>`. A spike SHALL NOT be written after the decision it shows was taken. A spike that holds text SHALL be read through a reading copy; one that holds none SHALL be shown as it is.
 
@@ -66,7 +66,7 @@ A decision of any schema's change MAY be written as a spike: a file under the ch
 
 ### Decision: artifacts-are-declared · A change holds only the files its schema declares
 
-@origin:2026-12-01-artifacts-are-declared @applies:schemas,phases,factory @enforced:authorize-write,change-holds-declared-files,openspec-adapter @by:person
+[@origin:2026-12-01-artifacts-are-declared](https://github.com/aquine-kujaruk/openspec-schemas/issues/272) @applies:schemas,phases,factory @enforced:authorize-write,change-holds-declared-files,openspec-adapter @by:person
 
 Every file a change folder holds SHALL be declared by the change's schema, as an artifact or as a record a phase writes, with its path and the phase that writes it. An agent SHALL NOT write, and the factory SHALL NOT write, any other file into a change. When something has no declared place, whoever needs to keep it SHALL stop and ask the person where it belongs. Validation SHALL report an open change that holds an undeclared file.
 
@@ -74,7 +74,7 @@ Every file a change folder holds SHALL be declared by the change's schema, as an
 
 ### Decision: tasks-are-the-route · A plan's tasks are the implementer's route, written where their context is
 
-@origin:2026-12-01-tasks-woven-into-the-plan @applies:schemas,phases @enforced:plan-instruction,task-is-one-step @by:person
+[@origin:2026-12-01-tasks-woven-into-the-plan](https://github.com/aquine-kujaruk/openspec-schemas/issues/301) @applies:schemas,phases @enforced:plan-instruction,task-is-one-step @by:person
 
 A plan's tasks SHALL be the route the planner leaves the implementer: one step per file, object, setting or command, of every kind the change needs, whether or not a test covers it. Each task SHALL sit in its phase's text where the context and the decision behind it are written, and the text SHALL say in plain words which tasks go in series and which may go in parallel. A task SHALL name a workstream only when it writes product code inside that workstream.
 
@@ -82,7 +82,7 @@ A plan's tasks SHALL be the route the planner leaves the implementer: one step p
 
 ### Decision: migrations-are-asked · How a product migrates is the person's decision
 
-@origin:2026-12-01-legacy-products @applies:phases,schemas @enforced:question-policy @by:person
+[@origin:2026-12-01-legacy-products](https://github.com/aquine-kujaruk/openspec-schemas/issues/287) @applies:phases,schemas @enforced:question-policy @by:person
 
 When a change moves a product to a schema, or a schema version, that breaks much of its code, the plan SHALL ask the person whether to adapt the product in place or to rebuild it beside a legacy product, and, when the migration ends, whether the legacy product is deleted or kept.
 
@@ -90,7 +90,7 @@ When a change moves a product to a schema, or a schema version, that breaks much
 
 ### Decision: change-in-own-worktree · Each session works its change in a worktree of its own
 
-@origin:2026-12-11-worktree-outside-the-projects @applies:phases,schemas @enforced:flow-instruction @by:person
+[@origin:2026-12-11-worktree-outside-the-projects](https://github.com/aquine-kujaruk/openspec-schemas/issues/353) @applies:phases,schemas @enforced:flow-instruction @by:person
 
 An agent session SHALL plan and build each change in a git worktree of its own, on that change's branch, and SHALL work only there. It SHALL NOT switch the branch of a checkout another session may be using. When the checkout it started in is not on its change's branch, it SHALL create a worktree instead, at `~/.worktrees/<repo>/<branch>`, never beside the original checkout or inside it. In a new worktree it SHALL run `pnpm install` and `pnpm exec factory equipment inspect --fix` before anything else. Once the change is archived and its pull request merged into `main`, it SHALL remove the worktree and its branch (`git worktree remove`, `git branch -d`, `git worktree prune`) and run `git pull --ff-only` in the original checkout.
 
@@ -98,7 +98,7 @@ An agent session SHALL plan and build each change in a git worktree of its own, 
 
 ### Decision: web-proves-each-workstream-apart · Each workstream of a web change proves itself before verify joins them
 
-@origin:2026-12-06-clean-react-pages @applies:schemas,phases @enforced:screens-walked,contract-test-targets-adapter,verify-skill @by:person
+[@origin:2026-12-06-clean-react-pages](https://github.com/aquine-kujaruk/openspec-schemas/issues/329) @applies:schemas,phases @enforced:screens-walked,contract-test-targets-adapter,verify-skill @by:person
 
 In a web change, `react-framework` SHALL test every page in each of its failure states over the in-memory adapters, with each operation switchable to fail by the end-to-end test. `adapters` SHALL test every HTTP adapter against the real API, composed in-process when the repository holds it. The core SHALL keep its acceptance tests. Before delivery, verify SHALL walk every action of the app in the real local app, against the local API and the data it already holds.
 
@@ -106,7 +106,7 @@ In a web change, `react-framework` SHALL test every page in each of its failure 
 
 ### Decision: changes-live-where-configured · Changes live where the project says, open and archived
 
-@origin:2026-12-08-archive-lives-in-github @applies:factory,phases @enforced:publish-artifacts-acceptance,fetch-artifacts-acceptance,standardize-work-order-acceptance,move-archive-acceptance,completion-gate @by:person
+[@origin:2026-12-08-archive-lives-in-github](https://github.com/aquine-kujaruk/openspec-schemas/issues/339) @applies:factory,phases @enforced:publish-artifacts-acceptance,fetch-artifacts-acceptance,standardize-work-order-acceptance,move-archive-acceptance,completion-gate @by:person
 
 A change SHALL live, open and archived, in the place its project configures: the local folder, or GitHub as one issue per plan with one sub-issue per phase. In GitHub, the files under `openspec/changes/` SHALL be a working copy that publishes to the issues, is rebuilt from them without loss and leaves the repository when the change is archived. What stands (specs, decisions, procedures) SHALL live in the repository, and each block SHALL link the plan that last wrote it. The path of a delta spec SHALL say which standing spec it goes to; a label SHALL only help to find it.
 
@@ -114,7 +114,7 @@ A change SHALL live, open and archived, in the place its project configures: the
 
 ### Decision: decisions-enter-the-plan-as-taken · A decision enters the plan the moment it is taken
 
-@origin:2026-12-08-multi-part-intentions-in-one-session @applies:phases @enforced:plan-skill,completion-gate @by:person
+[@origin:2026-12-08-multi-part-intentions-in-one-session](https://github.com/aquine-kujaruk/openspec-schemas/issues/347) @applies:phases @enforced:plan-skill,completion-gate @by:person
 
 A phase SHALL write each decision in the change's artifacts in the step that receives it, before asking or showing anything else, whatever the channel it came through and wherever the artifacts live. It SHALL NOT gather decisions to write them at the end. When an intention has several parts, the plan phase SHALL decide all of them with the person in one design session before it opens any change, SHALL write each decision in that session's synthesis the moment it is taken, and SHALL then open the changes from the synthesis, each linking it and the others.
 
@@ -122,7 +122,7 @@ A phase SHALL write each decision in the change's artifacts in the step that rec
 
 ### Decision: nothing-temporary-is-left · What serves one run is deleted when that run ends
 
-@origin:2026-12-24-leftovers-are-deleted @applies:phases,schemas @enforced:flow-instruction @by:person
+[@origin:2026-12-24-leftovers-are-deleted](https://github.com/aquine-kujaruk/openspec-schemas/issues/362) @applies:phases,schemas @enforced:flow-instruction @by:person
 
 On a person's machine, an agent session SHALL delete whatever it created for one run or one investigation, in the turn that stops needing it and also when the run fails: caches, build output, reports, screenshots, logs, downloads, throwaway databases, programs it started and folders under the system's temporary folder. A file that git ignores is still left behind. With the worktree of a merged change it SHALL delete what `factory` kept for that change under the temporary folder. It SHALL ask before it deletes what a person provided, what another session uses or what exists nowhere else. A check or a command of the package SHALL delete the temporary folders it creates, except the ones it hands to the agent.
 

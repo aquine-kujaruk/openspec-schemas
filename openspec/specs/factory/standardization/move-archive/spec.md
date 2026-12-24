@@ -7,7 +7,7 @@ Moving the changes a project archived in its folder to GitHub, so a project that
 
 ### Requirement: The archive of the folder moves to GitHub
 
-`@by:person` `@origin:2026-12-08-archive-lives-in-github`
+`@by:person` [`@origin:2026-12-08-archive-lives-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/339)
 
 In a project whose artifacts live in GitHub, moving the archive SHALL write each archived change of the folder, the oldest first, as a closed plan marked as archived, with its phases closed too, and SHALL then remove it from the folder. In a project whose artifacts live in the local folder it SHALL move nothing and say so.
 
@@ -29,7 +29,7 @@ In a project whose artifacts live in GitHub, moving the archive SHALL write each
 
 ### Requirement: What stands links the plan that last wrote it
 
-`@by:person` `@origin:2026-12-08-archive-lives-in-github`
+`@by:person` [`@origin:2026-12-08-archive-lives-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/339)
 
 Moving an archived change SHALL link its issue from each consolidated decision and procedure whose origin it is, and from each standing requirement it was the last to add, rewrite or rename.
 
@@ -50,7 +50,7 @@ Moving an archived change SHALL link its issue from each consolidated decision a
 
 ### Requirement: A change that cannot move stays in the folder
 
-`@by:agent` `@origin:2026-12-08-archive-lives-in-github`
+`@by:agent` [`@origin:2026-12-08-archive-lives-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/339)
 
 A change whose issues would not give its files back, whose text does not fit in an issue, or that holds a file in no commit SHALL stay in the folder with the reason, and the others SHALL move. Moving again SHALL go on with what is left and SHALL create no second plan for a change.
 

@@ -45,7 +45,7 @@ The plan phase SHALL write the change's first proposal from its own decisions be
 
 ### Requirement: Each answer updates the artifacts at once
 
-`@by:person`
+`@by:person` [`@origin:2026-12-08-phases-write-to-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/351)
 
 When the person answers open questions, or takes a decision without being asked, the plan phase SHALL record each decision in the artifacts in that same update, tagged as taken by the person, and SHALL remove its question from the plan. It SHALL do so before it asks or shows anything else, whether the answer came in the conversation or on a design session's page. It SHALL NOT wait for a synthesis, for the rest of the answers or for the approval. For an intention with several parts, decided before any change opens, the artifact that receives each decision SHALL be the session's synthesis. In a project whose artifacts live in GitHub, the update SHALL be published in that same step.
 
@@ -121,7 +121,7 @@ While planning, the plan phase SHALL read the consolidated decisions and procedu
 
 ### Requirement: The schema's question policy decides what reaches the person
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-legacy-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/287)
 
 The plan phase SHALL list a decision as an open question when the schema's question policy reserves it for the person, and SHALL decide it alone otherwise, recording the alternative it discarded. Under the policy `ask-on-commitment`, the person is asked about behaviour the consolidated specs do not settle, about every decision that binds future changes, and about replacing or removing a standing decision. When a change moves a product to a schema, or to a schema version, that breaks much of its code, the person is also asked how to migrate it, adapting it in place or rebuilding it beside a legacy product, and, when it ends, whether the legacy product is deleted or kept.
 
@@ -165,6 +165,8 @@ Every change the plan phase opens SHALL have a plan. It SHALL have delta specs o
 
 ### Requirement: A change is opened with the schema its intention calls for
 
+[`@origin:2026-11-15-products-per-folder`](https://github.com/aquine-kujaruk/openspec-schemas/issues/94)
+
 The plan phase SHALL open each change with one of the schemas the project has: the one whose stated use covers the intention. When an intention needs more than one schema, the plan phase SHALL open one change per schema, and each change SHALL link the others. In a project with products, the plan phase SHALL open one change per product the intention touches, each named with its product and made with that product's schema, and each change SHALL link the others. When no schema of the project covers the intention, the plan phase SHALL open no change and SHALL tell the person which schemas the project has.
 
 #### Scenario Outline: an intention to `<intention>` opens changes with the schemas `<opened>`
@@ -197,6 +199,8 @@ The plan phase SHALL open each change with one of the schemas the project has: t
 
 ### Requirement: Every access the change will need is probed while planning
 
+[`@origin:2026-11-16-probe-resources-while-planning`](https://github.com/aquine-kujaruk/openspec-schemas/issues/112)
+
 Before the plan is ready, the plan phase SHALL probe each access the change will use with a minimal authenticated read and SHALL write it as an access procedure, reusing a standing one when the runbooks hold it. What the probe lacks SHALL be listed as an open question: a missing key, a refused authentication, a command the agent's permissions refuse, or a call in production the person has not approved. When the person declines to configure it, the plan phase SHALL keep the access procedure, mark it declined and remove the question, so the change can be ready. An access that a linked change builds SHALL NOT be probed.
 
 #### Scenario Outline: probing `<resource>`, which `<outcome>`, leaves its procedure `<procedure>` and `<open>` open question(s)
@@ -222,6 +226,8 @@ Before the plan is ready, the plan phase SHALL probe each access the change will
 
 ### Requirement: The agent's permissions are probed unless it plans unrestricted
 
+[`@origin:2026-11-16-probe-resources-while-planning`](https://github.com/aquine-kujaruk/openspec-schemas/issues/112)
+
 The plan phase SHALL run its probes under the agent's real permissions. When the agent plans in an auto or bypass permission mode, the plan phase SHALL NOT check permissions, unless the person asks it to.
 
 #### Scenario Outline: planning in `<mode>` mode with the person asking `<asked>` checks permissions `<checked>`
@@ -242,6 +248,8 @@ The plan phase SHALL run its probes under the agent's real permissions. When the
 
 ### Requirement: What the probes observed is handed to the implementation
 
+[`@origin:2026-11-16-probe-resources-while-planning`](https://github.com/aquine-kujaruk/openspec-schemas/issues/112)
+
 The plan phase SHALL write each fact its probes observed under the plan's Findings, with the source it came from and the date it was seen.
 
 #### Scenario Outline: `<facts>` observed fact(s) leave `<facts>` finding(s) with source and date
@@ -259,7 +267,7 @@ The plan phase SHALL write each fact its probes observed under the plan's Findin
 
 ### Requirement: A web change's screens are spiked while planning
 
-`@by:person`
+`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
 
 When the change's schema declares a spike workstream and the change touches what a user sees, the plan phase SHALL spike its screens as throwaway HTML files under the change's `spikes/` folder: each one self-contained, opened without a build, a server or the product, painting the literal data the screens show in the product's own words, and walking through each journey. The plan phase SHALL list each screen under `## Screens`, naming its spike and the page the implementation will build, with every journey through it written in plain words and, after the journeys, what the page shows when each operation it calls fails; its spike SHALL paint those failure states. The plan phase SHALL NOT write the product's code: a product with no source yet is spiked like any other. A screen is a visual decision: when a convention or a standing screen settles it, the agent SHALL approve it from a spike with one variant and say so under Decisions; when it is the person's, its spike SHALL offer several structurally different variants and it SHALL be an open question; the person picks one or asks for changes, which the plan phase applies before asking again, and once approved the spike keeps only the variant the person approved. The person MAY decline to see it; the screen is then tagged `@approved:declined`. The data a spike paints SHALL be the data the in-memory adapters of the end-to-end environment are seeded with.
 
@@ -325,6 +333,8 @@ When the change's schema declares a spike workstream and the change touches what
 
 ### Requirement: A runbook setup flags as suspect is investigated while planning
 
+[`@origin:2026-11-17-suspect-runbooks`](https://github.com/aquine-kujaruk/openspec-schemas/issues/145)
+
 For each procedure setup reports as `suspect`, the plan phase SHALL find out when what the runbook runs left the project and what replaced it, and SHALL write it under Findings. When the intention being planned left the runbook stale or touches its topic, the plan SHALL carry the procedure tagged with what the change does to it. When the intention is unrelated and the investigation is conclusive, the plan phase SHALL open a change of its own holding only that procedure, so tagged, with no delta spec and no phase, and SHALL tell the person it is ready. Otherwise it SHALL open no change for it and SHALL tell the person what it found. The plan phase SHALL NOT write the consolidated runbook itself.
 
 #### Scenario Outline: the suspect `<slug>`, found `<finding>`, ends with `<outcome>`
@@ -345,7 +355,7 @@ For each procedure setup reports as `suspect`, the plan phase SHALL find out whe
 
 ### Requirement: The person's approval is the plan's last question and shows the artifacts themselves
 
-`@by:person`
+`@by:person` [`@origin:2026-11-17-approve-then-implement`](https://github.com/aquine-kujaruk/openspec-schemas/issues/119)
 
 From the first proposal on, the last open question of a plan SHALL ask the person to approve it, and SHALL link the change's plan, each of its delta specs and each of its spikes, so that the person reads the artifacts and not a summary of them. An approval SHALL be recorded in the plan with its date. When an answer given with the approval picks another option than the plan proposed, the plan phase SHALL update the artifacts, SHALL NOT record the approval, and SHALL ask it again.
 
@@ -380,7 +390,7 @@ From the first proposal on, the last open question of a plan SHALL ask the perso
 
 ### Requirement: An approved plan goes on to the implementation in the same turn
 
-`@by:person`
+`@by:person` [`@origin:2026-11-17-approve-then-implement`](https://github.com/aquine-kujaruk/openspec-schemas/issues/119)
 
 Once the plan is approved and the change is ready, the plan phase SHALL hand the change to the implementation the project configures in that same turn, without asking the person again.
 
@@ -422,7 +432,7 @@ When a change adds or changes a saga of a backend product, the plan SHALL draw i
 
 ### Requirement: Planning stands on what is consolidated, and the archive is history
 
-`@by:person` `@origin:2026-12-08-phases-use-archive-in-github`
+`@by:person` [`@origin:2026-12-08-phases-use-archive-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/349)
 
 While planning or exploring, the agent SHALL take as reference only what stands: the consolidated specs, decisions and procedures. An archived change SHALL be read only for context, to learn how something came to stand, in the place its project keeps it: the archive of the repository or the closed plans of GitHub. It SHALL NOT be cited as the rule a change follows. When two archived changes disagree on something that was never consolidated, the newer one SHALL win, because it was written knowing the older. When what they discuss is consolidated, the consolidated artifact SHALL govern, and a change that disagrees with it SHALL modify it. No agent SHALL edit an archived change.
 
@@ -455,7 +465,7 @@ While planning or exploring, the agent SHALL take as reference only what stands:
 
 ### Requirement: A plan lists one task per step a verifier checks
 
-`@by:person`
+`@by:person` [`@origin:2026-11-29-plan-tasks-small-and-checkable`](https://github.com/aquine-kujaruk/openspec-schemas/issues/223)
 
 The plan instruction SHALL tell the agent to write one task per file, object or command a phase changes, each naming in backticks what it changes and saying what is true once it is done, and to close each phase with a task naming the command that verifies it. A task that would change several objects SHALL be split into one task per object. The instruction SHALL show one task that is too broad beside the tasks that replace it.
 
@@ -468,7 +478,7 @@ The plan instruction SHALL tell the agent to write one task per file, object or 
 
 ### Requirement: A decision better seen than read is decided on its spike
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-decisions-are-multimodal`](https://github.com/aquine-kujaruk/openspec-schemas/issues/247)
 
 When a decision of any schema's change is better seen or heard than read (a screen, a layout, a diagram, a sound, a motion), the plan phase SHALL make its spike while the question is open: a file under the change's `spikes/` folder a self-contained HTML page by default, or an image, an audio or a video when a page cannot show the decision. It SHALL show the spike to the person where they decide, on the design session's page when the plan is decided there and linked beside the question otherwise, SHALL take the person's notes on it as their answer, apply them and show it again, and SHALL record the decision under Decisions tagged `@spike:spikes/<file>` once the person approves it. A spike SHALL NOT be written after the decision it shows was taken. A web change's screens stay under `## Screens`, each one a decision whose spike is an HTML page.
 
@@ -489,7 +499,7 @@ When a decision of any schema's change is better seen or heard than read (a scre
 
 ### Requirement: A change that creates or renames modules discovers the domain with the person first
 
-`@by:person`
+`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
 
 When a change of a product that is not web creates the product's modules, adds a module or renames one, the plan phase SHALL first run a light domain discovery with the person, before it writes any module into the plan: the events of the process the product serves, the commands that cause them, the concepts that change together, and the bounded contexts they group into, each asked as a question. Each module the plan then names SHALL be one of those contexts, recorded under Decisions tagged `@by:person`. The plan SHALL NOT name a module after a layer, nor carry a module the agent chose alone. A change that only works inside modules that already stand runs no discovery.
 
@@ -510,7 +520,7 @@ When a change of a product that is not web creates the product's modules, adds a
 
 ### Requirement: Each session works its change in a worktree of its own
 
-`@by:person`
+`@by:person` [`@origin:2026-12-11-worktree-outside-the-projects`](https://github.com/aquine-kujaruk/openspec-schemas/issues/353)
 
 The flow instruction the package installs SHALL tell the agent to plan and build each change in a git worktree of its own, on the change's own branch, and to work only there. It SHALL tell the agent never to switch the branch of a checkout another session may be using, and to create a worktree instead when the checkout it started in is not on its change's branch, at `~/.worktrees/<repo>/<branch>`, never beside the original checkout or inside it. It SHALL tell the agent to run `pnpm install` and `pnpm exec factory equipment inspect --fix` in a new worktree, which restore what git does not carry. It SHALL tell the agent to remove the worktree and its branch once the change is archived and its pull request merged into `main`, and to update the original checkout.
 
@@ -526,7 +536,7 @@ The flow instruction the package installs SHALL tell the agent to plan and build
 
 ### Requirement: The plan instruction names a delta spec by its path
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-05-proves-names-the-change-spec`](https://github.com/aquine-kujaruk/openspec-schemas/issues/320)
 
 The plan instruction and the plan template SHALL tell the agent to name, on a phase's `**Proves**` line, each delta spec by its path under the change's `specs/` folder without `/spec.md`, `<product>/<module>/<use-case>` in a project with products, and to leave the line out when the phase proves no delta spec.
 
@@ -539,7 +549,7 @@ The plan instruction and the plan template SHALL tell the agent to name, on a ph
 
 ### Requirement: The plan instruction says how verify proves a task
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-05-tasks-say-what-they-leave-unchanged`](https://github.com/aquine-kujaruk/openspec-schemas/issues/322)
 
 The plan instruction SHALL tell the agent that a task names in backticks what it changes and MAY name what it reads, that verify proves a ticked task when one path it names changed, or when every path it names is deleted by the task, ignored by git or outside the repository, and that a task which may change nothing ends with `@unchanged` and names the command that checks it.
 
@@ -552,7 +562,7 @@ The plan instruction SHALL tell the agent that a task names in backticks what it
 
 ### Requirement: The delta spec instruction says what a removed requirement holds
 
-`@by:person`
+`@by:person` [`@origin:2026-12-05-validate-removed-requirements`](https://github.com/aquine-kujaruk/openspec-schemas/issues/324)
 
 The instruction and the template of the delta specs SHALL tell the agent that a requirement under `## REMOVED Requirements` holds only its `### Requirement:` heading, with its tags on a line above it, and that the reason it is removed goes in the plan. The instruction SHALL ask for the line that says who decided a requirement only on the requirements a delta spec adds or modifies.
 
@@ -566,7 +576,7 @@ The instruction and the template of the delta specs SHALL tell the agent that a 
 
 ### Requirement: A web change that creates or renames modules asks the person the page map first
 
-`@by:person`
+`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
 
 When a change of a web product creates the product's modules, adds a module or renames one, the plan phase SHALL first ask the person for the page map, before it writes any module into the plan: the pages the product has, what each one shows and lets the person do, and which pages show the same data, each asked as a question. Each module the plan then names SHALL be one family of views over the same data, named after what those views show, and recorded under Decisions tagged `@by:person`. The shell with its navigation, the router and the notices SHALL live in `shared`, never in a module. The plan SHALL NOT cut one module for the whole app, nor name a module after a layer. A change that only works inside modules that already stand runs no discovery.
 
@@ -587,7 +597,7 @@ When a change of a web product creates the product's modules, adds a module or r
 
 ### Requirement: A web change carries the walk of every action of the app
 
-`@by:person`
+`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
 
 When a change lists screens, its plan SHALL carry the product's procedure of topic `local-walk`, tagged `@purpose:operate` and `@env:local`: `@adds` when the product's runbooks do not hold it yet, `@modifies` otherwise. Its steps SHALL be every action of every page of the app, each with the result it leaves, with the actions of the change's screens added or changed. The procedure SHALL serve the product with its `local-run` procedure in development mode, with its HTTP adapters against the local API and the data that API already holds, never with the in-memory adapters of the end-to-end environment.
 
@@ -608,7 +618,7 @@ When a change lists screens, its plan SHALL carry the product's procedure of top
 
 ### Requirement: An intention with several parts is decided in one session before any change opens
 
-`@by:person`
+`@by:person` [`@origin:2026-12-08-multi-part-intentions-in-one-session`](https://github.com/aquine-kujaruk/openspec-schemas/issues/347)
 
 When an intention has several parts to resolve, so that it would open more than one change, the plan phase SHALL take every decision of every part with the person in one `hash-it-out` session before it opens any change. It SHALL NOT plan one part and leave the others for another session. It SHALL save one synthesis that covers every part, and SHALL then open the changes from it, each linking the synthesis and the other changes, to be built in the background as `work-order dispatch` says. An intention with one part SHALL keep the flow it has, and this rule SHALL NOT turn on any runner.
 
@@ -629,7 +639,7 @@ When an intention has several parts to resolve, so that it would open more than 
 
 ### Requirement: What serves one run is deleted when that run ends
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-leftovers-are-deleted`](https://github.com/aquine-kujaruk/openspec-schemas/issues/362)
 
 The flow instruction the package installs SHALL tell the agent to delete, on a person's machine, whatever it created for one run or one investigation, in the turn that stops needing it and also when the run fails. It SHALL say that a file git ignores is still left behind. It SHALL tell the agent to delete, together with the worktree of a merged change, what the command kept for that change under the system's temporary folder. It SHALL tell the agent to ask before deleting what a person provided, what another session uses or what exists nowhere else.
 
@@ -644,7 +654,7 @@ The flow instruction the package installs SHALL tell the agent to delete, on a p
 
 ### Requirement: What the schema gives no place or kind is never written somewhere else
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 The flow instruction the package installs SHALL tell the agent that, when what it is about to write has no place or no kind in the schema, or breaks one of its rules, it never writes it somewhere else. It SHALL tell the agent to hand its reason for leaving the rule to a separate agent to review and, only if the reason stands, to ask the person, saying what the thing is, the name it proposes for it and the evidence that the design should change.
 
@@ -658,7 +668,7 @@ The flow instruction the package installs SHALL tell the agent that, when what i
 
 ### Requirement: A backend change that adds or changes an entry carries the walk of every call it answers
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 The plan instruction of `clean-backend` SHALL say that each workstream proves itself with the kind of test of its layer: acceptance and unit tests for the core, and integration tests for infrastructure, one per repository implementation and one contract test per adapter against the real system. It SHALL say that the framework of a backend has no kind of test, on purpose, and that no task writes one, there or anywhere else. It SHALL say that a change that adds or changes a route or another entry carries the product's procedure of topic `local-walk`, tagged `@purpose:operate` and `@env:local`: `@adds` the first time, `@modifies` after. Its steps SHALL be every call that entry answers, each with the answer it gives, refusals included. It SHALL say that verify carries the procedure out on the real local product and that the agent repeats it against production after the deploy.
 

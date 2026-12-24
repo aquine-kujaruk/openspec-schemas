@@ -2,7 +2,7 @@
 
 ### Procedure: maintain-architecture-rules · Read, change and verify a Clean Core rule
 
-@origin:2026-12-01-clean-backend-transports @env:local @by:agent
+[@origin:2026-12-01-clean-backend-transports](https://github.com/aquine-kujaruk/openspec-schemas/issues/278) @env:local @by:agent
 
 **When** A maintainer investigates a diagnostic or adds, tightens, relaxes or retires an architectural rule.
 

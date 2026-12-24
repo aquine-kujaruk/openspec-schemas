@@ -12,7 +12,7 @@ Every rule is verified against the cases in `schemas/<schema>/workstreams/<works
 
 ### Requirement: modules-are-isolated · modules do not import one another
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 A file in module A SHALL NOT import a file of module B; what two modules need lives in `shared`. In a product with module packages the tests of a module are files of that module: a test SHALL import the fixtures of `shared`'s test roots and SHALL NOT import a fixture of another module.
 
@@ -92,7 +92,7 @@ Every file in `src` SHALL match the folder of some layer: no invented folders.
 
 ### Requirement: no-tests-in-src · src holds no test
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-modules-are-packages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/295)
 
 No file among a module's layers SHALL be named `*.test.ts` or `*.spec.ts`: testing lives in the test roots by kind. In a product whose modules are packages, those roots sit inside each module, under `<module>/test/<kind>/`, and a test there SHALL NOT break this rule; a test anywhere else under the modules root SHALL.
 
@@ -110,7 +110,7 @@ No file among a module's layers SHALL be named `*.test.ts` or `*.spec.ts`: testi
 
 ### Requirement: schema-package-only-at-boundaries · the schema package is imported only where shapes are declared
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 A file of the core SHALL import the schema package the configuration names only in `domain/schemas`, `infrastructure/adapter-interfaces` or `infrastructure/adapters`: a domain schema, an adapter interface shape or a raw resource shape. Entities, value objects, exceptions, use cases and repositories receive validated types and never parse.
 
@@ -130,7 +130,7 @@ A file of the core SHALL import the schema package the configuration names only 
 
 ### Requirement: no-any-in-core · the core declares no any
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
 
 No file in `domain`, `application`, `infrastructure/repository-implementations` or `infrastructure/adapter-interfaces` SHALL use the `any` type: raw external data enters typed as unknown records in adapters and leaves the adapter interface validated. Adapters and the entry are the boundary and keep their freedom.
 
@@ -196,7 +196,7 @@ The reference module of the workstream that owns this layer, assembled from the 
 
 ### Requirement: A module check reports findings on the selected module
 
-`@by:person`
+`@by:person` [`@origin:2026-11-17-scope-check-to-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/142)
 
 A check scoped to a module SHALL report its architecture findings on the code and tests of that module, including any cycle it participates in. Whole-product checks and freshness of generated files SHALL still run when the check is unscoped.
 
@@ -216,7 +216,7 @@ A check scoped to a module SHALL report its architecture findings on the code an
 
 ### Requirement: code-breathes · statements are separated by blank lines
 
-`@by:person`
+`@by:person` [`@origin:2026-11-28-code-breathes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/192)
 
 A statement SHALL be separated from the statement before it by a blank line when either of them spans several lines, and a `return` or `throw` that is not alone in its block SHALL always be apart. Single-line declarations and imports MAY stay together. A class member SHALL be separated from the member before it by a blank line, except a field declaration that follows another field declaration.
 
@@ -237,7 +237,7 @@ A statement SHALL be separated from the statement before it by a blank line when
 
 ### Requirement: identifiers-are-words · every identifier is a whole word
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-names-say-what-they-are`](https://github.com/aquine-kujaruk/openspec-schemas/issues/260)
 
 Every identifier the product declares (a variable, a parameter, a property, a function, a class, a type) SHALL be at least three characters long. Only `i` and `j` are allowed as loop counters, and `id` as the identity of an entity. An abbreviation of a word (`cfg`, `pkg`, `idx`, `msg`) SHALL be judged by rubric row S29.
 
@@ -256,7 +256,7 @@ Every identifier the product declares (a variable, a parameter, a property, a fu
 
 ### Requirement: module-name-is-not-a-layer · a module is never named after a layer
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-modules-are-bounded-contexts`](https://github.com/aquine-kujaruk/openspec-schemas/issues/291)
 
 No module SHALL be named `framework`, `domain`, `application` or `infrastructure`: those are the layers every module holds, and a module is named for its bounded context. `shared` stays the one reserved module that holds what two modules use.
 
@@ -275,7 +275,7 @@ No module SHALL be named `framework`, `domain`, `application` or `infrastructure
 
 ### Requirement: tests-live-in-their-module · with module packages a test lives in its module
 
-`@by:person`
+`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
 
 In a product with module packages, no file SHALL live in the folder the product's test roots shared while its modules were folders, `test/` at the defaults: a test and the fixtures that support it live in the test roots of a module, and what belongs to no feature module lives in the test roots of `shared`. The check SHALL name each file found there and say where it belongs. A product whose modules are folders SHALL NOT break this rule.
 
@@ -299,7 +299,7 @@ In a product with module packages, no file SHALL live in the folder the product'
 
 ### Requirement: core-names-no-technology · the core is never named after a technology
 
-`@by:person` `@origin:2026-12-24-core-speaks-the-business`
+`@by:person` [`@origin:2026-12-24-core-speaks-the-business`](https://github.com/aquine-kujaruk/openspec-schemas/issues/355)
 
 No module, and no file under its `domain` or `application`, SHALL hold in its name a provider or a protocol of the closed list the rule carries (`github`, `oauth`, `http`, `sql`, `stripe` among them): the core is named for what the business does or holds, and a technology is named only in infrastructure.
 

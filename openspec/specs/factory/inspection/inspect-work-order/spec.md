@@ -270,7 +270,7 @@ For a repository capability with no generated adapter, verify SHALL execute its 
 
 ### Requirement: Verify leaves its evidence outside the change
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-artifacts-are-declared`](https://github.com/aquine-kujaruk/openspec-schemas/issues/272)
 
 The verify phase SHALL record a passing verdict as the digest of the verified code in the change's metadata (`x-verified`), SHALL remove it when the change is not verified, and SHALL write the readable evidence to a file under the system's temporary folder, printing its path, so that it goes into the pull request. It SHALL write no file into the change's folder.
 
@@ -293,7 +293,7 @@ The verify phase SHALL record a passing verdict as the digest of the verified co
 
 ### Requirement: Verify proves each ticked task by what it changes
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-05-verify-proves-what-a-task-changes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/327)
 
 Verify SHALL read every ticked task of the plan and the file paths it names in backticks. A backticked name is a file path when it holds no space or placeholder and ends in a known extension, or names a folder ending in `/`. A bare extension (`.html`) or a folder that neither the base, the branch nor the diff holds is a word, not a path. A ticked task SHALL be proved when at least one path it names differs on the branch from the base the change was opened from. It SHALL also be proved when every path it names is one the branch cannot show as changed:
 

@@ -2,7 +2,7 @@
 
 ### Procedure: release · Publish the next version from main
 
-@origin:2026-11-28-automate-semantic-releases @env:prod @by:person
+[@origin:2026-11-28-automate-semantic-releases](https://github.com/aquine-kujaruk/openspec-schemas/issues/183) @env:prod @by:person
 
 **When** A change lands on main or a prior release needs its package publication retried.
 

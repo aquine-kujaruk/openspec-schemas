@@ -2,7 +2,7 @@
 
 ### Decision: factory-speaks-the-plant-language · The factory's code speaks the language of a plant
 
-@origin:2026-11-28-bounded-contexts-and-sagas @applies:factory @enforced:review @by:person
+[@origin:2026-11-28-bounded-contexts-and-sagas](https://github.com/aquine-kujaruk/openspec-schemas/issues/79) @applies:factory @enforced:review @by:person
 
 The factory's code, its plans and its decisions SHALL name its concepts with these terms, taken from *The Goal*, *The Phoenix Project* and the Toyota Production System and, where they are silent, from a plant's vocabulary, and SHALL NOT use the words each term avoids. The commands follow the resources they act on, noun then verb.
 

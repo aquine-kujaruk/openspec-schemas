@@ -7,7 +7,7 @@ Starting a stage of a change: what the implementer is told to build next and, in
 
 ### Requirement: A stage names the module packages it touches and how to check them
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-modules-are-packages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/295)
 
 When `factory stage start` starts a phase of a change whose product has module packages, it SHALL print, after the tasks, each module the phase touches, with the command that checks that module and every module that depends on it: `pnpm exec vp run --filter "...@<scope>/<module>" check`. A module is touched when the phase's `**Proves**` line names one of its use cases or a task names a path under that module's folder. For a product without module packages it SHALL print no module check.
 
@@ -27,7 +27,7 @@ When `factory stage start` starts a phase of a change whose product has module p
 
 ### Requirement: A stage records the session that starts it
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-05-gate-waits-on-work-in-flight`](https://github.com/aquine-kujaruk/openspec-schemas/issues/315)
 
 When the agent running `factory stage start` exposes its session, starting the stage SHALL record that session as the stage's owner, in the factory state of the checkout and outside the repository. When the agent exposes none, the stage SHALL record no owner.
 

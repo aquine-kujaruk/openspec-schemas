@@ -7,7 +7,7 @@ Giving an implementer that starts with nothing the next approved plan of the pro
 
 ### Requirement: An implementer takes the oldest approved plan nobody is building
 
-`@by:person`
+`@by:person` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 Taking work with no name SHALL choose the oldest open plan that is approved and that nobody is building, SHALL mark it as being built, and SHALL bring its files. When there is none it SHALL take nothing and say so.
 
@@ -29,7 +29,7 @@ Taking work with no name SHALL choose the oldest open plan that is approved and 
 
 ### Requirement: A named plan is taken only when it is free and approved
 
-`@by:agent` `@origin:2026-12-08-archive-lives-in-github`
+`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
 
 Taking a named plan SHALL take it when it is approved, nobody is building it and it is not archived, and SHALL otherwise say why not and take nothing.
 

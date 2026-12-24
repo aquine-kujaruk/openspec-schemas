@@ -28,7 +28,7 @@ Every file under a module's `framework` folder SHALL sit in `framework/controlle
 
 ### Requirement: cli-commands-are-noun-verb · a CLI command names its resource, then the verb
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-clean-backend-transports`](https://github.com/aquine-kujaruk/openspec-schemas/issues/278)
 
 Every route whose source is a CLI command, in a `clean-backend` product whose transports include `cli`, SHALL name a resource followed by a verb (`work-order validate`, `write authorize`), the order the Command Line Interface Guidelines recommend for subcommands; a flat verb (`validate`) SHALL NOT be a command. A route of any other transport (an HTTP path, an MCP tool, a Lambda source) SHALL NOT be judged by this rule.
 
@@ -103,7 +103,7 @@ Every file in a module's `framework/sagas` SHALL be named `<name>.saga.ts` and e
 
 ### Requirement: controller-returns-a-result · a controller returns data and never speaks the transport
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-controllers-only-translate`](https://github.com/aquine-kujaruk/openspec-schemas/issues/242)
 
 A controller method SHALL return a `ControllerResult`: the data its use case or saga produced, the lines to show, and, when it failed, the kind of failure. A controller SHALL NOT write to a terminal, a stream or a response, SHALL NOT return an exit code or a status, and SHALL NOT read the process's arguments, input, working directory or environment: it receives them in its request.
 
@@ -123,7 +123,7 @@ A controller method SHALL return a `ControllerResult`: the data its use case or 
 
 ### Requirement: controller-holds-no-wiring · a controller composes its module directly
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-controllers-only-translate`](https://github.com/aquine-kujaruk/openspec-schemas/issues/242)
 
 A controller file SHALL declare no ports type, no module-level mutable variable and no `configure…` function: it builds its adapters, repositories, use cases and sagas from their classes, as the reference controller does. What every controller needs the same way lives in `BaseController`.
 
@@ -142,7 +142,7 @@ A controller file SHALL declare no ports type, no module-level mutable variable 
 
 ### Requirement: framework-json-has-schema · framework JSON is validated on load
 
-`@by:person`
+`@by:person` [`@origin:2026-11-30-controllers-only-translate`](https://github.com/aquine-kujaruk/openspec-schemas/issues/242)
 
 Every `<name>.json` file in a module's framework SHALL have a sibling `<name>.schema.ts` whose Zod schema validates the configuration on load.
 
@@ -160,7 +160,7 @@ Every `<name>.json` file in a module's framework SHALL have a sibling `<name>.sc
 
 ### Requirement: module-has-a-controller · a module with use cases is reached through a controller
 
-`@by:person`
+`@by:person` [`@origin:2026-12-01-modules-are-bounded-contexts`](https://github.com/aquine-kujaruk/openspec-schemas/issues/291)
 
 Every module other than `shared` that holds a use case under `application/use-cases` SHALL hold a controller under `framework/controllers`, so that the rules on controllers judge it. A module whose use cases no controller exposes breaks the rule in each of its use-case files.
 
