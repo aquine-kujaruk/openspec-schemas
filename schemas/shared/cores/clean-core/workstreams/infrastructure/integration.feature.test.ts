@@ -39,10 +39,22 @@ describe('Feature: Write the integration tests', () => {
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })
+
+    // Line 11
+    test('`fixture-outside-module-folder` breaks integration-test-targets-repository-implementation', async () => {
+      const steps = createSteps()
+
+      // Given the example `fixture-outside-module-folder`
+      await steps.exampleFolder('fixture-outside-module-folder')
+      // When rule `integration-test-targets-repository-implementation` is checked
+      await steps.ruleChecked('integration-test-targets-repository-implementation')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
   })
 
   describe('Rule: A reference module satisfies the integration rules', () => {
-    // Line 26
+    // Line 27
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -56,7 +68,7 @@ describe('Feature: Write the integration tests', () => {
   })
 
   describe('Rule: contract-test-targets-adapter · contract tests target an existing adapter', () => {
-    // Line 37
+    // Line 38
     test('`contract-test-without-adapter` breaks contract-test-targets-adapter', async () => {
       const steps = createSteps()
 
@@ -68,7 +80,7 @@ describe('Feature: Write the integration tests', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 37
+    // Line 38
     test('`contract-test-outside-module-folder` breaks contract-test-targets-adapter', async () => {
       const steps = createSteps()
 

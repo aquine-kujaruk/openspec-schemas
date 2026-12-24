@@ -540,6 +540,7 @@ function createProductCatalog(
       integration: under(root, merged.integration),
       unit: under(root, merged.unit),
       e2e: under(root, merged.e2e),
+      ...(merged.testsOutsideModules ? { testsOutsideModules: merged.testsOutsideModules.map((folder) => under(root, folder)) } : {}),
       entry: merged.entry.map((entry) => under(root, entry)),
       productSpecs,
       allowUnmatched: [

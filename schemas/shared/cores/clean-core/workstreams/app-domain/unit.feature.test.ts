@@ -39,10 +39,22 @@ describe('Feature: architecture/unit Specification', () => {
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })
+
+    // Line 13
+    test('`fixture-outside-module-folder` breaks unit-test-targets-core-file', async () => {
+      const steps = createSteps()
+
+      // Given the example `fixture-outside-module-folder`
+      await steps.exampleFolder('fixture-outside-module-folder')
+      // When rule `unit-test-targets-core-file` is checked
+      await steps.ruleChecked('unit-test-targets-core-file')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
   })
 
   describe('Rule: unit-imports-only-the-core · unit tests import only the domain and the application', () => {
-    // Line 30
+    // Line 31
     test('`test-imports-adapter` breaks unit-imports-only-the-core', async () => {
       const steps = createSteps()
 
@@ -54,7 +66,7 @@ describe('Feature: architecture/unit Specification', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 30
+    // Line 31
     test('`test-imports-repository-implementation` breaks unit-imports-only-the-core', async () => {
       const steps = createSteps()
 
@@ -68,7 +80,7 @@ describe('Feature: architecture/unit Specification', () => {
   })
 
   describe('Rule: A reference module satisfies the unit rules', () => {
-    // Line 46
+    // Line 47
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 

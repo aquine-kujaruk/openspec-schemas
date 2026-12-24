@@ -48,4 +48,46 @@ describe("module test roots", () => {
     const folders = { ...options, modulePackages: false };
     expect(ModuleRootsValueObject.localize(folders)).toEqual(folders);
   });
+
+  const packaged: Options = {
+    ...roots,
+    integration: "test/integration",
+    productSpecs: "openspec/specs/*/*/spec.md",
+    e2e: "test/e2e",
+    entry: [],
+    frameworks: { core: { packages: [], patterns: [] }, infrastructure: { packages: [], patterns: [] } },
+    schemaPackage: "zod",
+    settings: {},
+  };
+
+  it("localizes the end-to-end root like the other roots, and keeps one written per module", () => {
+    expect(ModuleRootsValueObject.localize(packaged).e2e).toBe("apps/api/src/{module}/test/e2e");
+    expect(ModuleRootsValueObject.localize({ ...packaged, e2e: "flows/{module}" }).e2e).toBe("flows/{module}");
+  });
+
+  it("records the folders the roots shared while the modules were folders", () => {
+    expect(ModuleRootsValueObject.localize(packaged).testsOutsideModules).toEqual(["test"]);
+    expect(ModuleRootsValueObject.localize({ ...packaged, e2e: "journeys" }).testsOutsideModules).toEqual(["test", "journeys"]);
+  });
+
+  it("leaves out a shared folder that holds the modules root", () => {
+    const inside = { ...packaged, modules: "src/*", unit: "src/unit" };
+
+    expect(ModuleRootsValueObject.localize(inside).testsOutsideModules).toEqual(["test"]);
+  });
+
+  it("keeps the recorded folders when every root is already inside its module", () => {
+    const once = ModuleRootsValueObject.localize(packaged);
+
+    expect(ModuleRootsValueObject.localize(once)).toEqual(once);
+  });
+
+  it("resolves the end-to-end root of a module for both forms of the root", () => {
+    const inside = ModuleRootsValueObject.of(ModuleRootsValueObject.localize(packaged));
+
+    expect(inside.testRoot("e2e", "billing")).toBe("apps/api/src/billing/test/e2e");
+    expect(inside.testPattern("e2e", "**/*.e2e.ts")).toBe("apps/api/src/*/test/e2e/**/*.e2e.ts");
+    expect(ModuleRootsValueObject.of(packaged).testRoot("e2e", "billing")).toBe("test/e2e/billing");
+    expect(ModuleRootsValueObject.of(packaged).testPattern("e2e", "**/*.e2e.ts")).toBe("test/e2e/*/**/*.e2e.ts");
+  });
 });

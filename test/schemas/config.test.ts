@@ -43,6 +43,20 @@ describe("project configuration overrides the implementer's defaults", () => {
       expect(at(resolveConfig(DEFAULTS, undefined), setting)).toBe(byDefault);
     },
   );
+  it("with module packages the product's own test folder leaves the patterns that stay outside every zone", () => {
+    const node = resolveConfig(DEFAULTS, { modulePackages: true }).allowUnmatched;
+    const web = resolveConfig(DEFAULTS, { modulePackages: true, platform: "web" }).allowUnmatched;
+
+    for (const pattern of ["test/e2e/**", "test/*.ts", "test/**/*.md"]) {
+      expect(DEFAULTS.allowUnmatched).toContain(pattern);
+      expect(node).not.toContain(pattern);
+      expect(web).not.toContain(pattern);
+    }
+
+    expect(node).toContain("openspec/**");
+    expect(node).not.toContain("src/*/test/e2e/**");
+    expect(web).toContain("src/*/test/e2e/**");
+  });
   it("an array the project sets replaces the default", () => {
     const resolved = resolveConfig(DEFAULTS, { modulePackages: false, allowUnmatched: ["only/**"] });
     expect(resolved.allowUnmatched).toEqual(["only/**"]);

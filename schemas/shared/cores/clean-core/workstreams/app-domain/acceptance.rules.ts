@@ -38,8 +38,10 @@ export const acceptance = (o: Options): Layer => {
       const repository = new RegExp(
         roots.testPath("acceptance", "repositories/in-memory-([a-z0-9-]+)\\.repository\\.ts"),
       );
+      /** A fixture supports the steps of its module and is none of them. */
+      const fixture = new RegExp(roots.testPath("acceptance", "(?:.+/)?[^/]+\\.fixture\\.ts"));
       const targets = (path: string) => {
-        if (repository.test(path)) return true;
+        if (repository.test(path) || fixture.test(path)) return true;
         const m = behavior.exec(path);
         return (
           !!m &&
@@ -51,7 +53,7 @@ export const acceptance = (o: Options): Layer => {
       return [
         {
           id: "acceptance-test-targets-use-case",
-          title: `every acceptance file targets a specified use case or is a repository of its module: ${layout}/<x>.feature.{steps,test}.ts ↔ ${productSpecPath(o.productSpecs, "<module>", "<x>")} ↔ ${root}/<module>/application/use-cases/<x>.use-case.ts`,
+          title: `every acceptance file targets a specified use case, or is a repository or a fixture of its module: ${layout}/<x>.feature.{steps,test}.ts ↔ ${productSpecPath(o.productSpecs, "<module>", "<x>")} ↔ ${root}/<module>/application/use-cases/<x>.use-case.ts`,
           check: () =>
             ctx
               .files()
@@ -59,7 +61,7 @@ export const acceptance = (o: Options): Layer => {
               .should()
               .adhereTo(
                 (f) => targets(f.path),
-                `[acceptance-test-targets-use-case] the path is ${layout}/<use-case>.feature.steps.ts (or its generated .feature.test.ts, or repositories/in-memory-<name>.repository.ts), and both its spec (${productSpecPath(o.productSpecs, "<module>", "<use-case>")}, or the delta spec of an active change) and the use case in ${root} exist`,
+                `[acceptance-test-targets-use-case] the path is ${layout}/<use-case>.feature.steps.ts (or its generated .feature.test.ts, repositories/in-memory-<name>.repository.ts, or a fixture <x>.fixture.ts), and both its spec (${productSpecPath(o.productSpecs, "<module>", "<use-case>")}, or the delta spec of an active change) and the use case in ${root} exist`,
               )
               .check(ctx.opts),
         },
