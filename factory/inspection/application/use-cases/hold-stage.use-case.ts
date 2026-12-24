@@ -14,18 +14,7 @@ export class HoldStageUseCase {
     this.records = records;
   }
 
-  async execute(helper: boolean, building: StageInspection[], session?: string): Promise<StageHoldOutcome> {
-    const outcome = await this.holdStages(helper, building, session);
-    // A helper passes: its main agent publishes. Asked last, so what the gate itself wrote counts.
-    const unpublished = helper ? [] : await this.records.listUnpublished();
-    if (!unpublished.length) return outcome;
-
-    const reasons = unpublished.map((name) => `${name} has changes GitHub lacks: run \`pnpm exec factory artifact publish ${name}\``);
-
-    return { ...outcome, hold: new StageHoldValueObject({ held: true, reasons: [...reasons, ...outcome.hold.reasons] }) };
-  }
-
-  private async holdStages(helper: boolean, building: StageInspection[], session?: string): Promise<StageHoldOutcome> {
+  async execute(building: StageInspection[], session?: string): Promise<StageHoldOutcome> {
     const held = building.filter(({ stage }) => !new BuildingStageEntity(stage).isOwnedElsewhere(session));
     if (!held.length) return { hold: new StageHoldValueObject({ held: false, reasons: [] }), feedback: [] };
 
@@ -38,7 +27,7 @@ export class HoldStageUseCase {
       const order = new BuildingStageEntity(stage);
       const previous = await this.records.readRecord(order.name);
 
-      if (order.isWaitingForFeedback(helper, altered.length > 0)) {
+      if (order.isWaitingForFeedback(altered.length > 0)) {
         handed.push(order.feedbackNotice);
 
         continue;
@@ -47,7 +36,7 @@ export class HoldStageUseCase {
       const findings = altered.length ? altered : await this.inspectStage(order, workstreams, previous.phase);
 
       if (findings.length) {
-        const reported = helper ? undefined : order.reportedWhileAwaitingHelper(previous, findings);
+        const reported = order.reportedWhileAwaitingHelper(previous, findings);
 
         if (reported) {
           if (reported.record !== previous) await this.records.saveRecord(order.name, reported.record);
@@ -67,19 +56,16 @@ export class HoldStageUseCase {
         continue;
       }
 
-      if (order.canComplete(helper) && await this.records.hasCurrentVerification(order.name)) {
+      if (order.canComplete && await this.records.hasCurrentVerification(order.name)) {
         await this.records.resetRecord(order.name);
 
         continue;
       }
 
-      const carried = order.carried(previous, helper);
-      await this.records.saveRecord(order.name, { phase: previous.phase, failures: 0, waitingFor: "the agent", findings: [], ...carried });
-
-      if (helper) continue;
-
-      if (carried.awaiting) handed.push(order.awaitingNotice(carried.awaiting));
-      else refused.push(order.continuation(previous.phase));
+      const passed = order.passed(previous);
+      await this.records.saveRecord(order.name, passed.record);
+      refused.push(...passed.refused);
+      handed.push(...passed.handed);
     }
 
     return {

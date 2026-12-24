@@ -4,15 +4,15 @@ import type { StageHoldValueObject } from "../../domain/value-objects/stage-hold
 
 type HoldOperations = {
   loadStages(): Promise<StageInspection[]>;
-  check(helper: boolean, stages: StageInspection[], session?: string): Promise<StageHoldOutcome>;
+  check(building: StageInspection[], session?: string): Promise<StageHoldOutcome>;
   raise(change: string, findings: string[]): Promise<void>;
 };
 
-type HoldInput = HoldOperations & { helper: boolean; session?: string };
+type HoldInput = HoldOperations & { session?: string };
 
 const holdStage = inspectWithFeedback({
   load: (input: HoldInput) => input.loadStages(),
-  inspect: (input, stages) => input.check(input.helper, stages, input.session),
+  inspect: (input, building) => input.check(building, input.session),
   raise: (input, { change, findings }: StageHoldOutcome["feedback"][number]) => input.raise(change, findings),
 });
 
@@ -23,7 +23,7 @@ export class HoldStageSaga {
     this.operations = operations;
   }
 
-  async execute(helper = false, session?: string): Promise<StageHoldValueObject> {
-    return (await holdStage({ ...this.operations, helper, session })).hold;
+  async execute(session?: string): Promise<StageHoldValueObject> {
+    return (await holdStage({ ...this.operations, session })).hold;
   }
 }

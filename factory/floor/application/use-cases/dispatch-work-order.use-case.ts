@@ -1,4 +1,5 @@
-import type { RunnerParams } from "../../../shared/domain/schemas/configuration.schema.ts";
+import { HandoffValueObject } from "../../domain/value-objects/handoff.value-object.ts";
+import type { HandoffParams } from "../../domain/schemas/handoff.schema.ts";
 import type { DispatchRepositoryInterface } from "../repository-interfaces/dispatch.repository-interface.ts";
 
 export class DispatchWorkOrderUseCase {
@@ -8,39 +9,29 @@ export class DispatchWorkOrderUseCase {
     this.dispatch = dispatch;
   }
 
-  async execute(name: string, verdict: { ready: boolean; findings: { rule: string; message: string }[] },
-    { runner, root, sessionRoot, published }: { runner: RunnerParams; root: string; sessionRoot?: string; published: boolean }): Promise<{ status: number; said: string[] }> {
-    const invalid = verdict.findings.find(({rule}) => rule === "not-validatable");
-    if (invalid) return { status: 1, said: [invalid.message] };
+  async execute(name: string, verdict: HandoffParams["verdict"],
+    { runner, root, sessionRoot, published }: { runner: HandoffParams["runner"]; root: string; sessionRoot: string; published: boolean }): Promise<{ status: number; said: string[] }> {
+    const handoff = new HandoffValueObject({
+      name, verdict, published, runner,
+      approvedCheckout: this.dispatch.resolveCheckout(root),
+      sessionCheckout: this.dispatch.resolveCheckout(sessionRoot),
+    });
 
-    if (!verdict.ready)
-      return { status: 1, said: [
-        `${name} is not ready to hand off:`,
-        ...verdict.findings.map(({ rule, message }) => `- [${rule}] ${message}`),
-      ] };
+    const { refusal, command, approval } = handoff;
+    if (refusal) return { status: 1, said: refusal };
 
-    if (!published)
-      return { status: 1, said: [`${name} has changes GitHub lacks: run \`pnpm exec factory artifact publish ${name}\` before handing it off.`] };
-
-    const checkout = this.dispatch.resolveCheckout(root);
-    const approved = `Approved checkout: ${checkout}`;
-
-    if (runner === "session" && sessionRoot && this.dispatch.resolveCheckout(sessionRoot) !== checkout)
-      return { status: 1, said: [approved, `Bind the implementation to ${checkout} before editing ${name}.`] };
-
-    if (runner === "session")
+    if (command === null)
       return {
         status: 0,
-        said: [approved, `build ${name} in this session: follow the implement skill, starting with pnpm exec factory stage start ${name}`],
+        said: [approval, `build ${name} in this session: follow the implement skill, starting with pnpm exec factory stage start ${name}`],
       };
 
-    const command = runner.command.replaceAll("{change}", name);
     const status = await this.dispatch.runDispatchCommand(command, root);
 
     return {
       status: status ?? 1,
       said: [
-        approved,
+        approval,
         status === 0
           ? `handed ${name} to: ${command}. Tell the person where it is being built and stop.`
           : `the runner failed (status ${status ?? "killed"}): ${command}. Tell the person.`,

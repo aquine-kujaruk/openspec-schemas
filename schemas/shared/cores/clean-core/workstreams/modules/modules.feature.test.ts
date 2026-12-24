@@ -499,8 +499,46 @@ describe('Feature: Keep the modules apart', () => {
     })
   })
 
+  describe('Rule: core-names-no-technology · the core is never named after a technology', () => {
+    // Line 257
+    test('`use-case-named-after-provider` breaks core-names-no-technology', async () => {
+      const steps = createSteps()
+
+      // Given the example `use-case-named-after-provider`
+      await steps.exampleFolder('use-case-named-after-provider')
+      // When rule `core-names-no-technology` is checked
+      await steps.ruleChecked('core-names-no-technology')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 257
+    test('`entity-named-after-protocol` breaks core-names-no-technology', async () => {
+      const steps = createSteps()
+
+      // Given the example `entity-named-after-protocol`
+      await steps.exampleFolder('entity-named-after-protocol')
+      // When rule `core-names-no-technology` is checked
+      await steps.ruleChecked('core-names-no-technology')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 257
+    test('`module-named-after-provider` breaks core-names-no-technology', async () => {
+      const steps = createSteps()
+
+      // Given the example `module-named-after-provider`
+      await steps.exampleFolder('module-named-after-provider')
+      // When rule `core-names-no-technology` is checked
+      await steps.ruleChecked('core-names-no-technology')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 253
+    // Line 270
     test('rubric S08 / cross-module-import is yes', async () => {
       const steps = createSteps()
 
@@ -512,7 +550,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 253
+    // Line 270
     test('rubric S08 / reference is no', async () => {
       const steps = createSteps()
 
@@ -524,7 +562,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 253
+    // Line 270
     test('rubric S29 / abbreviated-names is yes', async () => {
       const steps = createSteps()
 
@@ -536,7 +574,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 253
+    // Line 270
     test('rubric S29 / spelled-names is no', async () => {
       const steps = createSteps()
 

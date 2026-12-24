@@ -5,6 +5,7 @@ import { resolveConfig } from "../../../shared/domain/schemas/configuration.sche
 import { PACKAGE_ROOT, SOURCE_EXT, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import type { PlantInstalled, PlantListProducts } from "../../../plant-types.ts";
 import { ListProcessesUseCase } from "../../application/use-cases/list-processes.use-case.ts";
+import { ListStaleModulePackagesUseCase } from "../../application/use-cases/list-stale-module-packages.use-case.ts";
 import { PrepareLineUseCase } from "../../application/use-cases/prepare-line.use-case.ts";
 import { ProcessEntity } from "../../domain/entities/process.entity.ts";
 import { CatalogAdapter } from "../../infrastructure/adapters/catalog.adapter.ts";
@@ -43,15 +44,21 @@ export class EngineeringController extends BaseController {
   }
 
   static async prepare(request: CliRequest): Promise<ControllerResult<string[]>> {
-    const { repository, line } = await this.prepareLine(request.workingDirectory);
-    const check = request.args.includes("--check");
-    const files = await new PrepareLineUseCase(repository).execute(line, check);
+    if (request.args.includes("--check")) return this.checkPackages(request);
 
-    if (check) return files.length
-      ? { data: files, lines: files.map((file) => "stale " + file), failure: { kind: "broken", message: "" } }
-      : { data: files, lines: ["module packages are fresh"] };
+    const { repository, line } = await this.prepareLine(request.workingDirectory);
+    const files = await new PrepareLineUseCase(repository).execute(line);
 
     return { data: files, lines: files.length ? files.map((file) => "created " + file) : ["nothing to prepare"] };
+  }
+
+  static async checkPackages(request: CliRequest): Promise<ControllerResult<string[]>> {
+    const { repository, line } = await this.prepareLine(request.workingDirectory);
+    const files = await new ListStaleModulePackagesUseCase(repository).execute(line);
+
+    return files.length
+      ? { data: files, lines: files.map((file) => "stale " + file), failure: { kind: "broken", message: "" } }
+      : { data: files, lines: ["module packages are fresh"] };
   }
 
   private static catalog(root: string) {

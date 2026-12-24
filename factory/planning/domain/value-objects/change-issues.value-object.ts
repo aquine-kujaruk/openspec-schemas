@@ -30,6 +30,7 @@ const NEUTRALIZED = /(?<![A-Za-z0-9/])@(?:<span><\/span>)+(?=\w)|#(?:<span><\/sp
 
 type Slices = { front?: string; head: string; phases: string[]; tail: string };
 type OtherFile = { path: string; url: string };
+type ArchivedFile = OtherFile & { committed: boolean };
 
 /** What an issue says besides its files: where the standing specs are, the files it cannot hold and the name the change was archived under. */
 type Surroundings = { standing: string; others?: OtherFile[]; origin?: string };
@@ -65,6 +66,21 @@ export class ChangeIssuesValueObject {
     return new ChangeIssuesValueObject({ change, issues, files });
   }
 
+  /** An archived change as its issues: what they cannot hold is linked, so a commit has to hold it as it is. */
+  static fromArchived(
+    change: string, files: ChangeFileParams[], surroundings: { standing: string; others: ArchivedFile[]; origin: string },
+  ): ChangeIssuesValueObject {
+    const loose = surroundings.others.filter(({ committed }) => !committed);
+
+    if (loose.length) {
+      throw new PlanningException(
+        `an issue cannot hold ${loose.map(({ path }) => path).join(", ")} and no commit holds it as it is: commit it first, so the archived plan can link it`,
+      );
+    }
+
+    return ChangeIssuesValueObject.fromFiles(change, files, surroundings);
+  }
+
   static fromIssues(issues: IssueTextParams[]): ChangeIssuesValueObject {
     const ordered = [...issues].sort((left, right) => (left.phase ?? 0) - (right.phase ?? 0))
       // A body saved by the web editor comes back with carriage returns on every line.
@@ -83,9 +99,18 @@ export class ChangeIssuesValueObject {
     return plan !== undefined && parsePlan(plan.text).approvedAt !== undefined;
   }
 
-  /** True when these issues give back exactly `files`. */
-  holds(files: ChangeFileParams[]): boolean {
-    return ChangeIssuesValueObject.same(this.files, files);
+  /** An archived change leaves the checkout, so what GitHub holds has to give its files back first. */
+  requireHeldBy(published: IssueTextParams[]): void {
+    if (!ChangeIssuesValueObject.same(ChangeIssuesValueObject.fromIssues(published).files, this.files))
+      throw new PlanningException(`the issues of ${this.change} do not give its files back as they are: its files stay here`);
+  }
+
+  /** What a checkout records once these issues are written under `numbers`, in their order. */
+  recordedAs(numbers: number[]): PublishedStateParams {
+    return {
+      files: new ChangeFilesValueObject({ change: this.change, files: this.files }).fingerprint,
+      issues: Object.fromEntries(this.issues.map(({ body }, index) => [numbers[index]!, ChangeFilesValueObject.fingerprintOf(body)])),
+    };
   }
 
   changedSince(published: PublishedIssueParams[]): IssueTextParams[] {
@@ -96,11 +121,19 @@ export class ChangeIssuesValueObject {
     });
   }
 
-  /** The published issues that publishing would overwrite although somebody edited them since this checkout last saw them. */
-  editedSince(published: PublishedIssueParams[], state: PublishedStateParams | null): PublishedIssueParams[] {
-    return published.filter((before) =>
+  /** Refuses to overwrite a published issue somebody edited since this checkout last saw it. */
+  requireUnedited(published: PublishedIssueParams[], state: PublishedStateParams | null): void {
+    const edited = published.filter((before) =>
       state?.issues[before.number] !== ChangeFilesValueObject.fingerprintOf(before.body)
       && this.issues.find(({ phase }) => phase === before.phase)?.body !== before.body);
+
+    if (!edited.length) return;
+
+    const numbers = edited.map(({ number }) => `#${number}`).join(", ");
+
+    throw new PlanningException(
+      `${numbers} changed in GitHub since this checkout last saw it: run \`pnpm exec factory artifact fetch ${this.change}\`, and publish with --merged once both versions are merged`,
+    );
   }
 
   /** True when no issue differs from what this checkout last published or fetched. */

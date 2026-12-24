@@ -8,11 +8,10 @@ export class PrepareLineUseCase {
     this.plants = plants;
   }
 
-  async execute(name: string, check = false): Promise<string[]> {
+  async execute(name: string): Promise<string[]> {
     const plant = PlantEntity.from(await this.plants.getPlant());
 
     const line = plant.lineNamed(name);
-    if (check) return this.plants.staleModulePackages(plant, line);
     const roots = await this.plants.prepareRoots(plant, line);
     const modules = await this.plants.prepareModulePackages(plant, line);
 

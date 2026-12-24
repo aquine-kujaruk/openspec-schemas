@@ -241,8 +241,34 @@ describe('Feature: Build the application layer', () => {
     })
   })
 
+  describe('Rule: use-case-serves-one-request · a use case serves the one request its name says', () => {
+    // Line 165
+    test('`optional-input-picks-the-request` breaks use-case-serves-one-request', async () => {
+      const steps = createSteps()
+
+      // Given the example `optional-input-picks-the-request`
+      await steps.exampleFolder('optional-input-picks-the-request')
+      // When rule `use-case-serves-one-request` is checked
+      await steps.ruleChecked('use-case-serves-one-request')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 165
+    test('`flag-picks-the-request` breaks use-case-serves-one-request', async () => {
+      const steps = createSteps()
+
+      // Given the example `flag-picks-the-request`
+      await steps.exampleFolder('flag-picks-the-request')
+      // When rule `use-case-serves-one-request` is checked
+      await steps.ruleChecked('use-case-serves-one-request')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 161
+    // Line 177
     test('rubric S13 / vague-operation is yes', async () => {
       const steps = createSteps()
 
@@ -254,7 +280,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 161
+    // Line 177
     test('rubric S13 / reference is no', async () => {
       const steps = createSteps()
 
@@ -266,7 +292,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 161
+    // Line 177
     test('rubric S15 / field-copy is yes', async () => {
       const steps = createSteps()
 
@@ -278,7 +304,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 161
+    // Line 177
     test('rubric S15 / reference is no', async () => {
       const steps = createSteps()
 
@@ -290,7 +316,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 161
+    // Line 177
     test('rubric S18 / unrelated-methods is yes', async () => {
       const steps = createSteps()
 
@@ -302,7 +328,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 161
+    // Line 177
     test('rubric S18 / reference is no', async () => {
       const steps = createSteps()
 
@@ -314,7 +340,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 161
+    // Line 177
     test('rubric S19 / raw-props is yes', async () => {
       const steps = createSteps()
 
@@ -326,7 +352,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 161
+    // Line 177
     test('rubric S19 / reference is no', async () => {
       const steps = createSteps()
 
@@ -338,7 +364,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 161
+    // Line 177
     test('rubric S32 / service-instead-of-object is yes', async () => {
       const steps = createSteps()
 
@@ -350,7 +376,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 161
+    // Line 177
     test('rubric S32 / object-owns-the-rule is no', async () => {
       const steps = createSteps()
 
@@ -362,7 +388,7 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 161
+    // Line 177
     test('rubric S25 / discount-in-use-case is yes', async () => {
       const steps = createSteps()
 
@@ -374,7 +400,19 @@ describe('Feature: Build the application layer', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 161
+    // Line 177
+    test('rubric S25 / request-read-from-input is yes', async () => {
+      const steps = createSteps()
+
+      // Given the example `request-read-from-input`
+      await steps.exampleFolder('request-read-from-input')
+      // When rubric row `S25` is judged
+      await steps.rubricJudged('S25')
+      // Then its verdict is `yes`
+      await steps.rubricVerdict('yes')
+    })
+
+    // Line 177
     test('rubric S25 / reference is no', async () => {
       const steps = createSteps()
 
@@ -382,6 +420,30 @@ describe('Feature: Build the application layer', () => {
       await steps.exampleFolder('reference')
       // When rubric row `S25` is judged
       await steps.rubricJudged('S25')
+      // Then its verdict is `no`
+      await steps.rubricVerdict('no')
+    })
+
+    // Line 177
+    test('rubric S33 / provider-in-use-case is yes', async () => {
+      const steps = createSteps()
+
+      // Given the example `provider-in-use-case`
+      await steps.exampleFolder('provider-in-use-case')
+      // When rubric row `S33` is judged
+      await steps.rubricJudged('S33')
+      // Then its verdict is `yes`
+      await steps.rubricVerdict('yes')
+    })
+
+    // Line 177
+    test('rubric S33 / reference is no', async () => {
+      const steps = createSteps()
+
+      // Given the example `reference`
+      await steps.exampleFolder('reference')
+      // When rubric row `S33` is judged
+      await steps.rubricJudged('S33')
       // Then its verdict is `no`
       await steps.rubricVerdict('no')
     })

@@ -32,6 +32,32 @@ const branchesOnClosedSet = (content: string): boolean => {
   return CLOSED_SET_BRANCH.some((pattern) => pattern.test(code));
 };
 
+/** The names `execute` takes: its parameters and what it destructures from them. */
+const executeInputs = (code: string): string[] => {
+  const signature = /\bexecute\s*\(([^)]*)\)/.exec(code)?.[1] ?? "";
+  const untyped = signature.replace(/:\s*\{[^}]*\}/g, "");
+  const destructured = [...untyped.matchAll(/\{([^}]*)\}/g)].flatMap(([, names]) => names!.split(","));
+  const plain = untyped.replace(/\{[^}]*\}[^,]*/g, "").split(",");
+
+  return [...destructured.map((name) => name.split(":").at(-1)!), ...plain]
+    .map((name) => /[A-Za-z_$][\w$]*/.exec(name.replace(/^\s*\.\.\./, ""))?.[0] ?? "")
+    .filter(Boolean);
+};
+
+/** A test of one of its own inputs: `if (archive)`, `account === null`, `grant ? … : …`, `"reason" in chosen`. */
+const asksItsInput = (content: string): boolean => {
+  const code = codeOnly(content);
+
+  return executeInputs(code).some((name) =>
+    [
+      `\\bif\\s*\\(\\s*!?\\s*${name}\\s*[)&|]`,
+      `(?<![.\\w$])${name}\\s*[!=]==?\\s*(undefined|null)\\b`,
+      `\\b(undefined|null)\\s*[!=]==?\\s*${name}\\b`,
+      `(?<![.\\w$])${name}\\s*\\?(?![.?:])`,
+      `\\bin\\s+${name}\\b(?!\\s*\\))`,
+    ].some((pattern) => new RegExp(pattern).test(code)));
+};
+
 /** Folder → file suffix (application-vocabulary). */
 const VOCABULARY = {
   "use-cases": "use-case.ts",
@@ -172,6 +198,20 @@ export const application = (o: Options): Layer => ({
           .adhereTo(
             (f) => !branchesOnClosedSet(f.content),
             "[use-case-branches-on-no-closed-set] ask the domain object the question (`book.needsPayment(invoice)`) instead of `if (invoice.status === InvoiceStatus.DUE)` in the use case",
+          )
+          .check(ctx.opts),
+    },
+    {
+      id: "use-case-serves-one-request",
+      title: "a use case tests no parameter of execute to find out which request it was given",
+      check: () =>
+        ctx
+          .files()
+          .inFolder(`${o.modules}/application/use-cases/**`)
+          .should()
+          .adhereTo(
+            (f) => !asksItsInput(f.content),
+            "[use-case-serves-one-request] write one use case per request (`ChooseAccountUseCase`, `ReleaseAccountUseCase`) instead of testing an input (`account === null`, `if (archive)`) to find out which one was asked",
           )
           .check(ctx.opts),
     },

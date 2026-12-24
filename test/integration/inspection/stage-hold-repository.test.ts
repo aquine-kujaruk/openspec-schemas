@@ -1,6 +1,6 @@
 import { QualityException } from "../../../factory/inspection/domain/exceptions/quality.exceptions.ts";
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -81,7 +81,7 @@ describe("the stage hold repository", () => {
       expect(await stages.listHarnessFindings()).toEqual([]);
 
       appendFileSync(join(root, GAUGE), "// edited\n");
-      rmSync(join(root, SCHEMA));
+      unlinkSync(join(root, SCHEMA));
       mkdirSync(join(root, SCHEMA));
       appendFileSync(config, "// edited\n");
       expect(await stages.listHarnessFindings()).toEqual([

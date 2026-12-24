@@ -51,7 +51,9 @@ export class FloorController extends BaseController {
     const dispatch = new DispatchWorkOrderUseCase(new DispatchRepositoryImplementation(this.process(), this.files()));
 
     const data = await dispatch.execute(name, { ready: findings.length === 0, findings }, {
-      runner: findings.length ? "session" : await this.runner(root), root, sessionRoot,
+      runner: findings.length ? "session" : await this.runner(root), root,
+      // A session that names no checkout works in the approved one.
+      sessionRoot: sessionRoot ?? root,
       published: findings.length > 0 || await this.published(root, name),
     });
 

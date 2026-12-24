@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { expect } from "vitest";
 import "../../../factory/plant.ts";
 import { PublishArtifactsUseCase } from "../../../factory/planning/application/use-cases/publish-artifacts.use-case.ts";
+import { PublishMergedArtifactsUseCase } from "../../../factory/planning/application/use-cases/publish-merged-artifacts.use-case.ts";
 import { PlanningController } from "../../../factory/planning/framework/controllers/planning.controller.ts";
 import { InMemoryPlanIssuesRepository } from "./repositories/in-memory-plan-issues.repository.ts";
 
@@ -27,6 +28,7 @@ const planOf = (change: string, { phases, proves, body, approved, ticked }: Plan
 export function createSteps() {
   const repository = new InMemoryPlanIssuesRepository();
   const publish = new PublishArtifactsUseCase(repository);
+  const publishMerged = new PublishMergedArtifactsUseCase(repository);
   const plan: Plan = { phases: 2, body: "- Orders are listed.", approved: false, ticked: [] };
   let living = "GitHub";
   let name = "";
@@ -51,12 +53,12 @@ export function createSteps() {
     return `phase ${repository.github.issues.filter((issue) => issue.parent === found.parent).indexOf(found) + 1}`;
   }).join(", ") || "nothing";
 
-  const attempt = async (merged: boolean) => {
+  const attempt = async (publication: PublishArtifactsUseCase | PublishMergedArtifactsUseCase) => {
     repository.forget();
     failure = undefined;
 
     try {
-      await publish.execute(name, { merged });
+      await publication.execute(name);
     } catch (cause) {
       failure = cause;
     }
@@ -94,7 +96,7 @@ export function createSteps() {
     async publishedChange(change: string): Promise<void> {
       name = change;
       seed();
-      await publish.execute(name, { merged: false });
+      await publish.execute(name);
     },
     editSincePublished(edit: string): void {
       if (edit === "a decision was added") plan.body += "\n- Orders are sorted.";
@@ -128,7 +130,7 @@ export function createSteps() {
       name = change;
       deltas = [deltaSpec(before)];
       seed();
-      await publish.execute(name, { merged: false });
+      await publish.execute(name);
     },
     specsSince(specs: string): void {
       deltas = specs.split(", ").map(deltaSpec);
@@ -138,13 +140,13 @@ export function createSteps() {
     // Action
     async publishChange(change: string): Promise<void> {
       expect(change).toBe(name);
-      if (living === "GitHub") await attempt(false);
+      if (living === "GitHub") await attempt(publish);
       else await publishInTheFolder();
     },
     async publishChangeHow(change: string, how: string): Promise<void> {
       expect(change).toBe(name);
       expect(["plainly", "as merged"]).toContain(how);
-      await attempt(how === "as merged");
+      await attempt(how === "as merged" ? publishMerged : publish);
     },
 
     // Outcome

@@ -62,7 +62,7 @@ export function createSteps() {
 
     // Action
     async handOff(change: string): Promise<void> {
-      result = await dispatch.execute(change, await repository.validateWorkOrder(change), { runner: await repository.getRunner(), root: "/project", published: held });
+      result = await dispatch.execute(change, await repository.validateWorkOrder(change), { runner: await repository.getRunner(), root: "/project", sessionRoot: "/project", published: held });
     },
     async selectImplementationCheckout(): Promise<void> {
       const scratch = mkdtempSync(join(tmpdir(), "dispatch-"));
