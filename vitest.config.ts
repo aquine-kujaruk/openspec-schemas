@@ -40,6 +40,7 @@ export default defineConfig({
   test: {
     globals: true,
     reporters: ["default", new RubricReporter()],
+    globalSetup: ["tools/temporary-folder.ts"],
     setupFiles: ["tools/test-setup.ts"],
     environment: "node",
     testTimeout: 120_000,

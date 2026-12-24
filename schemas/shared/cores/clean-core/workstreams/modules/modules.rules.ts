@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { globSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
+import { globSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, matchesGlob, resolve } from "node:path";
@@ -28,9 +28,19 @@ const OXLINT = join(dirname(createRequire(import.meta.url).resolve("oxlint/packa
 
 /** The files under `folder` where oxlint's `id-length` finds a name shorter than three characters, as absolute paths. */
 const shortNamed = (folders: string[]): Set<string> => {
-  const config = join(mkdtempSync(join(tmpdir(), "identifiers-are-words-")), "oxlintrc.json");
-  writeFileSync(config, JSON.stringify({ categories: { correctness: "off" }, rules: { "id-length": ["error", ID_LENGTH] } }));
-  const run = spawnSync(process.execPath, [OXLINT, "-c", config, "-f", "json", ...folders], { encoding: "utf8" });
+  const folder = mkdtempSync(join(tmpdir(), "identifiers-are-words-"));
+
+  const run = (() => {
+    try {
+      const config = join(folder, "oxlintrc.json");
+      writeFileSync(config, JSON.stringify({ categories: { correctness: "off" }, rules: { "id-length": ["error", ID_LENGTH] } }));
+
+      return spawnSync(process.execPath, [OXLINT, "-c", config, "-f", "json", ...folders], { encoding: "utf8" });
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  })();
+
   const report = JSON.parse(run.stdout.slice(run.stdout.indexOf("{"), run.stdout.lastIndexOf("}") + 1)) as {
     diagnostics: { code?: string; filename: string }[];
   };

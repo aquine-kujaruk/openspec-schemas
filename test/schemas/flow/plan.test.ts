@@ -123,6 +123,21 @@ describe("Rule: Each session works its change in a worktree of its own", () => {
   });
 });
 
+// Spec flow/plan: Requirement "What serves one run is deleted when that run ends".
+describe("Rule: What serves one run is deleted when that run ends", () => {
+  const instruction = readFileSync(
+    new URL("../../../schemas/shared/instructions/flow.md", import.meta.url), "utf8",
+  );
+
+  it("the flow instruction leaves nothing behind", () => {
+    expect(instruction).toContain("leave nothing behind that served one run or one investigation");
+    expect(instruction).toContain("Delete it in the turn that stops needing it, also when the run fails");
+    expect(instruction).toContain("Git ignoring a file does not remove it");
+    expect(instruction).toContain("`factory-state/<worktree folder>-*`");
+    expect(instruction).toContain("Ask before you delete what a person gave you, what another session uses or what exists nowhere else");
+  });
+});
+
 // Spec flow/plan: Requirement "A web change's screens are spiked while planning".
 describe("Rule: A web change's screens are spiked while planning", () => {
   const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");

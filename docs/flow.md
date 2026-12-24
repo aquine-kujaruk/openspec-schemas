@@ -129,4 +129,6 @@ For a product with module packages, `factory stage start` prints the Vite Plus c
 
 Each session plans and builds its change in a git worktree of its own, on the change's branch, and never switches the branch of a checkout another session may be using. It creates the worktree at `~/.worktrees/<repo>/<branch>`, never beside the original checkout or inside it; in a new worktree it runs `pnpm install` and `pnpm exec factory equipment inspect --fix` first. Once the change is archived and its pull request merged into `main`, it removes the worktree and its branch and pulls `main` in the original checkout.
 
+On your machine, the agent deletes what served one run or one investigation in the turn that stops needing it, even when git ignores it; it asks before it deletes what you gave it, what another session uses or what exists nowhere else.
+
 A command runner starts in the approved checkout. When it launches another session, bind that session to the printed absolute path. In T3, compare the receiving thread’s workspace or worktree with `Approved checkout`. Changing the shell directory leaves the thread binding as it was. For a session runner, use `factory work-order dispatch <change> --session-root <path>` to check the receiving workspace.

@@ -119,3 +119,11 @@ A change SHALL live, open and archived, in the place its project configures: the
 A phase SHALL write each decision in the change's artifacts in the step that receives it, before asking or showing anything else, whatever the channel it came through and wherever the artifacts live. It SHALL NOT gather decisions to write them at the end. When an intention has several parts, the plan phase SHALL decide all of them with the person in one design session before it opens any change, SHALL write each decision in that session's synthesis the moment it is taken, and SHALL then open the changes from the synthesis, each linking it and the others.
 
 **Why** An artifact is the handoff of what is being decided in real time. Gathered decisions are lost when a session ends, and nobody else can start from them meanwhile. The parts of one intention decide each other: planning one first fixes choices the others had to weigh, and leaving the rest for another session loses what the first one settled.
+
+### Decision: nothing-temporary-is-left · What serves one run is deleted when that run ends
+
+@origin:2026-12-24-leftovers-are-deleted @applies:phases,schemas @enforced:flow-instruction @by:person
+
+On a person's machine, an agent session SHALL delete whatever it created for one run or one investigation, in the turn that stops needing it and also when the run fails: caches, build output, reports, screenshots, logs, downloads, throwaway databases, programs it started and folders under the system's temporary folder. A file that git ignores is still left behind. With the worktree of a merged change it SHALL delete what `factory` kept for that change under the temporary folder. It SHALL ask before it deletes what a person provided, what another session uses or what exists nowhere else. A check or a command of the package SHALL delete the temporary folders it creates, except the ones it hands to the agent.
+
+**Why** What git ignores is invisible to a review, so it piles up on the person's machine: caches, screenshots and test folders that served once.
