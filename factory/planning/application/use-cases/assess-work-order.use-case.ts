@@ -59,7 +59,7 @@ export class AssessWorkOrderUseCase {
       records: schema.records,
       consolidated: this.records.listStanding(root),
       workstreams: schema.workstreams,
-      spike: schema.spike,
+      spikes: schema.spikes,
     };
 
     const judged = await this.judge(root, change, schema.validator.judgements?.(candidate) ?? []);
@@ -70,7 +70,7 @@ export class AssessWorkOrderUseCase {
   private async judge(root: string, change: ChangeParams, requests: JudgementRequestParams[]): Promise<JudgedParams> {
     const answers: JudgedParams["answers"] = new Map();
     if (!requests.length) return { configured: false, answers };
-    const judge = await this.records.findJudge(root, change.product);
+    const judge = await this.records.findJudge(root, change.products[0]);
     if (!judge) return { configured: false, answers };
 
     for (const request of requests) {

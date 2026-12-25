@@ -7,7 +7,7 @@ export { WorkOrderRecordSchema };
 export type { ChangeParams, WorkOrderRecordParams };
 
 export type ArtifactReference = { root: string; path: string };
-export type StartedChangeResponse = { name: string; plan: string; product?: string };
+export type StartedChangeResponse = { name: string; plan: string; products: string[] };
 export type RaisedResponse = { source: string; names: string; findings: string[] };
 
 export interface OpenSpecAdapterInterface {
@@ -86,7 +86,7 @@ export const ChangeMetadataResponseSchema = z.object({
   schema: z.string().optional(),
   skip_specs: z.boolean().optional(),
   created: z.union([z.string(), z.date()]).optional(),
-  "x-product": z.string().optional(),
+  "x-product": z.union([z.string(), z.array(z.string())]).optional(),
   [VERIFIED_KEY]: z.string().min(1).optional(),
   [STAGE_KEY]: z.string().min(1).optional(),
   "x-linked": z.array(z.string()).optional(),

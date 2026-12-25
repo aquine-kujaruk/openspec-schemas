@@ -329,3 +329,29 @@ A ticked task tagged `@unchanged` SHALL be proved without any path changing. Any
   | check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged | unchanged                          | verified     |
   | follow `S29/spelled-names`                                                   | absent                             | verified     |
   | write the page under `spikes/`                                               | absent                             | verified     |
+
+### Requirement: A change of several products is verified by each product and by its crossing
+
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+
+Verify SHALL run, for every product a change names, the checks, the tests, the whole-product checks and the end-to-end tests of that product with its own schema, and SHALL raise what fails on the product and the workstream it belongs to. The walk of the crossing SHALL be required besides them: while it was not carried out, or when it failed, the change SHALL NOT be verified.
+
+#### Scenario Outline: in a change of `<products>` where `<failure>` fails, the change is `<verdict>`, feedback on `<raisedOn>`
+
+- **GIVEN** a built change of the products `<products>` <!-- builtChangeOfProducts -->
+- **AND** the walk of its crossing `<walk>` <!-- crossingWalk -->
+- **AND** `<failure>` fails <!-- productPartFails -->
+- **WHEN** the change is verified <!-- verifyChange -->
+- **THEN** the change is reported `<verdict>` <!-- changeReportedAs -->
+- **AND** feedback is raised on `<raisedOn>` <!-- feedbackRaisedOn -->
+
+##### Examples:
+
+  | products | walk            | failure                       | verdict      | raisedOn       |
+  | -------- | --------------- | ----------------------------- | ------------ | -------------- |
+  | api, web | passed          | nothing                       | verified     | nothing        |
+  | api, web | was not carried out | nothing                   | not verified | local-walk     |
+  | api, web | failed          | nothing                       | not verified | local-walk     |
+  | api, web | passed          | the check of api/app-domain   | not verified | api/app-domain |
+  | api, web | passed          | the check of web/app-domain   | not verified | web/app-domain |
+  | api, web | passed          | a scenario of web             | not verified | web/app-domain |

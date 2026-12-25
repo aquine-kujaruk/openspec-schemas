@@ -370,3 +370,42 @@ When the implementation meets something only the person can give, the implement 
   | the other phases               | go on with every phase that does not depend on the answer                    |
   | nothing left to build          | end the session instead of keeping the machine on                            |
   | an answer written in the issue | it counts only when the person wrote it                                      |
+
+### Requirement: What shows up while building is judged by the approved scenarios
+
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+
+The implement and feedback skills SHALL ask one question of everything that shows up once the plan is approved: does it serve an approved scenario? What does SHALL become a task or a step of the same change, with no new change and no new approval. What does not SHALL be a new intention, recorded outside the change where the project keeps its intentions, and the work in progress SHALL NOT wait for it. An approved scenario that turns out false or impossible SHALL go back to the person, because it alters what they approved.
+
+#### Scenario Outline: `<found>` is treated as `<treatment>`
+
+- **GIVEN** the implement and feedback skills the package installs <!-- buildingSkills -->
+- **WHEN** `<found>` shows up while the change is built <!-- showsUp -->
+- **THEN** they tell the agent to treat it as `<treatment>` <!-- skillsTreat -->
+
+##### Examples:
+
+  | found                                      | treatment                                                          |
+  | ------------------------------------------ | ------------------------------------------------------------------ |
+  | work an approved scenario needs            | a task or a step of this change, with no new approval              |
+  | work no approved scenario needs            | a new intention, recorded outside this change, that nothing waits for |
+  | an approved scenario false or impossible   | a question for the person                                          |
+
+### Requirement: Verify proves the crossing of several products on the real local ones
+
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+
+In a change of several products, the verify skill SHALL tell the agent to serve every product at once with its `local-run` procedure in development mode, each one calling the real local one beside it and none replaced by a double, and to carry out the walk of the crossing. It SHALL record the walk as passed only when every scenario that crosses reached its end, and as failed otherwise, which makes the change not verified. The checks and tests of each product alone SHALL NOT stand for it.
+
+#### Scenario Outline: a crossing where `<reached>` records `<outcome>`
+
+- **GIVEN** the verify skill the package installs <!-- verifySkill -->
+- **WHEN** the agent walks the crossing and `<reached>` <!-- agentWalksCrossing -->
+- **THEN** the skill tells it to record `<outcome>` <!-- skillTellsToRecord -->
+
+##### Examples:
+
+  | reached                                       | outcome                             |
+  | --------------------------------------------- | ----------------------------------- |
+  | every scenario reached its end                | --procedure <slug>@local=passed     |
+  | one scenario stopped, or met a double         | --procedure <slug>@local=failed     |

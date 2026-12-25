@@ -1,12 +1,12 @@
 # products
 
-### Decision: one-change-one-product · A change builds exactly one product
+### Decision: one-change-one-product · A change builds every product its intention crosses
 
-[@origin:2026-11-15-products-per-folder](https://github.com/aquine-kujaruk/openspec-schemas/issues/94) @applies:toolkit,schemas @enforced:validate,write-guard
+[@origin:2026-12-25-one-change-crosses-products](https://github.com/aquine-kujaruk/openspec-schemas/issues/411) @applies:toolkit,schemas,phases @enforced:validate,write-guard,verify @by:person
 
-In a project that declares products, every change SHALL name one declared product, its schema SHALL be that product's schema, and it SHALL open for writing only that product's folder. The changes of one intention SHALL name each other under `x-linked`.
+In a project that declares products, every change SHALL name the declared products it builds, one or several, and SHALL open for writing only their folders. An intention that crosses several active products SHALL be one change, with one plan, one approval, one branch and one pull request, and each part SHALL follow the schema, the workstreams and the checks of its own product. Changes SHALL name each other under `x-linked` only when they are several things, each worth delivering on its own.
 
-**Why** A product is a deliverable, and the slice of a change goes end to end inside one deliverable. Tying the change to one folder lets the guard, the gate and the checks judge it without looking at the other products.
+**Why** The person, 2026-12-25: a slice is a deliverable functionality, so it crosses the applications, and the more it goes from start to end, the more its builder knows of how it really works. Cut by product, nobody owned the crossing.
 
 ### Decision: legacy-product-is-frozen · A legacy product runs unchecked and only shrinks
 

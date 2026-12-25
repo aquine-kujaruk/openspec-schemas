@@ -1,4 +1,5 @@
 import { QualityException } from "../../../../factory/inspection/domain/exceptions/quality.exceptions.ts";
+import type { WorkCenterParams } from "../../../../factory/shared/domain/schemas/work-center.schema.ts";
 import type { FinalInspectionRepositoryInterface } from "../../../../factory/inspection/application/repository-interfaces/final-inspection.repository-interface.ts";
 import type { QualityCertificateAggregate } from "../../../../factory/inspection/domain/aggregates/quality-certificate.aggregate.ts";
 import type {
@@ -41,8 +42,8 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
     return this.data.gauges.filter(({ name }) => files.includes(name));
   }
 
-  async runCheck(workstream: string): Promise<ResourceRunParams> {
-    const output = this.data.checkFailures.get(workstream);
+  async runCheck({ line, workstream }: WorkCenterParams): Promise<ResourceRunParams> {
+    const output = this.data.checkFailures.get(line ? `${line}/${workstream}` : workstream);
     return output ? { status: 1, output } : pass;
   }
 

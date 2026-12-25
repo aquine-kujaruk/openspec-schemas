@@ -394,6 +394,79 @@ describe("Rule: An intention with several parts is decided in one session before
     expect(skill).toContain("For an intention with one part, when the questions go to a design session, open the change before its first one and write each question under Open questions");
     expect(severalParts).not.toMatch(/runner/i);
   });
+
+  it("an intention with the parts `a behaviour of the api and its page in the web` is decided in `1` session(s) and opens `1` change(s) linked to `no synthesis`", () => {
+    expect(severalParts).toContain("What each product builds of one functionality is one part, not several.");
+  });
+});
+
+// Spec flow/plan: Requirement "A change is opened with the schema its intention calls for".
+describe("Rule: A change is opened with the schema its intention calls for", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const choice = skill.slice(skill.indexOf("3. Choose the schema."), skill.indexOf("4. Open the change"));
+
+  it.each([
+    ["add a behaviour to the service", "clean-cli", "Pick the one whose use covers the intention."],
+    ["record how to diagnose an outage", "spec-plan", "Pick the one whose use covers the intention."],
+    ["add a behaviour to the service and to the application", "clean-cli, clean-react", "In a project without products, when the intention needs two schemas, open one change per schema."],
+    ["add a behaviour to the service", "none", "When no schema covers the intention, open no change: tell the person which schemas the project has and stop."],
+  ])("an intention to `%s` opens changes with the schemas `%s`", (_intention, _opened, sentence) => {
+    expect(choice).toContain(sentence);
+  });
+
+  it("an intention to `fix a label of the web and rotate the logs of the api` opens linked changes for the products `web, api`", () => {
+    expect(choice).toContain("Open linked changes only for what is really several things, each worth delivering on its own, in one product or in several.");
+    expect(skill).toContain("`x-linked: [<change>, <change>]`, in every one of them");
+  });
+
+  it.each([
+    ["add a behaviour to the api", "api", ["the product it builds: `x-product: <product>`"]],
+    ["add a field the api returns and the worker reads", "api, contracts, worker", [
+      "Cut by functionality, never by product",
+      "an intention that crosses several active products is one change that names every product it builds, made with the schema of the first one it names",
+      "under one plan, one approval, one branch and one pull request",
+      "the one whose schema made the change first: `x-product: [<product>, <product>]`",
+    ]],
+  ])("an intention to `%s` opens one change for the products `%s`", (_intention, _opened, sentences) => {
+    for (const sentence of sentences) expect(skill).toContain(sentence);
+  });
+});
+
+// Spec flow/plan: Requirement "The approval fixes the scenarios and the number of changes".
+describe("Rule: The approval fixes the scenarios and the number of changes", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+
+  it.each([
+    ["the scenarios", ["The approval fixes two things: the scenarios of the delta specs, which are what done means", "After it neither moves without the person."]],
+    ["the number of changes", ["and the number of changes, which is known before building and does not move afterwards", "How many changes an intention needs is not known before planning."]],
+  ])("the approval fixes `%s`", (_fixed, sentences) => {
+    for (const sentence of sentences) expect(skill).toContain(sentence);
+    expect(planInstruction()).toContain("It fixes the scenarios, which are what done means, and how many changes there are.");
+  });
+});
+
+// Spec flow/plan: Requirement "A change of several products carries the walk of its crossing".
+describe("Rule: A change of several products carries the walk of its crossing", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const walk = skill.split("\n").find((line) => line.includes("carries the walk of its crossing")) ?? "";
+
+  it("a change of `api, worker` that lists `0` screen(s) carries `the walk of the crossing`", () => {
+    expect(walk).toContain("A change that builds several products carries the walk of its crossing, spiked or not");
+    expect(walk).toContain("topic `local-walk` and `@env:local`, whose steps carry out every approved scenario that crosses from one product to another, from where a user starts it to where it ends");
+    expect(walk).toContain("each one calling the real local one beside it and none replaced by a double");
+  });
+
+  it("a change of `api, web` that lists `1` screen(s) carries `the walk of the app with the steps of the crossing`", async () => {
+    const { definition } = await schema.loadSchema("clean-react");
+
+    expect(walk).toContain("When the change lists screens, these steps join the walk of the app in the same procedure.");
+    expect(definition.artifacts.find(({ id }) => id === "plan")?.instruction).toContain("the steps that cross from one to another join that same procedure");
+  });
+
+  it("a change of `api` that lists `0` screen(s) carries `no walk`", () => {
+    expect(walk).toMatch(/^ {3}A change that builds several products carries/);
+    expect(skill).toContain("12. For a change spiked in step 11");
+  });
 });
 
 // Spec flow/plan: Requirement "The skills name where the upgrade guide is".

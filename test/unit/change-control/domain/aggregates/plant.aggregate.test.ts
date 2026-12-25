@@ -88,7 +88,7 @@ describe("a legacy line", () => {
     { line: "api", builds: false, allowed: false },
     { line: "api", builds: true, allowed: false },
   ])("with an order of $line that builds=$builds, allows writing=$allowed", ({ line, builds, allowed }) => {
-    const authorization = migration.authorize([path], [{ name: "fix", process: "process", line, builds }]);
+    const authorization = migration.authorize([path], [{ name: "fix", process: "process", lines: [line], builds }]);
     expect(authorization.allowed).toBe(allowed);
     if (!allowed) expect(authorization.refusals[0]?.reason).toContain("api-legacy is legacy");
   });
@@ -101,7 +101,7 @@ describe("a legacy line", () => {
     const root = (kind: string) => `apps/api/src/{module}/test/${kind}`;
     const tests = { unit: root("unit"), acceptance: root("acceptance"), integration: root("integration"), e2e: root("e2e") };
     const line = { name: "api", folder: "apps/api", roots: ["apps/api/src"], acceptance: root("acceptance") };
-    const building = [{ name: "add-orders", process: "clean-backend", builds: true, line: "api" }];
+    const building = [{ name: "add-orders", process: "clean-backend", builds: true, lines: ["api"] }];
     const closed = PlantAggregate.from({ root: "/plant", lines: [{ ...line, tests }], protectedAreas: [], restrictedAreas: [] });
     const open = PlantAggregate.from({ root: "/plant", lines: [line], protectedAreas: [], restrictedAreas: [] });
 

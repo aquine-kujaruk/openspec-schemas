@@ -1,3 +1,4 @@
+import type { WorkCenterParams } from "../../../shared/domain/schemas/work-center.schema.ts";
 import type { ResourceRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import type { BuildingStageParams, StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
 
@@ -9,6 +10,7 @@ export interface StageHoldRepositoryInterface {
   readRecord(name: string): Promise<StageRecordParams>;
   saveRecord(name: string, record: StageRecordParams): Promise<void>;
   resetRecord(name: string): Promise<void>;
-  runCheck(stage: BuildingStageParams, workstream: string): Promise<ResourceRunParams>;
-  runTests(stage: BuildingStageParams, kind: "unit" | "integration" | "acceptance"): Promise<ResourceRunParams>;
+  runCheck(stage: BuildingStageParams, center: WorkCenterParams): Promise<ResourceRunParams>;
+  /** Runs a kind of test in the product the work center belongs to. */
+  runTests(stage: BuildingStageParams, kind: "unit" | "integration" | "acceptance", center: WorkCenterParams): Promise<ResourceRunParams>;
 }

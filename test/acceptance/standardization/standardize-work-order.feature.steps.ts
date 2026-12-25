@@ -26,7 +26,7 @@ type Planned = {
   written?: Record<string, string>;
   phases: number;
   created: string;
-  product?: string;
+  products?: string[];
 };
 
 const block = (kind: "Decision" | "Procedure", slug: string, tags: string[], body: string): string =>
@@ -134,7 +134,7 @@ export function createSteps() {
     repository.seed([...changes].map(([name, order]) => ({
       name,
       created: order.created,
-      product: order.product,
+      products: order.products ?? [],
       verdict: order.verdict === "verified" || order.verdict === "verified before the code changed" ? "verified" : undefined,
       verifiedDigest: order.verdict === "verified before the code changed" ? "previous code" : undefined,
       findings: standingFindings(order.decisions),
@@ -263,8 +263,16 @@ export function createSteps() {
     ): void {
       expect(declared).toContain(product);
       const order = planned(change);
-      order.product = product;
+      order.products = [product];
       addDecision(order, slug, area, topic);
+    },
+    verifiedChangeOfProductsAddsDecision(change: string, named: string, slug: string, tag: string, area: string, topic: string): void {
+      const products = withoutNone(named);
+      expect(declared).toEqual(expect.arrayContaining(products));
+      const order = planned(change);
+      order.products = products;
+      addDecision(order, slug, area, topic);
+      if (tag !== "none") order.decisions.at(-1)!.tags.push(tag);
     },
     verifiedChangeWithKindTaggedBy(change: string, kind: string, name: string, by: string): void {
       const order = planned(change);

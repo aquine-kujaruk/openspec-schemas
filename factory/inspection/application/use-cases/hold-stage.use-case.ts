@@ -1,3 +1,4 @@
+import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 import { BuildingStageEntity } from "../../domain/entities/building-stage.entity.ts";
 import { StageHoldValueObject } from "../../domain/value-objects/stage-hold.value-object.ts";
 import type { StageHoldRepositoryInterface } from "../repository-interfaces/stage-hold.repository-interface.ts";
@@ -78,17 +79,18 @@ export class HoldStageUseCase {
     const phase = order.phaseToInspect(started);
     if (!phase) return [];
 
-    const { checks, kinds } = order.inspectionOf(phase, workstreams);
+    const { checks, tests } = order.inspectionOf(phase, workstreams);
     const found: string[] = [];
 
     for (const id of checks) {
-      const checked = await this.records.runCheck(order, id);
+      const checked = await this.records.runCheck(order, WorkCenterValueObject.named(id));
       if (checked.status !== 0) found.push(`the check of ${id} fails:\n${checked.output}`);
     }
 
-    for (const kind of kinds) {
-      const tested = await this.records.runTests(order, kind);
-      if (tested.status !== 0) found.push(`the ${kind} tests fail:\n${tested.output}`);
+    for (const { workstream, kind } of tests) {
+      const center = WorkCenterValueObject.named(workstream);
+      const tested = await this.records.runTests(order, kind, center);
+      if (tested.status !== 0) found.push(`the ${kind} tests ${center.line ? `of ${center.line} ` : ""}fail:\n${tested.output}`);
     }
 
     return found;

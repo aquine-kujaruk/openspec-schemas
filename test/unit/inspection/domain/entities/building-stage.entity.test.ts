@@ -51,3 +51,27 @@ describe("a stage a helper finishes", () => {
     expect(stageOf(true).failed(recordOf("a helper"), findings).record).toMatchObject({ failures: 2, awaiting: { waitsOn: "a helper" } });
   });
 });
+
+describe("what the gate runs of a phase", () => {
+  const listed = ["api", "web"].flatMap((line) => [
+    { id: `${line}/app-domain`, upstream: [], tests: ["acceptance" as const, "unit" as const] },
+    { id: `${line}/modules`, upstream: [`${line}/app-domain`], tests: ["unit" as const] },
+  ]);
+  const inspected = (...named: string[]) => stageOf(false).inspectionOf(
+    { title: PHASE, tasks: named.map((workstream) => ({ done: true, workstream })) }, listed,
+  );
+
+  it("is the workstream it builds and the tests of its product, each kind once", () => {
+    expect(inspected("web/modules")).toEqual({
+      checks: ["web/modules"],
+      tests: [{ workstream: "web/modules", kind: "unit" }, { workstream: "web/app-domain", kind: "acceptance" }],
+    });
+  });
+
+  it("is each product's when the phase builds two", () => {
+    expect(inspected("api/app-domain", "web/app-domain").tests).toEqual([
+      { workstream: "api/app-domain", kind: "acceptance" }, { workstream: "api/app-domain", kind: "unit" },
+      { workstream: "web/app-domain", kind: "acceptance" }, { workstream: "web/app-domain", kind: "unit" },
+    ]);
+  });
+});

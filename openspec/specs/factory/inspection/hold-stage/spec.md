@@ -141,9 +141,9 @@ Only the workstreams of the change’s schema SHALL supply phase checks. For a s
 
 ### Requirement: A change is judged by its own product alone
 
-`@by:agent`
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
 
-The gate SHALL judge only the checks of the change’s own product. Once that change is verified, a failing check in another product SHALL allow the main agent to finish.
+The gate SHALL judge only the checks of the change’s own product or, when it names several, those of the workstream the phase builds, with the schema of the product it belongs to. Once that change is verified, a failing check in another product SHALL allow the main agent to finish.
 
 #### Scenario Outline: a change of `<product>` finishing while `<failing>` fails is `<verdict>`
 
@@ -160,6 +160,23 @@ The gate SHALL judge only the checks of the change’s own product. Once that ch
   | ----------- | ------- | ------- | --------- | ------- | ----- |
   | api, worker | api     | api     | main      | refused | last phase done, verified |
   | api, worker | api     | worker  | main      | allowed | last phase done, verified |
+
+#### Scenario Outline: a change of `<named>` whose last phase builds `<workstream>`, finishing while `<failing>` fails, is `<verdict>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **AND** a change of the products `<named>` in implementation, whose last phase builds `<workstream>` <!-- changeOfProductsBuilding -->
+- **AND** the checks of the product `<failing>` fail <!-- productChecksFail -->
+- **AND** the change is at `<stage>` <!-- changeAtStage -->
+- **WHEN** the `<agentKind>` agent is about to finish <!-- aboutToFinish -->
+- **THEN** finishing is `<verdict>` <!-- finishVerdict -->
+
+##### Examples:
+
+  | products         | named    | workstream     | failing | agentKind | verdict | stage                     |
+  | ---------------- | -------- | -------------- | ------- | --------- | ------- | ------------------------- |
+  | api, web, worker | api, web | api/app-domain | api     | main      | refused | last phase done, verified |
+  | api, web, worker | api, web | web/app-domain | web     | main      | refused | last phase done, verified |
+  | api, web, worker | api, web | web/app-domain | worker  | main      | allowed | last phase done, verified |
 
 ### Requirement: A phase that waits on a helper or on the person lets the main agent yield
 

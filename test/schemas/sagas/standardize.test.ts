@@ -27,7 +27,7 @@ const setup = () => {
   ]);
   const operations = {
     standardize,
-    listOrders: async () => [{ name, created: "2026-11-01" }],
+    listOrders: async () => [{ name, created: "2026-11-01", products: [] }],
     readCertificate: vi.fn<() => Promise<{ verdict: string; digest: string } | null>>().mockResolvedValue({ verdict: "verified", digest: "digest" }),
     currentDigest: async () => "digest",
     validate: vi.fn(async () => []),

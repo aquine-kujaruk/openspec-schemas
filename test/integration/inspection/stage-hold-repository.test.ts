@@ -4,10 +4,11 @@ import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { FactoryStateAdapter } from "../../../factory/shared/infrastructure/adapters/factory-state.adapter.ts";
 import { StageHoldAdapter } from "../../../factory/inspection/infrastructure/adapters/stage-hold.adapter.ts";
 import { StageHoldRepositoryImplementation } from "../../../factory/inspection/infrastructure/repository-implementations/stage-hold.repository-implementation.ts";
+import { centers, recordRuns } from "./work-center.fixture.ts";
 import { scratchProject } from "../../schemas/support/factory-fixtures.ts";
 
 const CLI = fileURLToPath(new URL("../../../factory/main.ts", import.meta.url));
@@ -120,4 +121,16 @@ it("surfaces a malformed APM lock as a quality exception", async () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+it.each(centers)("holds a phase with the check and the tests of `$workstream` in the product `$line`", async (center) => {
+  const { ran, run } = recordRuns();
+  const adapter = new StageHoldAdapter("/plant", { installed: () => undefined, linked: () => false, hooks: () => [], places: {} });
+  vi.spyOn(adapter, "run").mockImplementation((_stage, args, line) => run(args, line));
+  const stages = new StageHoldRepositoryImplementation(adapter);
+  const stage = { name: "check-order", process: "clean-backend", helper: false, phases: [] };
+
+  await stages.runCheck(stage, center);
+  await stages.runTests(stage, "acceptance", center);
+  expect(ran.map(({ args, line }) => [args.at(-1), line])).toEqual([["app-domain", center.line], ["acceptance", center.line]]);
 });

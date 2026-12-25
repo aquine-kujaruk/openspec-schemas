@@ -9,7 +9,8 @@ const ChangeSchema = z.object({
   noBehaviour: z.boolean(),
   plan: z.string().optional(),
   deltaSpecs: z.array(z.string()),
-  product: z.string().optional(),
+  // The products it builds; none when the project declares none.
+  products: z.array(z.string()),
   stage: z.string().optional(),
   linked: z.array(z.string()),
 });

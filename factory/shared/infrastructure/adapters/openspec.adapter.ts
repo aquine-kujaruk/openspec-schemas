@@ -126,7 +126,7 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
       if (!this.isStarted(root, name)) return [];
       const change = this.readChange(root, name);
 
-      return change?.plan === undefined ? [] : [{ name, plan: change.plan, product: change.product }];
+      return change?.plan === undefined ? [] : [{ name, plan: change.plan, products: change.products }];
     });
   }
 
@@ -328,7 +328,7 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
     return WorkOrderRecordSchema.parse({
       name,
       process: change.schema,
-      line: change.product,
+      lines: change.products,
       plan: change.plan,
       revisions: change.deltaSpecs.map((file) => ({
         drawing: file.replace(/^specs\//, "").replace(/\/spec\.md$/, ""),
@@ -422,7 +422,7 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
       noBehaviour: metadata.skip_specs === true,
       plan: this.readArtifact({ root: dir, path: "plan.md" }),
       deltaSpecs: this.listArtifacts(dir, "specs/**/*.md"),
-      product,
+      products: [product ?? []].flat(),
       stage: metadata[STAGE_KEY],
       linked: linked ?? [],
     };

@@ -5,7 +5,7 @@ export const WorkOrderSchema = z.object({
   name: z.string().min(1),
   process: z.string().min(1),
   builds: z.boolean(),
-  line: z.string().optional(),
+  lines: z.array(z.string()).default([]),
 });
 
 export type WorkOrderParams = z.input<typeof WorkOrderSchema>;

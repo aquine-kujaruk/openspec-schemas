@@ -1,5 +1,6 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { StageSchema, type StageParams } from "../schemas/stage.schema.ts";
+import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 import type { OperationValueObject } from "../value-objects/operation.value-object.ts";
 
 export class StageEntity {
@@ -11,11 +12,18 @@ export class StageEntity {
     validateSchema(this, StageSchema, props);
   }
 
-  /** The modules of the phase's paths and of its specs: the ones it names or, when it names none, every one of the change. */
-  modulesTouched(modulesFolder: string, changeSpecs: string[]): string[] {
+  /** The products of the workstreams the phase builds; every one of `lines` when it names none. */
+  linesBuilt(lines: string[]): string[] {
+    const named = WorkCenterValueObject.linesOf(this.operations.flatMap(({ workCenter }) => workCenter ?? []));
+
+    return named.length ? lines.filter((line) => named.includes(line)) : lines;
+  }
+
+  /** The modules of the phase's paths and of its specs: the ones it names or, when it names none, every one of the change; only those of `line` when it is given. */
+  modulesTouched(modulesFolder: string, changeSpecs: string[], line?: string): string[] {
     const folder = modulesFolder.replace(/\/\*$/, "").replace(/\/$/, "");
     const prefix = folder + "/";
-    const specs = this.proves.length ? this.proves : changeSpecs;
+    const specs = (this.proves.length ? this.proves : changeSpecs).filter((path) => !line || path.startsWith(`${line}/`));
     const namedInSpecs = specs.map((path) => path.split("/").at(-2));
 
     const namedInPaths = this.operations.flatMap(({ text }) =>

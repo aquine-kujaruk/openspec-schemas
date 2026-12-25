@@ -13,7 +13,7 @@ import { DrawingRevisionValueObject } from "../value-objects/drawing-revision.va
 type ClosedWorkOrder = {
   readonly name: string;
   readonly process: string;
-  readonly line?: string;
+  readonly lines: readonly string[];
   readonly plan: PlanEntity;
   readonly revisions: readonly DrawingRevisionValueObject[];
   readonly feedback: readonly FeedbackValueObject[];
@@ -23,7 +23,7 @@ type ClosedWorkOrder = {
 export class WorkOrderAggregate {
   readonly name!: string;
   readonly process!: string;
-  readonly line?: string;
+  readonly lines!: string[];
   readonly revisions!: DrawingRevisionValueObject[];
   readonly feedback!: FeedbackValueObject[];
   private currentPlan!: PlanEntity;
@@ -32,13 +32,13 @@ export class WorkOrderAggregate {
     validateSchema(this, WorkOrderSchema, props);
   }
 
-  static from({ name, process, line, plan, revisions, feedback }: WorkOrderRecordParams): WorkOrderAggregate {
+  static from({ name, process, lines, plan, revisions, feedback }: WorkOrderRecordParams): WorkOrderAggregate {
     const document = parsePlan(plan);
 
     return new WorkOrderAggregate({
       name,
       process,
-      line,
+      lines,
       plan: new PlanEntity({
         stages: document.phases.map(({ title, proves, tasks }) => new StageEntity({
           title,
@@ -86,7 +86,7 @@ export class WorkOrderAggregate {
     return {
       name: this.name,
       process: this.process,
-      line: this.line,
+      lines: [...this.lines],
       plan: this.plan,
       revisions: [...this.revisions],
       feedback: [...this.feedback],

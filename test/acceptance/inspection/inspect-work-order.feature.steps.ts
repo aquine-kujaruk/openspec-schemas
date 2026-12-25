@@ -1,5 +1,6 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
+import { workstreamsOf } from "./crossing.fixture.ts";
 import { expect } from "vitest";
 import { InspectSaga } from "../../../factory/inspection/framework/sagas/inspect.saga.ts";
 import { InspectWorkOrderUseCase, type InspectionOptions } from "../../../factory/inspection/application/use-cases/inspect-work-order.use-case.ts";
@@ -45,11 +46,22 @@ export function createSteps() {
   let e2e: E2eResultParams[] = [];
   let failedE2e: string | undefined;
   let ticked: string | undefined;
+  let crossing: { products: string[]; failing?: string } | undefined;
   let pathFacts: { changed?: string[]; known?: string[]; ignored?: string[]; present?: string[] } = {};
   const product = new Map([["src/orders/domain/order.entity.ts", "export class OrderEntity {}"]]);
   const before = [...product];
 
+  /** Each product of a change of several proves one spec of its own, and `a scenario of <product>` fails that one. */
+  const crossingMeasurements = (products: string[]): { drawings: InspectionDrawingsParams; gauges: GaugeReportParams } => ({
+    drawings: products.map((name) => ({ spec: `${name}/orders/list-orders`, text: DELTA, gauge: `apps/${name}/test/acceptance/orders/list-orders.feature.test.ts` })),
+    gauges: products.map((name) => ({
+      name: `apps/${name}/test/acceptance/orders/list-orders.feature.test.ts`,
+      assertions: [{ requirement: "An order is found by its identifier", scenario: "scenario 1", passed: crossing?.failing !== `a scenario of ${name}` }],
+    })),
+  });
+
   const measurements = (): { drawings: InspectionDrawingsParams; gauges: GaugeReportParams } => {
+    if (crossing) return crossingMeasurements(crossing.products);
     if (suiteAssertion) {
       const spec = "architecture/linting";
       const gauge = "test/schemas/architecture/linting.test.ts";
@@ -98,6 +110,7 @@ export function createSteps() {
       [`${PROCEDURE}@sandbox`]: "passed",
     };
     if (givenOutcome === "none") return {};
+    if (crossing) return { "local-walk@local": givenOutcome === "passed" ? "passed" : "failed" };
     expect(["passed", "failed"]).toContain(givenOutcome);
     return { [`${PROCEDURE}@${tagged}`]: givenOutcome === "passed" ? "passed" : "failed" };
   };
@@ -220,6 +233,19 @@ export function createSteps() {
       expect(Object.hasOwn(states, state)).toBe(true);
       pathFacts = states[state]!;
     },
+    builtChangeOfProducts(products: string): void {
+      crossing = { products: products.split(", ") };
+    },
+    crossingWalk(walk: string): void {
+      const outcomes: Record<string, string> = { passed: "passed", failed: "failed", "was not carried out": "none" };
+      expect(Object.hasOwn(outcomes, walk)).toBe(true);
+      givenOutcome = outcomes[walk];
+    },
+    productPartFails(failure: string): void {
+      crossing!.failing = failure;
+      const workstream = /^the check of (\S+)$/.exec(failure)?.[1];
+      if (workstream) checkFailures.set(workstream, `the check of ${workstream} fails`);
+    },
 
     // Action
     async verifyChange(): Promise<void> {
@@ -227,8 +253,8 @@ export function createSteps() {
       records.seed({
         inspection: {
           name: CHANGE, repository: Boolean(suiteAssertion || delivered?.repository), drawings,
-          workstreams: streams,
-          procedures: tagged ? [{ slug: PROCEDURE, environments: [tagged], declined: probedAs === "declined" }] : [],
+          workstreams: crossing ? workstreamsOf(crossing.products, streams) : streams,
+          procedures: crossing ? [{ slug: "local-walk", environments: ["local"], declined: false }] : tagged ? [{ slug: PROCEDURE, environments: [tagged], declined: probedAs === "declined" }] : [],
           review: { hasRubric: true, configured: auditConfigured, keyVariable: "OPENAI_API_KEY" },
           tickedTasks: ticked ? [{ text: ticked }] : [],
         },

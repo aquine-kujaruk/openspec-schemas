@@ -1,5 +1,6 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
+import { workstreamsOf } from "./crossing.fixture.ts";
 import { expect } from "vitest";
 import { HoldStageUseCase } from "../../../factory/inspection/application/use-cases/hold-stage.use-case.ts";
 import { HoldTurnUseCase } from "../../../factory/inspection/application/use-cases/hold-turn.use-case.ts";
@@ -37,6 +38,7 @@ export function createSteps() {
   let finishedBy: string | undefined;
   let artifactsIn: string | undefined;
   let unpublished: string[] = [];
+  let crossing: { products: string[]; workstream: string } | undefined;
 
   return {
     // Context
@@ -70,6 +72,11 @@ export function createSteps() {
     },
     productChecksFail(failing: string): void {
       failingProduct = failing;
+    },
+    changeOfProductsBuilding(named: string, workstream: string): void {
+      const products = named.split(", ");
+      expect(products.every((product) => declared.has(product))).toBe(true);
+      crossing = { products, workstream };
     },
     phaseAwaits(awaiting: string): void {
       expect(["nothing", "a helper", "the person"]).toContain(awaiting);
@@ -120,10 +127,10 @@ export function createSteps() {
               { done: currentStage !== "task pending in phase one", text: "modules: wire the invoices", workstream: "modules" },
             ] },
             { title: "phase two", tasks: [{ done: currentStage !== "phase one done, phase two pending", workstream: "modules" }] },
-          ],
+          ].slice(crossing ? 2 : 0).concat(crossing ? [{ title: PHASE, tasks: [{ done: true, text: `${crossing.workstream}: write the invoice entity`, workstream: crossing.workstream }] }] : []),
         })),
         verified: currentStage === "last phase done, verified",
-        workstreams: made === "spec-plan" ? [] : streams,
+        workstreams: crossing ? workstreamsOf(crossing.products, streams) : made === "spec-plan" ? [] : streams,
         harnessFindings: altered ? [`${altered}: its installed files were changed`] : [],
         records,
         failedLines: failing,
@@ -147,6 +154,7 @@ export function createSteps() {
       if (alreadyReported) await hold("main");
 
       outcome = (await hold(agentKind)).hold;
+      if (crossing) expect(repository.runs.map(({ line }) => line)).toEqual(Array.from({ length: 3 }, () => crossing!.workstream.split("/")[0]));
       if (built && repository.runs.length) expect(repository.runs.every(({ line }) => line === built)).toBe(true);
     },
 

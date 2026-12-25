@@ -151,8 +151,8 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
     rmSync(this.path(name), { force: true });
   }
 
-  async run(stage: BuildingRecord, args: string[]) {
-    const selection = stage.line ? ["--product", stage.line] : [];
+  async run(stage: BuildingRecord, args: string[], line = stage.line) {
+    const selection = line ? ["--product", line] : [];
 
     return self(this.root, [...args, ...selection]);
   }

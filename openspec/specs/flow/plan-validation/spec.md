@@ -156,11 +156,9 @@ A procedure SHALL name where a credential is kept and SHALL NOT contain a creden
 
 ### Requirement: Every task belongs to one workstream of the schema
 
-`@by:agent` [`@origin:2026-12-01-tasks-woven-into-the-plan`](https://github.com/aquine-kujaruk/openspec-schemas/issues/301)
+`@by:agent` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
 
-`@by:agent`
-
-Every checkbox in a plan is a task, and every task SHALL sit inside a phase. A task MAY name a workstream, and SHALL name one only when it writes product code inside it. When the change's schema has workstreams, a task that names one SHALL name one of them; when the schema has none, no task SHALL name a workstream. Validation SHALL report the change as not ready when a task sits outside a phase, names a workstream the schema does not have, or names any in a schema that has none.
+Every checkbox in a plan is a task, and every task SHALL sit inside a phase. A task MAY name a workstream, and SHALL name one only when it writes product code inside it. When the change's schema has workstreams, a task that names one SHALL name one of them; when the schema has none, no task SHALL name a workstream. In a change that names several products, a task that names a workstream SHALL name its product too, `<product>/<workstream>`, and the workstream SHALL be one of that product's schema. Validation SHALL report the change as not ready when a task sits outside a phase, names a workstream the schema does not have, or names any in a schema that has none.
 
 #### Scenario Outline: a task naming `<workstream>` placed `<placement>` makes the change `<readiness>`
 
@@ -181,6 +179,24 @@ Every checkbox in a plan is a task, and every task SHALL sit inside a phase. A t
   | none                                                         | app-domain | inside a phase  | not ready |
   | none                                                         | none       | outside a phase | not ready |
 
+#### Scenario Outline: in a change of `<named>`, a task naming `<workstream>` makes it `<readiness>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **AND** a ready change that names the products `<named>` <!-- changeNamesProducts -->
+- **AND** a task of its first phase names the workstream `<workstream>` <!-- firstPhaseNamesWorkstream -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | products                                  | named    | workstream          | readiness |
+  | ----------------------------------------- | -------- | ------------------- | --------- |
+  | api with clean-backend, web with clean-react | api, web | api/app-domain      | ready     |
+  | api with clean-backend, web with clean-react | api, web | api/backend-framework | ready   |
+  | api with clean-backend, web with clean-react | api, web | api/react-framework | not ready |
+  | api with clean-backend, web with clean-react | api, web | app-domain          | not ready |
+  | api with clean-backend, web with clean-react | api      | api/app-domain      | not ready |
+
 ### Requirement: A change without delta specs says so
 
 A change SHALL either hold at least one delta spec or be marked as changing no behaviour, and never both. Validation SHALL report the change as not ready otherwise.
@@ -200,13 +216,11 @@ A change SHALL either hold at least one delta spec or be marked as changing no b
   | 0          | absent | not ready |
   | 1          | set    | not ready |
 
-### Requirement: A change names one declared product of its schema
+### Requirement: A change names the declared products it builds
 
-`@by:agent` [`@origin:2026-12-01-legacy-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/287)
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
 
-`@by:agent`
-
-In a project with products, validation SHALL report a change not ready when it names no product, names a product the project does not declare, or names a product whose schema is not the change's schema. A change that names a legacy product SHALL be made with a schema that builds no product code, and validation SHALL report it not ready otherwise.
+In a project with products, a change SHALL name the product it builds, or every product it builds when it crosses several. Validation SHALL report it not ready when it names no product, names one the project does not declare, names one twice, or is made with another schema than that of the first product it names. A change that names a legacy product SHALL name no other and SHALL be made with a schema that builds no product code. In a change of several products, the first one SHALL build code when any of them does, each one that builds code SHALL have at least one task of its workstreams, each delta spec SHALL sit under one of the products, and an architecture decision tagged `@product` SHALL name one of them; validation SHALL report the change not ready otherwise.
 
 #### Scenario Outline: a `<schema>` change naming `<named>` is `<readiness>`
 
@@ -226,6 +240,45 @@ In a project with products, validation SHALL report a change not ready when it n
   | api with clean-backend, contracts with spec-plan             | clean-backend     | none       | not ready |
   | api with clean-backend, api-legacy marked legacy             | spec-plan     | api-legacy | ready     |
   | api with clean-backend, api-legacy marked legacy             | clean-backend     | api-legacy | not ready |
+
+#### Scenario Outline: a `<schema>` change naming the products `<named>` is `<readiness>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **AND** a ready change that names the products `<named>` <!-- changeNamesProducts -->
+- **AND** it was made with the schema `<schema>` <!-- changeMadeWith -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | products                                         | schema        | named           | readiness |
+  | ------------------------------------------------ | ------------- | --------------- | --------- |
+  | api with clean-backend, web with clean-react     | clean-backend | api, web        | ready     |
+  | api with clean-backend, web with clean-react     | clean-react   | web, api        | ready     |
+  | api with clean-backend, web with clean-react     | clean-react   | api, web        | not ready |
+  | api with clean-backend, web with clean-react     | clean-backend | api, shop       | not ready |
+  | api with clean-backend, web with clean-react     | clean-backend | api, api        | not ready |
+  | api with clean-backend, contracts with spec-plan | clean-backend | api, contracts  | ready     |
+  | api with clean-backend, contracts with spec-plan | spec-plan     | contracts, api  | not ready |
+  | api with clean-backend, api-legacy marked legacy | clean-backend | api, api-legacy | not ready |
+
+#### Scenario Outline: a change of `<named>` whose phases build `<built>`, with a delta spec at `<spec>` and a decision tagged `<tag>`, is `<readiness>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **AND** a ready change that names the products `<named>` <!-- changeNamesProducts -->
+- **AND** its phases build `<built>`, its delta spec is `<spec>` and its decision is tagged `<tag>` <!-- changePartsOfProducts -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | products                                     | named    | built    | spec                  | tag           | readiness |
+  | -------------------------------------------- | -------- | -------- | --------------------- | ------------- | --------- |
+  | api with clean-backend, web with clean-react | api, web | api, web | api/orders/list-orders | @product:web | ready     |
+  | api with clean-backend, web with clean-react | api, web | api, web | web/orders/show-orders | none         | ready     |
+  | api with clean-backend, web with clean-react | api, web | api      | api/orders/list-orders | none         | not ready |
+  | api with clean-backend, web with clean-react | api, web | api, web | orders/list-orders     | none         | not ready |
+  | api with clean-backend, web with clean-react | api, web | api, web | api/orders/list-orders | @product:shop | not ready |
 
 ### Requirement: Linked changes name each other
 
@@ -603,9 +656,9 @@ In a change whose schema declares a spike workstream, a plan that lists at least
 
 ### Requirement: A change has at most one phase per workstream
 
-`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
 
-The tasks of a phase that name a workstream SHALL all name the same one, and no two phases of a plan SHALL name the same workstream. A phase whose tasks name none MAY stand beside them. Validation SHALL report the change as not ready otherwise, naming the workstream and saying that two phases of one workstream are two changes.
+The tasks of a phase that name a workstream SHALL all name the same one, and no two phases of a plan SHALL name the same workstream. A phase whose tasks name none MAY stand beside them. Validation SHALL report the change as not ready otherwise, naming the workstream: before the approval it SHALL say that two phases of one workstream are two changes, and after it that they join, because the approval fixed the number of changes. In a change of several products, the same workstream of two products SHALL count as two.
 
 #### Scenario Outline: a plan whose phases name `<first>` and `<second>` makes the change `<readiness>`
 
@@ -623,3 +676,57 @@ The tasks of a phase that name a workstream SHALL all name the same one, and no 
   | none                       | none       | ready     | 0        |
   | app-domain                 | app-domain | not ready | 1        |
   | app-domain, infrastructure | modules    | not ready | 1        |
+
+#### Scenario Outline: in a change of two products, phases that name `<first>` and `<second>` make it `<readiness>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **AND** a ready change that names the products `<named>` <!-- changeNamesProducts -->
+- **AND** its phases name `<first>` and `<second>` <!-- productPhasesNaming -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | products                                     | named    | first          | second                         | readiness |
+  | -------------------------------------------- | -------- | -------------- | ------------------------------ | --------- |
+  | api with clean-backend, web with clean-react | api, web | api/app-domain | web/app-domain                 | ready     |
+  | api with clean-backend, web with clean-react | api, web | api/app-domain | web/app-domain, web/adapters   | not ready |
+
+#### Scenario Outline: two phases of one workstream in a plan approved `<approved>` are told to `<advice>`
+
+- **GIVEN** a change whose first phase has tasks of `<first>` and whose second phase has tasks of `<second>` <!-- phasesNamingWorkstreams -->
+- **AND** the plan records its approval as `<approved>` <!-- planApproved -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the finding of the rule `one-phase-per-workstream` says to `<advice>` <!-- onePhasePerWorkstreamAdvises -->
+
+##### Examples:
+
+  | first      | second     | approved   | advice           |
+  | ---------- | ---------- | ---------- | ---------------- |
+  | app-domain | app-domain | none       | split the change |
+  | app-domain | app-domain | 2026-11-12 | join them        |
+
+### Requirement: A change of several products carries the walk of its crossing
+
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+
+In a change that names several products whose schemas build code, the plan SHALL carry a procedure tagged `@topic:local-walk` whose `@env` names `local` and which is not `@probed:declined`. Validation SHALL report the change as not ready otherwise, naming the procedure to add. A change with fewer than two products that build code SHALL NOT be asked for it.
+
+#### Scenario Outline: a change of `<named>` with a walk `<walk>` is `<readiness>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **AND** a ready change that names the products `<named>` <!-- changeNamesProducts -->
+- **AND** its plan carries only the walk procedure `<walk>` <!-- planOnlyWalkProcedure -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | products                                     | named    | walk                                                 | readiness |
+  | -------------------------------------------- | -------- | ---------------------------------------------------- | --------- |
+  | api with clean-backend, web with clean-react | api, web | tagged @topic:local-walk @env:local                  | ready     |
+  | api with clean-backend, web with clean-react | api, web | absent                                               | not ready |
+  | api with clean-backend, web with clean-react | api, web | tagged @topic:local-walk @env:prod                   | not ready |
+  | api with clean-backend, web with clean-react | api, web | tagged @topic:local-walk @env:local @probed:declined | not ready |
+  | api with clean-backend, web with clean-react | api      | absent                                               | ready     |
+  | api with clean-backend, contracts with spec-plan | api, contracts | absent                                         | ready     |

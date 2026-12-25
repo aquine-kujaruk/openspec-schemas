@@ -31,7 +31,8 @@ export interface StageHoldAdapterInterface {
   readRecord(name: string): Promise<GateRecordResponse | undefined>;
   writeRecord(name: string, record: GateRecordResponse): Promise<void>;
   removeRecord(name: string): Promise<void>;
-  run(stage: BuildingRecord, args: string[]): Promise<{ status: number | null; output: string }>;
+  /** Runs a command in the product `line`, or in the one of the stage when none is given. */
+  run(stage: BuildingRecord, args: string[], line?: string): Promise<{ status: number | null; output: string }>;
 }
 
 export const ApmLockResponseSchema = z.object({

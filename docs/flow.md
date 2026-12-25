@@ -20,7 +20,7 @@ A change is told in three kinds of text, and each is understood on its own:
 - **Each phase** says how one part is built, as one would explain it to whoever builds it. The context, the decisions and what was found sit beside the task that uses each, never in a list. The tree of files, the signatures and the stored data are shown before they are described.
 - **Each delta spec** says what the product guarantees in one use case. It is not part of any phase: verify joins each of its scenarios with the test that proves it.
 
-In a schema with workstreams, a change has one phase per workstream it touches, and a workstream that would need two is two changes (`one-phase-per-workstream`). The phases are built in parallel, in memory, over signatures written before any of them starts; each begins with its tests, and the last one joins the parts and holds every test that needs two workstreams. An intention may open several changes.
+In a schema with workstreams, a change has one phase per workstream it touches, and a workstream that would need two is two changes (`one-phase-per-workstream`). A change that crosses several products has one phase per workstream of each one (see [products](products.md#a-change-that-crosses-several-products)). The phases are built in parallel, in memory, over signatures written before any of them starts; each begins with its tests, and the last one joins the parts and holds every test that needs two workstreams. An intention may open several changes, each worth delivering on its own; a functionality that crosses several products is one.
 
 ## When the person is needed
 
@@ -59,6 +59,14 @@ Every decision that outlives a change says who took it: `@by:person` when the pe
 ## Approving a plan
 
 The plan's last open question is always the person's approval, with links to the plan, each delta spec and each spike. Approving records `approved_at` in the plan's front matter, and a change is not ready without it. In that same turn the plan phase runs `factory work-order dispatch <change>`, which hands the change to the implementation.
+
+The approval fixes two things: the scenarios of the delta specs, which are what done means, and the number of changes. How many there are is not known before planning; it is known before building, and it does not move afterwards. Whatever shows up while building answers one question, does it serve an approved scenario?
+
+| What shows up | What happens |
+| --- | --- |
+| It serves an approved scenario | It is a task or a step of the same change, with no new change and no new approval |
+| It serves none | It is a new intention, recorded outside the change where the project keeps its intentions; the work in progress does not wait for it |
+| An approved scenario is false or impossible | It goes back to the person, because it alters what they approved |
 
 ## An intention with several parts
 

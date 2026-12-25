@@ -23,7 +23,7 @@ type Products = {
   productRoots(config: FactoryConfig): string[];
 };
 
-type Building = (root: string) => Promise<Array<{ name: string; schema: string; product?: string; builds: boolean }>>;
+type Building = (root: string) => Promise<Array<{ name: string; schema: string; products: string[]; builds: boolean }>>;
 
 export class ChangeControlController extends BaseController {
   /** Judges each file in the project its path stands in, never only in `CLAUDE_PROJECT_DIR`'s: a session that started in one checkout also writes in others. */
@@ -116,8 +116,8 @@ export class ChangeControlController extends BaseController {
   }
 
   private static async released(root: string): Promise<WorkOrderParams[]> {
-    return (await this.plant<Building>("buildingWorkOrders")(root)).map(({ name, schema, product, builds }) => ({
-      name, process: schema, line: product, builds,
+    return (await this.plant<Building>("buildingWorkOrders")(root)).map(({ name, schema, products, builds }) => ({
+      name, process: schema, lines: products, builds,
     }));
   }
 

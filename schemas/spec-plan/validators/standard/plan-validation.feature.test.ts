@@ -382,7 +382,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: Every task belongs to one workstream of the schema', () => {
-    // Line 137
+    // Line 135
     test('a task naming `app-domain` placed `inside a phase` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -396,7 +396,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 137
+    // Line 135
     test('a task naming `react-ui` placed `inside a phase` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -410,7 +410,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 137
+    // Line 135
     test('a task naming `app-domain` placed `outside a phase` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -424,7 +424,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 137
+    // Line 135
     test('a task naming `none` placed `inside a phase` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -438,7 +438,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 137
+    // Line 135
     test('a task naming `none` placed `inside a phase` makes the change `ready` #2', async () => {
       const steps = createSteps()
 
@@ -452,7 +452,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 137
+    // Line 135
     test('a task naming `app-domain` placed `inside a phase` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -466,7 +466,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 137
+    // Line 135
     test('a task naming `none` placed `outside a phase` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -479,10 +479,90 @@ describe('Feature: flow/plan-validation Specification', () => {
       // Then the change is reported `not ready`
       await steps.changeReportedAs('not ready')
     })
+
+    // Line 151
+    test('in a change of `api, web`, a task naming `api/app-domain` makes it `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And a task of its first phase names the workstream `api/app-domain`
+      await steps.firstPhaseNamesWorkstream('api/app-domain')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 151
+    test('in a change of `api, web`, a task naming `api/backend-framework` makes it `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And a task of its first phase names the workstream `api/backend-framework`
+      await steps.firstPhaseNamesWorkstream('api/backend-framework')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 151
+    test('in a change of `api, web`, a task naming `api/react-framework` makes it `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And a task of its first phase names the workstream `api/react-framework`
+      await steps.firstPhaseNamesWorkstream('api/react-framework')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 151
+    test('in a change of `api, web`, a task naming `app-domain` makes it `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And a task of its first phase names the workstream `app-domain`
+      await steps.firstPhaseNamesWorkstream('app-domain')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 151
+    test('in a change of `api`, a task naming `api/app-domain` makes it `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api`
+      await steps.changeNamesProducts('api')
+      // And a task of its first phase names the workstream `api/app-domain`
+      await steps.firstPhaseNamesWorkstream('api/app-domain')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
   })
 
   describe('Rule: A change without delta specs says so', () => {
-    // Line 157
+    // Line 170
     test('`1` delta spec(s) with the no-behaviour mark `absent` is `ready`', async () => {
       const steps = createSteps()
 
@@ -494,7 +574,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 157
+    // Line 170
     test('`0` delta spec(s) with the no-behaviour mark `set` is `ready`', async () => {
       const steps = createSteps()
 
@@ -506,7 +586,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 157
+    // Line 170
     test('`0` delta spec(s) with the no-behaviour mark `absent` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -518,7 +598,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 157
+    // Line 170
     test('`1` delta spec(s) with the no-behaviour mark `set` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -531,8 +611,8 @@ describe('Feature: flow/plan-validation Specification', () => {
     })
   })
 
-  describe('Rule: A change names one declared product of its schema', () => {
-    // Line 177
+  describe('Rule: A change names the declared products it builds', () => {
+    // Line 188
     test('a `clean-backend` change naming `api` is `ready`', async () => {
       const steps = createSteps()
 
@@ -546,7 +626,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 177
+    // Line 188
     test('a `spec-plan` change naming `contracts` is `ready`', async () => {
       const steps = createSteps()
 
@@ -560,7 +640,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 177
+    // Line 188
     test('a `spec-plan` change naming `api` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -574,7 +654,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 177
+    // Line 188
     test('a `clean-backend` change naming `web` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -588,7 +668,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 177
+    // Line 188
     test('a `clean-backend` change naming `none` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -602,7 +682,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 177
+    // Line 188
     test('a `spec-plan` change naming `api-legacy` is `ready`', async () => {
       const steps = createSteps()
 
@@ -616,7 +696,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 177
+    // Line 188
     test('a `clean-backend` change naming `api-legacy` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -629,10 +709,218 @@ describe('Feature: flow/plan-validation Specification', () => {
       // Then the change is reported `not ready`
       await steps.changeReportedAs('not ready')
     })
+
+    // Line 204
+    test('a `clean-backend` change naming the products `api, web` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And it was made with the schema `clean-backend`
+      await steps.changeMadeWith('clean-backend')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 204
+    test('a `clean-react` change naming the products `web, api` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `web, api`
+      await steps.changeNamesProducts('web, api')
+      // And it was made with the schema `clean-react`
+      await steps.changeMadeWith('clean-react')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 204
+    test('a `clean-react` change naming the products `api, web` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And it was made with the schema `clean-react`
+      await steps.changeMadeWith('clean-react')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 204
+    test('a `clean-backend` change naming the products `api, shop` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, shop`
+      await steps.changeNamesProducts('api, shop')
+      // And it was made with the schema `clean-backend`
+      await steps.changeMadeWith('clean-backend')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 204
+    test('a `clean-backend` change naming the products `api, api` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, api`
+      await steps.changeNamesProducts('api, api')
+      // And it was made with the schema `clean-backend`
+      await steps.changeMadeWith('clean-backend')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 204
+    test('a `clean-backend` change naming the products `api, contracts` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, contracts with spec-plan`
+      await steps.projectDeclaresProducts('api with clean-backend, contracts with spec-plan')
+      // And a ready change that names the products `api, contracts`
+      await steps.changeNamesProducts('api, contracts')
+      // And it was made with the schema `clean-backend`
+      await steps.changeMadeWith('clean-backend')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 204
+    test('a `spec-plan` change naming the products `contracts, api` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, contracts with spec-plan`
+      await steps.projectDeclaresProducts('api with clean-backend, contracts with spec-plan')
+      // And a ready change that names the products `contracts, api`
+      await steps.changeNamesProducts('contracts, api')
+      // And it was made with the schema `spec-plan`
+      await steps.changeMadeWith('spec-plan')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 204
+    test('a `clean-backend` change naming the products `api, api-legacy` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, api-legacy marked legacy`
+      await steps.projectDeclaresProducts('api with clean-backend, api-legacy marked legacy')
+      // And a ready change that names the products `api, api-legacy`
+      await steps.changeNamesProducts('api, api-legacy')
+      // And it was made with the schema `clean-backend`
+      await steps.changeMadeWith('clean-backend')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 222
+    test('a change of `api, web` whose phases build `api, web`, with a delta spec at `api/orders/list-orders` and a decision tagged `@product:web`, is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its phases build `api, web`, its delta spec is `api/orders/list-orders` and its decision is tagged `@product:web`
+      await steps.changePartsOfProducts('api, web', 'api/orders/list-orders', '@product:web')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 222
+    test('a change of `api, web` whose phases build `api, web`, with a delta spec at `web/orders/show-orders` and a decision tagged `none`, is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its phases build `api, web`, its delta spec is `web/orders/show-orders` and its decision is tagged `none`
+      await steps.changePartsOfProducts('api, web', 'web/orders/show-orders', 'none')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 222
+    test('a change of `api, web` whose phases build `api`, with a delta spec at `api/orders/list-orders` and a decision tagged `none`, is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its phases build `api`, its delta spec is `api/orders/list-orders` and its decision is tagged `none`
+      await steps.changePartsOfProducts('api', 'api/orders/list-orders', 'none')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 222
+    test('a change of `api, web` whose phases build `api, web`, with a delta spec at `orders/list-orders` and a decision tagged `none`, is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its phases build `api, web`, its delta spec is `orders/list-orders` and its decision is tagged `none`
+      await steps.changePartsOfProducts('api, web', 'orders/list-orders', 'none')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 222
+    test('a change of `api, web` whose phases build `api, web`, with a delta spec at `api/orders/list-orders` and a decision tagged `@product:shop`, is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its phases build `api, web`, its delta spec is `api/orders/list-orders` and its decision is tagged `@product:shop`
+      await steps.changePartsOfProducts('api, web', 'api/orders/list-orders', '@product:shop')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
   })
 
   describe('Rule: Linked changes name each other', () => {
-    // Line 199
+    // Line 243
     test('`add-orders-api` linking `add-orders-web`, which links `add-orders-api`, is `ready`', async () => {
       const steps = createSteps()
 
@@ -646,7 +934,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 199
+    // Line 243
     test('`add-orders-api` linking `add-orders-web`, which links `none`, is `not ready`', async () => {
       const steps = createSteps()
 
@@ -660,7 +948,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 199
+    // Line 243
     test('`add-orders-api` linking `missing-change`, which links `none`, is `not ready`', async () => {
       const steps = createSteps()
 
@@ -676,7 +964,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: An access procedure records that it was probed', () => {
-    // Line 217
+    // Line 261
     test('a procedure of purpose `access` probed `2026-11-16` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -688,7 +976,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 217
+    // Line 261
     test('a procedure of purpose `access` probed `declined` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -700,7 +988,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 217
+    // Line 261
     test('a procedure of purpose `access` probed `none` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -712,7 +1000,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 217
+    // Line 261
     test('a procedure of purpose `access` probed `yesterday` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -724,7 +1012,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 217
+    // Line 261
     test('a procedure of purpose `diagnose` probed `none` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -738,7 +1026,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: Every screen a web change lists is approved', () => {
-    // Line 236
+    // Line 280
     test('a `clean-react` change with a screen approved `2026-11-16` and `1` spike task(s) is `ready`', async () => {
       const steps = createSteps()
 
@@ -756,7 +1044,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 236
+    // Line 280
     test('a `clean-react` change with a screen approved `declined` and `1` spike task(s) is `ready`', async () => {
       const steps = createSteps()
 
@@ -774,7 +1062,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 236
+    // Line 280
     test('a `clean-react` change with a screen approved `none` and `1` spike task(s) is `not ready`', async () => {
       const steps = createSteps()
 
@@ -792,7 +1080,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 236
+    // Line 280
     test('a `clean-react` change with a screen approved `yesterday` and `1` spike task(s) is `not ready`', async () => {
       const steps = createSteps()
 
@@ -810,7 +1098,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 236
+    // Line 280
     test('a `clean-react` change with a screen approved `2026-11-16` and `1` spike task(s) is `not ready`', async () => {
       const steps = createSteps()
 
@@ -828,7 +1116,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 236
+    // Line 280
     test('a `clean-react` change with a screen approved `2026-11-16` and `1` spike task(s) is `not ready` #2', async () => {
       const steps = createSteps()
 
@@ -846,7 +1134,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 236
+    // Line 280
     test('a `clean-react` change with a screen approved `2026-11-16` and `1` spike task(s) is `not ready` #3', async () => {
       const steps = createSteps()
 
@@ -864,7 +1152,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 236
+    // Line 280
     test('a `clean-react` change with a screen approved `none` and `1` spike task(s) is `not ready` #2', async () => {
       const steps = createSteps()
 
@@ -882,7 +1170,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 236
+    // Line 280
     test('a `clean-react` change with a screen approved `none` and `0` spike task(s) is `ready`', async () => {
       const steps = createSteps()
 
@@ -900,7 +1188,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 256
+    // Line 300
     test('a `clean-react` change with no screen whose spike task is `write the journey `src/desk/test/e2e/morning.e2e.ts`` is `ready`', async () => {
       const steps = createSteps()
 
@@ -914,7 +1202,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 256
+    // Line 300
     test('a `clean-react` change with no screen whose spike task is `move `test/e2e/desk` to `src/desk/test/e2e`` is `ready`', async () => {
       const steps = createSteps()
 
@@ -928,7 +1216,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 256
+    // Line 300
     test('a `clean-react` change with no screen whose spike task is `in `e2e.config.ts`, name the tests as `src/*/test/e2e/**/*.e2e.ts`` is `ready`', async () => {
       const steps = createSteps()
 
@@ -942,7 +1230,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 256
+    // Line 300
     test('a `clean-react` change with no screen whose spike task is `run `pnpm exec factory gauge run e2e --product web`` is `ready`', async () => {
       const steps = createSteps()
 
@@ -956,7 +1244,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 256
+    // Line 300
     test('a `clean-react` change with no screen whose spike task is `build `OrdersListPage`` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -970,7 +1258,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 256
+    // Line 300
     test('a `clean-react` change with no screen whose spike task is `write `src/desk/test/e2e/morning.e2e.ts` and build `OrdersListPage`` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -986,7 +1274,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: Every decision names who took it', () => {
-    // Line 277
+    // Line 321
     test('a `line under Decisions` tagged `@by:person` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -998,7 +1286,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `line under Decisions` tagged `@by:agent` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1010,7 +1298,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `line under Decisions` tagged `none` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1022,7 +1310,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `line under Decisions` tagged `@by:person @by:agent` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1034,7 +1322,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `line under Decisions` tagged `@by:someone` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1046,7 +1334,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `architecture decision` tagged `@by:person` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1058,7 +1346,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `architecture decision` tagged `none` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1070,7 +1358,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `procedure` tagged `@by:agent` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1082,7 +1370,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `procedure` tagged `none` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1094,7 +1382,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `screen` tagged `@by:person` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1106,7 +1394,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `screen` tagged `none` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1118,7 +1406,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `added requirement` tagged `@by:agent` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1130,7 +1418,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `added requirement` tagged `none` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1142,7 +1430,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `modified requirement` tagged `@by:person` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1154,7 +1442,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 277
+    // Line 321
     test('a `modified requirement` tagged `none` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1168,7 +1456,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A change is ready only once the person approved its plan', () => {
-    // Line 306
+    // Line 350
     test('a plan approved `2026-11-17` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1180,7 +1468,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 306
+    // Line 350
     test('a plan approved `none` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1192,7 +1480,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 306
+    // Line 350
     test('a plan approved `yesterday` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1206,7 +1494,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: An architecture decision the agent took states its basis', () => {
-    // Line 323
+    // Line 367
     test('an architecture decision tagged `@by:person` against the consolidated decisions `none` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1220,7 +1508,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 323
+    // Line 367
     test('an architecture decision tagged `@by:agent` against the consolidated decisions `none` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1234,7 +1522,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 323
+    // Line 367
     test('an architecture decision tagged `@by:agent @basis:no-fork` against the consolidated decisions `none` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1248,7 +1536,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 323
+    // Line 367
     test('an architecture decision tagged `@by:agent @basis:precedent:rounding` against the consolidated decisions `rounding` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1262,7 +1550,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 323
+    // Line 367
     test('an architecture decision tagged `@by:agent @basis:precedent:rounding` against the consolidated decisions `none` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1276,7 +1564,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 323
+    // Line 367
     test('an architecture decision tagged `@by:agent @basis:hunch` against the consolidated decisions `none` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1290,7 +1578,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 323
+    // Line 367
     test('an architecture decision tagged `@by:agent @basis:no-fork @basis:precedent:rounding` against the consolidated decisions `rounding` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1306,7 +1594,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: The decision model judges the basis of an agent\'s architecture decision', () => {
-    // Line 345
+    // Line 389
     test('a decision tagged `@basis:no-fork` with the key `configured` and a model sure at `0.95` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1320,7 +1608,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 345
+    // Line 389
     test('a decision tagged `@basis:no-fork` with the key `configured` and a model sure at `0.60` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1334,7 +1622,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 345
+    // Line 389
     test('a decision tagged `@basis:no-fork` with the key `configured` and a model sure at `unreachable` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1348,7 +1636,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 345
+    // Line 389
     test('a decision tagged `@basis:no-fork` with the key `absent` and a model sure at `unreachable` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1362,7 +1650,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 345
+    // Line 389
     test('a decision tagged `@basis:precedent:rounding` with the key `configured` and a model sure at `0.92` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1376,7 +1664,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 345
+    // Line 389
     test('a decision tagged `@basis:precedent:rounding` with the key `configured` and a model sure at `0.40` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1390,7 +1678,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 360
+    // Line 404
     test('a decision tagged `@basis:no-fork` judged at `0.95` is asked `once` when its text `stays`', async () => {
       const steps = createSteps()
 
@@ -1408,7 +1696,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.decisionModelAsked('once')
     })
 
-    // Line 360
+    // Line 404
     test('a decision tagged `@basis:no-fork` judged at `0.95` is asked `twice` when its text `changes`', async () => {
       const steps = createSteps()
 
@@ -1428,7 +1716,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: Every task names what it changes', () => {
-    // Line 379
+    // Line 423
     test('a task written `app-domain: write `RestrictedAreaValueObject` with `covers(path)`` as `first` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1440,7 +1728,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 379
+    // Line 423
     test('a task written `app-domain: model the plant and its lines` as `first` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1452,7 +1740,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 379
+    // Line 423
     test('a task written `app-domain: verify the phase: `pnpm run test -- test/unit/change-control`` as `last` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1464,7 +1752,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 379
+    // Line 423
     test('a task written `app-domain: verify the phase` as `last` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1478,7 +1766,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: The decision model judges whether each task is one checkable step', () => {
-    // Line 397
+    // Line 441
     test('a task the decision model holds at `0.95` with the key `configured` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1494,7 +1782,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.adviceListed('0')
     })
 
-    // Line 397
+    // Line 441
     test('a task the decision model holds at `0.40` with the key `configured` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1510,7 +1798,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.adviceListed('1')
     })
 
-    // Line 397
+    // Line 441
     test('a task the decision model holds at `unreachable` with the key `configured` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1526,7 +1814,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.adviceListed('1')
     })
 
-    // Line 397
+    // Line 441
     test('a task the decision model holds at `unreachable` with the key `absent` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1544,7 +1832,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A decision\'s spike is a file the change holds', () => {
-    // Line 417
+    // Line 461
     test('a decision whose spike `exists` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1556,7 +1844,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 417
+    // Line 461
     test('a decision whose spike `exists` makes the change `ready` #2', async () => {
       const steps = createSteps()
 
@@ -1568,7 +1856,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 417
+    // Line 461
     test('a decision whose spike `is named but missing` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1580,7 +1868,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 417
+    // Line 461
     test('a decision whose spike `lies outside the change` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1592,7 +1880,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 417
+    // Line 461
     test('a decision whose spike `is not named` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1606,7 +1894,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A change holds only the files its schema declares', () => {
-    // Line 436
+    // Line 480
     test('a change holding `.openspec.yaml` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1618,7 +1906,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 436
+    // Line 480
     test('a change holding `spikes/orders.html` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1630,7 +1918,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 436
+    // Line 480
     test('a change holding `feedback.json` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1642,7 +1930,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 436
+    // Line 480
     test('a change holding `notes.md` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1654,7 +1942,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 436
+    // Line 480
     test('a change holding `gate.json` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1666,7 +1954,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 436
+    // Line 480
     test('a change holding `judgements.json` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1678,7 +1966,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 436
+    // Line 480
     test('a change holding `evidence.md` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1692,7 +1980,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A task that leaves its files unchanged names the command that checks it', () => {
-    // Line 457
+    // Line 501
     test('a task `app-domain: check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged` that is ticked `no` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1706,7 +1994,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 457
+    // Line 501
     test('a task `app-domain: check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged` that is ticked `yes` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1720,7 +2008,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 457
+    // Line 501
     test('a task `app-domain: check that `src/orders/adapter.ts` reads both traces @unchanged` that is ticked `no` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1734,7 +2022,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 457
+    // Line 501
     test('a task `app-domain: check that `src/orders/adapter.ts` reads both traces @unchanged` that is ticked `yes` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1748,7 +2036,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 457
+    // Line 501
     test('a task `app-domain: delete `src/desk/system-map.stub.ts`, which nothing reads` that is ticked `no` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1762,7 +2050,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 457
+    // Line 501
     test('a task `app-domain: delete `src/desk/system-map.stub.ts`, which nothing reads` that is ticked `yes` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1778,7 +2066,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A removed requirement holds only its name', () => {
-    // Line 478
+    // Line 522
     test('a removed requirement `List orders` written `with its heading alone` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1792,7 +2080,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.removedRequirementFindings('0', 'List orders')
     })
 
-    // Line 478
+    // Line 522
     test('a removed requirement `List orders` written `with a tag line above its heading` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -1806,7 +2094,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.removedRequirementFindings('0', 'List orders')
     })
 
-    // Line 478
+    // Line 522
     test('a removed requirement `List orders` written `with a reason under its heading` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1820,7 +2108,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.removedRequirementFindings('1', 'List orders')
     })
 
-    // Line 478
+    // Line 522
     test('a removed requirement `List orders` written `with a reason and a migration under its heading` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1834,7 +2122,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.removedRequirementFindings('1', 'List orders')
     })
 
-    // Line 478
+    // Line 522
     test('a removed requirement `List orders` written `with a tag line under its heading` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1848,7 +2136,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.removedRequirementFindings('1', 'List orders')
     })
 
-    // Line 478
+    // Line 522
     test('a removed requirement `List orders` written `with a comment under its heading` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1862,7 +2150,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.removedRequirementFindings('1', 'List orders')
     })
 
-    // Line 478
+    // Line 522
     test('a removed requirement `List orders` written `with a scenario under its heading` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1876,7 +2164,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.removedRequirementFindings('1', 'List orders')
     })
 
-    // Line 478
+    // Line 522
     test('a removed requirement `List orders` written `with a reason, after an added requirement` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1890,7 +2178,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.removedRequirementFindings('1', 'List orders')
     })
 
-    // Line 478
+    // Line 522
     test('a removed requirement `Cancel orders` written `with a reason, after a removed requirement that holds none` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -1906,7 +2194,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A web change that lists screens carries the walk of the app', () => {
-    // Line 502
+    // Line 546
     test('a `clean-react` change with `1` screen(s) and a walk `tagged @topic:local-walk @env:local` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1922,7 +2210,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 502
+    // Line 546
     test('a `clean-react` change with `2` screen(s) and a walk `tagged @topic:local-walk @env:local` is `ready`', async () => {
       const steps = createSteps()
 
@@ -1938,7 +2226,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 502
+    // Line 546
     test('a `clean-react` change with `1` screen(s) and a walk `absent` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1954,7 +2242,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 502
+    // Line 546
     test('a `clean-react` change with `1` screen(s) and a walk `tagged @topic:local-walk @env:prod` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1970,7 +2258,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 502
+    // Line 546
     test('a `clean-react` change with `1` screen(s) and a walk `tagged @topic:local-run @env:local` is `not ready`', async () => {
       const steps = createSteps()
 
@@ -1986,7 +2274,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 502
+    // Line 546
     test('a `clean-react` change with `0` screen(s) and a walk `absent` is `ready`', async () => {
       const steps = createSteps()
 
@@ -2002,7 +2290,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 502
+    // Line 546
     test('a `clean-backend` change with `0` screen(s) and a walk `absent` is `ready`', async () => {
       const steps = createSteps()
 
@@ -2020,7 +2308,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A change has at most one phase per workstream', () => {
-    // Line 525
+    // Line 569
     test('a plan whose phases name `app-domain` and `modules` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -2034,7 +2322,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.onePhasePerWorkstreamFindings('0')
     })
 
-    // Line 525
+    // Line 569
     test('a plan whose phases name `app-domain` and `none` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -2048,7 +2336,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.onePhasePerWorkstreamFindings('0')
     })
 
-    // Line 525
+    // Line 569
     test('a plan whose phases name `none` and `none` makes the change `ready`', async () => {
       const steps = createSteps()
 
@@ -2062,7 +2350,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.onePhasePerWorkstreamFindings('0')
     })
 
-    // Line 525
+    // Line 569
     test('a plan whose phases name `app-domain` and `app-domain` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -2076,7 +2364,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.onePhasePerWorkstreamFindings('1')
     })
 
-    // Line 525
+    // Line 569
     test('a plan whose phases name `app-domain, infrastructure` and `modules` makes the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -2088,6 +2376,164 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
       // And `1` finding(s) of the rule `one-phase-per-workstream` are listed
       await steps.onePhasePerWorkstreamFindings('1')
+    })
+
+    // Line 583
+    test('in a change of two products, phases that name `api/app-domain` and `web/app-domain` make it `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its phases name `api/app-domain` and `web/app-domain`
+      await steps.productPhasesNaming('api/app-domain', 'web/app-domain')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 583
+    test('in a change of two products, phases that name `api/app-domain` and `web/app-domain, web/adapters` make it `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its phases name `api/app-domain` and `web/app-domain, web/adapters`
+      await steps.productPhasesNaming('api/app-domain', 'web/app-domain, web/adapters')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 595
+    test('two phases of one workstream in a plan approved `none` are told to `split the change`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose first phase has tasks of `app-domain` and whose second phase has tasks of `app-domain`
+      await steps.phasesNamingWorkstreams('app-domain', 'app-domain')
+      // And the plan records its approval as `none`
+      await steps.planApproved('none')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the finding of the rule `one-phase-per-workstream` says to `split the change`
+      await steps.onePhasePerWorkstreamAdvises('split the change')
+    })
+
+    // Line 595
+    test('two phases of one workstream in a plan approved `2026-11-12` are told to `join them`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose first phase has tasks of `app-domain` and whose second phase has tasks of `app-domain`
+      await steps.phasesNamingWorkstreams('app-domain', 'app-domain')
+      // And the plan records its approval as `2026-11-12`
+      await steps.planApproved('2026-11-12')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the finding of the rule `one-phase-per-workstream` says to `join them`
+      await steps.onePhasePerWorkstreamAdvises('join them')
+    })
+  })
+
+  describe('Rule: A change of several products carries the walk of its crossing', () => {
+    // Line 612
+    test('a change of `api, web` with a walk `tagged @topic:local-walk @env:local` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its plan carries only the walk procedure `tagged @topic:local-walk @env:local`
+      await steps.planOnlyWalkProcedure('tagged @topic:local-walk @env:local')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 612
+    test('a change of `api, web` with a walk `absent` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its plan carries only the walk procedure `absent`
+      await steps.planOnlyWalkProcedure('absent')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 612
+    test('a change of `api, web` with a walk `tagged @topic:local-walk @env:prod` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its plan carries only the walk procedure `tagged @topic:local-walk @env:prod`
+      await steps.planOnlyWalkProcedure('tagged @topic:local-walk @env:prod')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 612
+    test('a change of `api, web` with a walk `tagged @topic:local-walk @env:local @probed:declined` is `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its plan carries only the walk procedure `tagged @topic:local-walk @env:local @probed:declined`
+      await steps.planOnlyWalkProcedure('tagged @topic:local-walk @env:local @probed:declined')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 612
+    test('a change of `api` with a walk `absent` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api`
+      await steps.changeNamesProducts('api')
+      // And its plan carries only the walk procedure `absent`
+      await steps.planOnlyWalkProcedure('absent')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 612
+    test('a change of `api, contracts` with a walk `absent` is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, contracts with spec-plan`
+      await steps.projectDeclaresProducts('api with clean-backend, contracts with spec-plan')
+      // And a ready change that names the products `api, contracts`
+      await steps.changeNamesProducts('api, contracts')
+      // And its plan carries only the walk procedure `absent`
+      await steps.planOnlyWalkProcedure('absent')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
     })
   })
 })

@@ -7,6 +7,7 @@ import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
 import { isLegacy, ProcessResponseSchema, type CatalogAdapterInterface, type LegacyProductEntry, type ProcessResponse } from "../adapter-interfaces/catalog.adapter-interface.ts";
+import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 
 import type {
   ActiveProjectDefinitions, Architecture, BuildWorkstreams, FactoryConfig, Product,
@@ -942,21 +943,40 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
   readonly schemaFiles = schemaFiles;
   readonly emitSchema = emitSchema;
 
-  loadValidationProcess = async (root: string, name: string) => {
+  /** What a change made with the schema `name` is validated against: in one of several products, the workstreams of each, after its name. */
+  loadValidationProcess = async (root: string, name: string, named: string[] = []) => {
     const [{ definition, validator }, config] = await Promise.all([
       this.schema.loadSchema(name),
       this.products.readProjectConfig(root),
     ]);
 
+    const products = config?.products ?? {};
+
+    const builds = named.length > 1
+      ? await Promise.all([...new Set(named)].flatMap((product) => {
+        const entry = products[product];
+
+        // One the project does not declare, or a legacy one, is what validation reports.
+        return entry && !isLegacy(entry) ? [this.workCentersOf(product, entry.schema)] : [];
+      }))
+      : [{ workstreams: definition.workstreams, spikes: [definition.spike?.workstream ?? []].flat() }];
+
     return {
       validator,
       artifacts: definition.artifacts.map(({ generates }) => generates),
       records: definition.records.map(({ generates }) => generates),
-      workstreams: definition.workstreams,
-      spike: definition.spike?.workstream,
-      products: config?.products ?? {},
+      workstreams: builds.flatMap(({ workstreams }) => workstreams),
+      spikes: builds.flatMap(({ spikes }) => spikes),
+      products,
     };
   };
+
+  private async workCentersOf(line: string, schema: string) {
+    const { workstreams, spike } = await this.schema.loadDefinition(schema);
+    const idOf = (workstream: string) => new WorkCenterValueObject({ line, workstream }).id;
+
+    return { workstreams: workstreams.map(idOf), spikes: spike ? [idOf(spike.workstream)] : [] };
+  }
 
   constructor(
     packageRoot: string,

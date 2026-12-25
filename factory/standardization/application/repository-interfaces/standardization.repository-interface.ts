@@ -5,7 +5,7 @@ export type { ArchiveFinding, StandingChange };
 /** A delta spec with the path of the standing spec it goes to. */
 export type DeltaSpec = { path: string; text: string };
 
-export type ClosingOrder = { name: string; created: string; product?: string };
+export type ClosingOrder = { name: string; created: string; products: string[] };
 
 export interface StandardizationRepositoryInterface {
   readPlan(name: string): Promise<string>;

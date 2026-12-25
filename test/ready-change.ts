@@ -23,3 +23,38 @@ export function writeReadyChange(project: ReturnType<typeof modulePackageProject
     "- **GIVEN** an unpaid invoice <!-- unpaidInvoice -->\n- **WHEN** the invoice is paid <!-- paidInvoice -->\n- **THEN** the invoice is paid <!-- invoiceIsPaid -->",
   ].join("\n\n") + "\n");
 }
+
+/** What a change of the products `api` and `web` is written with: the workstream its first phase builds, or none; how the walk of its crossing is tagged, or null for none; its ticked tasks and its products. */
+type CrossingOptions = { first?: string; walk?: string | null; done?: boolean; products?: string[] };
+
+/** Writes a ready change, `check-order`, that builds the invoices of each of its products and carries the walk of their crossing. */
+export function writeCrossingChange(project: Pick<ReturnType<typeof modulePackageProject>, "write">, options: CrossingOptions = {}) {
+  const { first = "api/app-domain", walk = "@env:local", done = false, products = ["api", "web"] } = options;
+  const built = products.map((product) => `${product}/app-domain`);
+  const phases = [first, ...built.filter((workstream) => workstream !== first)];
+  const box = `- [${done ? "x" : " "}]`;
+
+  project.write(CHANGE + ".openspec.yaml", `schema: clean-${products[0] === "web" ? "react" : "backend"}\ncreated: 2026-12-25\nx-product: [${products.join(", ")}]\n`);
+  project.write(CHANGE + "plan.md", [
+    "---\nname: check-order\napproved_at: 2026-12-25\n---",
+    "# Check order", "Pay an invoice from its page.",
+    ...(walk === null ? [] : [
+      "## Procedures", "### Procedure: local-walk · Walk the payment",
+      `@adds @purpose:operate @topic:local-walk ${walk} @by:agent`,
+      "**When** Verifying.\n\n**Requires** Both products.\n\n**Steps**\n\n1. Pay an invoice on its page.\n\n**Verification** The invoice is paid in the api.",
+    ]),
+    "## Phases",
+    ...phases.flatMap((workstream, index) => [
+      `### Phase ${index + 1}: Part ${index + 1}`,
+      `${box} ${workstream === "none" ? "" : `${workstream}: `}write \`InvoiceEntity\`\n${box} verify with \`pnpm run test\``,
+    ]),
+  ].join("\n\n") + "\n");
+
+  for (const product of products)
+    project.write(`${CHANGE}specs/${product}/billing/pay-invoice/spec.md`, [
+      "## Purpose", `Pay an invoice in the ${product}, so that whoever owes it can settle it from its page.`, "## ADDED Requirements", "### Requirement: Invoices are paid",
+      "`@by:person`", "An invoice SHALL be paid.",
+      "#### Scenario: Paying an invoice",
+      "- **GIVEN** an unpaid invoice <!-- unpaidInvoice -->\n- **WHEN** the invoice is paid <!-- paidInvoice -->\n- **THEN** the invoice is paid <!-- invoiceIsPaid -->",
+    ].join("\n\n") + "\n");
+}

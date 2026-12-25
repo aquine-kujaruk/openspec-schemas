@@ -1,5 +1,7 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 
+import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
+
 import {
   FinalInspectionSchema,
   type FinalInspectionParams,
@@ -106,8 +108,13 @@ export class FinalInspectionEntity {
     return this.builds;
   }
 
-  get prover(): string {
-    return this.workstreams.find(({ tests }) => tests.includes("acceptance"))?.id ?? this.name;
+  /** The workstream that proves a spec: the one with acceptance tests, of the product its path starts with when the change builds several. */
+  proverOf(spec: string): string {
+    const provers = this.workstreams.filter(({ tests }) => tests.includes("acceptance"))
+      .map(({ id }) => WorkCenterValueObject.named(id))
+      .filter(({ line }) => !line || spec.startsWith(`${line}/`));
+
+    return provers[0]?.id ?? this.name;
   }
 
   gauges(): GaugeValueObject[] {

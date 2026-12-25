@@ -1,10 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { products } from "../../../factory/plant.ts";
+import { crossingProject } from "../../module-packages.ts";
+import { writeCrossingChange } from "../../ready-change.ts";
 import { write } from "../support/factory-fixtures.ts";
 
 /** Spec: `implementer`, "Checks run over each product alone" and "Each product's specs and acceptance tests live under that product". */
@@ -146,4 +148,60 @@ describe("Rule: A legacy product is declared by its folder alone and no check ru
     const root = monorepo({ "api-legacy": { root: "apps/api-legacy" } });
     await expect(products.projectProducts(root)).rejects.toThrow(/api-legacy .* root and a schema/);
   });
+});
+
+/** A change of the products `api` (clean-backend) and `web` (clean-react), in a project that declares a third one, `worker`. */
+describe("a change that crosses two products, through the command", () => {
+  const project = crossingProject();
+  const environment = { ...process.env, OPENAI_API_KEY: "", CLAUDE_PROJECT_DIR: project.root };
+  const run = (...args: string[]) => project.cli(environment, ...args);
+  const entityOf = (product: string) => `apps/${product}/src/billing/domain/entities/invoice.entity.ts`;
+
+  beforeAll(() => writeCrossingChange(project));
+  afterAll(() => rmSync(project.root, { recursive: true, force: true }));
+
+  it("validates", () => {
+    expect(run("work-order", "validate", "check-order")).toEqual({ status: 0, output: "ready: check-order (clean-backend)" });
+  });
+
+  it("does not validate without the walk of its crossing", () => {
+    writeCrossingChange(project, { walk: null });
+    const { status, output } = run("work-order", "validate", "check-order");
+    writeCrossingChange(project);
+
+    expect(status).toBe(1);
+    expect(output).toContain("crossing-walked");
+  });
+
+  describe("once started", () => {
+    beforeAll(() => {
+      const started = run("stage", "start", "check-order");
+      expect(started.status, started.output).toBe(0);
+    });
+
+    it.each([
+      { product: "api", status: 0 },
+      { product: "web", status: 0 },
+      { product: "worker", status: 2 },
+    ])("its guard answers $status to a file of $product", ({ product, status }) => {
+      const authorized = run("write", "authorize", entityOf(product));
+
+      expect(authorized.status, authorized.output).toBe(status);
+      if (status) expect(authorized.output).toContain("belongs to the product worker");
+    });
+  });
+
+  it("is verified over the specs and the workstreams of both products, and not without its walk", () => {
+    writeCrossingChange(project, { done: true });
+    const unwalked = run("work-order", "inspect", "check-order");
+    const walked = run("work-order", "inspect", "check-order", "--procedure", "local-walk@local=passed");
+
+    expect(unwalked.status).toBe(1);
+    expect(unwalked.output).toContain("api/billing/pay-invoice · Paying an invoice");
+    expect(unwalked.output).toContain("web/billing/pay-invoice · Paying an invoice");
+    expect(unwalked.output).toMatch(/checks: failing in .*api\/app-domain.*web\/app-domain/);
+    expect(unwalked.output).not.toContain("worker/");
+    expect(unwalked.output).toContain("procedure local-walk in local: not executed");
+    expect(walked.output).not.toContain("procedure local-walk in local: not executed");
+  }, 240_000);
 });

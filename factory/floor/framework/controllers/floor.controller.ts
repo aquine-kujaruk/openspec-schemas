@@ -70,7 +70,7 @@ export class FloorController extends BaseController {
     const { name } = order;
 
     const findings = await this.findings(name);
-    const preparation = findings.length ? { code: false } : { ...await this.preparation(root, name), ...this.sessionOwner() };
+    const preparation = findings.length ? { code: false, lines: [], modulePackages: [] } : { ...await this.preparation(root, name), ...this.sessionOwner() };
 
     const start = new StartStageUseCase(
       new WorkOrderRepositoryImplementation(this.orders(root)),
@@ -80,16 +80,15 @@ export class FloorController extends BaseController {
     const data = await start.execute(name, findings, preparation);
 
     if (data.state === "started") {
-      const line = this.productOf(root, name);
-      const { moduleChecks } = data;
+      const products = this.orders(root).readChange(root, name)?.products ?? [];
 
-      const checks = moduleChecks ? moduleChecks.modules.map((module) =>
-        'check after each task: pnpm exec vp run --filter "...@' + moduleChecks.scope + "/" + module + '" check',
-      ) : [];
+      const checks = data.moduleChecks.flatMap(({ scope, modules }) => modules.map((module) =>
+        'check after each task: pnpm exec vp run --filter "...@' + scope + "/" + module + '" check',
+      ));
 
       return {
         data,
-        lines: [`in implementation: ${name}${line ? ` (product ${line})` : ""} — ${data.phase}`, `read the phase in ${CHANGES}/${name}/plan.md under "### ${data.phase}": each task sits after the text that says why`, ...data.tasks.map((task) => `- [ ] ${task}`), ...checks],
+        lines: [`in implementation: ${name}${products.length ? ` (product${products.length > 1 ? "s" : ""} ${products.join(", ")})` : ""} — ${data.phase}`, `read the phase in ${CHANGES}/${name}/plan.md under "### ${data.phase}": each task sits after the text that says why`, ...data.tasks.map((task) => `- [ ] ${task}`), ...checks],
       };
     }
 
@@ -147,18 +146,22 @@ export class FloorController extends BaseController {
 
   private static async preparation(root: string, name: string) {
     const item = this.orders(root).readChange(root, name);
-    if (!item?.schema) return { code: false };
+    if (!item?.schema) return { code: false, lines: [], modulePackages: [] };
 
-    const code = await this.builds(item.schema);
-    if (!code) return { code, line: item.product };
-    const product = await this.plant<PlantProducts>("products").productOf(root, item.product);
+    const crosses = item.products.length > 1;
+    if (!crosses && !await this.builds(item.schema)) return { code: false, lines: item.products, modulePackages: [] };
+
+    const products = this.plant<PlantProducts>("products");
+    const named = await Promise.all((item.products.length ? item.products : [undefined]).map((line) => products.productOf(root, line)));
+    // A change of several products may name one whose schema builds no code: there is nothing to prepare in it.
+    const built = (await Promise.all(named.map(async (product) => !crosses || await this.builds(product.schema) ? [product] : []))).flat();
 
     return {
-      code, line: item.product,
-      ...(product.config.modulePackages ? { modulePackages: {
-        scope: product.name || runtime.packageScope(root),
-        modulesFolder: product.config.modules,
-      } } : {}),
+      code: built.length > 0,
+      lines: item.products.length ? built.map(({ name }) => name) : [],
+      modulePackages: built.filter(({ config }) => config.modulePackages).map(({ name, config }) => ({
+        line: name, scope: name || runtime.packageScope(root), modulesFolder: config.modules,
+      })),
     };
   }
 
@@ -167,9 +170,5 @@ export class FloorController extends BaseController {
     const session = runtime.environment().CLAUDE_CODE_SESSION_ID;
 
     return session ? { owner: session } : {};
-  }
-
-  private static productOf(root: string, name: string): string | undefined {
-    return this.orders(root).readChange(root, name)?.product;
   }
 }

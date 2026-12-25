@@ -51,3 +51,6 @@ export type StageWorkstream = {
   upstream: string[];
   tests: ("unit" | "integration" | "acceptance")[];
 };
+
+/** A kind of test to run, in the product of one of the workstreams that ask for it. */
+export type StageTests = { workstream: string; kind: StageWorkstream["tests"][number] };

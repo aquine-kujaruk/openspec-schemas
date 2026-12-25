@@ -47,7 +47,7 @@ describe("work order repository", () => {
       async readOrder(name) { return {
         name,
         process: "clean-backend",
-        line: "server",
+        lines: ["server"],
         plan: "# Ship\n\n## Phases\n\n### Phase 1: Wire\n\n- [ ] modules: compose\n",
         revisions: [{ drawing: "shipping/send", document: "## ADDED Requirements\n\n### Requirement: Ship safely\n" }],
         feedback: [{ from: "the person", names: "phase 1", says: "check the label" }],

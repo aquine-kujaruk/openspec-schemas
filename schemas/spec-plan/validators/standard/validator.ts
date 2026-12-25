@@ -193,13 +193,13 @@ const buildsScreen = (text: string): boolean => {
  * with no screens may still carry the end-to-end tasks of the spike workstream.
  */
 const screenApproved: Rule = (c) => {
-  if (!c.spike) return [];
-  const spiked = c.plan.phases.some((p) => p.tasks.some((t) => t.workstream === c.spike && buildsScreen(t.text)));
+  if (!c.spikes.length) return [];
+  const spiked = c.plan.phases.some((p) => p.tasks.some((t) => c.spikes.includes(t.workstream ?? "") && buildsScreen(t.text)));
   const found: FindingParams[] = spiked && !c.plan.screens.length
     ? [
         {
           rule: "screen-approved",
-          message: `the plan has tasks of ${c.spike}, the spike workstream, and lists no screen: list each screen under ## Screens, spiked under spikes/ and approved while planning; only a task whose every target is an end-to-end file or command needs none`,
+          message: `the plan has tasks of ${c.spikes.join(", ")}, the spike workstream, and lists no screen: list each screen under ## Screens, spiked under spikes/ and approved while planning; only a task whose every target is an end-to-end file or command needs none`,
         },
       ]
     : [];
@@ -239,13 +239,17 @@ const screenApproved: Rule = (c) => {
 const envsOf = (block: BlockParams): string[] =>
   (tagOf(block, "env")?.value ?? "").split(",").map((env) => env.trim()).filter(Boolean);
 
+/** The procedures of topic `local-walk` the plan leaves standing. */
+const walksOf = (c: Candidate): BlockParams[] =>
+  c.plan.procedures.filter((block) => operationOf(block)?.name !== "removes" && tagOf(block, "topic")?.value === "local-walk");
+
 /**
  * A web change that lists screens carries the walk of the whole app: a procedure of topic
  * `local-walk` that runs in `local`, which verify carries out on the real local app.
  */
 const screensWalked: Rule = (c) => {
-  if (!c.spike || !c.plan.screens.length) return [];
-  const walks = c.plan.procedures.filter((block) => operationOf(block)?.name !== "removes" && tagOf(block, "topic")?.value === "local-walk");
+  if (!c.spikes.length || !c.plan.screens.length) return [];
+  const walks = walksOf(c);
   if (walks.some((block) => envsOf(block).includes("local"))) return [];
   return [
     {
@@ -254,6 +258,61 @@ const screensWalked: Rule = (c) => {
         ? `the plan lists ${c.plan.screens.length} screen(s) and its procedure ${walks[0]!.slug} of topic local-walk does not run in local: tag it @env:local, since verify walks the real local app`
         : `the plan lists ${c.plan.screens.length} screen(s) and carries no procedure of topic local-walk: add the procedure tagged @purpose:operate @topic:local-walk @env:local (@adds when openspec/runbooks holds none, @modifies:local-walk otherwise), whose steps are every action of every page of the app and the result each one leaves`,
     },
+  ];
+};
+
+/** The products of a change of several whose schemas build code, as the names of its workstreams give them. */
+const buildingProducts = (c: Candidate): string[] =>
+  [...new Set(c.workstreams.flatMap((id) => (id.includes("/") ? [id.split("/")[0]!] : [])))];
+
+/**
+ * A change that builds several products carries the walk of its crossing: a procedure of topic
+ * `local-walk` that runs in `local` and that nobody declined, which verify carries out with every
+ * product served for real.
+ */
+const crossingWalked: Rule = (c) => {
+  const products = buildingProducts(c);
+  if (products.length < 2) return [];
+  const walks = walksOf(c);
+  if (walks.some((block) => envsOf(block).includes("local") && tagOf(block, "probed")?.value !== "declined")) return [];
+  const steps = "whose steps carry out every scenario that crosses from one product to another, each product served by its local-run procedure in development mode and none replaced by a double";
+  return [
+    {
+      rule: "crossing-walked",
+      message: walks.length
+        ? `the change builds ${products.join(", ")} and verify cannot carry out its procedure ${walks[0]!.slug} of topic local-walk: tag it @env:local, without @probed:declined, ${steps}`
+        : `the change builds ${products.join(", ")} and carries no walk of its crossing: add the procedure tagged @purpose:operate @topic:local-walk @env:local (@adds when openspec/runbooks holds none, @modifies:<slug> otherwise), ${steps}`,
+    },
+  ];
+};
+
+/** In a change of several products, the first builds code when any does, each one that builds code has a task, and each delta spec and each decision tagged `@product` is of one of them. */
+const partsBelongToTheProducts: Rule = (c) => {
+  const { products, deltaSpecs } = c.change;
+  if (products.length < 2) return [];
+  const rule = "parts-belong-to-the-products";
+  const named = products.join(", ");
+  const building = buildingProducts(c);
+  const built = new Set(c.plan.phases.flatMap(({ tasks }) => tasks.map((t) => t.workstream?.split("/")[0])));
+  return [
+    ...(building.length && !building.includes(products[0]!) ? [{
+      rule,
+      message: `the change names ${products[0]} first, whose schema builds no code, and builds ${building.join(", ")}: name ${building[0]} first in \`x-product\` and make the change with its schema, which is what opens the products to code`,
+    }] : []),
+    ...building.filter((product) => !built.has(product)).map((product) => ({
+      rule,
+      message: `the change names the product ${product} and no task builds it: write its tasks as \`${product}/<workstream>: …\`, or take it out of \`x-product\``,
+    })),
+    ...deltaSpecs.filter((spec) => !products.some((product) => spec.startsWith(`specs/${product}/`))).map((spec) => ({
+      rule,
+      message: `the delta spec ${spec} is under none of the products of the change (${named}): write it at specs/<product>/<module>/<use-case>/spec.md`,
+    })),
+    ...c.plan.decisions.flatMap((block) => {
+      const product = tagOf(block, "product");
+      return product && !products.includes(product.value ?? "")
+        ? [{ rule, block: block.slug, tag: "@product", message: `the decision ${block.slug} carries @product:${product.value ?? ""}, which is none of the products of the change (${named}): name the one it binds, or take the tag away when it binds them all` }]
+        : [];
+    }),
   ];
 };
 
@@ -276,6 +335,12 @@ const noCredentialInProcedure: Rule = (c) =>
       message: `the procedure ${block.slug} holds a value shaped like a credential: name where the secret is kept and remove the value`,
     }));
 
+/** Whether a task names no workstream the change has. In a change of one product, a path before a colon is not one unless it ends in a workstream. */
+const namesUnknownWorkstream = (c: Candidate, workstream: string | undefined): boolean => {
+  if (workstream === undefined || c.workstreams.includes(workstream)) return false;
+  return c.change.products.length > 1 || !workstream.includes("/") || c.workstreams.includes(workstream.split("/")[1]!);
+};
+
 const tasksBelong: Rule = (c) => [
   ...c.plan.strayTasks.map((t) => ({
     rule: "task-in-a-phase",
@@ -283,9 +348,7 @@ const tasksBelong: Rule = (c) => [
   })),
   ...c.plan.phases.flatMap((phase) =>
     phase.tasks
-      .filter((t) =>
-        t.workstream !== undefined && !c.workstreams.includes(t.workstream),
-      )
+      .filter((t) => namesUnknownWorkstream(c, t.workstream))
       .map((t) => ({
         rule: "task-names-a-workstream",
         message: c.workstreams.length
@@ -586,13 +649,16 @@ const changeHoldsDeclaredFiles: Rule = ({ change, artifacts, records }) => {
     }));
 };
 
-/** A phase builds the part of one workstream, and a workstream has one phase: two are two different things. */
+/** A phase builds the part of one workstream, and a workstream has one phase: two are two different things, until the approval fixes how many changes there are. */
 const onePhasePerWorkstream: Rule = ({ plan }) => {
   const rule = "one-phase-per-workstream";
   const phases = plan.phases.map(({ title, tasks }) => ({
     title,
     workstreams: [...new Set(tasks.flatMap(({ workstream }) => workstream ?? []))],
   }));
+  const advice = plan.approvedAt
+    ? "the approval fixed how many changes there are, so join them in one phase"
+    : "two phases of one workstream are two changes, so split the change, or join them when they are one thing";
   const named = [...new Set(phases.flatMap(({ workstreams }) => workstreams))];
 
   return [
@@ -603,7 +669,7 @@ const onePhasePerWorkstream: Rule = ({ plan }) => {
     ...named.flatMap((workstream) => {
       const building = phases.filter(({ workstreams }) => workstreams.includes(workstream));
       return building.length > 1
-        ? [{ rule, message: `the workstream ${workstream} has ${building.length} phases (${building.map(({ title }) => title).join("; ")}): two phases of one workstream are two changes, so split the change, or join them when they are one thing` }]
+        ? [{ rule, message: `the workstream ${workstream} has ${building.length} phases (${building.map(({ title }) => title).join("; ")}): ${advice}` }]
         : [];
     }),
   ];
@@ -621,6 +687,8 @@ const RULES: Rule[] = [
   procedureProbed,
   screenApproved,
   screensWalked,
+  crossingWalked,
+  partsBelongToTheProducts,
   decisionSpikeHeld,
   noCredentialInProcedure,
   tasksBelong,

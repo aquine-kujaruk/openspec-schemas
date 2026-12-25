@@ -9,7 +9,7 @@ export type WorkOrderProcess = {
   records: string[];
   validator: Validator;
   workstreams: string[];
-  spike?: string;
+  spikes: string[];
   products: Record<string, { schema?: string; legacy?: boolean }>;
 };
 

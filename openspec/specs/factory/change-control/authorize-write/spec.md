@@ -148,9 +148,9 @@ A product path SHALL be writable only while a change is in implementation whose 
 
 ### Requirement: A product's folder opens only to that product's change
 
-`@by:agent`
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
 
-In a project with products, a path inside a product's folder SHALL be writable only while a change of that product is in implementation, whatever that product's schema. A change in implementation SHALL open no other product's folder.
+In a project with products, a path inside a product's folder SHALL be writable only while a change of that product is in implementation, whatever that product's schema. A change that names several products SHALL open the folder of each one. A change in implementation SHALL open no folder of a product it does not name.
 
 #### Scenario Outline: with a change of `<changeProduct>` in implementation, writing `<path>` is `<verdict>`
 
@@ -167,6 +167,9 @@ In a project with products, a path inside a product's folder SHALL be writable o
   | api at apps/api, worker at apps/worker                                         | api           | apps/worker/src/billing/domain/charge.entity.ts | refused |
   | api at apps/api, contracts at packages/contracts with the schema spec-plan     | contracts     | packages/contracts/src/orders.ts              | allowed |
   | api at apps/api, contracts at packages/contracts with the schema spec-plan     | contracts     | apps/api/src/orders/domain/order.entity.ts    | refused |
+  | api at apps/api, web at apps/web, worker at apps/worker | api, web | apps/api/src/orders/domain/order.entity.ts | allowed |
+  | api at apps/api, web at apps/web, worker at apps/worker | api, web | apps/web/src/orders/domain/order.entity.ts | allowed |
+  | api at apps/api, web at apps/web, worker at apps/worker | api, web | apps/worker/src/billing/domain/charge.entity.ts | refused |
 
 ### Requirement: A write the policy already resolved reads no work order
 

@@ -1,6 +1,7 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
+import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 import { QualityException } from "../exceptions/quality.exceptions.ts";
-import { BuildingStageSchema, type BuildingStageParams, type StageAwaitingParams, type StageRecordParams, type StageWorkstream } from "../schemas/stage-hold.schema.ts";
+import { BuildingStageSchema, type BuildingStageParams, type StageAwaitingParams, type StageRecordParams, type StageTests, type StageWorkstream } from "../schemas/stage-hold.schema.ts";
 
 const ATTEMPTS = 3;
 
@@ -31,7 +32,8 @@ export class BuildingStageEntity {
     return this.phases.find(({ title }) => title === started) ?? this.nextPhase;
   }
 
-  inspectionOf(phase: Phase, listed: StageWorkstream[]): { checks: string[]; kinds: StageWorkstream["tests"] } {
+  /** The workstreams to check and the kinds of test to run, each kind once per product, by one of its workstreams. */
+  inspectionOf(phase: Phase, listed: StageWorkstream[]): { checks: string[]; tests: StageTests[] } {
     const workstreams = new Map(listed.map((item) => [item.id, item]));
 
     const upstream = (id: string, seen = new Set<string>()): Set<string> => {
@@ -45,9 +47,15 @@ export class BuildingStageEntity {
       .filter((id) => workstreams.has(id));
 
     const covered = new Set(named.flatMap((id) => [...upstream(id)]));
-    const kinds = new Set([...named, ...covered].flatMap((id) => workstreams.get(id)?.tests ?? []));
+    const tests = new Map<string, StageTests>();
 
-    return { checks: named.filter((id) => !covered.has(id)), kinds: [...kinds] };
+    for (const workstream of new Set([...named, ...covered]))
+      for (const kind of workstreams.get(workstream)?.tests ?? []) {
+        const key = `${WorkCenterValueObject.named(workstream).line ?? ""}:${kind}`;
+        if (!tests.has(key)) tests.set(key, { workstream, kind });
+      }
+
+    return { checks: named.filter((id) => !covered.has(id)), tests: [...tests.values()] };
   }
 
   get firstPendingTask(): string | undefined {

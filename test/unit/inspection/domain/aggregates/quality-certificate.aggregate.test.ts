@@ -40,10 +40,10 @@ describe("quality certificates", () => {
 
     const owned = certificate({ tasks: [task("app-domain")] });
     expect(owned.verdict).toBe("not verified");
-    expect(owned.feedbackFindings("app-domain")).toMatchObject([{ source: "the verify phase", names: "app-domain" }]);
-    expect(owned.feedbackFindings("app-domain")[0]?.findings[0]).toContain("`src/money.ts`");
+    expect(owned.feedbackFindings(() => "app-domain")).toMatchObject([{ source: "the verify phase", names: "app-domain" }]);
+    expect(owned.feedbackFindings(() => "app-domain")[0]?.findings[0]).toContain("`src/money.ts`");
 
-    expect(certificate({ tasks: [task()] }).feedbackFindings("app-domain")).toMatchObject([{ names: "add-orders" }]);
+    expect(certificate({ tasks: [task()] }).feedbackFindings(() => "app-domain")).toMatchObject([{ names: "add-orders" }]);
   });
 });
 

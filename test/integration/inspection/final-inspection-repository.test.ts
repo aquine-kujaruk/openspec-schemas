@@ -3,18 +3,30 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { QualityCertificateAggregate } from "../../../factory/inspection/domain/aggregates/quality-certificate.aggregate.ts";
 import { ScenarioResultValueObject } from "../../../factory/inspection/domain/value-objects/scenario-result.value-object.ts";
 import { FileGaugeReportSchema, type FinalInspectionAdapterInterface } from "../../../factory/inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts";
 import { FinalInspectionAdapter } from "../../../factory/inspection/infrastructure/adapters/final-inspection.adapter.ts";
 import { QualityCertificateFileAdapter } from "../../../factory/inspection/infrastructure/adapters/quality-certificate-file.adapter.ts";
 import { FinalInspectionRepositoryImplementation } from "../../../factory/inspection/infrastructure/repository-implementations/final-inspection.repository-implementation.ts";
+import { centers, recordRuns } from "./work-center.fixture.ts";
 import { scratchProject } from "../../schemas/support/factory-fixtures.ts";
 
 const NAME = "add-orders";
 const ORDERS = "openspec/changes";
 const GAUGE = "test/acceptance/orders/list.feature.test.ts";
+
+const RESOURCES = {
+  snapshot: {
+    name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],
+    review: { hasRubric: false, keyVariable: "REVIEW_API_KEY", configured: false },
+  },
+  lines: [],
+  audited: [],
+  auditEnvironment: {},
+  findWorkstream: () => undefined,
+};
 
 describe("the final inspection repository", () => {
   it("rejects malformed assertion evidence", () => {
@@ -126,14 +138,7 @@ describe("the final inspection repository", () => {
       writeFileSync(join(root, "untracked.ts"), "export const untracked = 1;\n");
 
       const files = new QualityCertificateFileAdapter(root, ORDERS, async () => []);
-      const adapter = new FinalInspectionAdapter(root, {
-        snapshot: {
-          name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],
-          review: { hasRubric: false, keyVariable: "REVIEW_API_KEY", configured: false },
-        },
-        auditEnvironment: {},
-        findWorkstream: () => undefined,
-      }, files);
+      const adapter = new FinalInspectionAdapter(root, RESOURCES, files);
 
       const inspections = new FinalInspectionRepositoryImplementation(adapter);
 
@@ -156,14 +161,7 @@ describe("the final inspection repository", () => {
       writeFileSync(join(root, ".vercel/output/config.json"), "{}\n");
 
       const files = new QualityCertificateFileAdapter(root, ORDERS, async () => []);
-      const adapter = new FinalInspectionAdapter(root, {
-        snapshot: {
-          name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],
-          review: { hasRubric: false, keyVariable: "REVIEW_API_KEY", configured: false },
-        },
-        auditEnvironment: {},
-        findWorkstream: () => undefined,
-      }, files);
+      const adapter = new FinalInspectionAdapter(root, RESOURCES, files);
 
       const inspections = new FinalInspectionRepositoryImplementation(adapter);
       const named = [".vercel/output/config.json", "tracked.json", "~/.claude/settings.json", "../outside.json", "gone.json"];
@@ -190,4 +188,20 @@ it("surfaces malformed verification metadata as a quality exception", async () =
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+it.each(centers)("runs the check and the tests of `$workstream` in the product `$line`", async (center) => {
+  const { ran, run } = recordRuns();
+  const adapter = new FinalInspectionAdapter("/plant", RESOURCES, new QualityCertificateFileAdapter("/plant", ORDERS, async () => []));
+  vi.spyOn(adapter, "run").mockImplementation(run);
+  const inspections = new FinalInspectionRepositoryImplementation(adapter);
+
+  await inspections.runCheck(center);
+  await inspections.runTests("unit", center);
+  await inspections.checkFreshness();
+  expect(ran).toEqual([
+    { args: ["line", "check", "--workstream", "app-domain"], line: center.line },
+    { args: ["gauge", "run", "unit"], line: center.line },
+    { args: ["gauge", "make", "--check"], line: undefined },
+  ]);
 });

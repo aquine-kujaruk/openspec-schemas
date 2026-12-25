@@ -2,6 +2,15 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## One change for a functionality that crosses products
+
+An intention that crosses several products is one change that builds them all, where it was one linked change per product. `x-product` takes a list, `x-product: [api, web]` (see [A change that crosses several products](products.md#a-change-that-crosses-several-products)). Nothing has to be migrated: a change of one product, a project without `products`, a legacy product and every open or archived change work as they did, linked changes included.
+
+1. Update the package as with any release. `factory.config.ts` does not change.
+2. Plan the next intention that crosses products as one change. Finish the linked changes already open as they are.
+3. Each product of such a change needs a `local-run` procedure, since verify walks the crossing with all of them served on the local machine. The plan phase writes the ones that are missing.
+4. When the project's own instructions tell the agent to open one change per product, remove that sentence.
+
 ## In-memory adapters live with the tests
 
 An in-memory adapter is a test double, so it leaves the source: it lives in the integration tests of its module, as the in-memory repositories live in the acceptance ones. `line check` fails on `in-memory-adapter-lives-in-tests` while a file of `infrastructure/adapters` is named `in-memory-*` or declares a class `InMemory…`, and on `integration-adapter-is-an-adapter` when a double is not `InMemory<Name>Adapter implements <Name>AdapterInterface` of its own module. For the module `orders`:

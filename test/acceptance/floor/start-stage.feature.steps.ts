@@ -1,17 +1,18 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
-import { readFileSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { expect } from "vitest";
+import { expect, onTestFinished } from "vitest";
 import { FactoryStateAdapter } from "../../../factory/shared/infrastructure/adapters/factory-state.adapter.ts";
-import { modulePackageProject } from "../../module-packages.ts";
-import { CHANGE, writeReadyChange } from "../../ready-change.ts";
+import { crossingProject, modulePackageProject } from "../../module-packages.ts";
+import { CHANGE, writeCrossingChange, writeReadyChange } from "../../ready-change.ts";
 
 const SESSION = "CLAUDE_CODE_SESSION_ID";
 const DEFAULT_TASK = "src/billing/domain/entities/invoice.entity.ts";
 
 export function createSteps() {
   let project: ReturnType<typeof modulePackageProject>;
+  let crossing: ReturnType<typeof crossingProject> | undefined;
   let result: { status: number; output: string };
   let environment: NodeJS.ProcessEnv = { ...process.env, [SESSION]: undefined };
 
@@ -33,10 +34,21 @@ export function createSteps() {
       const session = exposed.replace(/^session /, "");
       environment = { ...process.env, [SESSION]: exposed === "nothing" ? undefined : session };
     },
+    changeOfProducts(products: string): void {
+      crossing = crossingProject();
+      const { root } = crossing;
+      onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+      writeCrossingChange(crossing, { products: products.split(", ") });
+    },
+    phaseBuilds(workstream: string): void {
+      writeCrossingChange(crossing!, { first: workstream });
+    },
 
     // Action
     stageStarted() {
-      result = project.cliWithEnvironment(environment, "stage", "start", "check-order");
+      result = crossing
+        ? crossing.cli(environment, "stage", "start", "check-order")
+        : project.cliWithEnvironment(environment, "stage", "start", "check-order");
       expect(result.status, result.output).toBe(0);
     },
 
@@ -52,6 +64,13 @@ export function createSteps() {
       const hold = new FactoryStateAdapter().fileOf(realpathSync(project.root), "check-order", "hold.json");
       const record: { owner?: string } = JSON.parse(readFileSync(hold, "utf8"));
       expect(record.owner).toBe(owner === "nobody" ? undefined : owner);
+    },
+    printsProducts(products: string): void {
+      expect(result.output).toContain(`in implementation: check-order (products ${products}) — Phase 1`);
+    },
+    productsHoldTests(products: string): void {
+      for (const product of products.split(", "))
+        expect(existsSync(join(crossing!.root, `apps/${product}/src/billing/test/acceptance/pay-invoice.feature.test.ts`)), product).toBe(true);
     },
   };
 }

@@ -25,7 +25,7 @@ const stage = (title: string, ...done: boolean[]) =>
 const orderFor = (plan: PlanEntity) => new WorkOrderAggregate({
   name: "list-orders",
   process: "clean-cli",
-  line: "api",
+  lines: ["api"],
   plan,
   revisions: [new DrawingRevisionValueObject({
     drawing: "specs/orders/list-orders/spec.md",
@@ -84,7 +84,7 @@ describe("a work order", () => {
 
     expect(closed).toMatchObject({
       name: "list-orders",
-      line: "api",
+      lines: ["api"],
       plan: { releasedOn: RELEASED_ON },
       closedOn: CLOSED_ON,
       revisions: [{ drawing: "specs/orders/list-orders/spec.md" }],
