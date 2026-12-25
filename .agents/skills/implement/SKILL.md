@@ -13,7 +13,7 @@ When the open changes live in GitHub and your checkout lacks the change, take it
 
 1. `pnpm exec factory equipment inspect`. When it prints anything as `missing` or `drift`, follow the `setup` skill first. A `note` is for the person: relay it once and go on. So is a `suspect`, a runbook that runs what the project no longer has: relay it once and go on; the `plan` skill investigates it.
 2. `pnpm exec factory stage start <change>`. It starts the phase only for a change validation reports ready, generates the acceptance tests of the change's delta specs, each next to its step adapter, and prints the tasks to do. When it prints `not ready`, tell the person what it found and stop. From here until the phase's checks pass, the completion gate holds the turn.
-3. In a project with products, the change builds one product, the one its `.openspec.yaml` names as `x-product`: every path below sits in that product's folder and under its configured roots, and every `factory` command for it takes `--product <product>`.
+3. In a project with products, the change builds the product its `.openspec.yaml` names as `x-product`, or every one it lists there: every path below sits in the folder of the product the phase builds and under its configured roots, and every `factory` command for it takes `--product <product>`. In a change of several, a task is written `<product>/<workstream>: <task>`: read the skill of that workstream, and run its check with `--workstream <workstream> --product <product>`.
 4. Open the plan it names at the phase it prints and read the phase as a whole: its tasks sit inside its text, each after the paragraph that says why and how. A schema whose tasks are written `<workstream>: <task>` builds product code: the roots are prepared, product code can now be written, and every step below applies to those tasks. A task that names no workstream writes no product code (a workflow, a linter rule, a setting, a document): do it where its backticked target is and let the phase's verifying command check it. In a schema that builds no product code, product code stays closed to this change: do the tasks in order, tick each one, let the phase's last task verify it the way the plan says, and skip steps 6 to 9.
 5. A generated test is written only by `pnpm exec factory gauge make`: run it again whenever a delta spec changes, and treat a behaviour the tests lack as feedback on the change.
 6. Before the first task of the first phase starts, write every seam the phases of the plan declare, signed exactly as the plan signs it: from then on no phase waits for another's signature. Each phase then starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework. When the examples beside the workstream skills hold `## scaffolds`, first render every scaffold whose destination names no `<module>` or `<name>` and does not exist yet (the shared bases), then start every seam whose kind has a scaffold from it, and only then sign it. A scaffold is the block whose info string is `ejs <destination>`; render it to its destination with:
@@ -31,6 +31,12 @@ pnpm exec factory feedback manage <change> raise --from "the implement phase" --
 ```
 
 Follow the `feedback` skill. Route a reproduced reviewer defect through its repair procedure.
+
+Ask one question of everything else that shows up while you build: does it serve an approved scenario?
+
+- When it does, it is a task or a step of this change: add it to the phase of its workstream and build it, with no new change and no new approval.
+- When it does not, it is a new intention: record it outside this change, where the project keeps its intentions, and go on. The work in progress never waits for it.
+- When an approved scenario turns out false or impossible, stop: that alters what the person approved, so raise it as above and ask them.
 
 When you end a turn, the completion gate runs the checks of the phase being built and sends you back with what fails. Fix a reported failure and go on. When the gate names an unfinished phase, continue there. When it requests verification, run verify and check that the evidence is current.
 
