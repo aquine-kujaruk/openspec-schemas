@@ -393,9 +393,9 @@ The implement and feedback skills SHALL ask one question of everything that show
 
 ### Requirement: Verify proves the crossing of several products on the real local ones
 
-`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+`@by:person` [`@origin:2026-12-25-crossings-of-any-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/427)
 
-In a change of several products, the verify skill SHALL tell the agent to serve every product at once with its `local-run` procedure in development mode, each one calling the real local one beside it and none replaced by a double, and to carry out the walk of the crossing. It SHALL record the walk as passed only when every scenario that crosses reached its end, and as failed otherwise, which makes the change not verified. The checks and tests of each product alone SHALL NOT stand for it.
+In a change of several products, the verify skill SHALL tell the agent to serve together the products each walk names in `@product`, each one with its `local-run` procedure in development mode, joined by what really joins them and none replaced by a double, and to carry out every walk of the change. For an effect that does not come at once, it SHALL tell the agent to wait for it where the walk says it is seen. It SHALL record a walk as passed only when it reached every product it names and every scenario that crosses left its result in the last one, and as failed otherwise, which makes the change not verified. The checks and tests of each product alone SHALL NOT stand for it.
 
 #### Scenario Outline: a crossing where `<reached>` records `<outcome>`
 
@@ -409,3 +409,5 @@ In a change of several products, the verify skill SHALL tell the agent to serve 
   | --------------------------------------------- | ----------------------------------- |
   | every scenario reached its end                | --procedure <slug>@local=passed     |
   | one scenario stopped, or met a double         | --procedure <slug>@local=failed     |
+  | an effect did not come in the time it gives   | --procedure <slug>@local=failed     |
+  | a product it names was never reached          | --procedure <slug>@local=failed     |

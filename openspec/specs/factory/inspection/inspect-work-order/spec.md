@@ -332,9 +332,9 @@ A ticked task tagged `@unchanged` SHALL be proved without any path changing. Any
 
 ### Requirement: A change of several products is verified by each product and by its crossing
 
-`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+`@by:person` [`@origin:2026-12-25-crossings-of-any-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/427)
 
-Verify SHALL run, for every product a change names, the checks, the tests, the whole-product checks and the end-to-end tests of that product with its own schema, and SHALL raise what fails on the product and the workstream it belongs to. The walk of the crossing SHALL be required besides them: while it was not carried out, or when it failed, the change SHALL NOT be verified.
+Verify SHALL run, for every product a change names, the checks, the tests, the whole-product checks and the end-to-end tests of that product with its own schema, and SHALL raise what fails on the product and the workstream it belongs to, also when two products have files, modules and use cases of the same name. The walks of the crossing SHALL be required besides them: while one of them was not carried out, or when it failed, the change SHALL NOT be verified, whatever the others did.
 
 #### Scenario Outline: in a change of `<products>` where `<failure>` fails, the change is `<verdict>`, feedback on `<raisedOn>`
 
@@ -347,11 +347,33 @@ Verify SHALL run, for every product a change names, the checks, the tests, the w
 
 ##### Examples:
 
-  | products | walk            | failure                       | verdict      | raisedOn       |
-  | -------- | --------------- | ----------------------------- | ------------ | -------------- |
-  | api, web | passed          | nothing                       | verified     | nothing        |
-  | api, web | was not carried out | nothing                   | not verified | local-walk     |
-  | api, web | failed          | nothing                       | not verified | local-walk     |
-  | api, web | passed          | the check of api/app-domain   | not verified | api/app-domain |
-  | api, web | passed          | the check of web/app-domain   | not verified | web/app-domain |
-  | api, web | passed          | a scenario of web             | not verified | web/app-domain |
+  | products                  | walk                | failure                                  | verdict      | raisedOn         |
+  | ------------------------- | ------------------- | ---------------------------------------- | ------------ | ---------------- |
+  | api, web                  | passed              | nothing                                  | verified     | nothing          |
+  | api, web                  | was not carried out | nothing                                  | not verified | local-walk       |
+  | api, web                  | failed              | nothing                                  | not verified | local-walk       |
+  | api, web                  | passed              | the check of api/app-domain              | not verified | api/app-domain   |
+  | api, web                  | passed              | the check of web/app-domain              | not verified | web/app-domain   |
+  | api, web                  | passed              | a scenario of web                        | not verified | web/app-domain   |
+  | web, admin                | passed              | a scenario of admin                      | not verified | admin/app-domain |
+  | web, admin                | passed              | the whole check of web, on a file both have | not verified | web/app-domain |
+  | web, admin                | passed              | the whole check of admin, on a file both have | not verified | admin/app-domain |
+  | web, admin                | passed              | the generated tests of admin             | not verified | admin/app-domain |
+  | api, web, admin, notifier | passed              | nothing                                  | verified     | nothing          |
+  | api, web, admin, notifier | passed              | the check of notifier/app-domain         | not verified | notifier/app-domain |
+
+#### Scenario Outline: a change whose walks are `<walks>` is `<verdict>`, feedback on `<raisedOn>`
+
+- **GIVEN** a built change of the products `<products>` <!-- builtChangeOfProducts -->
+- **AND** its walks ended `<walks>` <!-- crossingWalks -->
+- **WHEN** the change is verified <!-- verifyChange -->
+- **THEN** the change is reported `<verdict>` <!-- changeReportedAs -->
+- **AND** feedback is raised on `<raisedOn>` <!-- feedbackRaisedOn -->
+
+##### Examples:
+
+  | products        | walks                                    | verdict      | raisedOn   |
+  | --------------- | ---------------------------------------- | ------------ | ---------- |
+  | api, web, admin | walk-web passed, walk-admin passed       | verified     | nothing    |
+  | api, web, admin | walk-web passed, walk-admin not executed | not verified | walk-admin |
+  | api, web, admin | walk-web failed, walk-admin passed       | not verified | walk-web   |
