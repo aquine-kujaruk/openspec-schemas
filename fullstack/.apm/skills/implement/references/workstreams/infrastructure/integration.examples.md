@@ -3,33 +3,59 @@
 ## reference
 
 ```ts test/integration/module/invoice-repository.test.ts
-import type { InvoiceAdapterInterface, InvoiceRecordResponse } from "../../../src/module/infrastructure/adapter-interfaces/invoice.adapter-interface";
 import { InvoiceRepositoryImplementation } from "../../../src/module/infrastructure/repository-implementations/invoice.repository-implementation";
+import { InMemoryInvoiceAdapter } from "./adapters/in-memory-invoice.adapter";
 import { paidInvoice } from "./invoices.fixture";
 import { firstId } from "../shared/ids.fixture";
 
-class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
-  constructor(private readonly records: InvoiceRecordResponse[]) {}
-
-  async listInvoices() {
-    return this.records;
-  }
-
-  async findInvoice(invoiceId: string) {
-    return this.records.find((r) => r.id === invoiceId) ?? null;
-  }
-
-  async saveInvoice(invoice: InvoiceRecordResponse) {
-    this.records.push(invoice);
-  }
-}
-
 export const run = async () => {
-  const invoices = new InvoiceRepositoryImplementation(new InMemoryInvoiceAdapter([]));
+  const invoices = new InvoiceRepositoryImplementation(new InMemoryInvoiceAdapter());
   await invoices.saveInvoice(paidInvoice);
 
   return { listed: await invoices.listInvoices(), found: await invoices.findInvoice(firstId) };
 };
+```
+
+```ts test/integration/module/adapters/in-memory-invoice.adapter.ts
+import { InvoiceUnavailableException } from "../../../../src/module/domain/exceptions/invoice.exceptions";
+import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../../../../src/module/infrastructure/adapter-interfaces/invoice.adapter-interface";
+
+const SEED: InvoiceRecordResponse[] = InvoiceRecordResponseSchema.array().parse([
+  { id: "1", total: 10, status: "paid" },
+  { id: "2", total: 25, status: "pending" },
+]);
+
+/** The double of this module's adapter: its integration tests run over it, and so does the product in mode `e2e`. */
+export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
+  private readonly rows = SEED.map((row) => ({ ...row }));
+
+  constructor(private readonly failing: ReadonlySet<string> = new Set()) {}
+
+  async listInvoices(): Promise<InvoiceRecordResponse[]> {
+    this.failIfListed("listInvoices");
+
+    return [...this.rows];
+  }
+
+  async findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null> {
+    this.failIfListed("findInvoice");
+
+    return this.rows.find((row) => row.id === invoiceId) ?? null;
+  }
+
+  async saveInvoice(invoice: InvoiceRecordResponse): Promise<void> {
+    this.failIfListed("saveInvoice");
+    const index = this.rows.findIndex((row) => row.id === invoice.id);
+
+    if (index < 0) this.rows.push({ ...invoice });
+    else this.rows[index] = { ...invoice };
+  }
+
+  private failIfListed(operation: string): void {
+    if (this.failing.has(operation))
+      throw new InvoiceUnavailableException({ cause: new Error(`${operation} is switched to fail`) });
+  }
+}
 ```
 
 ```ts test/integration/module/invoices.fixture.ts
@@ -176,6 +202,76 @@ export const paidInvoice = { id: "1", total: 10 };
 
 ```expect
 - test/integration/invoices.fixture.ts (archunit)
+```
+
+## integration-adapter-is-an-adapter
+
+### double-without-in-memory-name
+
+```ts test/integration/module/adapters/client.adapter.ts
+import type { ClientAdapterInterface } from "../../../../src/module/infrastructure/adapter-interfaces/client.adapter-interface";
+
+export class InMemoryClientAdapter implements ClientAdapterInterface {
+  async listClients() {
+    return ["1"];
+  }
+}
+```
+
+```expect
+- test/integration/module/adapters/client.adapter.ts (archunit)
+```
+
+### double-of-another-name
+
+```ts test/integration/module/adapters/in-memory-client.adapter.ts
+import type { ClientAdapterInterface } from "../../../../src/module/infrastructure/adapter-interfaces/client.adapter-interface";
+
+export class InMemoryCustomerAdapter implements ClientAdapterInterface {
+  async listClients() {
+    return ["1"];
+  }
+}
+```
+
+```expect
+- test/integration/module/adapters/in-memory-client.adapter.ts (archunit)
+```
+
+### double-without-interface
+
+```ts test/integration/module/adapters/in-memory-client.adapter.ts
+export class InMemoryClientAdapter {
+  async listClients() {
+    return ["1"];
+  }
+}
+```
+
+```expect
+- test/integration/module/adapters/in-memory-client.adapter.ts (archunit)
+```
+
+### double-of-another-modules-interface
+
+```ts src/shared/infrastructure/adapter-interfaces/client.adapter-interface.ts
+export interface ClientAdapterInterface {
+  listClients(segment: string): Promise<string[]>;
+}
+```
+
+```ts test/integration/module/adapters/in-memory-client.adapter.ts
+import type { ClientAdapterInterface } from "../../../../src/shared/infrastructure/adapter-interfaces/client.adapter-interface";
+
+export class InMemoryClientAdapter implements ClientAdapterInterface {
+  async listClients() {
+    return ["1"];
+  }
+}
+```
+
+```expect
+- test/integration/module/adapters/in-memory-client.adapter.ts (archunit)
 ```
 
 ## contract-test-targets-adapter
