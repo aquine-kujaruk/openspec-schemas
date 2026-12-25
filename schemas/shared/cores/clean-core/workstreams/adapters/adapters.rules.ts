@@ -8,7 +8,7 @@ import {
   pascal,
   throwsDomainExceptionsRule,
 } from "factory/sdk";
-import { restrictedImports } from "factory/sdk";
+import { moduleRoots, restrictedImports } from "factory/sdk";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
 
@@ -76,7 +76,8 @@ export const adapters = (o: Options): Layer => {
         {
           id: "infrastructure-imports-only-core",
           from: "adapters",
-          allow: ["infrastructure", "application", "domain"],
+          // The module that chooses the adapter picks a double in mode `e2e`; the rest of the tests stays out of reach.
+          allow: ["infrastructure", "application", "domain", "in-memory-adapters"],
         },
       ],
       // The environment lives here.
@@ -143,7 +144,7 @@ export const adapters = (o: Options): Layer => {
       },
       {
         id: "adapter-wraps-external-system",
-        title: "every adapter wraps a package, a platform module or global, or holds an in-memory stand-in; none only forwards a function it received",
+        title: "every adapter wraps a package, a platform module or global; none only forwards a function it received",
         check: () =>
           ctx
             .files()
@@ -151,7 +152,21 @@ export const adapters = (o: Options): Layer => {
             .should()
             .adhereTo(
               (f) => !forwardsAFunction(f.content),
-              "[adapter-wraps-external-system] an adapter wraps something outside the code (a package, `node:fs`, `fetch`) or holds an in-memory stand-in; a saga coordinates operations of different modules",
+              "[adapter-wraps-external-system] an adapter wraps something outside the code (a package, `node:fs`, `fetch`); a saga coordinates operations of different modules",
+            )
+            .check(ctx.opts),
+      },
+      {
+        id: "in-memory-adapter-lives-in-tests",
+        title: `${FOLDER} holds no in-memory stand-in: it is a test double, and lives in the integration tests of its module`,
+        check: () =>
+          ctx
+            .files()
+            .inFolder(at)
+            .should()
+            .adhereTo(
+              (f) => !/(?:^|\/)in-memory-[^/]*$/.test(f.path) && classesOf(f.content).every((c) => !c.name.startsWith("InMemory")),
+              `[in-memory-adapter-lives-in-tests] an in-memory adapter is a test double: move it to ${moduleRoots.of(o).testRoot("integration", "<module>")}/adapters/in-memory-<name>.adapter.ts, where the module that chooses the adapter may import it for mode \`e2e\``,
             )
             .check(ctx.opts),
       },

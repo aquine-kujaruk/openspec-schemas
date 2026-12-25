@@ -92,4 +92,54 @@ describe('Feature: Write the integration tests', () => {
       await steps.brokenAsExpected()
     })
   })
+
+  describe('Rule: integration-adapter-is-an-adapter · an in-memory adapter of the integration tests is one of its module', () => {
+    // Line 54
+    test('`double-without-in-memory-name` breaks integration-adapter-is-an-adapter', async () => {
+      const steps = createSteps()
+
+      // Given the example `double-without-in-memory-name`
+      await steps.exampleFolder('double-without-in-memory-name')
+      // When rule `integration-adapter-is-an-adapter` is checked
+      await steps.ruleChecked('integration-adapter-is-an-adapter')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 54
+    test('`double-of-another-name` breaks integration-adapter-is-an-adapter', async () => {
+      const steps = createSteps()
+
+      // Given the example `double-of-another-name`
+      await steps.exampleFolder('double-of-another-name')
+      // When rule `integration-adapter-is-an-adapter` is checked
+      await steps.ruleChecked('integration-adapter-is-an-adapter')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 54
+    test('`double-without-interface` breaks integration-adapter-is-an-adapter', async () => {
+      const steps = createSteps()
+
+      // Given the example `double-without-interface`
+      await steps.exampleFolder('double-without-interface')
+      // When rule `integration-adapter-is-an-adapter` is checked
+      await steps.ruleChecked('integration-adapter-is-an-adapter')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 54
+    test('`double-of-another-modules-interface` breaks integration-adapter-is-an-adapter', async () => {
+      const steps = createSteps()
+
+      // Given the example `double-of-another-modules-interface`
+      await steps.exampleFolder('double-of-another-modules-interface')
+      // When rule `integration-adapter-is-an-adapter` is checked
+      await steps.ruleChecked('integration-adapter-is-an-adapter')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
 })
