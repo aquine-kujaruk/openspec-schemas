@@ -257,19 +257,15 @@ const screensWalked: Rule = (c) => {
   ];
 };
 
-/** A decision written as a spike names a file the change holds under its `spikes/` folder, in any medium. */
+/** A decision told with a spike, in the plan or in a phase, names a file the change holds under its `spikes/` folder, in any medium. */
 const decisionSpikeHeld: Rule = (c) =>
-  c.plan.changeDecisions.flatMap((decision) => {
-    const spike = decision.tags.find((tag) => tag.name === "spike");
-    if (!spike) return [];
-    return spike.value && isSpike(c.change.dir, spike.value)
-      ? []
-      : [{
-          rule: "decision-spike-held",
-          tag: "@spike",
-          message: `the decision "${decision.text.slice(0, 60)}" names the spike ${spike.value ?? "(none)"}, which is not a file under the change's spikes/ folder: write it there, or name the one that shows the decision`,
-        }];
-  });
+  c.plan.toldSpikes
+    .filter(({ path }) => !path || !isSpike(c.change.dir, path))
+    .map(({ text, path }) => ({
+      rule: "decision-spike-held",
+      tag: "@spike",
+      message: `the decision "${text.slice(0, 60)}" names the spike ${path ?? "(none)"}, which is not a file under the change's spikes/ folder: write it there, or name the one that shows the decision`,
+    }));
 
 const noCredentialInProcedure: Rule = (c) =>
   c.plan.procedures
@@ -418,9 +414,9 @@ const removedRequirementsHoldingText = (text: string): string[] => {
 const AUTHORS = ["person", "agent"];
 
 /**
- * Every decision the change writes says who took it, with exactly one `@by:person` or `@by:agent`:
- * the lines under Decisions, the durable blocks, the screens, and each requirement a delta spec
- * adds or modifies, on the first line of its text.
+ * Every decision that outlives the change says who took it, with exactly one `@by:person` or
+ * `@by:agent`: the durable blocks, the screens, and each requirement a delta spec adds or modifies,
+ * on the first line of its text. A line under Decisions may carry none: it is then the agent's.
  */
 const decisionAuthored: Rule = (c) => {
   const judge = (what: string, tags: TagParams[], block?: string): FindingParams[] => {
@@ -441,7 +437,7 @@ const decisionAuthored: Rule = (c) => {
     deltaRequirementsOf(readFileSync(join(c.change.dir, spec), "utf8")).map((r) => ({ spec, ...r })),
   );
   return [
-    ...c.plan.changeDecisions.flatMap((d) => judge(`the decision "${d.text.slice(0, 60)}"`, d.tags)),
+    ...c.plan.changeDecisions.filter((d) => d.tags.some((t) => t.name === "by")).flatMap((d) => judge(`the decision "${d.text.slice(0, 60)}"`, d.tags)),
     ...c.plan.decisions.flatMap((b) => judge(`the decision ${b.slug}`, b.tags, b.slug)),
     ...c.plan.procedures.flatMap((b) => judge(`the procedure ${b.slug}`, b.tags, b.slug)),
     ...c.plan.screens.flatMap((b) => judge(`the screen ${b.slug}`, b.tags, b.slug)),
@@ -590,42 +586,32 @@ const changeHoldsDeclaredFiles: Rule = ({ change, artifacts, records }) => {
     }));
 };
 
-const specsProved: Rule = ({ change, plan }) => {
-  if (!plan.phases.length) return [];
-  const specs = new Set(change.deltaSpecs.map((path) => path.replace(/^specs\//, "").replace(/\/spec\.md$/, "")));
-  const counts = new Map<string, number>();
-  const unresolved: FindingParams[] = [];
-
-  /** A name is a delta spec's path, or that path without the product the change builds. */
-  const resolve = (name: string): string | undefined =>
-    specs.has(name) ? name : change.product && specs.has(`${change.product}/${name}`) ? `${change.product}/${name}` : undefined;
-
-  const rule = "specs-proved";
-
-  for (const phase of plan.phases) {
-    const names = [...new Set(phase.proves)];
-    for (const spec of new Set(names.flatMap((name) => resolve(name) ?? []))) counts.set(spec, (counts.get(spec) ?? 0) + 1);
-
-    const unknown = names.filter((name) => !resolve(name));
-    if (unknown.length)
-      unresolved.push({
-        rule,
-        message: `${phase.title} proves ${unknown.join(" ")}, which names no delta spec of the change: name each as its path under specs/ without /spec.md (<product>/<module>/<use-case> in a project with products; the product may be left out), or remove the line when the phase proves none`,
-      });
-  }
+/** A phase builds the part of one workstream, and a workstream has one phase: two are two different things. */
+const onePhasePerWorkstream: Rule = ({ plan }) => {
+  const rule = "one-phase-per-workstream";
+  const phases = plan.phases.map(({ title, tasks }) => ({
+    title,
+    workstreams: [...new Set(tasks.flatMap(({ workstream }) => workstream ?? []))],
+  }));
+  const named = [...new Set(phases.flatMap(({ workstreams }) => workstreams))];
 
   return [
-    ...[...specs].filter((spec) => counts.get(spec) !== 1).map((spec) => ({
+    ...phases.filter(({ workstreams }) => workstreams.length > 1).map(({ title, workstreams }) => ({
       rule,
-      message: `delta spec ${spec} must be proved by exactly one phase, found ${counts.get(spec) ?? 0}`,
+      message: `${title} has tasks of ${workstreams.join(", ")}: write one phase per workstream, and leave what needs two of them to the last phase`,
     })),
-    ...unresolved,
+    ...named.flatMap((workstream) => {
+      const building = phases.filter(({ workstreams }) => workstreams.includes(workstream));
+      return building.length > 1
+        ? [{ rule, message: `the workstream ${workstream} has ${building.length} phases (${building.map(({ title }) => title).join("; ")}): two phases of one workstream are two changes, so split the change, or join them when they are one thing` }]
+        : [];
+    }),
   ];
 };
 
 const RULES: Rule[] = [
   changeHoldsDeclaredFiles,
-  specsProved,
+  onePhasePerWorkstream,
   noOpenQuestions,
   oneOperationTag,
   operationTagHolds,

@@ -9,21 +9,19 @@ schema: <schema of the change>
 
 # <title>
 
-## Goal
+<!-- What changes and why, for someone who knows nothing of it. A decision the person took ends with @by:person; one with no tag is the agent's. -->
 
-<!-- What is true once this change is archived, in two or three sentences. -->
+<!-- What will look different once this is archived, and what will not. -->
 
-## Findings
+<!-- What each phase does, in one or two sentences, and how they join, with a drawing when there are several. -->
 
-<!-- One line per fact the probes observed that the implementation needs: the fact, its source (a command, a file, a URL) and the date it was seen. -->
+<!-- The delta specs, by name, and when the change is done. No task, no signature, no path. -->
 
-## Decisions
-
-<!-- One line per decision that matters only to this change: what was chosen, the alternative discarded, and who took it: @by:person or @by:agent. A decision decided on its spike names it: `- <decision>. @spike:spikes/<file> @by:person`. -->
+<!-- Each section below appears only when it holds something; Phases, whenever the change builds something. -->
 
 ## Open questions
 
-<!-- One item per decision only the person can take: the question, the options, and the one you would pick. The last item is always the person's approval, linking the plan, each delta spec and each spike. Empty once the change is ready. -->
+<!-- One item per decision only the person can take: the question, the options, and the one you would pick. The last item is always the person's approval, linking the plan, each delta spec and each spike. Gone once the change is ready. -->
 
 ## Architecture decisions
 
@@ -81,15 +79,17 @@ Only in a schema with a spike workstream (a web frontend): one block per screen 
 
 ### Phase 1: <what this phase leaves working>
 
-**Proves** <path of each delta spec under specs/, without /spec.md>
+<What whoever builds this has to understand first: the context, the decision and why, what was found with its command, its answer and its date.>
 
-<The context of this part and the decisions behind it, in prose. Where workstreams build against each other, their public signatures as code.>
-
-```ts
-// the seams this part's tasks build against
+```text
+<the files that are born, change and go>
 ```
 
-<Why the first step comes first, then the step itself:>
+```ts
+// the signatures other phases build against, when this one offers them
+```
+
+<Why the first step comes first (its test), then the step itself:>
 
 - [ ] <workstream, only when it writes product code>: <one step, naming in backticks the file, object, setting or command it changes>
 
@@ -101,5 +101,3 @@ Only in a schema with a spike workstream (a web frontend): one block per screen 
 ## Feedback
 
 <!-- One entry per feedback taken in: where it came from, what it said, what changed. -->
-
-## Next step

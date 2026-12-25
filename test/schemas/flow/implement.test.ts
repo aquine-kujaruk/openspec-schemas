@@ -45,8 +45,8 @@ describe("Rule: The spike workstream builds the approved screens and writes thei
   it("the stub behind `cancel order O-1` paints `Cancelled` once the action is done", stubKeepsWrites);
 
   const failureTest = () => {
-    // one test per operation the page calls, in the phase that replaces the stubs, at the page's failures file
-    expect(framework).toContain("In the phase that replaces the stubs, after the real controllers are in, write for every page the change adds or changes its failure tests, at `src/<module>/test/e2e/<page>.failures.e2e.ts`: one test per operation the page calls.");
+    // one test per operation the page calls, once the stubs are replaced, at the page's failures file
+    expect(framework).toContain("At the end of the phase, after the real controllers are in, write for every page the change adds or changes its failure tests, at `src/<module>/test/e2e/<page>.failures.e2e.ts`: one test per operation the page calls.");
     // each test switches its operation to fail before the page loads and checks the state the screen lists
     expect(framework).toContain("Each test switches its operation to fail before the page loads, and checks the state the screen lists for that failure");
     expect(framework).toContain("browser.addInitScript((operations) => { globalThis.failingOperations = operations; }");
@@ -82,13 +82,25 @@ describe("Rule: The adapters workstream proves each HTTP adapter against the rea
     expect(adapters).not.toContain("No product tests for now");
   });
 
-  it("the adapters skill teaches `an in-memory adapter`", () => {
-    expect(adapters).toContain("give each in-memory adapter the set of its operations that fail: `constructor(private readonly failing: ReadonlySet<string> = new Set())`, and from each listed operation throw the module's domain exception with a `cause`");
+  it("the adapters skill teaches `the instance module`", () => {
+    expect(adapters).toContain("the instance module picks the in-memory implementation only in mode `e2e` (`import.meta.env.MODE === \"e2e\"`), and the HTTP adapter in every other mode, never on `DEV`");
+    expect(adapters).toContain("The instance module builds that set, in mode `e2e`, from `globalThis.failingOperations`, which the end-to-end test of a page sets with `browser.addInitScript` before the page loads");
+  });
+});
+
+// Spec flow/implement: Requirement "The infrastructure workstream writes the in-memory adapters with the integration tests".
+describe("Rule: The infrastructure workstream writes the in-memory adapters with the integration tests", () => {
+  const infrastructure = read("schemas/shared/cores/clean-core/workstreams/infrastructure/SKILL.md");
+  const adapters = read("schemas/shared/cores/clean-core/workstreams/adapters/SKILL.md");
+
+  it("the infrastructure skill teaches `an in-memory adapter`", () => {
+    expect(infrastructure).toContain("write its in-memory adapter once, in one file at `test/integration/<module>/adapters/in-memory-<x>.adapter.ts`");
+    expect(infrastructure).toContain("never a class inside a test and never a file in the source");
+    expect(adapters).toContain("This workstream writes no in-memory adapter");
   });
 
-  it("the adapters skill teaches `the instance module`", () => {
-    expect(adapters).toContain("the instance module picks the in-memory implementation, seeded with the approved spike's data, only in mode `e2e` (`import.meta.env.MODE === \"e2e\"`), and the HTTP adapter in every other mode, never on `DEV`");
-    expect(adapters).toContain("The instance module builds that set, in mode `e2e`, from `globalThis.failingOperations`, which the end-to-end test of a page sets with `browser.addInitScript` before the page loads");
+  it("the infrastructure skill teaches `an operation that fails`", () => {
+    expect(infrastructure).toContain("it also takes the set of its operations that fail, `constructor(private readonly failing: ReadonlySet<string> = new Set())`, and throws the module's domain exception, with a `cause`, from each listed operation");
   });
 });
 
@@ -213,4 +225,76 @@ describe("Rule: The implementer takes the change from where it lives", () => {
   it("an implementer whose checkout `holds the change`, with artifacts in `GitHub`, starts from `the files it has`", startsFromItsFiles);
 
   it("an implementer whose checkout `holds the change`, with artifacts in `the local folder`, starts from `the files it has`", startsFromItsFiles);
+});
+
+// Spec flow/implement: Requirement "A phase that waits for the person leaves its question in the issue".
+describe("Rule: A phase that waits for the person leaves its question in the issue", () => {
+  const implement = read("schemas/shared/phases/implement/SKILL.md");
+
+  it("the implement skill says `write it in the phase that needs it, with what to do and where, and publish` about `what to do with the question`", () => {
+    expect(implement).toContain("Write the question in the text of the phase that needs it");
+    expect(implement).toContain("what to do, where, and a link to what they have to look at");
+    expect(implement).toContain("In a GitHub project, publish the change.");
+  });
+
+  it("the implement skill says `go on with every phase that does not depend on the answer` about `the other phases`", () => {
+    expect(implement).toContain("Go on with every phase that does not depend on the answer");
+  });
+
+  it("the implement skill says `end the session instead of keeping the machine on` about `nothing left to build`", () => {
+    expect(implement).toContain("Never keep a machine on for the person.");
+    expect(implement).toContain("When nothing is left to build without the answer, declare the wait on the person, say what is missing and end the session.");
+  });
+
+  it("the implement skill says `it counts only when the person wrote it` about `an answer written in the issue`", () => {
+    expect(implement).toContain("The answer counts only when the person wrote it, in the issue or in the conversation: check who wrote a comment before you follow it.");
+  });
+});
+
+// Spec flow/implement: Requirement "Every pending phase is built in one run, in order".
+describe("Rule: Every pending phase is built in one run, in order", () => {
+  const implement = read("schemas/shared/phases/implement/SKILL.md");
+
+  it.each([3, 2, 1])("a run on a change with `%i` pending phase(s) leaves `0`", () => {
+    expect(implement).toContain("One run builds every phase of the plan that has an unchecked task, then verifies the change, without asking the person between phases.");
+    expect(implement).toContain("Phases that share only signatures already written may be built at the same time, each by a helper");
+    expect(implement).toContain("they are closed in the plan's order, each by its verification task, and the last one starts only when every other is closed");
+    expect(implement).toContain("it starts the next phase with unchecked tasks, and you go on from step 3");
+  });
+
+  it("a run on a change with `0` pending phase(s) leaves `0`", () => {
+    expect(implement).toContain("When it prints that every task is done, follow the `verify` skill.");
+  });
+
+  it("a run whose phase `none` of `3` meets `nothing` builds `3` phase(s)", () => {
+    expect(implement).toContain("The run stops early only when feedback is raised, when a check keeps failing and you cannot make it pass, or when something only the person can give is missing");
+  });
+
+  it("a run whose phase `2` of `3` meets `a decision the plan does not settle` builds `1` phase(s)", () => {
+    expect(implement).toContain("When a task needs one the plan does not settle, stop the phase with the plan and the delta specs as they are, and raise it");
+  });
+
+  it("a run whose phase `3` of `3` meets `a key only the person can add` builds `2` phase(s)", () => {
+    expect(implement).toContain("when something only the person can give is missing (a key, approval to read `prod`): then tell the person exactly what it is.");
+    expect(implement).toContain("Go on with every phase that does not depend on the answer");
+    expect(implement).toContain("The last phase, which joins the others, waits with the one that is blocked.");
+  });
+
+  it("a run whose phase `1` of `2` meets `a check the agent cannot make pass` builds `0` phase(s)", () => {
+    expect(implement).toContain("when a check keeps failing and you cannot make it pass");
+    expect(implement).toContain("run the check of the workstream it names and tick it when it passes");
+  });
+
+  it("once `0` phase(s) are left, the run `verifies the change`", () => {
+    expect(implement).toContain("When it prints that every task is done, follow the `verify` skill.");
+  });
+});
+
+// Spec flow/implement: Requirement "The seams of a phase exist before any workstream starts".
+describe("Rule: The seams of a phase exist before any workstream starts", () => {
+  const implement = read("schemas/shared/phases/implement/SKILL.md");
+
+  it.each([3, 0])("a phase declaring `%i` seam(s) has them when its first workstream starts", () => {
+    expect(implement).toContain("Before the first task of the first phase starts, write every seam the phases of the plan declare, signed exactly as the plan signs it: from then on no phase waits for another's signature.");
+  });
 });

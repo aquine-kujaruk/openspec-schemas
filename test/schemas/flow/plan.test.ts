@@ -240,8 +240,8 @@ describe("Rule: A web change's screens are spiked while planning", () => {
   it("a screen `a standing screen of the product` is approved by `the agent` and leaves `0` open question(s)", async () => {
     const instruction = await webInstruction();
 
-    expect(instruction).toContain("the agent approves one a convention or a standing screen settles, and says so under Decisions");
-    expect(skill).toContain("approve it yourself (`@approved:<today>`) from a spike with one variant and say so under Decisions");
+    expect(instruction).toContain("the agent approves one a convention or a standing screen settles, and says so in the screen's text");
+    expect(skill).toContain("approve it yourself (`@approved:<today>`) from a spike with one variant and say so in the screen's text");
   });
 
   it("a screen `the person's judgment` is approved by `nobody yet` and leaves `1` open question(s)", async () => {
@@ -428,5 +428,68 @@ describe("Rule: The skills name where the upgrade guide is", () => {
 
     expect(migration).toContain(`(see ${guide})`);
     expect(text("schemas/spec-plan/questions/ask-on-commitment.md")).not.toContain("(see `docs/upgrading.md`)");
+  });
+});
+
+// Spec flow/plan: Requirement "Nothing waits for the person with a machine on".
+describe("Rule: Nothing waits for the person with a machine on", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+
+  it("`a permission or a key` is settled `once, outside the machine, with the secret in the store of the environment`", () => {
+    expect(skill).toContain("A permission or a key is given once, outside the machine that needs it, and its secret is kept in the store of the environment, never in an issue.");
+  });
+
+  it("`an opinion on something they have to see` is settled `over a spike, a screenshot, a video or the preview of the branch`", () => {
+    expect(skill).toContain("is asked over what outlives the machine: a spike, a screenshot, a video or the preview of the branch at a stable address");
+    expect(skill).toContain("Open a tunnel to a running machine only while the person is present.");
+  });
+
+  it("`a sign-in that comes back to the browser` is settled `while planning, with the person present`", () => {
+    expect(skill).toContain("A live interaction, such as a sign-in that comes back through the browser, is done now, with the person present.");
+  });
+
+  it("`a sign-in, and the person is away` is settled `as an open question that says what to do and where, and the session ends`", () => {
+    expect(skill).toContain("When they are away, do not try it: write an open question that says what to do and where, and end the session.");
+  });
+
+  it("the instruction every session reads says the principle", () => {
+    const flow = readFileSync(new URL("../../../schemas/shared/instructions/flow.md", import.meta.url), "utf8");
+
+    expect(flow).toContain("Nothing waits for the person with a machine on.");
+    expect(flow).toContain("each of its phases and each of its delta specs a sub-issue of it");
+  });
+});
+
+// Spec flow/plan: Requirement "What the probes observed is handed to the implementation".
+describe("Rule: A runbook setup flags as suspect is investigated while planning", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const investigated = "Find when what it runs left and what replaced it (`git log -S '<name>'`, the history of `package.json` and of the file), and write it in the plan.";
+  const apart = "When the intention is unrelated and what you found is conclusive, open a change of its own with `spec-plan`, named after the runbook (`refresh-<slug>`), whose plan holds only that procedure so tagged, with `skip_specs: true` and no phase";
+
+  it.each([
+    ["local-run", "the intention moves the dev server to Vite", "the plan carries the procedure tagged @modifies:local-run", ["When this intention left it stale or touches its topic, carry the procedure in this plan tagged `@modifies` or `@replaces` with what replaced it"]],
+    ["hot-reload", "what it served left with webpack, unrelated to the intent", "a change of its own carries the procedure tagged @removes:hot-reload", ["or `@removes` when what it served is gone", apart]],
+    ["seed-local", "its script was renamed to scripts/load.mjs", "a change of its own carries the procedure tagged @modifies:seed-local", ["tagged `@modifies` or `@replaces` with what replaced it", apart]],
+    ["e2e-run", "the script lives in a package setup does not read", "no change touches it and the person is told", ["Otherwise open nothing for it and tell the person what you found.", "When what doctor flagged exists where doctor does not look, report it too"]],
+  ])("the suspect `%s`, found `%s`, ends with `%s`", (_slug, _finding, _outcome, sentences) => {
+    for (const sentence of [investigated, ...sentences, "Never write `openspec/runbooks` yourself"]) expect(skill).toContain(sentence);
+  });
+});
+
+describe("Rule: What the probes observed is handed to the implementation", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+
+  const handsOver = () => {
+    expect(planInstruction()).toContain("goes in the text of the phase that uses it, beside its task, with the command or the source it came from, what it really answered and the date, and never with a secret");
+    expect(planInstruction()).toContain("That answer is what the implementation builds and tests against, on whatever machine it runs");
+    expect(skill).toContain("write what you saw in the text of the phase that uses it");
+  };
+
+  it("`2` observed fact(s) leave `2` finding(s) with source and date", handsOver);
+
+  it("`0` observed fact(s) leave `0` finding(s) with source and date", () => {
+    // no list waits to be filled: a plan with nothing observed has no place that says so
+    expect(planInstruction()).not.toContain("under Findings");
+    expect(planInstruction()).toContain("no list of decisions or findings");
   });
 });

@@ -10,7 +10,7 @@ import { declareProducts } from "factory/sdk";
 
 /**
  * Each scenario validates one change of a temp project. The change starts ready: a plan the person
- * approved, with one phase, one delta spec, no durable block and no open question, and every
+ * approved, with one phase per workstream, one delta spec, no durable block and no open question, and every
  * decision it writes says who took it; every Given bends one thing.
  */
 const CHANGE = "add-orders";
@@ -63,13 +63,12 @@ export function createSteps() {
   let made = "clean-backend";
   const verify = "verify the phase: `pnpm run test`";
   const useCase = "write `ListOrdersUseCase`";
-  let phaseTasks = [`app-domain: ${useCase}`, `modules: ${verify}`];
+  let phaseTasks = [`app-domain: ${useCase}`, verify];
+  /** The tasks of the phases after the first, one list per phase. */
+  let laterPhases: string[][] = [];
   let firstTaskTicked = false;
   let strayTasks: string[] = [];
   let specCount = 1;
-  let proof: { spec: string; phases: number } | undefined;
-  /** The text after `**Proves**` of the first phase, when a scenario writes it as the row reads it. */
-  let provesLine: string | undefined;
   let noBehaviour = false;
   let approvedAt: string | undefined = "2026-11-12";
   const changeDecisions: string[] = [];
@@ -97,16 +96,18 @@ export function createSteps() {
   const list = (names: string) => (names === "none" ? [] : names.split(",").map((n) => n.trim()));
 
   const specs = () => [
-    ...(proof ? [`${proof.spec}/spec.md`] : Array.from({ length: specCount }, (_, i) => `orders/use-case-${i}/spec.md`)),
+    ...Array.from({ length: specCount }, (_, i) => `orders/use-case-${i}/spec.md`),
     ...Object.keys(extraSpecs),
   ];
-  const proves = (paths: string[]) => paths.length ? `**Proves** ${paths.map((path) => path.replace(/\/spec\.md$/, "")).join(", ")}` : "";
+  /** What the plan and its first phase tell in prose. */
+  const prose = { plan: "", phase: "" };
 
   const plan = () =>
     [
       `---\nname: ${CHANGE}\ndescription: Orders can be listed\nschema: ${made}\n${approvedAt ? `approved_at: ${approvedAt}\n` : ""}---`,
       "# Add orders",
-      "## Goal\n\nOrders can be listed.",
+      "Orders can be listed.",
+      prose.plan,
       ["## Decisions", ...changeDecisions.map((d) => `- ${d}`)].join("\n\n"),
       ["## Open questions", ...Array.from({ length: openQuestions }, (_, i) => `- Question ${i + 1}?`)].join("\n\n"),
       ["## Architecture decisions", ...decisions].join("\n\n"),
@@ -114,12 +115,11 @@ export function createSteps() {
       ["## Screens", ...screenBlocks.map((s) => `### Screen: ${s.name} · The orders list\n\n${s.tags.join(" ")}\n\nThe orders, newest first.\n`)].join("\n\n"),
       "## Phases",
       "### Phase 1: Orders are listed",
-      provesLine === undefined ? proves(proof?.phases === 0 ? [] : specs()) : `**Proves** ${provesLine}`,
+      prose.phase,
       "**Seams**\n\n```ts\nexport interface OrderRepositoryInterface {}\n```",
       ["**Tests**", phaseTasks.map((t, i) => `- [${i === 0 && firstTaskTicked ? "x" : " "}] ${t}`).join("\n")].join("\n\n"),
-      ...(proof?.phases === 2 ? ["### Phase 2: Orders are listed again", proves(specs()), `- [ ] modules: ${verify}`] : []),
+      ...laterPhases.flatMap((tasks, i) => [`### Phase ${i + 2}: Part ${i + 2} works`, tasks.map((task) => `- [ ] ${task}`).join("\n")]),
       ["## Feedback", strayTasks.map((t) => `- [ ] ${t}`).join("\n")].join("\n\n"),
-      "## Next step",
     ].join("\n\n");
 
   const write = () => {
@@ -254,10 +254,10 @@ export function createSteps() {
       } else throw new Error(`unknown spike: ${spike}`);
     },
     async planSpikeTasks(tasks: string): Promise<void> {
-      if (Number(tasks)) phaseTasks = ["react-framework: build `OrdersListPage`", ...phaseTasks];
+      if (Number(tasks)) phaseTasks = ["react-framework: build `OrdersListPage`", verify];
     },
     async planSpikeTask(task: string): Promise<void> {
-      phaseTasks = [`react-framework: ${task}`, ...phaseTasks];
+      phaseTasks = [`react-framework: ${task}`, verify];
     },
     async decisionOfKindTaggedBy(kind: string, name: string, by: string): Promise<void> {
       const tags = by === "none" ? [] : by.split(" ");
@@ -304,27 +304,22 @@ export function createSteps() {
       phaseTasks[0] = "app-domain: write the five sagas in `factory/floor/sagas`";
       decisionModel = confidence === "unreachable" ? undefined : await decisionModelAt(Number(confidence), (state) => state.includes("write the five sagas"));
     },
-    // A line under Decisions written as a spike: the file exists under the change's spikes/
-    // folder, is named and absent, lies outside the change, or no spike is named at all.
-    async decisionSpike(path: string, spike: string): Promise<void> {
+    // A decision told in the plan's text or in a phase's with its spike: the file exists under the
+    // change's spikes/ folder, is named and absent, lies outside the change, or no spike is named.
+    decisionSpike(told: string, path: string, spike: string): void {
+      const place = ({ "the plan's text": "plan", "a phase's text": "phase" } as const)[told];
+      if (!place) throw new Error(`unknown place: ${told}`);
       if (spike === "is not named") {
-        changeDecisions.push("Retries: an import is retried three times. @by:person");
+        prose[place] = "An import is retried three times. @by:person";
         return;
       }
-      changeDecisions.push(`Success sound: the product plays two short notes. @spike:${path} @by:person`);
+      prose[place] = `The product plays two short notes. @spike:${path} @by:person`;
       if (spike === "exists") files[`openspec/changes/${name}/${path}`] = "spike\n";
       else if (spike === "lies outside the change") files[`openspec/changes/${name}/${path}`.replace(/\/[^/]+\/\.\.\//, "/")] = "spike\n";
       else if (spike !== "is named but missing") throw new Error(`unknown spike: ${spike}`);
     },
     changeHoldsFile(file: string): void {
       files[`openspec/changes/${name}/${file}`] = "example\n";
-    },
-    phaseProves(spec: string, phases: string): void {
-      proof = { spec, phases: Number(phases) };
-    },
-    deltaSpecAndProvesLine(spec: string, proves: string): void {
-      proof = { spec, phases: 1 };
-      provesLine = proves;
     },
     phaseTaskTicked(ticked: string): void {
       expect(["yes", "no"]).toContain(ticked);
@@ -368,6 +363,14 @@ export function createSteps() {
       if (!tags || !topic) throw new Error(`unknown walk: ${walk}`);
       procedures.push(procedure(topic, ["@adds", "@purpose:operate", ...tags, "@by:agent"]));
     },
+    phasesNamingWorkstreams(first: string, second: string): void {
+      const tasksOf = (workstreams: string) => {
+        const named = list(workstreams);
+        return [...(named.length ? named.map((workstream) => `${workstream}: ${useCase}`) : [useCase]), verify];
+      };
+      phaseTasks = tasksOf(first);
+      laterPhases = [tasksOf(second)];
+    },
 
     // Action
     async validateChange(): Promise<void> {
@@ -393,10 +396,6 @@ export function createSteps() {
       const aboutTask = verdict!.advice.filter(({ rule, message }) => rule === "task-is-one-step" && message.includes("write the five sagas"));
       expect(aboutTask, verdict!.advice.map(({ message }) => message).join("\n")).toHaveLength(Number(advice));
     },
-    specsProvedFindings(findings: string): void {
-      const proved = verdict!.findings.filter(({ rule }) => rule === "specs-proved");
-      expect(proved, proved.map(({ message }) => message).join("\n")).toHaveLength(Number(findings));
-    },
     removedRequirementFindings(findings: string, name: string): void {
       const removed = verdict!.findings.filter(({ rule }) => rule === "removed-requirement-holds-only-its-name");
       expect(removed, removed.map(({ message }) => message).join("\n")).toHaveLength(Number(findings));
@@ -404,6 +403,10 @@ export function createSteps() {
         expect(message).toContain(`"${name}"`);
         expect(message).toContain("a REMOVED requirement holds only its name");
       }
+    },
+    onePhasePerWorkstreamFindings(findings: string): void {
+      const found = verdict!.findings.filter(({ rule }) => rule === "one-phase-per-workstream");
+      expect(found, found.map(({ message }) => message).join("\n")).toHaveLength(Number(findings));
     },
   };
 }

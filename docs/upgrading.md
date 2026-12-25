@@ -2,6 +2,26 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## In-memory adapters live with the tests
+
+An in-memory adapter is a test double, so it leaves the source: it lives in the integration tests of its module, as the in-memory repositories live in the acceptance ones. `line check` fails on `in-memory-adapter-lives-in-tests` while a file of `infrastructure/adapters` is named `in-memory-*` or declares a class `InMemory…`, and on `integration-adapter-is-an-adapter` when a double is not `InMemory<Name>Adapter implements <Name>AdapterInterface` of its own module. For the module `orders`:
+
+1. Move `src/orders/infrastructure/adapters/in-memory-order.adapter.ts` to `src/orders/test/integration/adapters/in-memory-order.adapter.ts` with `git mv`, and fix its imports. Without module packages it goes to `test/integration/orders/adapters/`.
+2. In the file that chooses the adapter (`order.adapter.ts`, or the real adapter when it chooses for itself), import the double from its new place. That is the only import the source may make of the tests, and only a file of `infrastructure/adapters` may make it: when a controller or the entry chose the adapter, move the choice there.
+3. When an integration test declares a double inside itself, delete it and import the one of its module.
+4. Data that only a double uses goes with it: into the double, or into a fixture of the integration tests (`<x>.fixture.ts`) that the double imports.
+5. Run `pnpm exec factory line check`, then the integration and the end-to-end tests.
+
+## Plans say what, phases say how
+
+A plan is written in another way from this release on: the plan says what changes, each phase how one workstream builds its part, and each delta spec stands apart (see `flow.md`, "How a change is told"). In a project whose artifacts live in GitHub, publishing gives each delta spec a sub-issue of its own, beside those of the phases. Nothing already archived changes, and no plan has to be rewritten to be read, archived or fetched.
+
+1. Finish the changes in implementation before updating, or adapt their plans: validation, which `stage start` runs again for each phase, now reports a phase whose tasks name two workstreams and a workstream with two phases (`one-phase-per-workstream`). Move each task to the phase of its workstream, with the verification task of each phase naming that same workstream or none; when a workstream needs two phases because it does two things, split the change.
+2. The `**Proves**` line of a phase is no longer asked for. Leave it where it is or remove it: it is read only to generate the tests of a delta spec in the phase that names it.
+3. A decision in the text of a plan may carry no tag, and is then the agent's. Architecture decisions, procedures, screens and requirements still say who took them.
+4. In a web product, the phase of `react-framework` builds the screens on stubs and replaces them at its end, where it was two phases before.
+5. If the project's work has to be seen by a person before it is approved, give each branch a preview at a stable address: the skills now show the person that, and never the address of the machine that builds.
+
 ## Nothing passes unjudged
 
 Two things that passed in silence are judged from this release on. Neither asks a project to change its configuration; both may show a project something it did not see before.
@@ -20,7 +40,7 @@ Two things that passed in silence are judged from this release on. Neither asks 
 
 ## No test outside the declared kinds
 
-With module packages (`modulePackages: true`, the default of `clean-backend` and `clean-react`) the kinds of test are a closed list that rules hold: a unit test (`src/<module>/test/unit/**/<x>.test.ts`), an acceptance test (`src/<module>/test/acceptance/<use-case>/<use-case>.feature.steps.ts`, its generated `.feature.test.ts` and `repositories/in-memory-<x>.repository.ts`), an integration test (`src/<module>/test/integration/**/<x>.test.ts`) and an end-to-end test (`src/<module>/test/e2e/**/<x>.e2e.ts`), each with its fixtures (`<x>.fixture.ts`). Three rules of the `modules` workstream are new, and `factory line check` fails on each:
+With module packages (`modulePackages: true`, the default of `clean-backend` and `clean-react`) the kinds of test are a closed list that rules hold: a unit test (`src/<module>/test/unit/**/<x>.test.ts`), an acceptance test (`src/<module>/test/acceptance/<use-case>/<use-case>.feature.steps.ts`, its generated `.feature.test.ts` and `repositories/in-memory-<x>.repository.ts`), an integration test (`src/<module>/test/integration/**/<x>.test.ts` and `adapters/in-memory-<x>.adapter.ts`) and an end-to-end test (`src/<module>/test/e2e/**/<x>.e2e.ts`), each with its fixtures (`<x>.fixture.ts`). Three rules of the `modules` workstream are new, and `factory line check` fails on each:
 
 - `tests-are-of-a-declared-kind` reports every code file that is a test, or supports one, and has the place and the form of none of those kinds. It takes a file for one by the form of its name (`*.test.*`, `*.spec.*`, `*.e2e.*`, `*.cy.*`, `*.fixture.*`, `*.feature.steps.*`), by a folder of its path (`test`, `tests`, `__tests__`, `__mocks__`, `e2e`, `cypress`, `playwright`), by a test library it imports (`vitest`, `node:test`, `e2e`, `jest`, `mocha`, `chai`, `supertest`, `@testing-library/*` and others) or by a test it declares with `describe`, `it` or `test`. It reads the whole project except the ignored paths, the other products, `node_modules`, `openspec` and the folders whose name starts with a dot, so a script under `scripts/` that calls a test library is reported too. It needs no `tsconfig.json`, and it reads the folder, not git: build output kept in a folder with another name than `dist`, `build` or `coverage` goes in `ignore`. A product with `modulePackages: false` is not judged by it.
 - `fixture-declares-no-test` reports a fixture, or an in-memory repository of the acceptance tests, that declares a test.

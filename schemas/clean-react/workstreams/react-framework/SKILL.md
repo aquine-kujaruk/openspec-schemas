@@ -9,13 +9,13 @@ description: Build the react-framework workstream of the implementer: the React 
 
 **Paths:** every path here is written at the defaults. In a project with products, it sits in the folder of the change's product and under that product's configured roots (`pnpm exec factory process list` lists each product's folder): `src` stands for the module root, `src/main.tsx` for the configured entry and `src/<module>/test/e2e` for the end-to-end root of the module; `e2e.config.ts` and `.e2e` sit in the product's folder, and nothing lives in the product's own `test/` folder. A scaffold's info string stays as written; only `mkdir -p` and `-o` take the product's path.
 
-**Receives:** first, the screens of the change, each with its approved spike (`@spike`, a throwaway HTML page under `openspec/changes/<change>/spikes/`) and its journeys in plain words, and the domain entities and value objects they paint. Later, in the phase that replaces the stubs, the use-case signatures of `app-domain` and the adapter instances `adapters` exports, signed as seams of that phase before any workstream starts. What a page needs from its controller is not a seam: it is discovered by writing the page, and it stays inside this workstream.
+**Receives:** first, the screens of the change, each with its approved spike (`@spike`, a throwaway HTML page under `openspec/changes/<change>/spikes/`) and its journeys in plain words, and the domain entities and value objects they paint. Later, at the end of the same phase, the use-case signatures of `app-domain` and the adapter instances `adapters` exports, signed as seams of their phases before any phase starts. What a page needs from its controller is not a seam: it is discovered by writing the page, and it stays inside this workstream.
 
-**Fakes:** the controller, and only until the phase that replaces it. Its seam with the core is the composition root: each query or mutation does `new XUseCase(new XRepositoryImplementation(xAdapter))` exactly once, and nothing else in the framework reaches the core.
+**Fakes:** the controller, and only until the end of the phase. Its seam with the core is the composition root: each query or mutation does `new XUseCase(new XRepositoryImplementation(xAdapter))` exactly once, and nothing else in the framework reaches the core.
 
 Each module is one family of views over the same data, named after what those views show (`orders`, `invoices`), never after a layer and never one module for the whole app. The shell with its navigation and quick actions, the router and the notices live in `shared`: a module does not own them and does not import another module. A page that shows data of two families reaches the second through its own module's adapters or through `shared`.
 
-The work comes in two parts, in the phases the plan gives them. Take the plan's tasks in order: in the phase that replaces the stubs, this workstream's task comes after the core's.
+The work comes in two parts of one phase. The first, the screens against stubs, needs nothing from the core and may be built beside it; the second, the real controllers, starts once the phases of the core are closed. Take the plan's tasks in order.
 
 ## Screens, against stubs
 
@@ -72,7 +72,7 @@ The body of each stub is replaced by queries, mutations, stores and view-models,
 
 ## Failure tests, over the in-memory adapters
 
-In the phase that replaces the stubs, after the real controllers are in, write for every page the change adds or changes its failure tests, at `src/<module>/test/e2e/<page>.failures.e2e.ts`: one test per operation the page calls. A stub has no failure path, so these tests belong to that phase and not to the first. Each test switches its operation to fail before the page loads, and checks the state the screen lists for that failure, such as the section that says it could not load with its Retry, or the order that stays Pending with a notice that says why:
+At the end of the phase, after the real controllers are in, write for every page the change adds or changes its failure tests, at `src/<module>/test/e2e/<page>.failures.e2e.ts`: one test per operation the page calls. A stub has no failure path, so these tests come once the stubs are gone. Each test switches its operation to fail before the page loads, and checks the state the screen lists for that failure, such as the section that says it could not load with its Retry, or the order that stays Pending with a notice that says why:
 
 ```ts
 await browser.addInitScript((operations) => { globalThis.failingOperations = operations; }, ["listOrders"]);

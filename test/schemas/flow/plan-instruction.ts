@@ -75,11 +75,11 @@ describe("Rule: A change that creates or renames modules discovers the domain wi
       expect(discovery, name).toContain(trigger);
       expect(discovery, name).toContain("before naming any module in the plan");
       expect(discovery, name).toMatch(/events of the process.*commands cause them.*concepts change together.*bounded contexts do they group into/);
-      expect(discovery, name).toContain("under Decisions as one of the contexts agreed with the person, tagged `@by:person`");
+      expect(discovery, name).toContain("in the plan as one of the contexts agreed with the person, tagged `@by:person`");
       expect(discovery, name).toContain("Never name a module after a layer (`framework`, `domain`, `application`, `infrastructure`)");
     }
 
-    expect(skill).toMatch(/^9\. .*light domain discovery.*events, the commands, the concepts and the bounded contexts.*before writing the artifacts.*Decisions tagged `@by:person`/m);
+    expect(skill).toMatch(/^9\. .*light domain discovery.*events, the commands, the concepts and the bounded contexts.*before writing the artifacts.*in the plan tagged `@by:person`/m);
   }
 
   it("a change that `starts a product with no module yet` runs `the events, the commands, the concepts and the contexts` and records its modules `each one tagged @by:person`", async () => {
@@ -138,19 +138,58 @@ describe("Rule: A web change that creates or renames modules asks the person the
   });
 });
 
-describe("Rule: The plan instruction names a delta spec by its path", () => {
-  it("the plan instruction names a delta spec by its path", async () => {
+// Spec flow/plan: Requirement "The plan says what changes and each phase says how it is built".
+describe("Rule: The plan says what changes and each phase says how it is built", () => {
+  it.each([
+    ["what changes, why and when it is done", "the plan", "What changes, why, and when it is done: the plan."],
+    ["what each phase does and how they join", "the plan", "What each phase does and how they join: the plan, in one or two sentences per phase."],
+    ["a decision that changes the scope, the result or the delivery", "the plan", "A decision that changes the scope, the result or the delivery: the plan"],
+    ["a decision or a finding that matters to one part", "the phase that uses it, beside the task", "A decision or a finding that matters to one part: the phase that uses it, beside the task that applies it."],
+    ["a behaviour a user notices", "its delta spec", "A behaviour a user of the product notices: its delta spec."],
+  ])("the plan instruction sends `%s` to `%s`", async (_content, _place, sentence) => {
+    for (const name of SCHEMAS) expect(await planInstructionOf(name), name).toContain(sentence);
+  });
+
+  it("the plan instruction keeps the three kinds of text apart", async () => {
     for (const name of SCHEMAS) {
       const instruction = await planInstructionOf(name);
 
-      // it says to name each delta spec by its path under specs/ without /spec.md
-      expect(instruction, name).toContain("each as its path under `specs/` without `/spec.md`");
-      // it says to leave the line out when the phase proves no delta spec
-      expect(instruction, name).toContain("leave the line out of a phase that proves none");
-      // it no longer teaches a path that is wrong in a project with products
-      expect(instruction, name).not.toContain("**Proves** <module>/<use-case>");
+      expect(instruction, name).toContain("It has no task, no signature and no path, and no list of decisions or findings.");
+      expect(instruction, name).toContain("Write a phase as you would explain it to whoever builds it");
+      expect(instruction, name).toContain("No phase holds a delta spec or says that it proves one");
+      expect(instruction, name).toContain("Write nothing twice");
+      expect(instruction, name).not.toContain("**Proves**");
+      expect(instruction, name).not.toContain("under Decisions");
     }
   });
+});
+
+// Spec flow/plan: Requirement "A decision is written to the artifact its scope picks".
+describe("Rule: A decision is written to the artifact its scope picks", () => {
+  it.each([
+    ["user-visible", "the delta specs", "A behaviour a user of the product notices: its delta spec."],
+    ["binds future changes", "the plan's architecture decisions", "A rule a future change must respect: an architecture decision."],
+    ["operational", "the plan's procedures", "How the system is set up, reached, diagnosed or operated: a procedure."],
+    ["this change's scope", "the plan", "A decision that changes the scope, the result or the delivery: the plan"],
+    ["one part's building", "the phase that uses it", "A decision or a finding that matters to one part: the phase that uses it, beside the task that applies it."],
+    ["any project", "outside the change", "What would hold in any project: out of the change, reported as a proposal for the schema's repository."],
+  ])("a `%s` decision is written to `%s`", async (_scope, _destination, sentence) => {
+    for (const name of SCHEMAS) expect(await planInstructionOf(name), name).toContain(sentence);
+  });
+});
+
+// Spec flow/plan: Requirement "A change has one phase per workstream and a last one that joins them".
+describe("Rule: A change has one phase per workstream and a last one that joins them", () => {
+  for (const name of ["clean-backend", "clean-react"]) {
+    it.each([
+      ["one phase per workstream, and two of one workstream are two changes", ["Write one phase per workstream the change touches", "When a workstream would need two phases, they are two different things: split the change in two"]],
+      ["the phases are built in parallel, in memory, over shared signatures", ["The phases are built in parallel, each in memory", "every seam is written before any phase starts"]],
+      ["each phase starts from its tests", ["Each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework."]],
+      ["the last phase joins the parts", ["The last phase joins the parts", "a test that needs two workstreams goes there"]],
+    ])(`the plan instruction of \`${name}\` says \`%s\``, async (_teaching, sentences) => {
+      for (const sentence of sentences) expect(await planInstructionOf(name)).toContain(sentence);
+    });
+  }
 });
 
 describe("Rule: The plan instruction says how verify proves a task", () => {
@@ -178,7 +217,7 @@ describe("Rule: The delta spec instruction says what a removed requirement holds
       // it says a removed requirement holds only its heading, its tags on a backticked line above it
       expect(instruction, name).toContain("holds only its `### Requirement:` heading, with its tags on a backticked line above the heading");
       // it says the reason a requirement is removed goes in the plan
-      expect(instruction, name).toContain("go in the plan, under Decisions");
+      expect(instruction, name).toContain("and where its behaviour went, go in the plan.");
       // it asks for the line that says who decided only on the requirements a delta spec adds or modifies
       expect(instruction, name).toContain("The first line of the text of each requirement the spec adds or modifies");
     }
