@@ -45,10 +45,24 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       // Then it prints the module checks `none`
       await steps.printsModuleChecks('none')
     })
+
+    // Line 23
+    test('a phase that names no spec, of a change with the spec `billing/pay-invoice` and a task on `apps/api/src/shared/domain/exceptions/api.exceptions.ts`, prints `...@api/billing, ...@api/shared`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a product whose module packages setting is `on`
+      await steps.changeProductModulePackages('on')
+      // And its delta spec is `billing/pay-invoice` and its next phase names no spec and has a task on `apps/api/src/shared/domain/exceptions/api.exceptions.ts`
+      await steps.phaseWithoutProvesWithTask('billing/pay-invoice', 'apps/api/src/shared/domain/exceptions/api.exceptions.ts')
+      // When the stage is started
+      await steps.stageStarted()
+      // Then it prints the module checks `...@api/billing, ...@api/shared`
+      await steps.printsModuleChecks('...@api/billing, ...@api/shared')
+    })
   })
 
   describe('Rule: A stage records the session that starts it', () => {
-    // Line 29
+    // Line 39
     test('starting a stage while the agent exposes `session s-1` records `s-1`', async () => {
       const steps = createSteps()
 
@@ -62,7 +76,7 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.stageRecordsOwner('s-1')
     })
 
-    // Line 29
+    // Line 39
     test('starting a stage while the agent exposes `nothing` records `nobody`', async () => {
       const steps = createSteps()
 

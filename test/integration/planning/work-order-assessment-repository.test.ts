@@ -50,7 +50,7 @@ it("finds the links of a change in the folder, in its archive and then in GitHub
 
     return {
       number: 46, id: 460, title: plan!.title, body: plan!.body, open: false, dropped: false, labels: ["plan", "archived"],
-      createdAt: "2026-12-08T10:00:00Z", pullRequest: false, change: name, origin: null, phase: false,
+      createdAt: "2026-12-08T10:00:00Z", pullRequest: false, change: name, origin: null, phase: false, spec: null,
     };
   };
 

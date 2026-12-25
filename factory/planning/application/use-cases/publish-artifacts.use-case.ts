@@ -4,7 +4,7 @@ import type { PlanIssuesRepositoryInterface } from "../repository-interfaces/pla
 
 type Publication = { plan: number; issues: number[]; written: number[]; closed: number[] };
 
-/** What every publication shares: writing the issues of a change over the published ones, the plan's and each phase's, and closing the ones left over. */
+/** What every publication shares: writing the issues of a change over the published ones, the plan's, each phase's and each delta spec's, and closing the ones left over. */
 export abstract class ChangePublicationUseCase {
   protected readonly plans: PlanIssuesRepositoryInterface;
 
@@ -31,31 +31,29 @@ export abstract class ChangePublicationUseCase {
 
   /** Writes the issues of a change this checkout holds, and records what it wrote. */
   protected async publish(issues: ChangeIssuesValueObject, published: PublishedIssueParams[]): Promise<Publication> {
-    const { publication } = await this.write(issues, published);
-    await this.plans.savePublished(issues.change, issues.recordedAs(publication.issues));
+    const { publication, linked } = await this.write(issues, published);
+    await this.plans.savePublished(issues.change, linked.recordedAs(publication.issues));
 
     return publication;
   }
 
-  /** `open` names the issues of the change that were not closed when they were written, the plan's first. */
-  protected async write(change: ChangeIssuesValueObject, published: PublishedIssueParams[]): Promise<{ publication: Publication; open: number[] }> {
-    const [parent, ...phases] = change.issues;
+  /**
+   * Writes the sub-issues before the plan, which links them by number. `linked` is the change as it was written, and `open` names
+   * its issues that were not closed then, the plan's first.
+   */
+  protected async write(
+    change: ChangeIssuesValueObject, published: PublishedIssueParams[],
+  ): Promise<{ publication: Publication; linked: ChangeIssuesValueObject; open: number[] }> {
+    const [parent, ...children] = change.issues;
     const changed = change.changedSince(published);
-    const before = published.find(({ phase }) => phase === null);
+    const before = published.find((issue) => ChangeIssuesValueObject.holdsSame(issue, parent!));
     const plan = before ?? await this.plans.createIssue(parent!);
-    const labels = change.labels(plan.labels);
-    const written = before ? [] : [plan.number];
+    const holders = [plan];
+    const written: number[] = [];
     const closed: number[] = [];
 
-    if ((before && changed.includes(parent!)) || labels.toSorted().join() !== plan.labels.toSorted().join()) {
-      await this.plans.updateIssue(plan.number, parent!, labels);
-      if (before) written.push(plan.number);
-    }
-
-    const holders = [plan];
-
-    for (const issue of phases) {
-      const existing = published.find(({ phase }) => phase === issue.phase);
+    for (const issue of children) {
+      const existing = published.find((candidate) => ChangeIssuesValueObject.holdsSame(candidate, issue));
       const holder = existing ?? await this.plans.createIssue(issue, plan);
 
       if (existing && changed.includes(issue)) await this.plans.updateIssue(existing.number, issue, existing.labels);
@@ -64,8 +62,16 @@ export abstract class ChangePublicationUseCase {
       holders.push(holder);
     }
 
-    for (const { number, phase, open } of published) {
-      if (!open || (phase ?? 0) <= phases.length) continue;
+    const linked = change.linkedTo(holders);
+    const labels = change.labels(plan.labels);
+    const [linkedPlan] = linked.issues;
+    const differs = linked.changedSince([plan]).includes(linkedPlan!) || labels.toSorted().join() !== plan.labels.toSorted().join();
+
+    if (differs) await this.plans.updateIssue(plan.number, linkedPlan!, labels);
+    if (differs || !before) written.unshift(plan.number);
+
+    for (const { number, open } of change.leftIn(published)) {
+      if (!open) continue;
 
       await this.plans.closeIssue(number);
       closed.push(number);
@@ -73,6 +79,7 @@ export abstract class ChangePublicationUseCase {
 
     return {
       publication: { plan: plan.number, issues: holders.map(({ number }) => number), written, closed },
+      linked,
       open: holders.filter(({ open }) => open).map(({ number }) => number),
     };
   }

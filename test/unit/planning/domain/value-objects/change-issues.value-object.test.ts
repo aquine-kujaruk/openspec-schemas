@@ -35,24 +35,47 @@ const roundTrip = (change: string, given: File[], others: { path: string; url: s
 };
 
 describe("the issues of a change", () => {
-  it("puts each phase in an issue of its own with the delta specs it proves", () => {
+  it("puts each phase and each delta spec in an issue of its own, whatever the phase says it proves", () => {
     const given = files(plan([phase(1, "orders/list-orders"), phase(2)]), ["orders/list-orders", "orders/cancel-order"]);
     const { issues } = roundTrip("add-orders", given);
 
-    expect(issues.map(({ phase: number, title }) => [number, title])).toEqual([
-      [null, "Add orders"], [1, "Phase 1: Step 1"], [2, "Phase 2: Step 2"],
+    expect(issues.map(({ phase: number, spec, title }) => [number, spec, title])).toEqual([
+      [null, null, "Add orders"], [1, null, "Phase 1: Step 1"], [2, null, "Phase 2: Step 2"],
+      [null, "specs/orders/list-orders/spec.md", "Spec: orders/list-orders"],
+      [null, "specs/orders/cancel-order/spec.md", "Spec: orders/cancel-order"],
     ]);
-    expect(issues[1]!.body).toContain("<!-- factory:file specs/orders/list-orders/spec.md 1 -->");
-    expect(issues[0]!.body).toContain("<!-- factory:file specs/orders/cancel-order/spec.md 1 -->");
-    expect(issues[0]!.body).not.toContain("specs/orders/list-orders/spec.md");
+
+    for (const { spec, body } of issues.slice(0, 3)) {
+      expect(spec).toBeNull();
+      expect(body).not.toContain("<!-- factory:file specs/");
+    }
   });
 
   it("holds a plan without phases in one issue, with the spikes linked", () => {
     const spike = { path: "spikes/orders.html", url: "https://example.test/blob/add-orders/spikes/orders.html" };
     const { issues } = roundTrip("add-orders", files(plan([]), ["orders/list-orders"]), [spike]);
 
-    expect(issues).toHaveLength(1);
+    expect(issues).toHaveLength(2);
     expect(issues[0]!.body).toContain(`[${spike.path}](${spike.url})`);
+  });
+
+  it("lists its phases and specs in the plan, with the number of each one an issue already holds", () => {
+    const published = roundTrip("add-orders", files(plan([phase(1), phase(2)]), ["orders/list-orders"]));
+    const held = (index: number, number: number) => ({ ...published.issues[index]!, number, id: number * 10, open: true, labels: [] });
+    const linked = published.linkedTo([held(0, 46), held(1, 47), held(3, 49)]);
+
+    expect(published.issues[0]!.body).toContain("- Phase 1: Step 1\n- Phase 2: Step 2\n");
+    expect(linked.issues[0]!.body).toContain("**Phases, in order**\n\n- #47\n- Phase 2: Step 2\n\n**Specs**\n\n- #49\n");
+    expect(linked.files).toEqual(published.files);
+    expect(sorted(ChangeIssuesValueObject.fromIssues(linked.issues).files)).toEqual(sorted(published.files));
+  });
+
+  it("takes for its own the plan a publication cut short left without links", () => {
+    const published = roundTrip("add-orders", files(plan([phase(1)])));
+    const held = published.issues.map((issue, index) => ({ ...issue, number: 46 + index, id: index, open: true, labels: [] }));
+
+    expect(() => published.requireUnedited(held, null)).not.toThrow();
+    expect(() => published.requireUnedited([{ ...held[0]!, body: `${held[0]!.body} edited` }], null)).toThrow(/#46 changed/);
   });
 
   it("says the name it was archived under, and is open when only its plan says so", () => {
@@ -110,15 +133,20 @@ describe("the issues of a change", () => {
 
     expect(() => ChangeIssuesValueObject.fromFiles("add-orders", files(plan([phase(1), long])), { standing: STANDING }))
       .toThrow(/phase 2 of add-orders/);
+
+    const spec = { path: "specs/orders/list-orders/spec.md", text: "x".repeat(66_000) };
+
+    expect(() => ChangeIssuesValueObject.fromFiles("add-orders", [...files(plan([phase(1)])), spec], { standing: STANDING }))
+      .toThrow(/specs\/orders\/list-orders\/spec\.md of add-orders/);
   });
 
   it("takes no path outside a change from an issue", () => {
-    const issue = { phase: null, title: "x", body: "<!-- factory:change add-orders -->\n<!-- factory:file specs/../../x.md 1 -->\ny\n<!-- factory:note -->" };
+    const issue = { phase: null, spec: null, title: "x", body: "<!-- factory:change add-orders -->\n<!-- factory:file specs/../../x.md 1 -->\ny\n<!-- factory:note -->" };
 
     expect(() => ChangeIssuesValueObject.fromIssues([issue])).toThrow();
   });
 
   it("reads no plan in an issue without its marker", () => {
-    expect(() => ChangeIssuesValueObject.fromIssues([{ phase: null, title: "x", body: "A bug." }])).toThrow(PlanningException);
+    expect(() => ChangeIssuesValueObject.fromIssues([{ phase: null, spec: null, title: "x", body: "A bug." }])).toThrow(PlanningException);
   });
 });

@@ -3,58 +3,8 @@ import { describe, test } from 'vitest'
 import { createSteps } from './publish-artifacts.feature.steps.js'
 
 describe('Feature: factory/planning/publish-artifacts Specification', () => {
-  describe('Rule: A change is published as one issue with one sub-issue per phase', () => {
-    // Line 11
-    test('a change with `2` phase(s) whose artifacts live in `GitHub` leaves `1` plan issue(s) and `2` sub-issue(s)', async () => {
-      const steps = createSteps()
-
-      // Given a project whose artifacts live in `GitHub`
-      await steps.artifactsLiveIn('GitHub')
-      // And the change `add-orders` has `2` phase(s) and the first one proves `orders/list-orders`
-      await steps.changeWithPhases('add-orders', '2', 'orders/list-orders')
-      // When the change `add-orders` is published
-      await steps.publishChange('add-orders')
-      // Then there are `1` plan issue(s) with `2` sub-issue(s)
-      await steps.issuesWritten('1', '2')
-      // And the spec `orders/list-orders` is in `the sub-issue of phase 1`
-      await steps.specIsIn('orders/list-orders', 'the sub-issue of phase 1')
-    })
-
-    // Line 11
-    test('a change with `0` phase(s) whose artifacts live in `GitHub` leaves `1` plan issue(s) and `0` sub-issue(s)', async () => {
-      const steps = createSteps()
-
-      // Given a project whose artifacts live in `GitHub`
-      await steps.artifactsLiveIn('GitHub')
-      // And the change `add-orders` has `0` phase(s) and the first one proves `orders/list-orders`
-      await steps.changeWithPhases('add-orders', '0', 'orders/list-orders')
-      // When the change `add-orders` is published
-      await steps.publishChange('add-orders')
-      // Then there are `1` plan issue(s) with `0` sub-issue(s)
-      await steps.issuesWritten('1', '0')
-      // And the spec `orders/list-orders` is in `the plan issue`
-      await steps.specIsIn('orders/list-orders', 'the plan issue')
-    })
-
-    // Line 11
-    test('a change with `2` phase(s) whose artifacts live in `the local folder` leaves `0` plan issue(s) and `0` sub-issue(s)', async () => {
-      const steps = createSteps()
-
-      // Given a project whose artifacts live in `the local folder`
-      await steps.artifactsLiveIn('the local folder')
-      // And the change `add-orders` has `2` phase(s) and the first one proves `orders/list-orders`
-      await steps.changeWithPhases('add-orders', '2', 'orders/list-orders')
-      // When the change `add-orders` is published
-      await steps.publishChange('add-orders')
-      // Then there are `0` plan issue(s) with `0` sub-issue(s)
-      await steps.issuesWritten('0', '0')
-      // And the spec `orders/list-orders` is in `no issue`
-      await steps.specIsIn('orders/list-orders', 'no issue')
-    })
-  })
-
   describe('Rule: Publishing again writes only what changed', () => {
-    // Line 30
+    // Line 11
     test('after `nothing changed`, publishing writes `nothing`, creates `nothing` and closes `nothing`', async () => {
       const steps = createSteps()
 
@@ -68,7 +18,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.publicationDid('nothing', 'nothing', 'nothing')
     })
 
-    // Line 30
+    // Line 11
     test('after `a decision was added`, publishing writes `the plan issue`, creates `nothing` and closes `nothing`', async () => {
       const steps = createSteps()
 
@@ -82,7 +32,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.publicationDid('the plan issue', 'nothing', 'nothing')
     })
 
-    // Line 30
+    // Line 11
     test('after `a task of phase 2 is ticked`, publishing writes `phase 2`, creates `nothing` and closes `nothing`', async () => {
       const steps = createSteps()
 
@@ -96,7 +46,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.publicationDid('phase 2', 'nothing', 'nothing')
     })
 
-    // Line 30
+    // Line 11
     test('after `a third phase was added`, publishing writes `the plan issue`, creates `phase 3` and closes `nothing`', async () => {
       const steps = createSteps()
 
@@ -110,7 +60,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.publicationDid('the plan issue', 'phase 3', 'nothing')
     })
 
-    // Line 30
+    // Line 11
     test('after `the second phase was removed`, publishing writes `the plan issue`, creates `nothing` and closes `phase 2`', async () => {
       const steps = createSteps()
 
@@ -123,10 +73,52 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       // Then it writes `the plan issue`, creates `nothing` and closes `phase 2`
       await steps.publicationDid('the plan issue', 'nothing', 'phase 2')
     })
+
+    // Line 11
+    test('after `a delta spec was added`, publishing writes `the plan issue`, creates `spec orders/get-order` and closes `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And since then `a delta spec was added`
+      await steps.editSincePublished('a delta spec was added')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then it writes `the plan issue`, creates `spec orders/get-order` and closes `nothing`
+      await steps.publicationDid('the plan issue', 'spec orders/get-order', 'nothing')
+    })
+
+    // Line 11
+    test('after `a delta spec was edited`, publishing writes `spec orders/list-orders`, creates `nothing` and closes `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And since then `a delta spec was edited`
+      await steps.editSincePublished('a delta spec was edited')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then it writes `spec orders/list-orders`, creates `nothing` and closes `nothing`
+      await steps.publicationDid('spec orders/list-orders', 'nothing', 'nothing')
+    })
+
+    // Line 11
+    test('after `its delta spec was removed`, publishing writes `the plan issue`, creates `nothing` and closes `spec orders/list-orders`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And since then `its delta spec was removed`
+      await steps.editSincePublished('its delta spec was removed')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then it writes `the plan issue`, creates `nothing` and closes `spec orders/list-orders`
+      await steps.publicationDid('the plan issue', 'nothing', 'spec orders/list-orders')
+    })
   })
 
   describe('Rule: An edit made in GitHub is never overwritten', () => {
-    // Line 50
+    // Line 34
     test('an issue edited in GitHub `no` and published `plainly` is `written`', async () => {
       const steps = createSteps()
 
@@ -142,7 +134,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.publicationIs('written')
     })
 
-    // Line 50
+    // Line 34
     test('an issue edited in GitHub `yes` and published `plainly` is `refused`', async () => {
       const steps = createSteps()
 
@@ -158,7 +150,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.publicationIs('refused')
     })
 
-    // Line 50
+    // Line 34
     test('an issue edited in GitHub `yes` and published `as merged` is `written`', async () => {
       const steps = createSteps()
 
@@ -176,7 +168,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: Publishing mentions nobody and links nothing by accident', () => {
-    // Line 69
+    // Line 53
     test('``@by:person`` reads as ``@by:person`` and mentions `nobody`', async () => {
       const steps = createSteps()
 
@@ -188,7 +180,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueReadsAndMentions('`@by:person`', 'nobody')
     })
 
-    // Line 69
+    // Line 53
     test('`pull request #12` reads as `pull request #12` and mentions `nobody`', async () => {
       const steps = createSteps()
 
@@ -202,7 +194,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: The plan\'s issue says whether it is approved', () => {
-    // Line 85
+    // Line 69
     test('a plan whose approval is `missing` is marked `plan`', async () => {
       const steps = createSteps()
 
@@ -214,7 +206,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueMarked('plan')
     })
 
-    // Line 85
+    // Line 69
     test('a plan whose approval is `recorded` is marked `plan, approved`', async () => {
       const steps = createSteps()
 
@@ -228,7 +220,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: The plan\'s issue is found by the modules its specs belong to', () => {
-    // Line 101
+    // Line 85
     test('a change with the specs `api/orders/get-order` is marked `spec:api/orders`', async () => {
       const steps = createSteps()
 
@@ -242,7 +234,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueMarkedWithModules('spec:api/orders')
     })
 
-    // Line 101
+    // Line 85
     test('a change with the specs `api/orders/get-order, api/orders/list-orders` is marked `spec:api/orders`', async () => {
       const steps = createSteps()
 
@@ -256,7 +248,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueMarkedWithModules('spec:api/orders')
     })
 
-    // Line 101
+    // Line 85
     test('a change with the specs `api/orders/get-order, web/orders/read-orders` is marked `spec:api/orders, spec:web/orders`', async () => {
       const steps = createSteps()
 
@@ -270,7 +262,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueMarkedWithModules('spec:api/orders, spec:web/orders')
     })
 
-    // Line 101
+    // Line 85
     test('a change with the specs `api/refunds/ask-refund` is marked `spec:api/refunds`', async () => {
       const steps = createSteps()
 
@@ -284,7 +276,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueMarkedWithModules('spec:api/refunds')
     })
 
-    // Line 101
+    // Line 85
     test('a change with the specs `glossary` is marked `none`', async () => {
       const steps = createSteps()
 
@@ -300,28 +292,120 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: A published delta spec links the standing spec it goes to', () => {
-    // Line 121
+    // Line 105
     test('the delta spec `api/orders/list-orders` links `openspec/specs/api/orders/list-orders/spec.md`', async () => {
       const steps = createSteps()
 
-      // Given the change `add-orders` has `2` phase(s) and the first one proves `api/orders/list-orders`
+      // Given the change `add-orders` has `2` phase(s) and its only delta spec is `api/orders/list-orders`
       await steps.changeWithPhases('add-orders', '2', 'api/orders/list-orders')
       // When the change `add-orders` is published
       await steps.publishChange('add-orders')
-      // Then the delta spec `api/orders/list-orders` is shown under its path and links `openspec/specs/api/orders/list-orders/spec.md`
+      // Then the delta spec `api/orders/list-orders` is titled with its path and links `openspec/specs/api/orders/list-orders/spec.md`
       await steps.specLinksStanding('api/orders/list-orders', 'openspec/specs/api/orders/list-orders/spec.md')
     })
 
-    // Line 121
+    // Line 105
     test('the delta spec `orders/list-orders` links `openspec/specs/orders/list-orders/spec.md`', async () => {
       const steps = createSteps()
 
-      // Given the change `add-orders` has `0` phase(s) and the first one proves `orders/list-orders`
+      // Given the change `add-orders` has `0` phase(s) and its only delta spec is `orders/list-orders`
       await steps.changeWithPhases('add-orders', '0', 'orders/list-orders')
       // When the change `add-orders` is published
       await steps.publishChange('add-orders')
-      // Then the delta spec `orders/list-orders` is shown under its path and links `openspec/specs/orders/list-orders/spec.md`
+      // Then the delta spec `orders/list-orders` is titled with its path and links `openspec/specs/orders/list-orders/spec.md`
       await steps.specLinksStanding('orders/list-orders', 'openspec/specs/orders/list-orders/spec.md')
+    })
+  })
+
+  describe('Rule: A change is published as one issue whose sub-issues are its phases and its specs', () => {
+    // Line 121
+    test('a change with `2` phase(s) and `orders/list-orders` whose artifacts live in `GitHub` leaves `1` plan issue(s), `2` phase(s) and `1` spec(s)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose artifacts live in `GitHub`
+      await steps.artifactsLiveIn('GitHub')
+      // And the change `add-orders` has `2` phase(s) and the delta specs `orders/list-orders`
+      await steps.changeWithPhasesAndSpecs('add-orders', '2', 'orders/list-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then there are `1` plan issue(s) with `2` phase sub-issue(s) and `1` spec sub-issue(s)
+      await steps.issuesWritten('1', '2', '1')
+      // And each of the delta specs `orders/list-orders` is alone in its own sub-issue
+      await steps.specsStandAlone('orders/list-orders')
+    })
+
+    // Line 121
+    test('a change with `1` phase(s) and `orders/list-orders, orders/get-order` whose artifacts live in `GitHub` leaves `1` plan issue(s), `1` phase(s) and `2` spec(s)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose artifacts live in `GitHub`
+      await steps.artifactsLiveIn('GitHub')
+      // And the change `add-orders` has `1` phase(s) and the delta specs `orders/list-orders, orders/get-order`
+      await steps.changeWithPhasesAndSpecs('add-orders', '1', 'orders/list-orders, orders/get-order')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then there are `1` plan issue(s) with `1` phase sub-issue(s) and `2` spec sub-issue(s)
+      await steps.issuesWritten('1', '1', '2')
+      // And each of the delta specs `orders/list-orders, orders/get-order` is alone in its own sub-issue
+      await steps.specsStandAlone('orders/list-orders, orders/get-order')
+    })
+
+    // Line 121
+    test('a change with `0` phase(s) and `orders/list-orders` whose artifacts live in `GitHub` leaves `1` plan issue(s), `0` phase(s) and `1` spec(s)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose artifacts live in `GitHub`
+      await steps.artifactsLiveIn('GitHub')
+      // And the change `add-orders` has `0` phase(s) and the delta specs `orders/list-orders`
+      await steps.changeWithPhasesAndSpecs('add-orders', '0', 'orders/list-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then there are `1` plan issue(s) with `0` phase sub-issue(s) and `1` spec sub-issue(s)
+      await steps.issuesWritten('1', '0', '1')
+      // And each of the delta specs `orders/list-orders` is alone in its own sub-issue
+      await steps.specsStandAlone('orders/list-orders')
+    })
+
+    // Line 121
+    test('a change with `2` phase(s) and `orders/list-orders` whose artifacts live in `the local folder` leaves `0` plan issue(s), `0` phase(s) and `0` spec(s)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose artifacts live in `the local folder`
+      await steps.artifactsLiveIn('the local folder')
+      // And the change `add-orders` has `2` phase(s) and the delta specs `orders/list-orders`
+      await steps.changeWithPhasesAndSpecs('add-orders', '2', 'orders/list-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then there are `0` plan issue(s) with `0` phase sub-issue(s) and `0` spec sub-issue(s)
+      await steps.issuesWritten('0', '0', '0')
+      // And each of the delta specs `orders/list-orders` is alone in its own sub-issue
+      await steps.specsStandAlone('orders/list-orders')
+    })
+  })
+
+  describe('Rule: The plan\'s issue links its phases and its specs', () => {
+    // Line 141
+    test('the plan of a change with `2` phase(s) and `orders/list-orders` links `Phase 1: Step 1, Phase 2: Step 2, Spec: orders/list-orders`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` has `2` phase(s) and the delta specs `orders/list-orders`
+      await steps.changeWithPhasesAndSpecs('add-orders', '2', 'orders/list-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then its plan issue links the sub-issues `Phase 1: Step 1, Phase 2: Step 2, Spec: orders/list-orders`
+      await steps.planLinks('Phase 1: Step 1, Phase 2: Step 2, Spec: orders/list-orders')
+    })
+
+    // Line 141
+    test('the plan of a change with `0` phase(s) and `orders/list-orders` links `Spec: orders/list-orders`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` has `0` phase(s) and the delta specs `orders/list-orders`
+      await steps.changeWithPhasesAndSpecs('add-orders', '0', 'orders/list-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then its plan issue links the sub-issues `Spec: orders/list-orders`
+      await steps.planLinks('Spec: orders/list-orders')
     })
   })
 })

@@ -2,6 +2,9 @@ import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.t
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { PlanTextSchema, type PlanFeedbackParams, type PlanTextParams } from "../schemas/plan-text.schema.ts";
 
+/** The sections that follow the open questions, whichever of them a plan has. */
+const AFTER_QUESTIONS = ["Architecture decisions", "Procedures", "Screens", "Phases"];
+
 export class PlanTextEntity {
   readonly change!: string;
   readonly text!: string;
@@ -47,8 +50,8 @@ export class PlanTextEntity {
       }
     }
 
-    PlanTextEntity.append(lines, "Open questions", questions.map((question) => `- ${question}`), "Architecture decisions");
-    PlanTextEntity.append(lines, "Feedback", [`- **${source}**: ${says}`], "Next step");
+    PlanTextEntity.append(lines, "Open questions", questions.map((question) => `- ${question}`), AFTER_QUESTIONS);
+    PlanTextEntity.append(lines, "Feedback", [`- **${source}**: ${says}`], ["Next step"]);
 
     return new PlanTextEntity({ change: this.change, text: lines.join("\n") });
   }
@@ -71,15 +74,14 @@ export class PlanTextEntity {
     lines: string[],
     title: string,
     items: string[],
-    before: string,
+    before: string[],
   ): void {
     if (!items.length) return;
     let found = PlanTextEntity.section(lines, title);
 
     if (!found) {
-      const anchor = lines.findIndex(
-        (line) => line.trim().toLowerCase() === `## ${before}`.toLowerCase(),
-      );
+      const headings = before.map((section) => `## ${section}`.toLowerCase());
+      const anchor = lines.findIndex((line) => headings.includes(line.trim().toLowerCase()));
 
       const index = anchor === -1 ? lines.length : anchor;
       lines.splice(index, 0, `## ${title}`, "", "");

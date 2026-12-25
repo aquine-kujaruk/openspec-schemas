@@ -49,7 +49,7 @@ export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryI
   async listIssues(change: string): Promise<PublishedIssueParams[]> {
     const plan = /^\d+$/.test(change) ? await this.github.findIssue(Number(change)) : await this.planNamed(change);
 
-    return plan && this.isPlan(plan) ? this.withPhases(plan) : [];
+    return plan && this.isPlan(plan) ? this.withChildren(plan) : [];
   }
 
   async listArchivedIssues(origin: string): Promise<PublishedIssueParams[]> {
@@ -58,20 +58,24 @@ export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryI
     const archived = [...closed, ...await this.github.listIssues(PLAN_LABEL, "open")].find((issue) => issue.origin === origin);
     const plan = archived ?? closed.find((issue) => issue.change === change && issue.origin === null && !issue.dropped);
 
-    return plan ? this.withPhases(plan) : [];
+    return plan ? this.withChildren(plan) : [];
   }
 
-  private async withPhases(plan: IssueResponse): Promise<PublishedIssueParams[]> {
-    const phases = (await this.github.listSubIssues(plan.number)).filter((issue) => issue.phase && !issue.dropped);
+  private async withChildren(plan: IssueResponse): Promise<PublishedIssueParams[]> {
+    const children = (await this.github.listSubIssues(plan.number)).filter(({ dropped }) => !dropped);
 
-    return [this.published(plan, null), ...phases.map((issue, index) => this.published(issue, index + 1))];
+    return [
+      this.published(plan, { phase: null, spec: null }),
+      ...children.filter(({ phase }) => phase).map((issue, index) => this.published(issue, { phase: index + 1, spec: null })),
+      ...children.flatMap((issue) => issue.spec === null ? [] : [this.published(issue, { phase: null, spec: issue.spec })]),
+    ];
   }
 
   async createIssue(issue: IssueTextParams, parent?: PublishedIssueParams): Promise<PublishedIssueParams> {
     const created = await this.github.createIssue({ title: issue.title, body: issue.body, labels: parent ? [] : [PLAN_LABEL] });
     if (parent) await this.github.addSubIssue(parent.number, created.id);
 
-    return this.published(created, issue.phase);
+    return this.published(created, issue);
   }
 
   async updateIssue(number: number, issue: IssueTextParams, labels: string[]): Promise<void> {
@@ -96,7 +100,7 @@ export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryI
 
   async listPlans(): Promise<(PublishedIssueParams & { change: string; createdAt: string })[]> {
     return (await this.github.listIssues(PLAN_LABEL, "open")).flatMap((issue) =>
-      issue.change === null ? [] : [{ ...this.published(issue, null), change: issue.change, createdAt: issue.createdAt }]);
+      issue.change === null ? [] : [{ ...this.published(issue, { phase: null, spec: null }), change: issue.change, createdAt: issue.createdAt }]);
   }
 
   /** The open plan of the change; once closed, the one this checkout published, unless it is archived: that name may start again. */
@@ -115,7 +119,7 @@ export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryI
     return issue.change !== null && issue.labels.includes(PLAN_LABEL);
   }
 
-  private published(issue: IssueResponse, phase: number | null): PublishedIssueParams {
-    return { phase, title: issue.title, body: issue.body, number: issue.number, id: issue.id, open: issue.open, labels: issue.labels };
+  private published(issue: IssueResponse, { phase, spec }: Pick<IssueTextParams, "phase" | "spec">): PublishedIssueParams {
+    return { phase, spec, title: issue.title, body: issue.body, number: issue.number, id: issue.id, open: issue.open, labels: issue.labels };
   }
 }

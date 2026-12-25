@@ -26,9 +26,14 @@ type Phase = z.infer<typeof PhaseSchema>;
 const ChangeDecisionSchema = z.object({ text: z.string(), tags: z.array(TagSchema) });
 type ChangeDecision = z.infer<typeof ChangeDecisionSchema>;
 
+// A line of prose that says a spike shows what it decides, wherever the plan or a phase tells it.
+const ToldSpikeSchema = z.object({ text: z.string(), path: z.string().optional() });
+type ToldSpike = z.infer<typeof ToldSpikeSchema>;
+
 const PlanSchema = z.object({
   openQuestions: z.array(z.string()),
   changeDecisions: z.array(ChangeDecisionSchema),
+  toldSpikes: z.array(ToldSpikeSchema),
   approvedAt: z.string().optional(),
   decisions: z.array(BlockSchema),
   procedures: z.array(BlockSchema),
@@ -61,6 +66,11 @@ export const operationsOf = (block: BlockParams): TagParams[] =>
 export const tagOf = (block: BlockParams, name: string): TagParams | undefined =>
   block.tags.find((tag) => tag.name === name);
 
+/** The spikes a line names outside its code spans. */
+const toldSpikesIn = (line: string): ToldSpike[] =>
+  tagsOf(line.replace(/`[^`]*`/g, "")).flatMap(({ name, value }) =>
+    name === "spike" ? [{ text: ITEM.exec(line)?.[1] ?? line.trim(), path: value }] : []);
+
 const task = (match: RegExpExecArray, context = ""): Task => ({
   text: match[2]!,
   done: match[1] !== " ",
@@ -72,6 +82,7 @@ export const parsePlan = (text: string): PlanParams => {
   const plan: PlanParams = {
     openQuestions: [],
     changeDecisions: [],
+    toldSpikes: [],
     decisions: [],
     procedures: [],
     screens: [],
@@ -158,6 +169,8 @@ export const parsePlan = (text: string): PlanParams => {
 
       continue;
     }
+
+    if (section !== "screens") plan.toldSpikes.push(...toldSpikesIn(line));
 
     const proves = /^\*\*Proves\*\*\s+(.*)$/.exec(line);
 

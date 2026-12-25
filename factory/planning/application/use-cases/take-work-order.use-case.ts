@@ -17,7 +17,7 @@ export class TakeWorkOrderUseCase {
     if ("reason" in chosen) return { taken: null, reason: chosen.reason };
 
     const { number, title, body, labels, change: taken } = chosen.plan;
-    const text = { phase: null, title, body };
+    const text = { phase: null, spec: null, title, body };
     await this.plans.updateIssue(number, text, this.selection.claimed(labels));
     const fetched = await new FetchArtifactsUseCase(this.plans).execute(String(number));
 

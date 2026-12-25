@@ -12,7 +12,8 @@ import { InMemoryPlanIssuesRepository } from "./repositories/in-memory-plan-issu
 
 type Plan = { phases: number; proves?: string; body: string; approved: boolean; ticked: number[] };
 
-const deltaSpec = (name: string) => ({ path: `specs/${name}/spec.md`, text: "## ADDED Requirements\n\n### Requirement: Orders are listed\n" });
+const specPath = (name: string) => `specs/${name}/spec.md`;
+const deltaSpec = (name: string) => ({ path: specPath(name), text: "## ADDED Requirements\n\n### Requirement: Orders are listed\n" });
 
 const planOf = (change: string, { phases, proves, body, approved, ticked }: Plan): string => [
   `---\nname: ${change}\n${approved ? "approved_at: 2026-12-07\n" : ""}---\n`,
@@ -44,13 +45,15 @@ export function createSteps() {
 
   const issues = () => repository.github.issues.filter((issue) => !issue.dropped);
   const planIssue = () => issues().find((issue) => issue.labels.includes("plan"))!;
-  const phaseIssues = () => issues().filter((issue) => issue.parent !== undefined);
+  const children = () => issues().filter((issue) => issue.parent !== undefined);
 
   const named = (numbers: number[]): string => numbers.map((number) => {
     const found = repository.github.issues.find((issue) => issue.number === number)!;
     if (found.parent === undefined) return "the plan issue";
 
-    return `phase ${repository.github.issues.filter((issue) => issue.parent === found.parent).indexOf(found) + 1}`;
+    if (found.spec !== null) return `spec ${found.spec.replace(/^specs\/|\/spec\.md$/g, "")}`;
+
+    return `phase ${found.phase}`;
   }).join(", ") || "nothing";
 
   const attempt = async (publication: PublishArtifactsUseCase | PublishMergedArtifactsUseCase) => {
@@ -82,19 +85,9 @@ export function createSteps() {
 
   return {
     // Context
-    artifactsLiveIn(place: string): void {
-      expect(["GitHub", "the local folder"]).toContain(place);
-      living = place;
-    },
-    changeWithPhases(change: string, phases: string, spec: string): void {
-      name = change;
-      plan.phases = Number(phases);
-      plan.proves = spec;
-      deltas = [deltaSpec(spec)];
-      seed();
-    },
     async publishedChange(change: string): Promise<void> {
       name = change;
+      deltas = [deltaSpec("orders/list-orders")];
       seed();
       await publish.execute(name);
     },
@@ -103,6 +96,9 @@ export function createSteps() {
       else if (edit === "a task of phase 2 is ticked") plan.ticked = [2];
       else if (edit === "a third phase was added") plan.phases = 3;
       else if (edit === "the second phase was removed") plan.phases = 1;
+      else if (edit === "a delta spec was added") deltas.push(deltaSpec("orders/get-order"));
+      else if (edit === "a delta spec was edited") deltas = deltas.map((delta) => ({ ...delta, text: `${delta.text}\nBy date.\n` }));
+      else if (edit === "its delta spec was removed") deltas = [];
       else expect(edit).toBe("nothing changed");
 
       seed();
@@ -136,6 +132,24 @@ export function createSteps() {
       deltas = specs.split(", ").map(deltaSpec);
       seed();
     },
+    changeWithPhases(change: string, phases: string, spec: string): void {
+      name = change;
+      plan.phases = Number(phases);
+      plan.proves = spec;
+      deltas = [deltaSpec(spec)];
+      seed();
+    },
+    artifactsLiveIn(place: string): void {
+      expect(["GitHub", "the local folder"]).toContain(place);
+      living = place;
+    },
+    changeWithPhasesAndSpecs(change: string, phases: string, specs: string): void {
+      name = change;
+      plan.phases = Number(phases);
+      deltas = specs.split(", ").map(deltaSpec);
+      plan.proves = deltas.length ? specs : undefined;
+      seed();
+    },
 
     // Action
     async publishChange(change: string): Promise<void> {
@@ -150,19 +164,6 @@ export function createSteps() {
     },
 
     // Outcome
-    issuesWritten(plans: string, subIssues: string): void {
-      expect(failure).toBeUndefined();
-      expect(issues().filter((issue) => issue.labels.includes("plan"))).toHaveLength(Number(plans));
-      expect(phaseIssues()).toHaveLength(Number(subIssues));
-      if (living !== "GitHub") expect(said.join("\n")).toContain("openspec/changes/: nothing is read from or written to GitHub");
-    },
-    specIsIn(spec: string, holder: string): void {
-      const holders = issues()
-        .filter((issue) => issue.body.includes(`<!-- factory:file specs/${spec}/spec.md `))
-        .map((issue) => issue.parent === undefined ? "the plan issue" : `the sub-issue of phase ${phaseIssues().indexOf(issue) + 1}`);
-
-      expect(holders.join(", ") || "no issue").toBe(holder);
-    },
     publicationDid(written: string, created: string, closed: string): void {
       expect(failure).toBeUndefined();
       expect(named(repository.updated)).toBe(written);
@@ -188,7 +189,8 @@ export function createSteps() {
       // What GitHub shows: comments and empty spans are invisible.
       const shown = body.replace(/<!--[\s\S]*?-->|<span><\/span>/g, "");
       expect(shown).toContain(text.replaceAll("`", ""));
-      expect(body.replace(/```[\s\S]*?```|`[^`\n]*`/g, "")).not.toMatch(/(?<![A-Za-z0-9])@\w|#\d/);
+      const written = body.replace(/^<!-- factory:note -->$[\s\S]*?(?=^<!-- factory:|(?![\s\S]))/gm, "");
+      expect(written.replace(/```[\s\S]*?```|`[^`\n]*`/g, "")).not.toMatch(/(?<![A-Za-z0-9])@\w|#\d/);
     },
     issueMarked(marks: string): void {
       expect(planIssue().labels.join(", ")).toBe(marks);
@@ -198,9 +200,34 @@ export function createSteps() {
       expect(planIssue().labels.filter((label) => label.startsWith("spec:")).join(", ") || "none").toBe(marks);
     },
     specLinksStanding(spec: string, standing: string): void {
-      const holder = issues().find((issue) => issue.body.includes(`<!-- factory:file specs/${spec}/spec.md `))!;
-      expect(holder.body).toContain(`<summary>specs/${spec}/spec.md</summary>`);
+      const holder = issues().find((issue) => issue.body.includes(`<!-- factory:file ${specPath(spec)} `))!;
+      expect(holder.title).toBe(`Spec: ${spec}`);
       expect(holder.body).toContain(`[${standing}](https://example.test/blob/main/${standing})`);
+    },
+    issuesWritten(plans: string, phaseIssues: string, specIssues: string): void {
+      expect(failure).toBeUndefined();
+      expect(issues().filter((issue) => issue.labels.includes("plan"))).toHaveLength(Number(plans));
+      expect(children().map(({ phase, spec }) => spec === null ? phase : "spec")).toEqual([
+        ...Array.from({ length: Number(phaseIssues) }, (_, index) => index + 1),
+        ...Array.from({ length: Number(specIssues) }, () => "spec"),
+      ]);
+      if (living !== "GitHub") expect(said.join("\n")).toContain("openspec/changes/: nothing is read from or written to GitHub");
+    },
+    specsStandAlone(specs: string): void {
+      if (living !== "GitHub") return;
+
+      for (const spec of specs.split(", ")) {
+        const holders = issues().filter((issue) => issue.body.includes(`<!-- factory:file ${specPath(spec)} `));
+        expect(holders.map((issue) => issue.spec)).toEqual([specPath(spec)]);
+        expect(holders[0]!.body.match(/<!-- factory:file /g)).toHaveLength(1);
+      }
+    },
+    planLinks(links: string): void {
+      const linked = [...planIssue().body.matchAll(/^- #(\d+)$/gm)]
+        .map(([, number]) => issues().find((issue) => issue.number === Number(number))?.title);
+
+      expect(linked.join(", ")).toBe(links);
+      expect(repository.github.issues).toHaveLength(linked.length + 1);
     },
   };
 }

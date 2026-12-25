@@ -104,4 +104,34 @@ describe('Feature: factory/planning/fetch-artifacts Specification', () => {
       await steps.nothingWrittenBecause('issue 12 holds no plan')
     })
   })
+
+  describe('Rule: A change published in the former layout is fetched whole', () => {
+    // Line 62
+    test('a change whose spec was published in `the sub-issue of phase 1` is fetched `identical to published` and published again leaves `1` spec sub-issue(s)', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` published when its delta spec was written in `the sub-issue of phase 1`
+      await steps.publishedInFormerLayout('add-orders', 'the sub-issue of phase 1')
+      // When the change is fetched by `add-orders`
+      await steps.fetchChange('add-orders')
+      // Then the files of `add-orders` are `identical to published`
+      await steps.fetchedFilesAre('add-orders', 'identical to published')
+      // And publishing `add-orders` again leaves `1` spec sub-issue(s) and the same files
+      await steps.republishedLeavesSpecIssues('add-orders', '1')
+    })
+
+    // Line 62
+    test('a change whose spec was published in `the plan issue` is fetched `identical to published` and published again leaves `1` spec sub-issue(s)', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` published when its delta spec was written in `the plan issue`
+      await steps.publishedInFormerLayout('add-orders', 'the plan issue')
+      // When the change is fetched by `add-orders`
+      await steps.fetchChange('add-orders')
+      // Then the files of `add-orders` are `identical to published`
+      await steps.fetchedFilesAre('add-orders', 'identical to published')
+      // And publishing `add-orders` again leaves `1` spec sub-issue(s) and the same files
+      await steps.republishedLeavesSpecIssues('add-orders', '1')
+    })
+  })
 })
