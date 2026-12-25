@@ -319,9 +319,9 @@ In a change whose schema declares a spike workstream, each block under `## Scree
 
 ### Requirement: Every decision names who took it
 
-`@by:person` [`@origin:2026-11-27-architecture-decisions-reach-the-person`](https://github.com/aquine-kujaruk/openspec-schemas/issues/175)
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
 
-Each line under the plan's Decisions, each architecture decision, procedure and screen of the plan, and each requirement a delta spec of the change adds or modifies SHALL carry exactly one of `@by:person` and `@by:agent`; a requirement carries it as the first line of its text. Validation SHALL report the change as not ready, naming the decision, while one carries neither, both, or another value.
+Each architecture decision, procedure and screen of the plan, and each requirement a delta spec of the change adds or modifies SHALL carry exactly one of `@by:person` and `@by:agent`; a requirement carries it as the first line of its text. In the prose of a plan a decision the person took ends with `@by:person`, and one that carries no tag is the agent's; a line under a `## Decisions` heading MAY therefore carry none, but SHALL NOT carry both or another value. Validation SHALL report the change as not ready, naming the decision, while one that must carry a tag carries neither, or any carries both or another value.
 
 #### Scenario Outline: a `<kind>` tagged `<by>` makes the change `<readiness>`
 
@@ -335,7 +335,7 @@ Each line under the plan's Decisions, each architecture decision, procedure and 
   | --------------------- | ----------------- | --------------------- | --------- |
   | line under Decisions  | money-in-cents    | @by:person            | ready     |
   | line under Decisions  | money-in-cents    | @by:agent             | ready     |
-  | line under Decisions  | money-in-cents    | none                  | not ready |
+  | line under Decisions  | money-in-cents    | none                  | ready     |
   | line under Decisions  | money-in-cents    | @by:person @by:agent  | not ready |
   | line under Decisions  | money-in-cents    | @by:someone           | not ready |
   | architecture decision | money-in-cents    | @by:person            | ready     |
@@ -480,25 +480,25 @@ When the project configures the key of its decision model, validation SHALL ask 
 
 ### Requirement: A decision's spike is a file the change holds
 
-`@by:agent` [`@origin:2026-11-30-decisions-are-multimodal`](https://github.com/aquine-kujaruk/openspec-schemas/issues/247)
+`@by:agent` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
 
-A line under the plan's Decisions tagged `@spike` SHALL name a file under the change's `spikes/` folder that exists, in any medium. Validation SHALL report the change as not ready, naming the decision, otherwise.
+A decision of the plan tagged `@spike`, wherever its text tells it, SHALL name a file under the change's `spikes/` folder that exists, in any medium. Validation SHALL report the change as not ready, naming the spike, otherwise.
 
 #### Scenario Outline: a decision whose spike `<spike>` makes the change `<readiness>`
 
-- **GIVEN** a change whose decision names the spike `<path>` that `<spike>` <!-- decisionSpike -->
+- **GIVEN** a change whose decision, told in `<told>`, names the spike `<path>` that `<spike>` <!-- decisionSpike -->
 - **WHEN** the change is validated <!-- validateChange -->
 - **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
 
 ##### Examples:
 
-  | path                | spike                   | readiness |
-  | ------------------- | ----------------------- | --------- |
-  | spikes/success.mp3  | exists                  | ready     |
-  | spikes/status.html  | exists                  | ready     |
-  | spikes/map.png      | is named but missing    | not ready |
-  | ../other/status.png | lies outside the change | not ready |
-  | none                | is not named            | ready     |
+  | told             | path                | spike                   | readiness |
+  | ---------------- | ------------------- | ----------------------- | --------- |
+  | the plan's text  | spikes/success.mp3  | exists                  | ready     |
+  | a phase's text   | spikes/status.html  | exists                  | ready     |
+  | a phase's text   | spikes/map.png      | is named but missing    | not ready |
+  | the plan's text  | ../other/status.png | lies outside the change | not ready |
+  | the plan's text  | none                | is not named            | ready     |
 
 ### Requirement: A change holds only the files its schema declares
 
@@ -523,44 +523,6 @@ Every file of an open change SHALL be one its schema declares, as an artifact or
   | gate.json                 | not ready |
   | judgements.json           | not ready |
   | evidence.md               | not ready |
-
-### Requirement: Every delta spec is proved by one phase
-
-`@by:person` [`@origin:2026-12-05-proves-names-the-change-spec`](https://github.com/aquine-kujaruk/openspec-schemas/issues/320)
-
-Each phase of a plan MAY name, on a `**Proves**` line, the delta specs of the change it makes pass, each as its path under the change's `specs/` folder without `/spec.md`. In a change of a product, a name MAY leave out the product, because the change has one: `<module>/<use-case>` names the same delta spec as `<product>/<module>/<use-case>`. Every delta spec of a change that has phases SHALL be proved by exactly one phase, and a phase SHALL name only delta specs the change holds. Validation SHALL report the change as not ready otherwise, naming the spec. It SHALL report the names of one phase that match no delta spec in one finding, which says how a delta spec is named.
-
-#### Scenario Outline: a delta spec proved by `<phases>` phase(s) makes the change `<readiness>`
-
-- **GIVEN** a change whose delta spec `<spec>` is proved by `<phases>` phase(s) <!-- phaseProves -->
-- **WHEN** the change is validated <!-- validateChange -->
-- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
-
-##### Examples:
-
-  | spec         | phases | readiness |
-  | ------------ | ------ | --------- |
-  | orders/list  | 1      | ready     |
-  | orders/list  | 0      | not ready |
-  | orders/list  | 2      | not ready |
-
-#### Scenario Outline: a change of `<named>` whose phase proves `<proves>` is `<readiness>` with `<findings>` finding(s)
-
-- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
-- **AND** a change made with the schema `<schema>` that names the product `<named>` <!-- changeNamesProduct -->
-- **AND** its delta spec `<spec>` and a phase whose `**Proves**` line reads `<proves>` <!-- deltaSpecAndProvesLine -->
-- **WHEN** the change is validated <!-- validateChange -->
-- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
-- **AND** `<findings>` finding(s) of the rule `specs-proved` are listed <!-- specsProvedFindings -->
-
-##### Examples:
-
-  | products               | schema    | named | spec                            | proves                                    | readiness | findings |
-  | ---------------------- | --------- | ----- | ------------------------------- | ----------------------------------------- | --------- | -------- |
-  | api with spec-plan     | spec-plan | api   | api/calibration/receive-session | api/calibration/receive-session           | ready     | 0        |
-  | api with spec-plan     | spec-plan | api   | api/calibration/receive-session | calibration/receive-session               | ready     | 0        |
-  | api with spec-plan     | spec-plan | api   | api/calibration/receive-session | calibration/ship-session                  | not ready | 2        |
-  | api with spec-plan     | spec-plan | api   | api/calibration/receive-session | nothing: this phase changes no behaviour  | not ready | 2        |
 
 ### Requirement: A task that leaves its files unchanged names the command that checks it
 
@@ -638,3 +600,26 @@ In a change whose schema declares a spike workstream, a plan that lists at least
   | clean-react   | 1       | tagged @topic:local-run @env:local    | not ready |
   | clean-react   | 0       | absent                                | ready     |
   | clean-backend | 0       | absent                                | ready     |
+
+### Requirement: A change has at most one phase per workstream
+
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+
+The tasks of a phase that name a workstream SHALL all name the same one, and no two phases of a plan SHALL name the same workstream. A phase whose tasks name none MAY stand beside them. Validation SHALL report the change as not ready otherwise, naming the workstream and saying that two phases of one workstream are two changes.
+
+#### Scenario Outline: a plan whose phases name `<first>` and `<second>` makes the change `<readiness>`
+
+- **GIVEN** a change whose first phase has tasks of `<first>` and whose second phase has tasks of `<second>` <!-- phasesNamingWorkstreams -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+- **AND** `<findings>` finding(s) of the rule `one-phase-per-workstream` are listed <!-- onePhasePerWorkstreamFindings -->
+
+##### Examples:
+
+  | first                      | second     | readiness | findings |
+  | -------------------------- | ---------- | --------- | -------- |
+  | app-domain                 | modules    | ready     | 0        |
+  | app-domain                 | none       | ready     | 0        |
+  | none                       | none       | ready     | 0        |
+  | app-domain                 | app-domain | not ready | 1        |
+  | app-domain, infrastructure | modules    | not ready | 1        |

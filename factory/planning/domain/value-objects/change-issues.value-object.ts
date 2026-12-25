@@ -9,6 +9,7 @@ const BODY_LIMIT = 65_536;
 const TITLE_LIMIT = 256;
 const PLAN = "plan.md";
 const SPECS = "specs/";
+const SPEC_FILE = "/spec.md";
 const PLAN_LABEL = "plan";
 const APPROVED_LABEL = "approved";
 const BUILDING_LABEL = "building";
@@ -35,7 +36,10 @@ type ArchivedFile = OtherFile & { committed: boolean };
 /** What an issue says besides its files: where the standing specs are, the files it cannot hold and the name the change was archived under. */
 type Surroundings = { standing: string; others?: OtherFile[]; origin?: string };
 
-/** A change as the issues that hold it: the plan's first, then one per phase. Each slice of a file is marked, so they join back byte for byte. */
+/** What tells the issues of one change apart: the phase or the delta spec each one holds, and neither for the plan's. */
+type Identity = Pick<IssueTextParams, "phase" | "spec">;
+
+/** A change as the issues that hold it: the plan's first, then one per phase and one per delta spec. Each slice of a file is marked, so they join back byte for byte. */
 export class ChangeIssuesValueObject {
   readonly change!: string;
   readonly issues!: IssueTextParams[];
@@ -53,9 +57,10 @@ export class ChangeIssuesValueObject {
     const long = issues.find(({ body }) => [...body].length > BODY_LIMIT);
 
     if (long) {
-      const holder = long.phase === null ? "the plan's own text" : `phase ${long.phase}`;
+      const holder = long.spec ?? (long.phase === null ? "the plan's own text" : `phase ${long.phase}`);
+      const split = long.spec === null ? "split it in the plan" : "split it into specs of one use case each";
 
-      throw new PlanningException(`${holder} of ${change} takes ${[...long.body].length} characters and an issue holds ${BODY_LIMIT}: split it in the plan`);
+      throw new PlanningException(`${holder} of ${change} takes ${[...long.body].length} characters and an issue holds ${BODY_LIMIT}: ${split}`);
     }
 
     const joined = ChangeIssuesValueObject.fromIssues(issues);
@@ -82,11 +87,11 @@ export class ChangeIssuesValueObject {
   }
 
   static fromIssues(issues: IssueTextParams[]): ChangeIssuesValueObject {
-    const ordered = [...issues].sort((left, right) => (left.phase ?? 0) - (right.phase ?? 0))
+    const ordered = [...issues].sort((left, right) => ChangeIssuesValueObject.rankOf(left) - ChangeIssuesValueObject.rankOf(right))
       // A body saved by the web editor comes back with carriage returns on every line.
       .map((issue) => /^<!-- factory:[^\n]*-->\r\n/.test(issue.body) ? { ...issue, body: issue.body.replaceAll("\r\n", "\n") } : issue);
 
-    const plan = ordered.find(({ phase }) => phase === null);
+    const plan = ordered.find(ChangeIssuesValueObject.isPlan);
     const change = plan && [...plan.body.matchAll(MARKER)].find((marker) => marker[1] === "change")?.[2];
     if (!change) throw new PlanningException("the issue holds no plan");
 
@@ -113,9 +118,20 @@ export class ChangeIssuesValueObject {
     };
   }
 
+  /** The same issues, with the plan's list of its phases and specs linking the ones `holders` already hold. */
+  linkedTo(holders: PublishedIssueParams[]): ChangeIssuesValueObject {
+    const [plan, ...children] = this.issues;
+    const unlinked = ChangeIssuesValueObject.index(children);
+    if (!plan || !unlinked) return this;
+
+    const body = plan.body.replace(unlinked, () => ChangeIssuesValueObject.index(children, holders));
+
+    return new ChangeIssuesValueObject({ change: this.change, issues: [{ ...plan, body }, ...children], files: this.files });
+  }
+
   changedSince(published: PublishedIssueParams[]): IssueTextParams[] {
     return this.issues.filter((issue) => {
-      const before = published.find(({ phase }) => phase === issue.phase);
+      const before = published.find((candidate) => ChangeIssuesValueObject.holdsSame(candidate, issue));
 
       return !before || before.title !== issue.title || before.body !== issue.body;
     });
@@ -123,9 +139,12 @@ export class ChangeIssuesValueObject {
 
   /** Refuses to overwrite a published issue somebody edited since this checkout last saw it. */
   requireUnedited(published: PublishedIssueParams[], state: PublishedStateParams | null): void {
+    // A publication cut short leaves the plan without its links, so both of its texts are this checkout's.
+    const own = [...this.issues, ...this.linkedTo(published).issues];
+
     const edited = published.filter((before) =>
       state?.issues[before.number] !== ChangeFilesValueObject.fingerprintOf(before.body)
-      && this.issues.find(({ phase }) => phase === before.phase)?.body !== before.body);
+      && !own.some((issue) => ChangeIssuesValueObject.holdsSame(issue, before) && issue.body === before.body));
 
     if (!edited.length) return;
 
@@ -134,6 +153,11 @@ export class ChangeIssuesValueObject {
     throw new PlanningException(
       `${numbers} changed in GitHub since this checkout last saw it: run \`pnpm exec factory artifact fetch ${this.change}\`, and publish with --merged once both versions are merged`,
     );
+  }
+
+  /** The published issues of the phases and the delta specs this change no longer has. */
+  leftIn(published: PublishedIssueParams[]): PublishedIssueParams[] {
+    return published.filter((before) => !this.issues.some((issue) => ChangeIssuesValueObject.holdsSame(issue, before)));
   }
 
   /** True when no issue differs from what this checkout last published or fetched. */
@@ -152,7 +176,7 @@ export class ChangeIssuesValueObject {
 
   /** The name the change was archived under; null while it is open. */
   get origin(): string | null {
-    const plan = this.issues.find(({ phase }) => phase === null);
+    const plan = this.issues.find(ChangeIssuesValueObject.isPlan);
 
     return /^Archived as `([^`\n]+)`\.$/m.exec(plan?.body.split(/^<!-- factory:file /m)[0] ?? "")?.[1] ?? null;
   }
@@ -178,6 +202,19 @@ export class ChangeIssuesValueObject {
     return [...new Set(modules)].sort();
   }
 
+  private static isPlan({ phase, spec }: Identity): boolean {
+    return phase === null && spec === null;
+  }
+
+  static holdsSame(left: Identity, right: Identity): boolean {
+    return left.phase === right.phase && left.spec === right.spec;
+  }
+
+  /** The plan first, then its phases in order, then its specs as they come. */
+  private static rankOf({ phase, spec }: Identity): number {
+    return spec === null ? phase ?? 0 : Number.MAX_SAFE_INTEGER;
+  }
+
   private static same(left: ChangeFileParams[], right: ChangeFileParams[]): boolean {
     return left.length === right.length
       && left.every(({ path, text }) => right.some((other) => other.path === path && other.text === text));
@@ -187,30 +224,16 @@ export class ChangeIssuesValueObject {
     change: string, plan: string, files: ChangeFileParams[], { standing, others = [], origin }: Surroundings,
   ): IssueTextParams[] {
     const { front, head, phases, tail } = ChangeIssuesValueObject.slices(plan);
-    const unplaced = new Map(files.filter(({ path }) => path.startsWith(SPECS)).map((file) => [file.path, file]));
 
-    const subIssues = phases.map((text, index): IssueTextParams => {
-      const proves = [...text.matchAll(/^\*\*Proves\*\*\s+(.*)$/gm)].flatMap((line) => line[1]!.split(/[\s,]+/).filter(Boolean));
+    const phaseIssues = phases.map((text, index): IssueTextParams => ({
+      phase: index + 1,
+      spec: null,
+      title: ChangeIssuesValueObject.titleOf(text, `Phase ${index + 1}`),
+      body: `${ChangeIssuesValueObject.slice(PLAN, index + 2, text)}${NOTE}`,
+    }));
 
-      const proven = proves.flatMap((spec) => {
-        const path = [...unplaced.keys()].find((candidate) => candidate === `${SPECS}${spec}/spec.md`)
-          ?? [...unplaced.keys()].find((candidate) => candidate.endsWith(`/${spec}/spec.md`));
-
-        const file = path === undefined ? undefined : unplaced.get(path);
-        if (path !== undefined) unplaced.delete(path);
-
-        return file ? [file] : [];
-      });
-
-      const body = [
-        ChangeIssuesValueObject.slice(PLAN, index + 2, text),
-        ...proven.map((file) => ChangeIssuesValueObject.deltaSpec(file, standing)),
-        NOTE,
-      ].join("");
-
-      return { phase: index + 1, title: ChangeIssuesValueObject.titleOf(text, `Phase ${index + 1}`), body };
-    });
-
+    const specs = files.filter(({ path }) => path.startsWith(SPECS));
+    const children = [...phaseIssues, ...specs.map((file) => ChangeIssuesValueObject.deltaSpec(file, standing))];
     const records = files.filter(({ path }) => !path.startsWith(SPECS));
 
     const body = [
@@ -218,19 +241,16 @@ export class ChangeIssuesValueObject {
       origin === undefined ? "" : ChangeIssuesValueObject.note(`\nArchived as \`${origin}\`.\n`),
       front === undefined ? "" : ChangeIssuesValueObject.fold("front matter", ChangeIssuesValueObject.fenced(PLAN, front)),
       ChangeIssuesValueObject.slice(PLAN, 1, head),
-      subIssues.length
-        ? ChangeIssuesValueObject.note(`\nEach phase is a sub-issue:\n\n${subIssues.map(({ title }) => `- ${ChangeIssuesValueObject.neutralized(title)}`).join("\n")}\n`)
-        : "",
+      ChangeIssuesValueObject.index(children),
       tail ? ChangeIssuesValueObject.slice(PLAN, phases.length + 2, tail) : "",
       others.length ? ChangeIssuesValueObject.note(`\n**Other files**\n\n${others.map(({ path, url }) => `- [${path}](${url})`).join("\n")}\n`) : "",
-      ...[...unplaced.values()].map((file) => ChangeIssuesValueObject.deltaSpec(file, standing)),
       ...records.map((file) => ChangeIssuesValueObject.fold(file.path, ChangeIssuesValueObject.fenced(file.path, file.text))),
       NOTE,
     ].join("");
 
     const title = /^# (.+)$/m.exec(head)?.[1]?.trim() || change;
 
-    return [{ phase: null, title: title.slice(0, TITLE_LIMIT), body }, ...subIssues];
+    return [{ phase: null, spec: null, title: title.slice(0, TITLE_LIMIT), body }, ...children];
   }
 
   private static slices(plan: string): Slices {
@@ -272,11 +292,38 @@ export class ChangeIssuesValueObject {
     return `${ChangeIssuesValueObject.note(`\n<details><summary>${label}</summary>\n`)}${content}${ChangeIssuesValueObject.note("\n</details>\n")}`;
   }
 
-  private static deltaSpec({ path, text }: ChangeFileParams, standing: string): string {
+  /** A delta spec alone in its issue: the standing spec it goes to, then its text. */
+  private static deltaSpec({ path, text }: ChangeFileParams, standing: string): IssueTextParams {
     const goesTo = path.slice(SPECS.length);
+    const name = goesTo.endsWith(SPEC_FILE) ? goesTo.slice(0, -SPEC_FILE.length) : goesTo;
     const link = ChangeIssuesValueObject.note(`\nGoes to [openspec/specs/${goesTo}](${standing}/${encodeURI(goesTo)}).\n`);
 
-    return ChangeIssuesValueObject.fold(path, `${link}${ChangeIssuesValueObject.slice(path, 1, text)}`);
+    return {
+      phase: null,
+      spec: path,
+      title: `Spec: ${name}`.slice(0, TITLE_LIMIT),
+      body: `${link}${ChangeIssuesValueObject.slice(path, 1, text)}${NOTE}`,
+    };
+  }
+
+  /** The list of the plan's children, in a note no file includes: the number of each one once an issue holds it, which GitHub shows with its title. */
+  private static index(children: IssueTextParams[], holders: PublishedIssueParams[] = []): string {
+    const listed = (title: string, group: IssueTextParams[]): string => {
+      if (!group.length) return "";
+
+      const lines = group.map((child) => {
+        const holder = holders.find((candidate) => ChangeIssuesValueObject.holdsSame(candidate, child));
+
+        return `- ${holder ? `#${holder.number}` : ChangeIssuesValueObject.neutralized(child.title)}`;
+      });
+
+      return `\n**${title}**\n\n${lines.join("\n")}\n`;
+    };
+
+    const lists = listed("Phases, in order", children.filter(({ spec }) => spec === null))
+      + listed("Specs", children.filter(({ spec }) => spec !== null));
+
+    return lists && ChangeIssuesValueObject.note(lists);
   }
 
   /** A slice of Markdown, numbered from 1 in the order its file reads. */

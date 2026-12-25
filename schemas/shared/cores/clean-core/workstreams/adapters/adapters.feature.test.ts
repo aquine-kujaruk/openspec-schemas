@@ -43,10 +43,22 @@ describe('Feature: Build the adapters layer', () => {
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })
+
+    // Line 43
+    test('`imports-fixture` breaks infrastructure-imports-only-core', async () => {
+      const steps = createSteps()
+
+      // Given the example `imports-fixture`
+      await steps.exampleFolder('imports-fixture')
+      // When rule `infrastructure-imports-only-core` is checked
+      await steps.ruleChecked('infrastructure-imports-only-core')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
   })
 
   describe('Rule: no-framework-import · adapters import no framework package', () => {
-    // Line 56
+    // Line 57
     test('`imports-framework-package` breaks no-framework-import', async () => {
       const steps = createSteps()
 
@@ -60,7 +72,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: infrastructure-names-the-role · adapters are named by their role', () => {
-    // Line 69
+    // Line 70
     test('`class-named-helper` breaks infrastructure-names-the-role', async () => {
       const steps = createSteps()
 
@@ -72,7 +84,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 69
+    // Line 70
     test('`file-named-util` breaks infrastructure-names-the-role', async () => {
       const steps = createSteps()
 
@@ -86,7 +98,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: infrastructure-throws-domain-exceptions · adapters throw only domain exceptions', () => {
-    // Line 83
+    // Line 84
     test('`throws-raw-error` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -98,7 +110,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 83
+    // Line 84
     test('`throws-own-exception-class` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -110,7 +122,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 83
+    // Line 84
     test('`throws-without-cause` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -122,7 +134,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 83
+    // Line 84
     test('`throws-shared-exception` breaks infrastructure-throws-domain-exceptions', async () => {
       const steps = createSteps()
 
@@ -136,7 +148,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: A reference module satisfies the whole layer', () => {
-    // Line 99
+    // Line 100
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -150,7 +162,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: adapter-wraps-external-system · adapters wrap something outside the code', () => {
-    // Line 110
+    // Line 111
     test('`adapter-forwards-callback` breaks adapter-wraps-external-system', async () => {
       const steps = createSteps()
 
@@ -164,7 +176,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: adapter-interface-paired · adapters implement every adapter interface', () => {
-    // Line 125
+    // Line 126
     test('`adapter-interface-without-adapter` breaks adapter-interface-paired', async () => {
       const steps = createSteps()
 
@@ -176,7 +188,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 125
+    // Line 126
     test('`adapter-interface-exports-class` breaks adapter-interface-paired', async () => {
       const steps = createSteps()
 
@@ -188,7 +200,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 125
+    // Line 126
     test('`adapter-interface-declares-port` breaks adapter-interface-paired', async () => {
       const steps = createSteps()
 
@@ -202,7 +214,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: adapter-implements-interface · resource adapters implement an adapter interface', () => {
-    // Line 142
+    // Line 143
     test('`adapter-without-interface` breaks adapter-implements-interface', async () => {
       const steps = createSteps()
 
@@ -214,7 +226,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 142
+    // Line 143
     test('`implements-other-module-interface` breaks adapter-implements-interface', async () => {
       const steps = createSteps()
 
@@ -228,7 +240,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: adapter-is-a-class · an adapter is a class', () => {
-    // Line 158
+    // Line 159
     test('`adapter-as-function` breaks adapter-is-a-class', async () => {
       const steps = createSteps()
 
@@ -242,7 +254,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: adapter-casts-nothing · an adapter parses what it reads instead of asserting its type', () => {
-    // Line 173
+    // Line 174
     test('`adapter-casts-json` breaks adapter-casts-nothing', async () => {
       const steps = createSteps()
 
@@ -254,7 +266,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 173
+    // Line 174
     test('`adapter-casts-partial` breaks adapter-casts-nothing', async () => {
       const steps = createSteps()
 
@@ -268,7 +280,7 @@ describe('Feature: Build the adapters layer', () => {
   })
 
   describe('Rule: adapter-file-reads-top-down · an adapter file holds its imports, its declarations, then its class', () => {
-    // Line 189
+    // Line 190
     test('`function-after-class` breaks adapter-file-reads-top-down', async () => {
       const steps = createSteps()
 
@@ -280,7 +292,7 @@ describe('Feature: Build the adapters layer', () => {
       await steps.brokenAsExpected()
     })
 
-    // Line 189
+    // Line 190
     test('`constant-after-class` breaks adapter-file-reads-top-down', async () => {
       const steps = createSteps()
 
@@ -288,6 +300,32 @@ describe('Feature: Build the adapters layer', () => {
       await steps.exampleFolder('constant-after-class')
       // When rule `adapter-file-reads-top-down` is checked
       await steps.ruleChecked('adapter-file-reads-top-down')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+  })
+
+  describe('Rule: in-memory-adapter-lives-in-tests · the adapters folder holds no in-memory stand-in', () => {
+    // Line 206
+    test('`in-memory-file-in-source` breaks in-memory-adapter-lives-in-tests', async () => {
+      const steps = createSteps()
+
+      // Given the example `in-memory-file-in-source`
+      await steps.exampleFolder('in-memory-file-in-source')
+      // When rule `in-memory-adapter-lives-in-tests` is checked
+      await steps.ruleChecked('in-memory-adapter-lives-in-tests')
+      // Then it is broken in the files the expectation records
+      await steps.brokenAsExpected()
+    })
+
+    // Line 206
+    test('`in-memory-class-in-source` breaks in-memory-adapter-lives-in-tests', async () => {
+      const steps = createSteps()
+
+      // Given the example `in-memory-class-in-source`
+      await steps.exampleFolder('in-memory-class-in-source')
+      // When rule `in-memory-adapter-lives-in-tests` is checked
+      await steps.ruleChecked('in-memory-adapter-lives-in-tests')
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })

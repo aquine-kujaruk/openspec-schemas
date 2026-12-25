@@ -11,10 +11,12 @@ export class StageEntity {
     validateSchema(this, StageSchema, props);
   }
 
-  modulesTouched(modulesFolder: string): string[] {
+  /** The modules of the phase's paths and of its specs: the ones it names or, when it names none, every one of the change. */
+  modulesTouched(modulesFolder: string, changeSpecs: string[]): string[] {
     const folder = modulesFolder.replace(/\/\*$/, "").replace(/\/$/, "");
     const prefix = folder + "/";
-    const namedInProofs = this.proves.map((path) => path.split("/").at(-2));
+    const specs = this.proves.length ? this.proves : changeSpecs;
+    const namedInSpecs = specs.map((path) => path.split("/").at(-2));
 
     const namedInPaths = this.operations.flatMap(({ text }) =>
       [...text.matchAll(/`([^`]+)`/g)].flatMap((match) => {
@@ -27,7 +29,7 @@ export class StageEntity {
       }),
     );
 
-    return [...new Set([...namedInProofs, ...namedInPaths].filter((name): name is string => Boolean(name)))].sort();
+    return [...new Set([...namedInSpecs, ...namedInPaths].filter((name): name is string => Boolean(name)))].sort();
   }
 
   get complete(): boolean {

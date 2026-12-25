@@ -150,7 +150,7 @@ export function createSteps() {
         ...order.procedures,
         "## Phases",
         ...Array.from({ length: order.phases }, (_, index) => [
-          `### Phase ${index + 1}: Step ${index + 1} works`, "- [x] app-domain: build step", "- [x] modules: verify the phase",
+          `### Phase ${index + 1}: Step ${index + 1} works`, "- [x] app-domain: build step", "- [x] app-domain: verify the phase",
         ]).flat(),
       ].join("\n\n"),
       drawings: {

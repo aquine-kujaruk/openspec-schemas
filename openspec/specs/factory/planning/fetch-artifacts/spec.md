@@ -64,3 +64,23 @@ Fetching a change that has no issue, or an issue that holds no plan, SHALL write
   | ----------- | ----------------------- |
   | add-refunds | add-refunds has no issue |
   | 12          | issue 12 holds no plan  |
+
+### Requirement: A change published in the former layout is fetched whole
+
+`@by:agent` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
+
+A change published while each delta spec was written inside the sub-issue of a phase, or inside the plan's issue, SHALL be fetched with the files it was published with, and publishing it again SHALL move each delta spec to a sub-issue of its own.
+
+#### Scenario Outline: a change whose spec was published in `<holder>` is fetched `<files>` and published again leaves `<specIssues>` spec sub-issue(s)
+
+- **GIVEN** the change `<change>` published when its delta spec was written in `<holder>` <!-- publishedInFormerLayout -->
+- **WHEN** the change is fetched by `<reference>` <!-- fetchChange -->
+- **THEN** the files of `<change>` are `<files>` <!-- fetchedFilesAre -->
+- **AND** publishing `<change>` again leaves `<specIssues>` spec sub-issue(s) and the same files <!-- republishedLeavesSpecIssues -->
+
+##### Examples:
+
+  | change     | holder                   | reference  | files                  | specIssues |
+  | ---------- | ------------------------ | ---------- | ---------------------- | ---------- |
+  | add-orders | the sub-issue of phase 1 | add-orders | identical to published | 1          |
+  | add-orders | the plan issue           | add-orders | identical to published | 1          |

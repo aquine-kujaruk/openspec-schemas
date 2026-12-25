@@ -81,7 +81,9 @@ When the person answers open questions, or takes a decision without being asked,
 
 ### Requirement: A decision is written to the artifact its scope picks
 
-The plan phase SHALL write a decision to the delta specs when a user of the product notices it, to the plan's architecture decisions when a future change must respect it, to the plan's procedures when it says how the system is run or diagnosed, and to the plan's decisions when it matters only to this change. A decision that would hold in any project SHALL be left out of the change and reported as a proposal for the schema's own repository.
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+
+The plan phase SHALL write a decision to the delta specs when a user of the product notices it, to the plan's architecture decisions when a future change must respect it, to the plan's procedures when it says how the system is run or diagnosed, to the plan when it changes the scope, the result or the delivery of this change, and to the phase that uses it, beside its task, when it matters only to building one part. A decision that would hold in any project SHALL be left out of the change and reported as a proposal for the schema's own repository.
 
 #### Scenario Outline: a `<scope>` decision is written to `<destination>`
 
@@ -96,7 +98,8 @@ The plan phase SHALL write a decision to the delta specs when a user of the prod
   | user-visible         | the delta specs                   |
   | binds future changes | the plan's architecture decisions |
   | operational          | the plan's procedures             |
-  | change-local         | the plan's decisions              |
+  | this change's scope  | the plan                          |
+  | one part's building  | the phase that uses it            |
   | any project          | outside the change                |
 
 ### Requirement: What a change does to a standing decision or procedure is tagged while planning
@@ -248,15 +251,15 @@ The plan phase SHALL run its probes under the agent's real permissions. When the
 
 ### Requirement: What the probes observed is handed to the implementation
 
-[`@origin:2026-11-16-probe-resources-while-planning`](https://github.com/aquine-kujaruk/openspec-schemas/issues/112)
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
 
-The plan phase SHALL write each fact its probes observed under the plan's Findings, with the source it came from and the date it was seen.
+The plan phase SHALL write each fact its probes observed in the text of the phase that uses it, with the command or the source it came from, what it really answered and the date, and SHALL never write a secret with it. That answer SHALL be what the implementation builds and tests against, on whatever machine it runs, so that it does not explore again. A fact that changes what the change is about SHALL go in the plan.
 
 #### Scenario Outline: `<facts>` observed fact(s) leave `<facts>` finding(s) with source and date
 
 - **GIVEN** probes that observed `<facts>` fact(s) <!-- probesObservedFacts -->
 - **WHEN** the plan phase writes the first proposal <!-- writeFirstProposal -->
-- **THEN** the plan's Findings list `<facts>` fact(s), each with its source and date <!-- findingsListFacts -->
+- **THEN** the phases tell `<facts>` fact(s), each beside the task that uses it with its source and date <!-- phasesTellFacts -->
 
 ##### Examples:
 
@@ -267,9 +270,9 @@ The plan phase SHALL write each fact its probes observed under the plan's Findin
 
 ### Requirement: A web change's screens are spiked while planning
 
-`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
 
-When the change's schema declares a spike workstream and the change touches what a user sees, the plan phase SHALL spike its screens as throwaway HTML files under the change's `spikes/` folder: each one self-contained, opened without a build, a server or the product, painting the literal data the screens show in the product's own words, and walking through each journey. The plan phase SHALL list each screen under `## Screens`, naming its spike and the page the implementation will build, with every journey through it written in plain words and, after the journeys, what the page shows when each operation it calls fails; its spike SHALL paint those failure states. The plan phase SHALL NOT write the product's code: a product with no source yet is spiked like any other. A screen is a visual decision: when a convention or a standing screen settles it, the agent SHALL approve it from a spike with one variant and say so under Decisions; when it is the person's, its spike SHALL offer several structurally different variants and it SHALL be an open question; the person picks one or asks for changes, which the plan phase applies before asking again, and once approved the spike keeps only the variant the person approved. The person MAY decline to see it; the screen is then tagged `@approved:declined`. The data a spike paints SHALL be the data the in-memory adapters of the end-to-end environment are seeded with.
+When the change's schema declares a spike workstream and the change touches what a user sees, the plan phase SHALL spike its screens as throwaway HTML files under the change's `spikes/` folder: each one self-contained, opened without a build, a server or the product, painting the literal data the screens show in the product's own words, and walking through each journey. The plan phase SHALL list each screen under `## Screens`, naming its spike and the page the implementation will build, with every journey through it written in plain words and, after the journeys, what the page shows when each operation it calls fails; its spike SHALL paint those failure states. The plan phase SHALL NOT write the product's code: a product with no source yet is spiked like any other. A screen is a visual decision: when a convention or a standing screen settles it, the agent SHALL approve it from a spike with one variant and say so in the screen's text; when it is the person's, its spike SHALL offer several structurally different variants and it SHALL be an open question; the person picks one or asks for changes, which the plan phase applies before asking again, and once approved the spike keeps only the variant the person approved. The person MAY decline to see it; the screen is then tagged `@approved:declined`. The data a spike paints SHALL be the data the in-memory adapters of the end-to-end environment are seeded with.
 
 #### Scenario Outline: a screen `<settledBy>` is approved by `<approver>` and leaves `<open>` open question(s)
 
@@ -333,9 +336,9 @@ When the change's schema declares a spike workstream and the change touches what
 
 ### Requirement: A runbook setup flags as suspect is investigated while planning
 
-[`@origin:2026-11-17-suspect-runbooks`](https://github.com/aquine-kujaruk/openspec-schemas/issues/145)
+`@by:agent` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
 
-For each procedure setup reports as `suspect`, the plan phase SHALL find out when what the runbook runs left the project and what replaced it, and SHALL write it under Findings. When the intention being planned left the runbook stale or touches its topic, the plan SHALL carry the procedure tagged with what the change does to it. When the intention is unrelated and the investigation is conclusive, the plan phase SHALL open a change of its own holding only that procedure, so tagged, with no delta spec and no phase, and SHALL tell the person it is ready. Otherwise it SHALL open no change for it and SHALL tell the person what it found. The plan phase SHALL NOT write the consolidated runbook itself.
+For each procedure setup reports as `suspect`, the plan phase SHALL find out when what the runbook runs left the project and what replaced it, and SHALL write it in the plan. When the intention being planned left the runbook stale or touches its topic, the plan SHALL carry the procedure tagged with what the change does to it. When the intention is unrelated and the investigation is conclusive, the plan phase SHALL open a change of its own holding only that procedure, so tagged, with no delta spec and no phase, and SHALL tell the person it is ready. Otherwise it SHALL open no change for it and SHALL tell the person what it found. The plan phase SHALL NOT write the consolidated runbook itself.
 
 #### Scenario Outline: the suspect `<slug>`, found `<finding>`, ends with `<outcome>`
 
@@ -478,9 +481,9 @@ The plan instruction SHALL tell the agent to write one task per file, object or 
 
 ### Requirement: A decision better seen than read is decided on its spike
 
-`@by:person` [`@origin:2026-11-30-decisions-are-multimodal`](https://github.com/aquine-kujaruk/openspec-schemas/issues/247)
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
 
-When a decision of any schema's change is better seen or heard than read (a screen, a layout, a diagram, a sound, a motion), the plan phase SHALL make its spike while the question is open: a file under the change's `spikes/` folder a self-contained HTML page by default, or an image, an audio or a video when a page cannot show the decision. It SHALL show the spike to the person where they decide, on the design session's page when the plan is decided there and linked beside the question otherwise, SHALL take the person's notes on it as their answer, apply them and show it again, and SHALL record the decision under Decisions tagged `@spike:spikes/<file>` once the person approves it. A spike SHALL NOT be written after the decision it shows was taken. A web change's screens stay under `## Screens`, each one a decision whose spike is an HTML page.
+When a decision of any schema's change is better seen or heard than read (a screen, a layout, a diagram, a sound, a motion), the plan phase SHALL make its spike while the question is open: a file under the change's `spikes/` folder a self-contained HTML page by default, or an image, an audio or a video when a page cannot show the decision. It SHALL show the spike to the person where they decide, on the design session's page when the plan is decided there and linked beside the question otherwise, SHALL take the person's notes on it as their answer, apply them and show it again, and SHALL record the decision where the text tells it, tagged `@spike:spikes/<file>`, once the person approves it. A spike SHALL NOT be written after the decision it shows was taken. A web change's screens stay under `## Screens`, each one a decision whose spike is an HTML page.
 
 #### Scenario Outline: deciding `<decision>` shows `<spike>` and records it `<recorded>`
 
@@ -499,9 +502,9 @@ When a decision of any schema's change is better seen or heard than read (a scre
 
 ### Requirement: A change that creates or renames modules discovers the domain with the person first
 
-`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
 
-When a change of a product that is not web creates the product's modules, adds a module or renames one, the plan phase SHALL first run a light domain discovery with the person, before it writes any module into the plan: the events of the process the product serves, the commands that cause them, the concepts that change together, and the bounded contexts they group into, each asked as a question. Each module the plan then names SHALL be one of those contexts, recorded under Decisions tagged `@by:person`. The plan SHALL NOT name a module after a layer, nor carry a module the agent chose alone. A change that only works inside modules that already stand runs no discovery.
+When a change of a product that is not web creates the product's modules, adds a module or renames one, the plan phase SHALL first run a light domain discovery with the person, before it writes any module into the plan: the events of the process the product serves, the commands that cause them, the concepts that change together, and the bounded contexts they group into, each asked as a question. Each module the plan then names SHALL be one of those contexts, recorded in the plan tagged `@by:person`. The plan SHALL NOT name a module after a layer, nor carry a module the agent chose alone. A change that only works inside modules that already stand runs no discovery.
 
 #### Scenario Outline: a change that `<intention>` runs `<discovery>` and records its modules `<recorded>`
 
@@ -534,19 +537,6 @@ The flow instruction the package installs SHALL tell the agent to plan and build
 - **AND** it says to run `pnpm install` and `pnpm exec factory equipment inspect --fix` in a new worktree <!-- instructionSaysPrepareWorktree -->
 - **AND** it says to remove the worktree and its branch once the change is merged into `main` <!-- instructionSaysRemoveMergedWorktree -->
 
-### Requirement: The plan instruction names a delta spec by its path
-
-`@by:agent` [`@origin:2026-12-05-proves-names-the-change-spec`](https://github.com/aquine-kujaruk/openspec-schemas/issues/320)
-
-The plan instruction and the plan template SHALL tell the agent to name, on a phase's `**Proves**` line, each delta spec by its path under the change's `specs/` folder without `/spec.md`, `<product>/<module>/<use-case>` in a project with products, and to leave the line out when the phase proves no delta spec.
-
-#### Scenario: the plan instruction names a delta spec by its path
-
-- **GIVEN** each schema the package builds <!-- eachBuiltSchema -->
-- **WHEN** the plan's instruction is read <!-- readPlanInstruction -->
-- **THEN** it says to name each delta spec by its path under `specs/` without `/spec.md` <!-- instructionNamesSpecByPath -->
-- **AND** it says to leave the line out when the phase proves no delta spec <!-- instructionSaysLeaveProvesOut -->
-
 ### Requirement: The plan instruction says how verify proves a task
 
 `@by:agent` [`@origin:2026-12-05-tasks-say-what-they-leave-unchanged`](https://github.com/aquine-kujaruk/openspec-schemas/issues/322)
@@ -576,9 +566,9 @@ The instruction and the template of the delta specs SHALL tell the agent that a 
 
 ### Requirement: A web change that creates or renames modules asks the person the page map first
 
-`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
 
-When a change of a web product creates the product's modules, adds a module or renames one, the plan phase SHALL first ask the person for the page map, before it writes any module into the plan: the pages the product has, what each one shows and lets the person do, and which pages show the same data, each asked as a question. Each module the plan then names SHALL be one family of views over the same data, named after what those views show, and recorded under Decisions tagged `@by:person`. The shell with its navigation, the router and the notices SHALL live in `shared`, never in a module. The plan SHALL NOT cut one module for the whole app, nor name a module after a layer. A change that only works inside modules that already stand runs no discovery.
+When a change of a web product creates the product's modules, adds a module or renames one, the plan phase SHALL first ask the person for the page map, before it writes any module into the plan: the pages the product has, what each one shows and lets the person do, and which pages show the same data, each asked as a question. Each module the plan then names SHALL be one family of views over the same data, named after what those views show, and recorded in the plan tagged `@by:person`. The shell with its navigation, the router and the notices SHALL live in `shared`, never in a module. The plan SHALL NOT cut one module for the whole app, nor name a module after a layer. A change that only works inside modules that already stand runs no discovery.
 
 #### Scenario Outline: a web change that `<intention>` asks `<discovery>` and records its modules `<recorded>`
 
@@ -735,3 +725,71 @@ The texts a project's agent reads SHALL name the upgrade guide by the place a pr
   | setup skill                       | to pin the command at a new version     |
   | setup skill                       | to relay an outdated line               |
   | question policy ask-on-commitment | how to migrate a product                |
+
+### Requirement: The plan says what changes and each phase says how it is built
+
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+
+The plan instruction SHALL tell the agent to write three kinds of text and to keep them apart. The plan says what changes, why, what each phase does, how the phases join and when the change is done, and is read in two minutes: no task, signature or path. Each phase says how one part is built, as it would be explained to whoever builds it: the context, the decisions and what was found, each beside the task that uses it, and never in a list. Each delta spec says what the product guarantees in one use case, and no phase holds it or says that it proves it. Nothing SHALL be written twice: what several phases need goes in the first one that needs it.
+
+#### Scenario Outline: the plan instruction sends `<content>` to `<place>`
+
+- **GIVEN** each schema the package builds <!-- eachBuiltSchema -->
+- **WHEN** the plan's instruction is read <!-- readPlanInstruction -->
+- **THEN** it sends `<content>` to `<place>` <!-- instructionSends -->
+
+##### Examples:
+
+  | content                                                    | place                                |
+  | ---------------------------------------------------------- | ------------------------------------ |
+  | what changes, why and when it is done                      | the plan                             |
+  | what each phase does and how they join                     | the plan                             |
+  | a decision that changes the scope, the result or the delivery | the plan                          |
+  | a decision or a finding that matters to one part           | the phase that uses it, beside the task |
+  | a behaviour a user notices                                 | its delta spec                       |
+
+### Requirement: A change has one phase per workstream and a last one that joins them
+
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+
+The plan instruction of a schema with workstreams SHALL tell the agent to write one phase per workstream the change touches, and to split the change in two when a workstream would need two phases, because they are two different things. It SHALL say that the phases are built in parallel, each in memory, once the signatures they share are written; that each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework; and that the last phase joins the parts and holds every test that needs two workstreams.
+
+#### Scenario Outline: the plan instruction of `<schema>` says `<teaching>`
+
+- **GIVEN** the schema `<schema>` the package builds <!-- builtSchema -->
+- **WHEN** the plan's instruction is read <!-- readPlanInstruction -->
+- **THEN** it says `<teaching>` <!-- instructionSays -->
+
+##### Examples:
+
+  | schema        | teaching                                                            |
+  | ------------- | ------------------------------------------------------------------- |
+  | clean-backend | one phase per workstream, and two of one workstream are two changes |
+  | clean-backend | the phases are built in parallel, in memory, over shared signatures |
+  | clean-backend | each phase starts from its tests                                    |
+  | clean-backend | the last phase joins the parts                                      |
+  | clean-react   | one phase per workstream, and two of one workstream are two changes |
+  | clean-react   | the phases are built in parallel, in memory, over shared signatures |
+  | clean-react   | each phase starts from its tests                                    |
+  | clean-react   | the last phase joins the parts                                      |
+
+### Requirement: Nothing waits for the person with a machine on
+
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+
+The plan phase SHALL ask for everything that needs the person while it plans, and SHALL leave each answer where another machine can take it up. A permission SHALL be given once, outside the machine that needs it, and its secret SHALL be kept in the store of the environment, never in an issue. A judgement SHALL be asked over something that outlives the machine: a spike, a screenshot, a video or the preview of the branch at a stable address. A tunnel to a running machine SHALL be used only while the person is present. A live interaction, such as a sign-in that comes back through the browser, SHALL be done while planning, with the person present; when the person is not there it SHALL become an open question that says what to do and where, and the session SHALL end.
+
+#### Scenario Outline: `<need>` is settled `<how>`
+
+- **GIVEN** a change that needs `<need>` from the person <!-- changeNeedsFromPerson -->
+- **WHEN** the agent reads the plan skill <!-- agentReadsPlanSkill -->
+- **THEN** it says to settle it `<how>` <!-- skillSettles -->
+
+##### Examples:
+
+  | need                                      | how                                                                          |
+  | ----------------------------------------- | ---------------------------------------------------------------------------- |
+  | a permission or a key                     | once, outside the machine, with the secret in the store of the environment   |
+  | an opinion on something they have to see  | over a spike, a screenshot, a video or the preview of the branch              |
+  | a sign-in that comes back to the browser  | while planning, with the person present                                      |
+  | a sign-in, and the person is away         | as an open question that says what to do and where, and the session ends     |

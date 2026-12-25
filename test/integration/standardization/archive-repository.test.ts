@@ -79,7 +79,7 @@ describe("archive repository", () => {
     expect(output).toContain(`moved: ${MONEY}\nmoved: ${ORDERS}`);
 
     expect(github.issues().map(({ number, state, state_reason: reason }) => [number, state, reason]))
-      .toEqual([46, 47, 48, 49].map((number) => [number, "closed", "completed"]));
+      .toEqual([46, 47, 48, 49, 50].map((number) => [number, "closed", "completed"]));
     expect(github.issues()[2]!.labels.map(({ name }) => name)).toEqual(["plan", "archived", "spec:orders"]);
     expect(github.issues()[2]!.body).toMatch(/\[evidence\.md\]\(https:\/\/example\.test\/acme\/shop\/blob\/[0-9a-f]{40}\//);
     expect(existsSync(join(root, ARCHIVE))).toBe(false);

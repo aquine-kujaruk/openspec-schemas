@@ -4,7 +4,8 @@ import { z } from "zod";
 const FILE = /^(?:plan\.md|\.openspec\.yaml|feedback\.json|specs\/(?:(?!\.\.?\/)[^/\\\s]+\/)*[^/\\\s]+\.md)$/;
 
 const ChangeFileSchema = z.object({ path: z.string().regex(FILE), text: z.string() });
-const IssueTextSchema = z.object({ phase: z.number().int().positive().nullable(), title: z.string(), body: z.string() });
+// `phase` numbers the phase an issue holds and `spec` is the path of its delta spec; the plan's own issue has neither.
+const IssueTextSchema = z.object({ phase: z.number().int().positive().nullable(), spec: z.string().nullable(), title: z.string(), body: z.string() });
 const PublishedIssueSchema = IssueTextSchema.extend({ number: z.number().int(), id: z.number().int(), open: z.boolean(), labels: z.array(z.string()) });
 
 export const ChangeIssuesSchema = z.object({

@@ -8,7 +8,7 @@ const KINDS: TestKind[] = ["unit", "acceptance", "integration", "e2e"];
 /** The form a file of each kind has after the root of its kind: the test itself and what supports it. */
 const FORMS: Record<TestKind, RegExp> = {
   unit: /\.(?:test|fixture)\.tsx?$/,
-  integration: /\.(?:test|fixture)\.tsx?$/,
+  integration: /(?:\.(?:test|fixture)\.tsx?|(?:^|\/)adapters\/in-memory-[^/]+\.adapter\.ts)$/,
   acceptance: /(?:\.feature\.(?:steps|test)\.ts|(?:^|\/)repositories\/[^/]+\.repository\.ts|\.fixture\.ts)$/,
   e2e: /\.(?:e2e|fixture)\.ts$/,
 };

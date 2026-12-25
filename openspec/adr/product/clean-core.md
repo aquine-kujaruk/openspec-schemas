@@ -34,9 +34,9 @@ A work center SHALL describe its direct dependencies; the Process aggregate SHAL
 
 ### Decision: internal-ports-composed-directly · An adapter wraps an external system; contexts meet in sagas
 
-[@origin:2026-11-28-bounded-contexts-and-sagas](https://github.com/aquine-kujaruk/openspec-schemas/issues/79) @applies:schemas,factory @enforced:adapter-wraps-external-system,repository-depends-on-adapter-interface,repository-parses-nothing,saga-orchestrates-use-cases @by:person
+[@origin:2026-12-25-in-memory-adapters-are-tests](https://github.com/aquine-kujaruk/openspec-schemas/issues/397) @applies:schemas,factory @enforced:adapter-wraps-external-system,in-memory-adapter-lives-in-tests,repository-depends-on-adapter-interface,repository-parses-nothing,saga-orchestrates-use-cases @by:person
 
-An adapter SHALL wrap an external system (a package, an API, the disk, the environment) or an in-memory stand-in for one. A backend whose bounded contexts need each other SHALL coordinate them in a saga in the framework of the context that owns the entry: a process manager that calls the use cases in order, passes each one what the previous returned (records or only identifiers), and declares the compensation of every step that writes. No repository SHALL call another context.
+An adapter SHALL wrap an external system (a package, an API, the disk, the environment); an in-memory stand-in for one is a test double and lives with the tests. A backend whose bounded contexts need each other SHALL coordinate them in a saga in the framework of the context that owns the entry: a process manager that calls the use cases in order, passes each one what the previous returned (records or only identifiers), and declares the compensation of every step that writes. No repository SHALL call another context.
 
 **Why** A saga coordinates a long-running process as a sequence of local steps, each with a compensating action (Garcia-Molina and Salem, *Sagas*, 1987); a process manager keeps that sequence in one place (Hohpe and Woolf, *Enterprise Integration Patterns*). The internal ports hid that coordination inside repositories.
 

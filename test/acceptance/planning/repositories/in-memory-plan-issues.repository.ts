@@ -81,9 +81,11 @@ export class InMemoryPlanIssuesRepository implements PlanIssuesRepositoryInterfa
   private withPhases(plan: Stored | undefined): PublishedIssueParams[] {
     if (!plan) return [];
 
-    const phases = this.github.issues.filter((issue) => issue.parent === plan.number && !issue.dropped);
+    const children = this.github.issues.filter((issue) => issue.parent === plan.number && !issue.dropped);
+    const phases = children.filter(({ spec }) => spec === null).map((issue, index) => ({ ...issue, phase: index + 1 }));
 
-    return [plan, ...phases].map(({ parent: _parent, dropped: _dropped, ...issue }, index) => ({ ...issue, body: this.answered(issue.body), phase: index || null }));
+    return [plan, ...phases, ...children.filter(({ spec }) => spec !== null)]
+      .map(({ parent: _parent, dropped: _dropped, ...issue }) => ({ ...issue, body: this.answered(issue.body) }));
   }
 
   async createIssue(issue: IssueTextParams, parent?: PublishedIssueParams): Promise<PublishedIssueParams> {

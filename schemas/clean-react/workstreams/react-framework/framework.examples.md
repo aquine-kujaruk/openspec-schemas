@@ -205,15 +205,16 @@ export class HttpInvoiceAdapter implements InvoiceAdapterInterface {
 }
 ```
 
-```ts src/module/infrastructure/adapters/in-memory-invoice.adapter.ts
-import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions";
-import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../adapter-interfaces/invoice.adapter-interface";
+```ts test/integration/module/adapters/in-memory-invoice.adapter.ts
+import { InvoiceUnavailableException } from "../../../../src/module/domain/exceptions/invoice.exceptions";
+import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../../../../src/module/infrastructure/adapter-interfaces/invoice.adapter-interface";
 
 const SEED: InvoiceRecordResponse[] = InvoiceRecordResponseSchema.array().parse([
   { id: "1", total: 10, status: "paid" },
   { id: "2", total: 25, status: "pending" },
 ]);
 
+/** The double of this module's adapter: its integration tests run over it, and so does the product in mode `e2e`. */
 export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
   private readonly rows = SEED.map((row) => ({ ...row }));
 
@@ -233,10 +234,10 @@ export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
 
   async saveInvoice(invoice: InvoiceRecordResponse): Promise<void> {
     this.failIfListed("saveInvoice");
-    const at = this.rows.findIndex((row) => row.id === invoice.id);
+    const index = this.rows.findIndex((row) => row.id === invoice.id);
 
-    if (at < 0) this.rows.push({ ...invoice });
-    else this.rows[at] = { ...invoice };
+    if (index < 0) this.rows.push({ ...invoice });
+    else this.rows[index] = { ...invoice };
   }
 
   private failIfListed(operation: string): void {
@@ -249,7 +250,7 @@ export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
 ```ts src/module/infrastructure/adapters/invoice.adapter.ts
 import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
 import { HttpInvoiceAdapter } from "./http-invoice.adapter";
-import { InMemoryInvoiceAdapter } from "./in-memory-invoice.adapter";
+import { InMemoryInvoiceAdapter } from "../../../../test/integration/module/adapters/in-memory-invoice.adapter";
 
 declare global {
   var failingOperations: readonly string[] | undefined;

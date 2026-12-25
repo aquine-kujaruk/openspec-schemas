@@ -819,6 +819,34 @@ describe('Feature: Keep the modules apart', () => {
     })
 
     // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/integration/adapters/in-memory-orders.adapter.ts` holding `a helper`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/integration/adapters/in-memory-orders.adapter.ts` holding `a helper`
+      await steps.fileHolding('apps/api/src/orders/test/integration/adapters/in-memory-orders.adapter.ts', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/integration/adapters/in-memory-orders.adapter.ts`: `no`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/integration/adapters/in-memory-orders.adapter.ts', 'no')
+    })
+
+    // Line 274
+    test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/integration/adapters/orders.adapter.ts` holding `a helper`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/integration/adapters/orders.adapter.ts` holding `a helper`
+      await steps.fileHolding('apps/api/src/orders/test/integration/adapters/orders.adapter.ts', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/test/integration/adapters/orders.adapter.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/integration/adapters/orders.adapter.ts', 'yes')
+    })
+
+    // Line 274
     test('with module packages `on`, tests-are-of-a-declared-kind reports `apps/api/src/orders/test/e2e/create-order.e2e.ts` holding `an end-to-end test`: `no`', async () => {
       const steps = createSteps()
 
@@ -888,7 +916,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/contract/orders.test.ts', 'no')
     })
 
-    // Line 308
+    // Line 310
     test('in a project with no `tsconfig.json`, tests-are-of-a-declared-kind reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
       const steps = createSteps()
 
@@ -906,7 +934,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: fixture-declares-no-test · a fixture supports tests and declares none', () => {
-    // Line 325
+    // Line 327
     test('fixture-declares-no-test reports `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` holding `a vitest test`: `yes`', async () => {
       const steps = createSteps()
 
@@ -920,7 +948,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('fixture-declares-no-test', 'apps/api/src/orders/test/unit/domain/entities/order.fixture.ts', 'yes')
     })
 
-    // Line 325
+    // Line 327
     test('fixture-declares-no-test reports `apps/api/src/shared/test/e2e/http.fixture.ts` holding `a vitest test`: `yes`', async () => {
       const steps = createSteps()
 
@@ -934,7 +962,21 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('fixture-declares-no-test', 'apps/api/src/shared/test/e2e/http.fixture.ts', 'yes')
     })
 
-    // Line 325
+    // Line 327
+    test('fixture-declares-no-test reports `apps/api/src/orders/test/integration/adapters/in-memory-order.adapter.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/integration/adapters/in-memory-order.adapter.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/integration/adapters/in-memory-order.adapter.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `fixture-declares-no-test` reports `apps/api/src/orders/test/integration/adapters/in-memory-order.adapter.ts`: `yes`
+      await steps.ruleReportsPath('fixture-declares-no-test', 'apps/api/src/orders/test/integration/adapters/in-memory-order.adapter.ts', 'yes')
+    })
+
+    // Line 327
     test('fixture-declares-no-test reports `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` holding `a helper`: `no`', async () => {
       const steps = createSteps()
 
@@ -950,7 +992,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: one-test-runner · a product runs its tests with its own two runners', () => {
-    // Line 343
+    // Line 346
     test('one-test-runner reports `apps/api/jest.config.ts` holding `a runner configuration`: `yes`', async () => {
       const steps = createSteps()
 
@@ -964,7 +1006,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('one-test-runner', 'apps/api/jest.config.ts', 'yes')
     })
 
-    // Line 343
+    // Line 346
     test('one-test-runner reports `playwright.config.ts` holding `a runner configuration`: `yes`', async () => {
       const steps = createSteps()
 
@@ -978,7 +1020,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('one-test-runner', 'playwright.config.ts', 'yes')
     })
 
-    // Line 343
+    // Line 346
     test('one-test-runner reports `apps/api/.mocharc.json` holding `a runner configuration`: `yes`', async () => {
       const steps = createSteps()
 
@@ -992,7 +1034,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('one-test-runner', 'apps/api/.mocharc.json', 'yes')
     })
 
-    // Line 343
+    // Line 346
     test('one-test-runner reports `apps/api/vitest.workspace.ts` holding `a runner configuration`: `yes`', async () => {
       const steps = createSteps()
 
@@ -1006,7 +1048,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('one-test-runner', 'apps/api/vitest.workspace.ts', 'yes')
     })
 
-    // Line 343
+    // Line 346
     test('one-test-runner reports `apps/api/package.json` holding `a dependency on jest`: `yes`', async () => {
       const steps = createSteps()
 
@@ -1020,7 +1062,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('one-test-runner', 'apps/api/package.json', 'yes')
     })
 
-    // Line 343
+    // Line 346
     test('one-test-runner reports `apps/api/package.json` holding `a script that runs node --test`: `yes`', async () => {
       const steps = createSteps()
 
@@ -1034,7 +1076,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('one-test-runner', 'apps/api/package.json', 'yes')
     })
 
-    // Line 343
+    // Line 346
     test('one-test-runner reports `apps/api/jest.config.ts` holding `a runner configuration`: `yes` #2', async () => {
       const steps = createSteps()
 
@@ -1048,7 +1090,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('one-test-runner', 'apps/api/jest.config.ts', 'yes')
     })
 
-    // Line 343
+    // Line 346
     test('one-test-runner reports `apps/api/vite.config.ts` holding `a runner configuration`: `no`', async () => {
       const steps = createSteps()
 
@@ -1062,7 +1104,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('one-test-runner', 'apps/api/vite.config.ts', 'no')
     })
 
-    // Line 343
+    // Line 346
     test('one-test-runner reports `apps/api/e2e.config.ts` holding `a runner configuration`: `no`', async () => {
       const steps = createSteps()
 
@@ -1076,7 +1118,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('one-test-runner', 'apps/api/e2e.config.ts', 'no')
     })
 
-    // Line 343
+    // Line 346
     test('one-test-runner reports `apps/api/package.json` holding `a dependency on vitest`: `no`', async () => {
       const steps = createSteps()
 
@@ -1092,7 +1134,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: The rules that keep tests inside the kinds say what to do', () => {
-    // Line 368
+    // Line 371
     test('the report of `no-tests-in-src` for `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test` tells the agent `not to move the file or rename it to pass`', async () => {
       const steps = createSteps()
 
@@ -1106,7 +1148,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.reportTells('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'not to move the file or rename it to pass')
     })
 
-    // Line 368
+    // Line 371
     test('the report of `tests-live-in-their-module` for `apps/api/test/orders.test.ts` holding `a vitest test` tells the agent `not to move the file or rename it to pass`', async () => {
       const steps = createSteps()
 
@@ -1120,7 +1162,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.reportTells('tests-live-in-their-module', 'apps/api/test/orders.test.ts', 'not to move the file or rename it to pass')
     })
 
-    // Line 368
+    // Line 371
     test('the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test` tells the agent `not to move the file or rename it to pass`', async () => {
       const steps = createSteps()
 
@@ -1134,7 +1176,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.reportTells('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/contract/orders.test.ts', 'not to move the file or rename it to pass')
     })
 
-    // Line 368
+    // Line 371
     test('the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test` tells the agent `to say what it was proving and which kind proves it`', async () => {
       const steps = createSteps()
 
@@ -1148,7 +1190,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.reportTells('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/contract/orders.test.ts', 'to say what it was proving and which kind proves it')
     })
 
-    // Line 368
+    // Line 371
     test('the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test` tells the agent `to stop and have a separate agent review its reason`', async () => {
       const steps = createSteps()
 
@@ -1162,7 +1204,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.reportTells('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/contract/orders.test.ts', 'to stop and have a separate agent review its reason')
     })
 
-    // Line 368
+    // Line 371
     test('the report of `tests-are-of-a-declared-kind` for `apps/api/src/orders/test/contract/orders.test.ts` holding `a vitest test` tells the agent `to ask the person only if the reason stands`', async () => {
       const steps = createSteps()
 
@@ -1176,7 +1218,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.reportTells('tests-are-of-a-declared-kind', 'apps/api/src/orders/test/contract/orders.test.ts', 'to ask the person only if the reason stands')
     })
 
-    // Line 368
+    // Line 371
     test('the report of `fixture-declares-no-test` for `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` holding `a vitest test` tells the agent `not to move the file or rename it to pass`', async () => {
       const steps = createSteps()
 
@@ -1190,7 +1232,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.reportTells('fixture-declares-no-test', 'apps/api/src/orders/test/unit/domain/entities/order.fixture.ts', 'not to move the file or rename it to pass')
     })
 
-    // Line 368
+    // Line 371
     test('the report of `one-test-runner` for `apps/api/jest.config.ts` holding `a runner configuration` tells the agent `not to move the file or rename it to pass`', async () => {
       const steps = createSteps()
 
@@ -1206,7 +1248,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: import-graph-is-read · the rules read every source file of the product through the import graph', () => {
-    // Line 391
+    // Line 394
     test('with the `tsconfig.json` `at the root`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
       const steps = createSteps()
 
@@ -1222,7 +1264,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
     })
 
-    // Line 391
+    // Line 394
     test('with the `tsconfig.json` `in the product\'s folder`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
       const steps = createSteps()
 
@@ -1238,7 +1280,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
     })
 
-    // Line 391
+    // Line 394
     test('with the `tsconfig.json` `at the root and in the product\'s folder`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
       const steps = createSteps()
 
@@ -1254,7 +1296,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
     })
 
-    // Line 391
+    // Line 394
     test('with the `tsconfig.json` `missing`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
       const steps = createSteps()
 
@@ -1270,7 +1312,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
     })
 
-    // Line 391
+    // Line 394
     test('with the `tsconfig.json` `at the root, leaving the tests out`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
       const steps = createSteps()
 
@@ -1286,7 +1328,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
     })
 
-    // Line 391
+    // Line 394
     test('with the `tsconfig.json` `at the root, with its files in a referenced one`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
       const steps = createSteps()
 
@@ -1302,7 +1344,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
     })
 
-    // Line 391
+    // Line 394
     test('with the `tsconfig.json` `in the product\'s folder`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes` #2', async () => {
       const steps = createSteps()
 
@@ -1318,7 +1360,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
     })
 
-    // Line 391
+    // Line 394
     test('with the `tsconfig.json` `in the product\'s folder`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.helper.ts` holding `a helper`: `no`', async () => {
       const steps = createSteps()
 
@@ -1334,7 +1376,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.helper.ts', 'no')
     })
 
-    // Line 409
+    // Line 412
     test('with the `tsconfig.json` `unreadable`, `import-graph-is-read` reports `tsconfig.json`: `yes`', async () => {
       const steps = createSteps()
 
@@ -1348,7 +1390,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('import-graph-is-read', 'tsconfig.json', 'yes')
     })
 
-    // Line 409
+    // Line 412
     test('with the `tsconfig.json` `at the root`, `import-graph-is-read` reports `tsconfig.json`: `no`', async () => {
       const steps = createSteps()
 
@@ -1362,7 +1404,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('import-graph-is-read', 'tsconfig.json', 'no')
     })
 
-    // Line 409
+    // Line 412
     test('with the `tsconfig.json` `missing`, `import-graph-is-read` reports `tsconfig.json`: `no`', async () => {
       const steps = createSteps()
 
@@ -1376,7 +1418,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('import-graph-is-read', 'tsconfig.json', 'no')
     })
 
-    // Line 409
+    // Line 412
     test('with the `tsconfig.json` `at the root, leaving the tests out`, `import-graph-is-read` reports `tsconfig.json`: `no`', async () => {
       const steps = createSteps()
 
@@ -1390,7 +1432,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.ruleReportsPath('import-graph-is-read', 'tsconfig.json', 'no')
     })
 
-    // Line 422
+    // Line 425
     test('the report of `import-graph-is-read` for `tsconfig.json` tells the agent `that the rules of names, shape and imports judged nothing`', async () => {
       const steps = createSteps()
 
@@ -1404,7 +1446,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.reportTells('import-graph-is-read', 'tsconfig.json', 'that the rules of names, shape and imports judged nothing')
     })
 
-    // Line 422
+    // Line 425
     test('the report of `import-graph-is-read` for `tsconfig.json` tells the agent `to repair the file and run the check again`', async () => {
       const steps = createSteps()
 
@@ -1420,7 +1462,7 @@ describe('Feature: Keep the modules apart', () => {
   })
 
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 435
+    // Line 438
     test('rubric S08 / cross-module-import is yes', async () => {
       const steps = createSteps()
 
@@ -1432,7 +1474,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 435
+    // Line 438
     test('rubric S08 / reference is no', async () => {
       const steps = createSteps()
 
@@ -1444,7 +1486,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 435
+    // Line 438
     test('rubric S29 / abbreviated-names is yes', async () => {
       const steps = createSteps()
 
@@ -1456,7 +1498,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 435
+    // Line 438
     test('rubric S29 / spelled-names is no', async () => {
       const steps = createSteps()
 

@@ -321,9 +321,9 @@ In a project that declares a product as legacy, a path inside that product's fol
 
 ### Requirement: A test outside the declared kinds is never written
 
-`@by:person` [`@origin:2026-12-24-no-test-outside-the-kinds`](https://github.com/aquine-kujaruk/openspec-schemas/issues/380)
+`@by:person` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
 
-In a product with module packages the guard SHALL refuse the write of a file whose name or folder marks it as a test, or as what supports one, and that has the place and the form of no declared kind: a unit, acceptance, integration or end-to-end test in the test root of its kind inside a module, or a fixture of one of them. It SHALL refuse it whatever change is in implementation, before the file exists. It SHALL refuse the same way the configuration of a test runner the product does not use. The refusal SHALL tell the agent not to move the file or rename it to pass, to say what it was trying to prove and which kind proves it, and, when no kind does, to stop, have a separate agent review what took the work outside the design, and ask the person only if that reason stands. A product whose modules are folders, a legacy product and a path outside every product SHALL be judged as before.
+In a product with module packages the guard SHALL refuse the write of a file whose name or folder marks it as a test, or as what supports one, and that has the place and the form of no declared kind: a unit, acceptance, integration or end-to-end test in the test root of its kind inside a module, a fixture of one of them, an in-memory repository in the acceptance root or an in-memory adapter in the integration root. It SHALL refuse it whatever change is in implementation, before the file exists. It SHALL refuse the same way the configuration of a test runner the product does not use. The refusal SHALL tell the agent not to move the file or rename it to pass, to say what it was trying to prove and which kind proves it, and, when no kind does, to stop, have a separate agent review what took the work outside the design, and ask the person only if that reason stands. A product whose modules are folders, a legacy product and a path outside every product SHALL be judged as before.
 
 #### Scenario Outline: with module packages `<packages>` in `<changeProduct>`, writing `<path>` is `<verdict>`
 
@@ -348,6 +348,8 @@ In a product with module packages the guard SHALL refuse the write of a file who
   | api at apps/api | api           | on       | apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts | allowed |
   | api at apps/api | api           | on       | apps/api/src/orders/test/unit/domain/entities/order.fixture.ts     | allowed |
   | api at apps/api | api           | on       | apps/api/src/orders/test/integration/orders-repository.test.ts     | allowed |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/integration/adapters/in-memory-order.adapter.ts | allowed |
+  | api at apps/api | api           | on       | apps/api/src/orders/test/integration/adapters/order.adapter.ts     | refused |
   | api at apps/api | api           | on       | apps/api/src/orders/test/e2e/create-order.e2e.ts                   | allowed |
   | api at apps/api | api           | on       | apps/api/src/shared/test/e2e/http.fixture.ts                       | allowed |
   | api at apps/api | api           | on       | apps/api/e2e.config.ts                                             | allowed |

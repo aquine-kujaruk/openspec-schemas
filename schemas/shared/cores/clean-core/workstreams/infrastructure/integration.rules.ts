@@ -1,9 +1,10 @@
 import { existsSync } from "node:fs";
-import { moduleRoots } from "factory/sdk";
+import { classesOf, importsOf, moduleRoots, pascal } from "factory/sdk";
+import { sourceStem } from "../../source-path.ts";
 import type { Layer } from "factory/sdk";
 import type { Options } from "factory/sdk";
 
-/** Integration: one test per repository implementation, over an in-memory adapter typed by the real adapter interface, and one contract test per adapter, against the real system; what several tests share is a fixture of its module. Spec: `openspec/specs/architecture/integration`. */
+/** Integration: one test per repository implementation, over the in-memory adapter of its module, a double typed by the real adapter interface, and one contract test per adapter, against the real system; what several tests share is a fixture of its module. Spec: `openspec/specs/architecture/integration`. */
 export const integration = (o: Options): Layer => {
   const roots = moduleRoots.of(o);
   const layout = roots.testRoot("integration", "<module>");
@@ -12,9 +13,14 @@ export const integration = (o: Options): Layer => {
   return {
     name: "integration",
     fallow: {
-      zones: [{ name: "integration", patterns: [zone] }],
+      // A file belongs to the first zone that matches it, so the doubles go before the tests around them:
+      // the module that chooses an adapter may import a double and nothing else of the tests.
+      zones: [
+        { name: "in-memory-adapters", patterns: [roots.testPattern("integration", "adapters/in-memory-*.adapter.ts")] },
+        { name: "integration", patterns: [zone] },
+      ],
       // Black box over the core: it composes the repository implementation with an adapter.
-      boundaries: [{ from: "integration", allow: "*" }],
+      boundaries: [{ from: "in-memory-adapters", allow: "*" }, { from: "integration", allow: "*" }],
       forbiddenCalls: [],
     },
     oxlint: () => [{ files: [zone], rules: { "no-console": "off" } }],
@@ -22,6 +28,7 @@ export const integration = (o: Options): Layer => {
       const root = o.modules.replace(/\/\*$/, "");
       const path = new RegExp(roots.testPath("integration", "([^/]+)-repository\\.test\\.ts"));
       const contractPath = new RegExp(roots.testPath("integration", "([^/]+)-adapter\\.test\\.ts"));
+      const double = new RegExp(roots.testPath("integration", "adapters/in-memory-([a-z0-9-]+)\\.adapter\\.ts"));
       /** A contract test proves an adapter against the real system, so the repository rule leaves it out. */
       const isContractTest = (file: string) => file.endsWith("-adapter.test.ts");
       /** A fixture supports the tests of its module and is none of them: both rules leave it out. */
@@ -36,7 +43,7 @@ export const integration = (o: Options): Layer => {
               .inFolder(zone)
               .should()
               .adhereTo((f) => {
-                if (isContractTest(f.path) || fixture.test(f.path)) return true;
+                if (isContractTest(f.path) || fixture.test(f.path) || double.test(f.path)) return true;
                 const m = path.exec(f.path);
                 return (
                   !!m &&
@@ -44,7 +51,34 @@ export const integration = (o: Options): Layer => {
                     `${root}/${m[1]}/infrastructure/repository-implementations/${m[2]}.repository-implementation.ts`,
                   )
                 );
-              }, `[integration-test-targets-repository-implementation] the path is ${layout}/<x>-repository.test.ts and that repository implementation exists in ${root}; what the tests share is a fixture, ${layout}/<x>.fixture.ts`)
+              }, `[integration-test-targets-repository-implementation] the path is ${layout}/<x>-repository.test.ts and that repository implementation exists in ${root}; what the tests share is a fixture, ${layout}/<x>.fixture.ts, and the adapter they run over a double, ${layout}/adapters/in-memory-<x>.adapter.ts`)
+              .check(ctx.opts),
+        },
+        {
+          id: "integration-adapter-is-an-adapter",
+          title: `every file in ${layout}/adapters is in-memory-<name>.adapter.ts declaring InMemory<Name>Adapter implements <Name>AdapterInterface of its module`,
+          check: () =>
+            ctx
+              .files()
+              .inFolder(roots.testPattern("integration", "adapters/**"))
+              .should()
+              .adhereTo((f) => {
+                const m = double.exec(f.path);
+                if (!m) return false;
+                const [, module, name] = m;
+                const contract = `${pascal(name!)}AdapterInterface`;
+                const imported = importsOf(f).some(
+                  (i) =>
+                    i.names.includes(contract) &&
+                    sourceStem(i.resolved).endsWith(
+                      `${root}/${module}/infrastructure/adapter-interfaces/${name}.adapter-interface`,
+                    ),
+                );
+
+                return imported && classesOf(f.content).some(
+                  (c) => c.name === `InMemory${pascal(name!)}Adapter` && c.implements.includes(contract),
+                );
+              }, `[integration-adapter-is-an-adapter] ${layout}/adapters/in-memory-<name>.adapter.ts declares \`class InMemory<Name>Adapter implements <Name>AdapterInterface\`, the interface imported from ${root}/<module>/infrastructure/adapter-interfaces`)
               .check(ctx.opts),
         },
         {

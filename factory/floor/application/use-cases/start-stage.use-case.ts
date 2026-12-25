@@ -44,7 +44,7 @@ export class StartStageUseCase {
       tasks: stage.operations.filter(({ done }) => !done).map(({ text }) => text),
       ...(modulePackages ? { moduleChecks: {
         scope: modulePackages.scope,
-        modules: stage.modulesTouched(modulePackages.modulesFolder),
+        modules: stage.modulesTouched(modulePackages.modulesFolder, order.revisions.map(({ drawing }) => drawing)),
       } } : {}),
     };
   }

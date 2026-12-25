@@ -2,13 +2,14 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { GithubIssuesAdapterInterface, IssueResponse } from "../../../factory/planning/infrastructure/adapter-interfaces/github-issues.adapter-interface.ts";
+import { ChangeIssuesValueObject } from "../../../factory/planning/domain/value-objects/change-issues.value-object.ts";
+import { IssueResponseSchema, type GithubIssuesAdapterInterface, type IssueResponse } from "../../../factory/planning/infrastructure/adapter-interfaces/github-issues.adapter-interface.ts";
 import { PlanIssuesRepositoryImplementation } from "../../../factory/planning/infrastructure/repository-implementations/plan-issues.repository-implementation.ts";
 import { OpenSpecAdapter } from "../../../factory/shared/infrastructure/adapters/openspec.adapter.ts";
 
 const issue = (number: number, extra: Partial<IssueResponse> = {}): IssueResponse => ({
   number, id: number * 10, title: `Issue ${number}`, body: "text", open: true, dropped: false, labels: [],
-  createdAt: "2026-12-07T10:00:00Z", pullRequest: false, change: null, origin: null, phase: false, ...extra,
+  createdAt: "2026-12-07T10:00:00Z", pullRequest: false, change: null, origin: null, phase: false, spec: null, ...extra,
 });
 
 class InMemoryGithubIssuesAdapter implements GithubIssuesAdapterInterface {
@@ -106,6 +107,33 @@ describe("the plan issues repository", () => {
     expect(await repository(github).listIssues("add-refunds")).toEqual([]);
   });
 
+  it("gives each delta spec under its path after the phases, wherever GitHub puts it", async () => {
+    const github = new InMemoryGithubIssuesAdapter([PLAN], {
+      46: [issue(47, { spec: "specs/orders/list-orders/spec.md" }), issue(48, { phase: true }), issue(49),
+        issue(50, { spec: "specs/orders/get-order/spec.md", dropped: true, open: false }), issue(51, { phase: true })],
+    });
+
+    expect((await repository(github).listIssues("add-orders")).map(({ number, phase, spec }) => [number, phase, spec]))
+      .toEqual([[46, null, null], [48, 1, null], [51, 2, null], [47, null, "specs/orders/list-orders/spec.md"]]);
+  });
+
+  it("recognises the issue of a delta spec by the text it was published with, and no other", () => {
+    const { issues } = ChangeIssuesValueObject.fromFiles("add-orders", [
+      { path: "plan.md", text: "# Add orders\n\n## Phases\n\n### Phase 1: One\n" },
+      { path: "specs/orders/list-orders/spec.md", text: "## ADDED Requirements\n" },
+    ], { standing: "https://example.test" });
+
+    const answered = (body: string) => IssueResponseSchema.parse({
+      number: 1, id: 10, title: "x", body, state: "open", labels: [], created_at: "2026-12-07T10:00:00Z",
+    });
+
+    const read = (body: string) => { const { phase, spec } = answered(body); return [phase, spec]; };
+
+    expect(issues.map(({ body }) => read(body))).toEqual([[false, null], [true, null], [false, "specs/orders/list-orders/spec.md"]]);
+    expect(read(issues[2]!.body.replaceAll("\n", "\r\n"))).toEqual([false, "specs/orders/list-orders/spec.md"]);
+    expect(read("It fails.\n<!-- factory:file specs/orders/list-orders/spec.md 1 -->")).toEqual([false, null]);
+  });
+
   it("finds a closed plan only when this checkout published it", async () => {
     const github = new InMemoryGithubIssuesAdapter([{ ...PLAN, open: false }]);
     expect(await repository(github).listIssues("add-orders")).toEqual([]);
@@ -144,8 +172,8 @@ describe("the plan issues repository", () => {
 
   it("labels the plan it creates, attaches a phase to it, closes one as not planned and another as completed", async () => {
     const github = new InMemoryGithubIssuesAdapter();
-    const plan = await repository(github).createIssue({ phase: null, title: "Add orders", body: "b" });
-    await repository(github).createIssue({ phase: 1, title: "Phase 1", body: "c" }, plan);
+    const plan = await repository(github).createIssue({ phase: null, spec: null, title: "Add orders", body: "b" });
+    await repository(github).createIssue({ phase: 1, spec: null, title: "Phase 1", body: "c" }, plan);
     await repository(github).closeIssue(48);
     await repository(github).finishIssue(49);
 

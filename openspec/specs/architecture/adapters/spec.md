@@ -46,9 +46,9 @@ A file in `infrastructure/adapters` SHALL NOT import a file of `domain/schemas`:
 
 ### Requirement: infrastructure-imports-only-core · adapters import only infrastructure, application and domain
 
-`@by:person`
+`@by:person` [`@origin:2026-12-25-in-memory-adapters-are-tests`](https://github.com/aquine-kujaruk/openspec-schemas/issues/397)
 
-A file in `infrastructure/adapters` SHALL import only infrastructure (adapter interfaces and shared adapters), application and domain files: never the entry.
+A file in `infrastructure/adapters` SHALL import only infrastructure (adapter interfaces and shared adapters), application and domain files, and the in-memory adapters of the integration tests, so that the module that chooses the adapter can pick one in mode `e2e`: never the entry, nor any other file of the tests.
 
 #### Scenario Outline: `<example>` breaks infrastructure-imports-only-core
 
@@ -61,6 +61,7 @@ A file in `infrastructure/adapters` SHALL import only infrastructure (adapter in
   | example           | rule                             |
   | ----------------- | -------------------------------- |
   | imports-entry     | infrastructure-imports-only-core |
+  | imports-fixture   | infrastructure-imports-only-core |
 
 ### Requirement: no-framework-import · adapters import no framework package
 
@@ -126,9 +127,9 @@ The reference module of the workstream that owns this layer, assembled from the 
 
 ### Requirement: adapter-wraps-external-system · adapters wrap something outside the code
 
-`@by:person` [`@origin:2026-11-28-adapters-wrap-external-systems`](https://github.com/aquine-kujaruk/openspec-schemas/issues/180)
+`@by:person` [`@origin:2026-12-25-in-memory-adapters-are-tests`](https://github.com/aquine-kujaruk/openspec-schemas/issues/397)
 
-An adapter SHALL wrap an external system (a package, a platform module or global, the disk, an API) or hold an in-memory stand-in for one; an adapter that only forwards a function it received SHALL be refused, since another module's operation reaches the consumer through its repository implementation.
+An adapter SHALL wrap an external system (a package, a platform module or global, the disk, an API); an adapter that only forwards a function it received SHALL be refused, since another module's operation reaches the consumer through its repository implementation.
 
 #### Scenario Outline: `<example>` breaks adapter-wraps-external-system
 
@@ -236,3 +237,22 @@ An adapter file SHALL hold, in this order, its imports, the constants and types 
   | ------------------------------ | --------------------------- |
   | function-after-class           | adapter-file-reads-top-down |
   | constant-after-class           | adapter-file-reads-top-down |
+
+### Requirement: in-memory-adapter-lives-in-tests · the adapters folder holds no in-memory stand-in
+
+`@by:person` [`@origin:2026-12-25-in-memory-adapters-are-tests`](https://github.com/aquine-kujaruk/openspec-schemas/issues/397)
+
+A file in `infrastructure/adapters` SHALL NOT be named `in-memory-<name>.adapter.ts` nor declare a class named `InMemory…`: an in-memory adapter is a test double and lives in the integration tests of its module.
+
+#### Scenario Outline: `<example>` breaks in-memory-adapter-lives-in-tests
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                   | rule                             |
+  | ------------------------- | -------------------------------- |
+  | in-memory-file-in-source  | in-memory-adapter-lives-in-tests |
+  | in-memory-class-in-source | in-memory-adapter-lives-in-tests |

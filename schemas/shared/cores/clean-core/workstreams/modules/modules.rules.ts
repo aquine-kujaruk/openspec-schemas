@@ -150,7 +150,7 @@ export const modules = (o: Options): Layer => ({
 
     const kinds =
       `unit (${layout("unit")}/**/<x>.test.ts), acceptance (${layout("acceptance")}/<use-case>/<use-case>.feature.steps.ts, its generated .feature.test.ts and repositories/in-memory-<x>.repository.ts), `
-      + `integration (${layout("integration")}/**/<x>.test.ts) and end-to-end (${layout("e2e")}/**/<x>.e2e.ts), each with its fixtures (<x>.fixture.ts)`;
+      + `integration (${layout("integration")}/**/<x>.test.ts and adapters/in-memory-<x>.adapter.ts) and end-to-end (${layout("e2e")}/**/<x>.e2e.ts), each with its fixtures (<x>.fixture.ts)`;
 
     return [
       {
@@ -247,9 +247,9 @@ export const modules = (o: Options): Layer => ({
       },
       {
         id: "fixture-declares-no-test",
-        title: "a fixture, or an in-memory repository of the acceptance tests, declares no test",
+        title: "a fixture, an in-memory repository of the acceptance tests or an in-memory adapter of the integration tests declares no test",
         check: async () => read()
-          .filter((path) => selected(path) && roots.kindOf(path) && /(?:\.fixture|\.repository)\.ts$/.test(path))
+          .filter((path) => selected(path) && roots.kindOf(path) && /(?:\.fixture|\.repository|\.adapter)\.ts$/.test(path))
           .filter((path) => DECLARES_TEST.test(textOf(path)))
           .map((path) => ({
             fileInfo: { path },

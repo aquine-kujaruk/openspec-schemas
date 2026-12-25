@@ -25,6 +25,10 @@ export function createSteps() {
       rmSync(join(project.root, CHANGE), { force: true, recursive: true });
       writeReadyChange(project, { proves, path });
     },
+    phaseWithoutProvesWithTask(spec: string, path: string): void {
+      rmSync(join(project.root, CHANGE), { force: true, recursive: true });
+      writeReadyChange(project, { spec, path });
+    },
     agentExposesSession(exposed: string): void {
       const session = exposed.replace(/^session /, "");
       environment = { ...process.env, [SESSION]: exposed === "nothing" ? undefined : session };

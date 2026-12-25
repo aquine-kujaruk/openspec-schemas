@@ -93,13 +93,13 @@ describe("standardization repository", () => {
     const { output } = self(root, ["work-order", "standardize", name], { ...process.env, PATH: github.path });
     const origin = /^archived: add-invoices as (\S+)$/m.exec(output)?.[1];
     expect(origin, output).toBeDefined();
-    expect(output).toContain("Closes #46, closes #47");
+    expect(output).toContain("Closes #46, closes #47, closes #48");
 
-    const [plan, phase] = github.issues();
+    const [plan, , spec] = github.issues();
     expect(plan!.labels.map((label) => label.name)).toEqual(["plan", "approved", "archived", "spec:orders"]);
     expect(plan!.body).toContain(`Archived as \`${origin}\`.`);
     expect(plan!.body).toMatch(/\[spikes\/invoices\.html\]\(https:\/\/example\.test\/acme\/shop\/blob\/[0-9a-f]{40}\//);
-    expect(`${plan!.body}${phase!.body}`)
+    expect(spec!.body)
       .toContain("(https://example.test/acme/shop/blob/main/openspec/specs/orders/get-order/spec.md)");
 
     const address = "https://example.test/acme/shop/issues/46";

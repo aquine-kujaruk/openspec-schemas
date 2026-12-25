@@ -2,12 +2,13 @@ import { z } from "zod";
 
 const PLAN_MARKER = /^<!-- factory:change (\S+) -->/;
 const PHASE_MARKER = /^<!-- factory:file plan\.md \d+ -->/;
+const SPEC_MARKER = /^<!-- factory:note -->\r?\n\r?\nGoes to [^\n]*\n\r?\n<!-- factory:file (specs\/\S+) \d+ -->/;
 
 const ORIGIN_NOTE = /^<!-- factory:change [^\n]*\r?\n<!-- factory:note -->\r?\n\r?\nArchived as `([^`\r\n]+)`\./;
 
 const IssueState = { Open: "open", Closed: "closed" } as const;
 
-/** An issue as GitHub answers it, with the change its plan marker names, the name it was archived under and whether it holds a phase. */
+/** An issue as GitHub answers it, with the change its plan marker names, the name it was archived under, whether it holds a phase and the path of the delta spec it holds. */
 export const IssueResponseSchema = z.object({
   number: z.number().int(),
   id: z.number().int(),
@@ -31,6 +32,7 @@ export const IssueResponseSchema = z.object({
   change: PLAN_MARKER.exec(issue.body ?? "")?.[1] ?? null,
   origin: ORIGIN_NOTE.exec(issue.body ?? "")?.[1] ?? null,
   phase: PHASE_MARKER.test(issue.body ?? ""),
+  spec: SPEC_MARKER.exec(issue.body ?? "")?.[1] ?? null,
 }));
 
 export type IssueResponse = z.output<typeof IssueResponseSchema>;

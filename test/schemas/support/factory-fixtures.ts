@@ -100,6 +100,7 @@ export type PlanParts = {
   decisions?: string[];
   procedures?: string[];
   phases?: boolean[];
+  /** The delta specs the last phase says it proves, as plans written before their specs stood apart do. */
   proves?: string[];
   feedback?: string[];
   questions?: string[];
@@ -107,30 +108,31 @@ export type PlanParts = {
   approved?: string | null;
 };
 
+/** One workstream per phase, as a plan has them; a phase past the last names none. */
+const WORKSTREAMS = ["app-domain", "infrastructure", "adapters", "modules"];
+
 const planText = (name: string, parts: PlanParts = {}): string =>
   [
     `---\nname: ${name}\n${parts.approved === null ? "" : `approved_at: ${parts.approved ?? "2026-11-12"}\n`}---`,
     `# ${name}`,
-    "## Goal\n\nOrders can be listed.",
-    "## Decisions",
+    "Orders can be listed.",
     ["## Open questions", ...(parts.questions ?? []).map((q) => `- ${q}`)].join(
       "\n\n",
     ),
     ["## Architecture decisions", ...(parts.decisions ?? [])].join("\n\n"),
     ["## Procedures", ...(parts.procedures ?? [])].join("\n\n"),
     "## Phases",
-    ...(parts.phases ?? [false]).map((done, i) =>
-      [
-        `### Phase ${i + 1}: Step ${i + 1} works`,
-        ...(i === (parts.phases?.length ?? 1) - 1 && parts.proves?.length ? [`**Proves** ${parts.proves.join(", ")}`] : []),
-        `- [${done ? "x" : " "}] ${parts.bare ? "" : "app-domain: "}build \`step${i + 1}.ts\`\n- [${done ? "x" : " "}] ${parts.bare ? "" : "modules: "}verify the phase: \`pnpm run test\``,
-      ].join("\n\n"),
-    ),
+    ...(parts.phases ?? [false]).map((done, i) => {
+      const workstream = parts.bare || !WORKSTREAMS[i] ? "" : `${WORKSTREAMS[i]}: `;
+      const box = `- [${done ? "x" : " "}] ${workstream}`;
+      const proves = i === (parts.phases?.length ?? 1) - 1 && parts.proves?.length ? `**Proves** ${parts.proves.join(", ")}\n\n` : "";
+
+      return `### Phase ${i + 1}: Step ${i + 1} works\n\n${proves}${box}build \`step${i + 1}.ts\`\n${box}verify the phase: \`pnpm run test\``;
+    }),
     [
       "## Feedback",
       (parts.feedback ?? []).map((f) => `- ${f}`).join("\n"),
     ].join("\n\n"),
-    "## Next step",
   ].join("\n\n");
 
 export const change = (
@@ -172,7 +174,7 @@ export const change = (
   write(
     root,
     `${folder}/plan.md`,
-    planText(name, { bare: schema !== "clean-backend", ...parts, proves: Object.keys(deltas) }),
+    planText(name, { bare: schema !== "clean-backend", ...parts }),
   );
 };
 
