@@ -245,9 +245,9 @@ When no change is named, archiving SHALL archive every active change whose evide
 
 ### Requirement: With products, decisions consolidate under their product
 
-`@by:agent`
+`@by:agent` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
 
-In a project with products, a decision SHALL be consolidated in the file of its area and topic under the folder of the product its change builds.
+In a project with products, a decision SHALL be consolidated in the file of its area and topic under the folder of the product its change builds. In a change of several products, a decision tagged `@product:<name>` SHALL go under the folder of that product, one with no such tag SHALL go to the file of its area and topic that no product owns, because it binds them all, and one that modifies a standing decision SHALL stay in the file that holds it unless the tag names another product.
 
 #### Scenario Outline: `<slug>` of the product `<product>` is consolidated in `<path>`
 
@@ -261,6 +261,20 @@ In a project with products, a decision SHALL be consolidated in the file of its 
   | products    | change         | product | slug           | area    | topic | date       | path                              |
   | ----------- | -------------- | ------- | -------------- | ------- | ----- | ---------- | --------------------------------- |
   | api, worker | add-orders-api | api     | money-in-cents | product | money | 2026-11-20 | openspec/adr/api/product/money.md |
+
+#### Scenario Outline: in a change of `<named>`, `<slug>` tagged `<tag>` is consolidated in `<path>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **AND** a verified change `<change>` of the products `<named>` whose plan adds the decision `<slug>` tagged `<tag>` in the area `<area>` and topic `<topic>` <!-- verifiedChangeOfProductsAddsDecision -->
+- **WHEN** the change `<change>` is archived on `<date>` <!-- archiveChange -->
+- **THEN** the decision `<slug>` is consolidated in `<path>` <!-- decisionConsolidatedIn -->
+
+##### Examples:
+
+  | products         | change     | named    | slug           | tag          | area    | topic | date       | path                              |
+  | ---------------- | ---------- | -------- | -------------- | ------------ | ------- | ----- | ---------- | --------------------------------- |
+  | api, web, worker | add-orders | api, web | money-in-cents | @product:web | product | money | 2026-12-25 | openspec/adr/web/product/money.md |
+  | api, web, worker | add-orders | api, web | money-in-cents | none         | product | money | 2026-12-25 | openspec/adr/product/money.md     |
 
 ### Requirement: A consolidated decision keeps who took it
 

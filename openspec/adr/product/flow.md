@@ -130,9 +130,9 @@ On a person's machine, an agent session SHALL delete whatever it created for one
 
 ### Decision: plan-says-what-phase-says-how · A plan says what changes and a phase says how one workstream builds it
 
-[@origin:2026-12-25-plans-tell-the-change](https://github.com/aquine-kujaruk/openspec-schemas/issues/395) @applies:schemas,phases @enforced:one-phase-per-workstream,plan-instruction @by:person
+[@origin:2026-12-25-one-change-crosses-products](https://github.com/aquine-kujaruk/openspec-schemas/issues/411) @applies:schemas,phases @enforced:one-phase-per-workstream,plan-instruction @by:person
 
-A plan SHALL say what changes, why, what each phase does, how the phases join and when the change is done. A phase SHALL say how one part is built, with the context, the decisions and what was found beside the task that uses each, and never in a list. A delta spec SHALL say what the product guarantees, and no phase SHALL hold it. A change SHALL have one phase per workstream it touches; two phases of one workstream are two changes. The phases SHALL be built in parallel, in memory, over signatures written first, each starting from its tests, and the last one SHALL join them.
+A plan SHALL say what changes, why, what each phase does, how the phases join and when the change is done. A phase SHALL say how one part is built, with the context, the decisions and what was found beside the task that uses each, and never in a list. A delta spec SHALL say what the product guarantees, and no phase SHALL hold it. A change SHALL have one phase per workstream it touches, counted apart in each product it builds. While planning, two phases of one workstream are two changes; once the plan is approved, they are one phase, because the number of changes no longer moves. The phases SHALL be built in parallel, in memory, over signatures written first, each starting from its tests, and the last one SHALL join them.
 
 **Why** The person, 2026-12-25: a plan was a list of decisions followed by one phase with everything in it, so neither who approves it nor who builds it could follow it.
 
@@ -143,3 +143,19 @@ A plan SHALL say what changes, why, what each phase does, how the phases join an
 Whatever needs the person SHALL be asked while planning. A permission SHALL be given once, outside the machine, with its secret in the store of the environment and never in an issue; the probe made with it, its command, its real answer and its date, SHALL be left in the phase that uses it, and SHALL be what the implementation builds against. A judgement SHALL be made over something that outlives the machine: a spike, a screenshot, a video, or the preview of the branch at a stable address. A live interaction SHALL happen while planning, with the person present. What comes up later SHALL become a question in the issue of the phase that needs it; that phase waits, the others go on, and the session ends when none is left.
 
 **Why** The person, 2026-12-25: planning and implementing may run on different machines, at hours when nobody is there. A tunnel to a sandbox dies with it and changes its address, which also breaks a sign-in that has to come back to it.
+
+### Decision: approval-fixes-scenarios-and-cut · The approval fixes the scenarios and the number of changes
+
+[@origin:2026-12-25-one-change-crosses-products](https://github.com/aquine-kujaruk/openspec-schemas/issues/411) @applies:phases,schemas @enforced:plan-skill,implement-skill,feedback-skill @by:person
+
+The person's approval SHALL fix the scenarios, which are what done means, and the cut, which is how many changes there are. What shows up while building SHALL be judged by one question, whether it serves an approved scenario. When it does, it SHALL be a task or a step of the same change, with no new change and no new approval. When it does not, it SHALL be a new intention, recorded outside the change where the project keeps them, and the work SHALL NOT wait for it. An approved scenario that turns out false or impossible SHALL go back to the person, and it is the only one of these that stops the work.
+
+**Why** The person, 2026-12-25: how many changes there are cannot be known before planning, but it has to be known before building and not move afterwards.
+
+### Decision: crossing-is-walked · A change of several products is verified on the real local ones
+
+[@origin:2026-12-25-one-change-crosses-products](https://github.com/aquine-kujaruk/openspec-schemas/issues/411) @applies:phases,schemas @enforced:crossing-walked,verify @by:person
+
+A change that names several products that build code SHALL carry a procedure of topic `local-walk` that runs in `local`, whose steps carry out every approved scenario that crosses, with every product served by its `local-run` in development mode and none replaced by a double. The change SHALL NOT be verified while that walk was not carried out or failed. The checks of each product alone SHALL NOT stand for it.
+
+**Why** The person, 2026-12-25: done means the scenarios pass from start to end. Each side against its double passes while the two do not fit.

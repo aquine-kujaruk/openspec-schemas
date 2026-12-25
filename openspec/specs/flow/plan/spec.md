@@ -168,9 +168,9 @@ Every change the plan phase opens SHALL have a plan. It SHALL have delta specs o
 
 ### Requirement: A change is opened with the schema its intention calls for
 
-[`@origin:2026-11-15-products-per-folder`](https://github.com/aquine-kujaruk/openspec-schemas/issues/94)
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
 
-The plan phase SHALL open each change with one of the schemas the project has: the one whose stated use covers the intention. When an intention needs more than one schema, the plan phase SHALL open one change per schema, and each change SHALL link the others. In a project with products, the plan phase SHALL open one change per product the intention touches, each named with its product and made with that product's schema, and each change SHALL link the others. When no schema of the project covers the intention, the plan phase SHALL open no change and SHALL tell the person which schemas the project has.
+The plan phase SHALL open each change with one of the schemas the project has: the one whose stated use covers the intention. In a project with products, an intention that crosses several active products SHALL open ONE change that names every product it builds: one plan, one approval, one branch and one pull request, made with the schema of the first product it names, where each part follows the schema, the workstreams and the checks of its own product. Linked changes SHALL be kept for what is really several things, each worth delivering on its own. In a project without products, an intention that needs more than one schema SHALL open one change per schema, each linking the others. When no schema of the project covers the intention, the plan phase SHALL open no change and SHALL tell the person which schemas the project has.
 
 #### Scenario Outline: an intention to `<intention>` opens changes with the schemas `<opened>`
 
@@ -195,10 +195,22 @@ The plan phase SHALL open each change with one of the schemas the project has: t
 
 ##### Examples:
 
-  | products                                                                    | intention                                        | opened                 |
-  | --------------------------------------------------------------------------- | ------------------------------------------------ | ---------------------- |
+  | products                                 | intention                                             | opened   |
+  | ---------------------------------------- | ----------------------------------------------------- | -------- |
+  | api with clean-cli, web with clean-react | fix a label of the web and rotate the logs of the api | web, api |
+
+#### Scenario Outline: an intention to `<intention>` opens one change for the products `<opened>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **WHEN** the person states an intention to `<intention>` <!-- stateIntentionTo -->
+- **THEN** one change is opened, for the products `<opened>` <!-- openedOneChangeForProducts -->
+
+##### Examples:
+
+  | products                                                            | intention                                        | opened                 |
+  | ------------------------------------------------------------------- | ------------------------------------------------ | ---------------------- |
   | api with clean-cli, worker with clean-cli                           | add a behaviour to the api                       | api                    |
-  | api with clean-cli, worker with clean-cli, contracts with spec-plan | add a field the api returns and the worker reads | contracts, api, worker |
+  | api with clean-cli, worker with clean-cli, contracts with spec-plan | add a field the api returns and the worker reads | api, contracts, worker |
 
 ### Requirement: Every access the change will need is probed while planning
 
@@ -608,9 +620,9 @@ When a change lists screens, its plan SHALL carry the product's procedure of top
 
 ### Requirement: An intention with several parts is decided in one session before any change opens
 
-`@by:person` [`@origin:2026-12-08-multi-part-intentions-in-one-session`](https://github.com/aquine-kujaruk/openspec-schemas/issues/347)
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
 
-When an intention has several parts to resolve, so that it would open more than one change, the plan phase SHALL take every decision of every part with the person in one `hash-it-out` session before it opens any change. It SHALL NOT plan one part and leave the others for another session. It SHALL save one synthesis that covers every part, and SHALL then open the changes from it, each linking the synthesis and the other changes, to be built in the background as `work-order dispatch` says. An intention with one part SHALL keep the flow it has, and this rule SHALL NOT turn on any runner.
+When an intention has several parts to resolve, so that it would open more than one change, the plan phase SHALL take every decision of every part with the person in one `hash-it-out` session before it opens any change. It SHALL NOT plan one part and leave the others for another session. It SHALL save one synthesis that covers every part, and SHALL then open the changes from it, each linking the synthesis and the other changes, to be built in the background as `work-order dispatch` says. A part is something worth delivering on its own: what each product builds of one functionality is one part, not several. An intention with one part SHALL keep the flow it has, and this rule SHALL NOT turn on any runner.
 
 #### Scenario Outline: an intention with the parts `<parts>` is decided in `<sessions>` session(s) and opens `<opened>` change(s) linked to `<linkedTo>`
 
@@ -626,6 +638,7 @@ When an intention has several parts to resolve, so that it would open more than 
   | -------------------------------------- | -------- | ---------- | ------ | ------------------ |
   | a bug, a redesign, tests and telemetry | 1        | 0          | 4      | the same synthesis |
   | a new behaviour                        | 1        | 1          | 1      | no synthesis       |
+  | a behaviour of the api and its page in the web | 1 | 1 | 1 | no synthesis |
 
 ### Requirement: What serves one run is deleted when that run ends
 
@@ -750,9 +763,9 @@ The plan instruction SHALL tell the agent to write three kinds of text and to ke
 
 ### Requirement: A change has one phase per workstream and a last one that joins them
 
-`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
 
-The plan instruction of a schema with workstreams SHALL tell the agent to write one phase per workstream the change touches, and to split the change in two when a workstream would need two phases, because they are two different things. It SHALL say that the phases are built in parallel, each in memory, once the signatures they share are written; that each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework; and that the last phase joins the parts and holds every test that needs two workstreams.
+The plan instruction of a schema with workstreams SHALL tell the agent to write one phase per workstream the change touches, one per workstream of each product in a change of several, and, while planning, to split the change in two when a workstream would need two phases, because they are two different things. Once the plan is approved, it SHALL tell the agent that what a workstream still needs joins its phase, because the number of changes no longer moves. It SHALL say that the phases are built in parallel, each in memory, once the signatures they share are written; that each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework; and that the last phase joins the parts and holds every test that needs two workstreams.
 
 #### Scenario Outline: the plan instruction of `<schema>` says `<teaching>`
 
@@ -772,6 +785,10 @@ The plan instruction of a schema with workstreams SHALL tell the agent to write 
   | clean-react   | the phases are built in parallel, in memory, over shared signatures |
   | clean-react   | each phase starts from its tests                                    |
   | clean-react   | the last phase joins the parts                                      |
+  | clean-backend | a change of several products has one phase per workstream of each |
+  | clean-backend | once approved, what a workstream still needs joins its phase |
+  | clean-react | a change of several products has one phase per workstream of each |
+  | clean-react | once approved, what a workstream still needs joins its phase |
 
 ### Requirement: Nothing waits for the person with a machine on
 
@@ -793,3 +810,42 @@ The plan phase SHALL ask for everything that needs the person while it plans, an
   | an opinion on something they have to see  | over a spike, a screenshot, a video or the preview of the branch              |
   | a sign-in that comes back to the browser  | while planning, with the person present                                      |
   | a sign-in, and the person is away         | as an open question that says what to do and where, and the session ends     |
+
+### Requirement: The approval fixes the scenarios and the number of changes
+
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+
+The plan skill SHALL say that how many changes an intention needs is not known before planning, and that the person's approval fixes two things: the scenarios of the delta specs, which are what done means, and the cut, which is how many changes there are. After the approval neither SHALL move without the person.
+
+#### Scenario Outline: the approval fixes `<fixed>`
+
+- **GIVEN** the plan skill the package installs <!-- planSkill -->
+- **WHEN** the agent reads what the approval fixes <!-- agentReadsApproval -->
+- **THEN** it says that the approval fixes `<fixed>`, as `<meaning>` <!-- approvalFixes -->
+
+##### Examples:
+
+  | fixed                 | meaning                                              |
+  | --------------------- | ---------------------------------------------------- |
+  | the scenarios         | what done means                                      |
+  | the number of changes | known before building, and it does not move afterwards |
+
+### Requirement: A change of several products carries the walk of its crossing
+
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+
+When a change names several products that build code, its plan SHALL carry a procedure of topic `local-walk` tagged `@env:local`. Its steps SHALL carry out every approved scenario that crosses from one product to another, from where a user starts it to where it ends, each with the result it leaves. Every product SHALL be served by its `local-run` procedure in development mode, each one calling the real local one beside it, and none SHALL be replaced by a double. When the change lists screens, these steps SHALL join the walk of the app.
+
+#### Scenario Outline: a change of `<products>` that lists `<screens>` screen(s) carries `<walk>`
+
+- **GIVEN** an intention whose change names the products `<products>` and lists `<screens>` screen(s) <!-- intentionNamingProducts -->
+- **WHEN** the plan phase writes the first proposal <!-- writeFirstProposal -->
+- **THEN** the plan carries `<walk>` <!-- planCarriesWalk -->
+
+##### Examples:
+
+  | products    | screens | walk                                               |
+  | ----------- | ------- | -------------------------------------------------- |
+  | api, worker | 0       | the walk of the crossing                           |
+  | api, web    | 1       | the walk of the app with the steps of the crossing |
+  | api         | 0       | no walk                                            |

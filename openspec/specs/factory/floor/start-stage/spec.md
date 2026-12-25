@@ -56,3 +56,26 @@ When the agent running `factory stage start` exposes its session, starting the s
   | -------- | ----------- | ------ |
   | off      | session s-1 | s-1    |
   | off      | nothing     | nobody |
+
+### Requirement: A stage of a change of several products prepares each one
+
+`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+
+When `factory stage start` starts a phase of a change that names several products, it SHALL prepare every one of them, generate the tests of each product's delta specs in that product, and print the products it opened. It SHALL print the module checks of the products the phase builds, or of all of them when the phase names no workstream.
+
+#### Scenario Outline: a phase that builds `<workstream>` in a change of `<products>` prints `<checks>`
+
+- **GIVEN** a ready change of the products `<products>`, each with a delta spec of its module `billing` <!-- changeOfProducts -->
+- **AND** its next phase builds `<workstream>` <!-- phaseBuilds -->
+- **WHEN** the stage is started <!-- stageStarted -->
+- **THEN** it prints the products `<products>` <!-- printsProducts -->
+- **AND** it prints the module checks `<checks>` <!-- printsModuleChecks -->
+- **AND** each product of `<products>` holds the generated tests of its own spec <!-- productsHoldTests -->
+
+##### Examples:
+
+  | products | workstream     | checks                          |
+  | -------- | -------------- | ------------------------------- |
+  | api, web | api/app-domain | ...@api/billing                 |
+  | api, web | web/app-domain | ...@web/billing                 |
+  | api, web | none           | ...@api/billing, ...@web/billing |
