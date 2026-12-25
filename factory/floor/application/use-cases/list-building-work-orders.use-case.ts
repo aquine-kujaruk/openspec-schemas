@@ -6,7 +6,7 @@ type Validation = { schema: string; ready: boolean };
 type BuildingWorkOrder = {
   name: string;
   schema: string;
-  product?: string;
+  products: string[];
   plan: ReturnType<typeof parsePlan>;
   builds: boolean;
 };
@@ -25,11 +25,11 @@ export class ListBuildingWorkOrdersUseCase {
   ): Promise<BuildingWorkOrder[]> {
     const found: BuildingWorkOrder[] = [];
 
-    for (const { name, plan, product } of this.orders.listStarted(root)) {
+    for (const { name, plan, products } of this.orders.listStarted(root)) {
       const verdict = await validate(name);
       if (!verdict?.ready) continue;
 
-      found.push({ name, schema: verdict.schema, product, plan: parsePlan(plan), builds: await builds(verdict.schema) });
+      found.push({ name, schema: verdict.schema, products, plan: parsePlan(plan), builds: await builds(verdict.schema) });
     }
 
     return found;

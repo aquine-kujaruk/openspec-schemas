@@ -483,10 +483,52 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       // Then the write is `refused`
       await steps.writeVerdict('refused')
     })
+
+    // Line 134
+    test('with a change of `api, web` in implementation, writing `apps/api/src/orders/domain/order.entity.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, web at apps/web, worker at apps/worker`
+      await steps.projectDeclaresProducts('api at apps/api, web at apps/web, worker at apps/worker')
+      // And a change of the product `api, web` in implementation
+      await steps.changeOfProductInImplementation('api, web')
+      // When an agent is about to write `apps/api/src/orders/domain/order.entity.ts`
+      await steps.aboutToWrite('apps/api/src/orders/domain/order.entity.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 134
+    test('with a change of `api, web` in implementation, writing `apps/web/src/orders/domain/order.entity.ts` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, web at apps/web, worker at apps/worker`
+      await steps.projectDeclaresProducts('api at apps/api, web at apps/web, worker at apps/worker')
+      // And a change of the product `api, web` in implementation
+      await steps.changeOfProductInImplementation('api, web')
+      // When an agent is about to write `apps/web/src/orders/domain/order.entity.ts`
+      await steps.aboutToWrite('apps/web/src/orders/domain/order.entity.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 134
+    test('with a change of `api, web` in implementation, writing `apps/worker/src/billing/domain/charge.entity.ts` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api at apps/api, web at apps/web, worker at apps/worker`
+      await steps.projectDeclaresProducts('api at apps/api, web at apps/web, worker at apps/worker')
+      // And a change of the product `api, web` in implementation
+      await steps.changeOfProductInImplementation('api, web')
+      // When an agent is about to write `apps/worker/src/billing/domain/charge.entity.ts`
+      await steps.aboutToWrite('apps/worker/src/billing/domain/charge.entity.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
   })
 
   describe('Rule: A write the policy already resolved reads no work order', () => {
-    // Line 155
+    // Line 158
     test('a write to `openspec/specs/a.md` reads the work orders `0` time(s)', async () => {
       const steps = createSteps()
 
@@ -502,7 +544,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.workOrdersRead('0')
     })
 
-    // Line 155
+    // Line 158
     test('a write to `README.md` reads the work orders `0` time(s)', async () => {
       const steps = createSteps()
 
@@ -518,7 +560,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.workOrdersRead('0')
     })
 
-    // Line 155
+    // Line 158
     test('a write to `src/orders/domain/order.entity.ts` reads the work orders `1` time(s)', async () => {
       const steps = createSteps()
 
@@ -534,7 +576,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.workOrdersRead('1')
     })
 
-    // Line 168
+    // Line 171
     test('with `rules at schemas` restricted, a write to `schemas/clean-backend/schema.ts` reads the work orders `1` time(s)', async () => {
       const steps = createSteps()
 
@@ -552,7 +594,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.workOrdersRead('1')
     })
 
-    // Line 168
+    // Line 171
     test('with `rules at schemas` restricted, a write to `README.md` reads the work orders `0` time(s)', async () => {
       const steps = createSteps()
 
@@ -572,7 +614,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
   })
 
   describe('Rule: A project protects more of its tree and unprotects none', () => {
-    // Line 187
+    // Line 190
     test('with `infra/terraform` added, writing `infra/terraform/main.tf` is `refused`', async () => {
       const steps = createSteps()
 
@@ -588,7 +630,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 187
+    // Line 190
     test('with `nothing` added, writing `infra/terraform/main.tf` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -604,7 +646,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 199
+    // Line 202
     test('removing `consolidated procedures` leaves `openspec/runbooks/diagnose/logs.md` `refused`', async () => {
       const steps = createSteps()
 
@@ -622,7 +664,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
   })
 
   describe('Rule: A project restricts parts of its tree to a change in implementation', () => {
-    // Line 218
+    // Line 221
     test('with `rules at schemas` restricted and `0` change(s) of `none` in implementation, writing `schemas/clean-backend/schema.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -638,7 +680,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 218
+    // Line 221
     test('with `rules at schemas` restricted and `1` change(s) of `spec-plan` in implementation, writing `schemas/clean-backend/schema.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -654,7 +696,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 218
+    // Line 221
     test('with `rules at schemas` restricted and `1` change(s) of `clean-backend` in implementation, writing `schemas/clean-backend/schema.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -670,7 +712,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 218
+    // Line 221
     test('with `rules at schemas` restricted and `0` change(s) of `none` in implementation, writing `README.md` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -686,7 +728,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 218
+    // Line 221
     test('with `skills at .claude/skills` restricted and `1` change(s) of `clean-backend` in implementation, writing `.claude/skills/plan/SKILL.md` is `refused`', async () => {
       const steps = createSteps()
 
@@ -702,7 +744,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 233
+    // Line 236
     test('a refused write to the restricted `schemas/clean-backend/schema.ts` names `rules` and the `plan` phase', async () => {
       const steps = createSteps()
 
@@ -722,7 +764,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
   })
 
   describe('Rule: A legacy product\'s folder opens only to a change that names it and builds no product code', () => {
-    // Line 251
+    // Line 254
     test('with a change of `api` in implementation, writing `apps/api-legacy/src/main.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -736,7 +778,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 251
+    // Line 254
     test('with a change of `api-legacy` in implementation, writing `apps/api-legacy/src/main.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -750,7 +792,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 251
+    // Line 254
     test('with a change of `api-legacy` in implementation, writing `apps/api/src/desk/domain/desk.entity.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -764,7 +806,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 251
+    // Line 254
     test('with a change of `api` in implementation, writing `apps/api/src/desk/domain/desk.entity.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -778,7 +820,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 264
+    // Line 267
     test('a refused write to `apps/api-legacy/src/main.ts` says the product is legacy', async () => {
       const steps = createSteps()
 
@@ -794,7 +836,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
   })
 
   describe('Rule: A test outside the declared kinds is never written', () => {
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/domain/entities/order.entity.test.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -810,7 +852,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/domain/entities/order.entity.spec.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -826,7 +868,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/test/contract/orders.test.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -842,7 +884,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/test/unit/domain/entities/helper.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -858,7 +900,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/test/e2e/orders.test.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -874,7 +916,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/scripts/smoke.test.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -890,7 +932,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/tests/smoke.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -906,7 +948,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/jest.config.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -922,7 +964,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/test/unit/domain/entities/order.entity.test.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -938,7 +980,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/test/unit/domain/entities/order.fixture.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -954,7 +996,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/test/integration/orders-repository.test.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -970,7 +1012,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/test/integration/adapters/in-memory-order.adapter.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -986,7 +1028,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/test/integration/adapters/order.adapter.ts` is `refused`', async () => {
       const steps = createSteps()
 
@@ -1002,7 +1044,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/test/e2e/create-order.e2e.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -1018,7 +1060,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/shared/test/e2e/http.fixture.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -1034,7 +1076,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/e2e.config.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -1050,7 +1092,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `on` in `api`, writing `apps/api/src/orders/domain/entities/order.entity.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -1066,7 +1108,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 280
+    // Line 283
     test('with module packages `off` in `api`, writing `apps/api/src/orders/test/contract/orders.test.ts` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -1082,7 +1124,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 308
+    // Line 311
     test('the refused write of `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `not to move the file or rename it to pass`', async () => {
       const steps = createSteps()
 
@@ -1098,7 +1140,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.refusalTells('not to move the file or rename it to pass')
     })
 
-    // Line 308
+    // Line 311
     test('the refused write of `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `to say what it was proving and which kind proves it`', async () => {
       const steps = createSteps()
 
@@ -1114,7 +1156,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.refusalTells('to say what it was proving and which kind proves it')
     })
 
-    // Line 308
+    // Line 311
     test('the refused write of `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `to stop and have a separate agent review its reason`', async () => {
       const steps = createSteps()
 
@@ -1130,7 +1172,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.refusalTells('to stop and have a separate agent review its reason')
     })
 
-    // Line 308
+    // Line 311
     test('the refused write of `apps/api/src/orders/test/contract/orders.test.ts` tells the agent `to ask the person only if the reason stands`', async () => {
       const steps = createSteps()
 
@@ -1146,7 +1188,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.refusalTells('to ask the person only if the reason stands')
     })
 
-    // Line 308
+    // Line 311
     test('the refused write of `apps/api/jest.config.ts` tells the agent `not to move the file or rename it to pass`', async () => {
       const steps = createSteps()
 
@@ -1164,7 +1206,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
   })
 
   describe('Rule: A write is judged by the project its path stands in', () => {
-    // Line 329
+    // Line 332
     test('from a session started in another checkout, writing `src/orders/domain/order.entity.ts` in a checkout with `no factory` installed is `refused`', async () => {
       const steps = createSteps()
 
@@ -1180,7 +1222,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeJudgedBy('the session\'s factory')
     })
 
-    // Line 329
+    // Line 332
     test('from a session started in another checkout, writing `README.md` in a checkout with `no factory` installed is `allowed`', async () => {
       const steps = createSteps()
 
@@ -1196,7 +1238,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeJudgedBy('the session\'s factory')
     })
 
-    // Line 329
+    // Line 332
     test('from a session started in another checkout, writing `factory.config.ts` in a checkout with `no factory` installed is `refused`', async () => {
       const steps = createSteps()
 
@@ -1212,7 +1254,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeJudgedBy('the session\'s factory')
     })
 
-    // Line 329
+    // Line 332
     test('from a session started in another checkout, writing `src/orders/domain/order.entity.ts` in a checkout with `the session\'s version` installed is `refused`', async () => {
       const steps = createSteps()
 
@@ -1228,7 +1270,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeJudgedBy('the session\'s factory')
     })
 
-    // Line 329
+    // Line 332
     test('from a session started in another checkout, writing `README.md` in a checkout with `another version that refuses every write` installed is `refused`', async () => {
       const steps = createSteps()
 
@@ -1244,7 +1286,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeJudgedBy('the factory installed there')
     })
 
-    // Line 329
+    // Line 332
     test('from a session started in another checkout, writing `src/orders/domain/order.entity.ts` in a checkout with `another version that allows every write` installed is `allowed`', async () => {
       const steps = createSteps()
 
@@ -1260,7 +1302,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeJudgedBy('the factory installed there')
     })
 
-    // Line 329
+    // Line 332
     test('from a session started in another checkout, writing `src/orders/domain/order.entity.ts` in a checkout with `another version that fails` installed is `refused`', async () => {
       const steps = createSteps()
 
@@ -1276,7 +1318,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeJudgedBy('the session\'s factory')
     })
 
-    // Line 346
+    // Line 349
     test('the refused write of `src/orders/domain/order.entity.ts` in a checkout with `no factory` installed names that checkout', async () => {
       const steps = createSteps()
 
@@ -1290,7 +1332,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.refusalNamesThatCheckout()
     })
 
-    // Line 346
+    // Line 349
     test('the refused write of `README.md` in a checkout with `another version that refuses every write` installed names that checkout', async () => {
       const steps = createSteps()
 
@@ -1304,7 +1346,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.refusalNamesThatCheckout()
     })
 
-    // Line 357
+    // Line 360
     test('writing `src/orders/domain/order.entity.ts` in a folder that is `no project` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -1318,7 +1360,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 357
+    // Line 360
     test('writing `src/orders/domain/order.entity.ts` in a folder that is `a project that does not use the factory` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -1332,7 +1374,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
 
-    // Line 357
+    // Line 360
     test('writing `src/orders/domain/order.entity.ts` in a folder that is `the session\'s own checkout` is `refused`', async () => {
       const steps = createSteps()
 
@@ -1346,7 +1388,7 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('refused')
     })
 
-    // Line 357
+    // Line 360
     test('writing `README.md` in a folder that is `the session\'s own checkout` is `allowed`', async () => {
       const steps = createSteps()
 

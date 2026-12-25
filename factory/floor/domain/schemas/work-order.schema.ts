@@ -6,7 +6,7 @@ import { DrawingRevisionValueObject } from "../value-objects/drawing-revision.va
 export const WorkOrderSchema = z.object({
   name: z.string().min(1),
   process: z.string().min(1),
-  line: z.string().optional(),
+  lines: z.array(z.string()).default([]),
   plan: z.instanceof(PlanEntity),
   revisions: z.array(z.instanceof(DrawingRevisionValueObject)).default([]),
   feedback: z.array(z.instanceof(FeedbackValueObject)).default([]),

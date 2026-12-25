@@ -6,10 +6,10 @@ const folders = { Decision: "openspec/adr", Procedure: "openspec/runbooks" };
 const procedures = new Map<string, { file: string }>();
 const origin = "2026-11-28-add-order";
 
-function standardizer(decision: string, product?: string, url?: string) {
+function standardizer(decision: string, product?: string | string[], url?: string) {
   const plan = parsePlan(`# Work order\n\n## Architecture decisions\n\n${decision}\n`);
 
-  return new StandardizationAggregate({ workOrder: "add-order", origin: { name: origin, url }, line: product, decisions: plan.decisions, procedures: [] });
+  return new StandardizationAggregate({ workOrder: "add-order", origin: { name: origin, url }, lines: [product ?? []].flat(), decisions: plan.decisions, procedures: [] });
 }
 
 describe("standardizing a work order", () => {
@@ -28,6 +28,18 @@ describe("standardizing a work order", () => {
     expect(result[0]!.after).toContain(`@origin:${origin} @applies:factories`);
     expect(result[0]!.after).toContain("**Why** To identify the order.");
     expect(result[0]!.after).not.toContain("Regenerate identifiers");
+  });
+
+  it("keeps a modified decision of a change of several products in its file, unless its tag names another product", () => {
+    const path = "openspec/adr/api/product/orders.md";
+    const work = { folders, standing: { decisions: new Map([["order-id", { file: path }]]), procedures } };
+    const before = "# orders\n\n### Decision: order-id · Identifier\n\n@origin:2026-11-01-earlier @applies:api\n\nThe order has an identity.\n";
+    const modified = (tag: string) => standardizer(`### Decision: order-id · Order identity\n\n@modifies:order-id @topic:orders @area:product @applies:api${tag}\n\nThe identity is stable.`, ["api", "web"])
+      .standardize(work, new Map([[path, before], ["openspec/adr/web/product/orders.md", null]]))
+      .map(({ path, after }) => [path, after?.includes("The identity is stable.") ?? false]);
+
+    expect(modified("")).toEqual([[path, true]]);
+    expect(modified(" @product:web")).toEqual([[path, false], ["openspec/adr/web/product/orders.md", true]]);
   });
 
   it("renames an existing decision in place and preserves its text", () => {

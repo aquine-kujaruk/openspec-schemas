@@ -23,9 +23,9 @@ export class StandardizeWorkOrderUseCase {
     return StandardizationAggregate.certificateHold(certificate, digest);
   }
 
-  async execute({ name, product }: ClosingOrder, origin: OriginParams): Promise<StandingChange[]> {
+  async execute({ name, products }: ClosingOrder, origin: OriginParams): Promise<StandingChange[]> {
     const plan = parsePlan(await this.orders.readPlan(name));
-    const standardizer = new StandardizationAggregate({ workOrder: name, origin, line: product, decisions: plan.decisions, procedures: plan.procedures });
+    const standardizer = new StandardizationAggregate({ workOrder: name, origin, lines: products, decisions: plan.decisions, procedures: plan.procedures });
     const standard = await this.orders.listStanding();
 
     const snapshots = await Promise.all(standardizer.filesToRead(standard).map(async (path) =>

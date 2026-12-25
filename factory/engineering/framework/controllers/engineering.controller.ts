@@ -36,7 +36,7 @@ export class EngineeringController extends BaseController {
     );
 
     if (products.length) {
-      lines.push("\nproducts (a change builds one, made with its schema)");
+      lines.push("\nproducts (a change names every one it builds, and builds each with its schema)");
       for (const { name, root, schema } of products) lines.push(`${name}\n  folder: ${root}\n  schema: ${schema}`);
     }
 

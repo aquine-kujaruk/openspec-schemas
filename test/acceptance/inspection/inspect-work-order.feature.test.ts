@@ -970,4 +970,114 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
   })
+
+  describe('Rule: A change of several products is verified by each product and by its crossing', () => {
+    // Line 295
+    test('in a change of `api, web` where `nothing` fails, the change is `verified`, feedback on `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `api, web`
+      await steps.builtChangeOfProducts('api, web')
+      // And the walk of its crossing `passed`
+      await steps.crossingWalk('passed')
+      // And `nothing` fails
+      await steps.productPartFails('nothing')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And feedback is raised on `nothing`
+      await steps.feedbackRaisedOn('nothing')
+    })
+
+    // Line 295
+    test('in a change of `api, web` where `nothing` fails, the change is `not verified`, feedback on `local-walk`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `api, web`
+      await steps.builtChangeOfProducts('api, web')
+      // And the walk of its crossing `was not carried out`
+      await steps.crossingWalk('was not carried out')
+      // And `nothing` fails
+      await steps.productPartFails('nothing')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `local-walk`
+      await steps.feedbackRaisedOn('local-walk')
+    })
+
+    // Line 295
+    test('in a change of `api, web` where `nothing` fails, the change is `not verified`, feedback on `local-walk` #2', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `api, web`
+      await steps.builtChangeOfProducts('api, web')
+      // And the walk of its crossing `failed`
+      await steps.crossingWalk('failed')
+      // And `nothing` fails
+      await steps.productPartFails('nothing')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `local-walk`
+      await steps.feedbackRaisedOn('local-walk')
+    })
+
+    // Line 295
+    test('in a change of `api, web` where `the check of api/app-domain` fails, the change is `not verified`, feedback on `api/app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `api, web`
+      await steps.builtChangeOfProducts('api, web')
+      // And the walk of its crossing `passed`
+      await steps.crossingWalk('passed')
+      // And `the check of api/app-domain` fails
+      await steps.productPartFails('the check of api/app-domain')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `api/app-domain`
+      await steps.feedbackRaisedOn('api/app-domain')
+    })
+
+    // Line 295
+    test('in a change of `api, web` where `the check of web/app-domain` fails, the change is `not verified`, feedback on `web/app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `api, web`
+      await steps.builtChangeOfProducts('api, web')
+      // And the walk of its crossing `passed`
+      await steps.crossingWalk('passed')
+      // And `the check of web/app-domain` fails
+      await steps.productPartFails('the check of web/app-domain')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `web/app-domain`
+      await steps.feedbackRaisedOn('web/app-domain')
+    })
+
+    // Line 295
+    test('in a change of `api, web` where `a scenario of web` fails, the change is `not verified`, feedback on `web/app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `api, web`
+      await steps.builtChangeOfProducts('api, web')
+      // And the walk of its crossing `passed`
+      await steps.crossingWalk('passed')
+      // And `a scenario of web` fails
+      await steps.productPartFails('a scenario of web')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `web/app-domain`
+      await steps.feedbackRaisedOn('web/app-domain')
+    })
+  })
 })

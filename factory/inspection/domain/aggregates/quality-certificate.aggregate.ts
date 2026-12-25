@@ -39,16 +39,18 @@ export class QualityCertificateAggregate {
     return this.unproved.length || this.unprovedTasks.length || this.failing.length || this.unexercised.length || this.review.state === AuditStateSchema.enum.incomplete ? "not verified" : "verified";
   }
 
-  feedbackFindings(prover: string): FindingParams[] {
+  /** One finding per failure, the unproved scenarios on the workstream that proves their spec. */
+  feedbackFindings(proverOf: (spec: string) => string): FindingParams[] {
     const source = "the verify phase";
     const { failing, unproved, unexercised, unprovedTasks } = this;
 
-    const proving = unproved.length && !failing.some(({ workstream }) => workstream === prover)
-      ? [{
-          source, names: prover,
-          findings: unproved.map(({ spec, scenario, result }) => `${spec}: ${scenario || "no generated test ran"} ${result}`),
-        }]
-      : [];
+    const proving = [...new Set(unproved.map(({ spec }) => proverOf(spec)))]
+      .filter((prover) => !failing.some(({ workstream }) => workstream === prover))
+      .map((prover) => ({
+        source, names: prover,
+        findings: unproved.filter(({ spec }) => proverOf(spec) === prover)
+          .map(({ spec, scenario, result }) => `${spec}: ${scenario || "no generated test ran"} ${result}`),
+      }));
 
     return [
       ...failing.map(({ workstream, output }) => ({ source, names: workstream, findings: [output] })),

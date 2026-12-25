@@ -38,7 +38,7 @@ export function createSteps() {
       { path: ".openspec.yaml", text: "schema: clean-backend\n" },
       ...Object.entries(deltas).map(([path, text]) => ({ path: `specs/${path}/spec.md`, text })),
     ]);
-    repository.seed([{ name: folder, created: origin.slice(0, 10), plan, findings: [], drawings: {}, deltas }]);
+    repository.seed([{ name: folder, created: origin.slice(0, 10), products: [], plan, findings: [], drawings: {}, deltas }]);
   };
 
   return {

@@ -137,7 +137,11 @@ export class PlantAdapter implements PlantAdapterInterface {
     const orders = new OpenSpecAdapter(root);
 
     const changes = orders.activeChanges(root)
-      .filter((name) => (orders.readChange(root, name)?.product ?? "") === product)
+      .filter((name) => {
+        const named = orders.readChange(root, name)?.products ?? [];
+
+        return named.length ? named.includes(product) : product === "";
+      })
       .flatMap((name) => fromSpecs(deltaSpecGlob(roots.productSpecs, "*", "*").replace("changes/*/", "changes/" + name + "/")));
 
     return [...new Set([...folders, ...fromSpecs(roots.productSpecs), ...changes])].sort();

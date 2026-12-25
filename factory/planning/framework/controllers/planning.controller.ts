@@ -118,7 +118,7 @@ export class PlanningController extends BaseController {
     const assess = new AssessWorkOrderUseCase(new WorkOrderAssessmentRepositoryImplementation(this.documents(root), this.decisions(), LinkedPlanAdapter.forProject(this.plant<PlantProducts>("products"))));
 
     const validation = new ValidateSaga({
-      processOf: (root, name) => this.loadProcess(root, assess.processName(root, name, this.schemaNames())),
+      processOf: (root, name) => this.loadProcess(root, assess.processName(root, name, this.schemaNames()), name),
       validate: assess.execute.bind(assess),
     });
 
@@ -285,8 +285,8 @@ export class PlanningController extends BaseController {
     return this.plant<PlantEngineering["schema"]>("schema").schemaNames();
   }
 
-  private static loadProcess(root: string, name: string): Promise<WorkOrderProcess> {
-    return this.plant<PlantEngineering["loadValidationProcess"]>("loadValidationProcess")(root, name);
+  private static loadProcess(root: string, process: string, name: string): Promise<WorkOrderProcess> {
+    return this.plant<PlantEngineering["loadValidationProcess"]>("loadValidationProcess")(root, process, this.documents(root).readChange(root, name)?.products);
   }
 
   private static schemaOf(root: string, name: string): string | undefined {

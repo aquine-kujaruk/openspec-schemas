@@ -21,7 +21,8 @@ export type EndToEndRecordResponse = z.infer<typeof EndToEndRecordResponseSchema
 export interface FinalInspectionAdapterInterface {
   load(name: string): Promise<FinalInspectionRecordResponse>;
   gauges(files: string[]): Promise<FileGaugeRecordResponse[]>;
-  run(args: string[]): Promise<InspectionRunResponse>;
+  /** Runs a command in the product `line`, or once in each product of the change, joined, when none is given. */
+  run(args: string[], line?: string): Promise<InspectionRunResponse>;
   endToEnd(): Promise<EndToEndRecordResponse[]>;
   findWorkstream(file: string): Promise<string | undefined>;
   audit(): Promise<string[]>;

@@ -30,8 +30,8 @@ export class InMemoryStandardizationRepository implements StandardizationReposit
   }
 
   async listOrders(): Promise<Order[]> {
-    return [...this.orders.values()].reverse().map(({ name, created, product }) => ({
-      name, created, product,
+    return [...this.orders.values()].reverse().map(({ name, created, products }) => ({
+      name, created, products,
     }));
   }
 

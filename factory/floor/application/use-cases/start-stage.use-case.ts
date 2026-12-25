@@ -3,7 +3,7 @@ import { WorkOrderAggregate } from "../../domain/aggregates/work-order.aggregate
 import type { WorkOrderRepositoryInterface } from "../repository-interfaces/work-order.repository-interface.ts";
 import type { StagePreparation, StageStartRepositoryInterface } from "../repository-interfaces/stage-start.repository-interface.ts";
 
-type Started = { state: "started"; phase: string; tasks: string[]; moduleChecks?: { scope: string; modules: string[] } }
+type Started = { state: "started"; phase: string; tasks: string[]; moduleChecks: { scope: string; modules: string[] }[] }
   | { state: "not ready" | "cannot start"; findings: string[] }
   | { state: "cannot validate"; message: string }
   | { state: "nothing to build" };
@@ -36,16 +36,18 @@ export class StartStageUseCase {
     const prepared = await this.setup.prepareStage(name, stage.title, preparation);
     if (!prepared.success) return { state: "cannot start", findings: [prepared.output] };
 
-    const modulePackages = preparation.modulePackages;
+    const built = stage.linesBuilt(preparation.lines);
+    const specs = order.revisions.map(({ drawing }) => drawing);
+    // A change of one product keeps its modules as they are read; in one of several each spec is under its product.
+    const crosses = order.lines.length > 1;
 
     return {
       state: "started",
       phase: stage.title,
       tasks: stage.operations.filter(({ done }) => !done).map(({ text }) => text),
-      ...(modulePackages ? { moduleChecks: {
-        scope: modulePackages.scope,
-        modules: stage.modulesTouched(modulePackages.modulesFolder, order.revisions.map(({ drawing }) => drawing)),
-      } } : {}),
+      moduleChecks: preparation.modulePackages
+        .filter(({ line }) => !crosses || built.includes(line))
+        .map(({ line, scope, modulesFolder }) => ({ scope, modules: stage.modulesTouched(modulesFolder, specs, crosses ? line : undefined) })),
     };
   }
 }

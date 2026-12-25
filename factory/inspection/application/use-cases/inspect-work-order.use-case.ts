@@ -1,3 +1,4 @@
+import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 import { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
 import { FinalInspectionEntity } from "../../domain/entities/final-inspection.entity.ts";
 import type { CheckFailureParams, QualityCertificateParams } from "../../domain/schemas/quality-certificate.schema.ts";
@@ -48,7 +49,7 @@ export class InspectWorkOrderUseCase {
 
     await this.records.saveCertificate(certificate);
 
-    return { certificate, feedback: certificate.feedbackFindings(inspection.prover) };
+    return { certificate, feedback: certificate.feedbackFindings((spec) => inspection.proverOf(spec)) };
   }
 
   private async inspectWorkstreams(inspection: FinalInspectionEntity): Promise<CheckFailureParams[]> {
@@ -65,9 +66,10 @@ export class InspectWorkOrderUseCase {
         continue;
       }
 
-      const check = await this.records.runCheck(next.id);
+      const center = WorkCenterValueObject.named(next.id);
+      const check = await this.records.runCheck(center);
       const tests: ResourceRunParams[] = [];
-      for (const kind of inspection.testKinds(next)) tests.push(await this.records.runTests(kind));
+      for (const kind of inspection.testKinds(next)) tests.push(await this.records.runTests(kind, center));
       const broken = inspection.brokenRun(check, tests);
       if (!broken) continue;
 

@@ -407,10 +407,64 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       // Then finishing is `allowed`
       await steps.finishVerdict('allowed')
     })
+
+    // Line 140
+    test('a change of `api, web` whose last phase builds `api/app-domain`, finishing while `api` fails, is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api, web, worker`
+      await steps.projectDeclaresProducts('api, web, worker')
+      // And a change of the products `api, web` in implementation, whose last phase builds `api/app-domain`
+      await steps.changeOfProductsBuilding('api, web', 'api/app-domain')
+      // And the checks of the product `api` fail
+      await steps.productChecksFail('api')
+      // And the change is at `last phase done, verified`
+      await steps.changeAtStage('last phase done, verified')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+    })
+
+    // Line 140
+    test('a change of `api, web` whose last phase builds `web/app-domain`, finishing while `web` fails, is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api, web, worker`
+      await steps.projectDeclaresProducts('api, web, worker')
+      // And a change of the products `api, web` in implementation, whose last phase builds `web/app-domain`
+      await steps.changeOfProductsBuilding('api, web', 'web/app-domain')
+      // And the checks of the product `web` fail
+      await steps.productChecksFail('web')
+      // And the change is at `last phase done, verified`
+      await steps.changeAtStage('last phase done, verified')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+    })
+
+    // Line 140
+    test('a change of `api, web` whose last phase builds `web/app-domain`, finishing while `worker` fails, is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api, web, worker`
+      await steps.projectDeclaresProducts('api, web, worker')
+      // And a change of the products `api, web` in implementation, whose last phase builds `web/app-domain`
+      await steps.changeOfProductsBuilding('api, web', 'web/app-domain')
+      // And the checks of the product `worker` fail
+      await steps.productChecksFail('worker')
+      // And the change is at `last phase done, verified`
+      await steps.changeAtStage('last phase done, verified')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+    })
   })
 
   describe('Rule: A phase that waits on a helper or on the person lets the main agent yield', () => {
-    // Line 146
+    // Line 160
     test('finishing with checks that `pass` while the phase waits on `nothing` is `refused`', async () => {
       const steps = createSteps()
 
@@ -426,7 +480,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.gateDirectsTo('continue phase one')
     })
 
-    // Line 146
+    // Line 160
     test('finishing with checks that `pass` while the phase waits on `a helper` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -442,7 +496,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.gateDirectsTo('waits on a helper')
     })
 
-    // Line 146
+    // Line 160
     test('finishing with checks that `pass` while the phase waits on `the person` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -458,7 +512,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.gateDirectsTo('waits on the person')
     })
 
-    // Line 146
+    // Line 160
     test('finishing with checks that `fail` while the phase waits on `the person` is `refused`', async () => {
       const steps = createSteps()
 
@@ -476,7 +530,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
   })
 
   describe('Rule: A failure is reported once while a helper builds the phase', () => {
-    // Line 166
+    // Line 180
     test('failing checks already reported `no` while a helper builds make finishing `refused`', async () => {
       const steps = createSteps()
 
@@ -496,7 +550,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.failedAttemptsCounted('2')
     })
 
-    // Line 166
+    // Line 180
     test('failing checks already reported `yes` while a helper builds make finishing `allowed`', async () => {
       const steps = createSteps()
 
@@ -518,7 +572,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
   })
 
   describe('Rule: A wait ends when what it waited on is done', () => {
-    // Line 186
+    // Line 200
     test('after `nothing`, the main agent finishing is `allowed`', async () => {
       const steps = createSteps()
 
@@ -534,7 +588,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('allowed')
     })
 
-    // Line 186
+    // Line 200
     test('after `a helper finished with checks passing`, the main agent finishing is `refused`', async () => {
       const steps = createSteps()
 
@@ -550,7 +604,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('refused')
     })
 
-    // Line 186
+    // Line 200
     test('after `nothing`, the main agent finishing is `allowed` #2', async () => {
       const steps = createSteps()
 
@@ -566,7 +620,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('allowed')
     })
 
-    // Line 186
+    // Line 200
     test('after `the awaited task was ticked`, the main agent finishing is `refused`', async () => {
       const steps = createSteps()
 
@@ -584,7 +638,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
   })
 
   describe('Rule: The gate holds only the session that started the stage', () => {
-    // Line 206
+    // Line 220
     test('a stage started by `session s-1` holds the session `session s-1`: `refused`', async () => {
       const steps = createSteps()
 
@@ -600,7 +654,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('refused')
     })
 
-    // Line 206
+    // Line 220
     test('a stage started by `session s-1` holds the session `session s-2`: `allowed`', async () => {
       const steps = createSteps()
 
@@ -616,7 +670,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('allowed')
     })
 
-    // Line 206
+    // Line 220
     test('a stage started by `nobody` holds the session `session s-2`: `refused`', async () => {
       const steps = createSteps()
 
@@ -632,7 +686,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('refused')
     })
 
-    // Line 206
+    // Line 220
     test('a stage started by `session s-1` holds the session `session s-2`: `allowed` #2', async () => {
       const steps = createSteps()
 
@@ -650,7 +704,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
   })
 
   describe('Rule: A turn does not end with a decision GitHub lacks', () => {
-    // Line 226
+    // Line 240
     test('the `main` agent finishing with a `being planned` change that is `published` in `GitHub` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -662,7 +716,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('allowed')
     })
 
-    // Line 226
+    // Line 240
     test('the `main` agent finishing with a `being planned` change that is `unpublished` in `GitHub` is `refused`', async () => {
       const steps = createSteps()
 
@@ -674,7 +728,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('refused')
     })
 
-    // Line 226
+    // Line 240
     test('the `helper` agent finishing with a `being planned` change that is `unpublished` in `GitHub` is `allowed`', async () => {
       const steps = createSteps()
 
@@ -686,7 +740,7 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('allowed')
     })
 
-    // Line 226
+    // Line 240
     test('the `main` agent finishing with a `being planned` change that is `unpublished` in `the local folder` is `allowed`', async () => {
       const steps = createSteps()
 

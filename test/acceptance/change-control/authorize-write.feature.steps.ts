@@ -56,7 +56,7 @@ export function createSteps() {
   let releasedOrderReads = 0;
   let made = "clean-backend";
   let active: string | undefined;
-  let line: string | undefined;
+  let named: string[] = [];
   let declared: Array<LineParams & { process: string }> = [];
   let implicitRoots = configuredRoots;
   const additions: unknown[] = [];
@@ -80,7 +80,7 @@ export function createSteps() {
       name: i === 0 && active ? active : `change-${i + 1}`,
       process: made,
       builds: made !== "spec-plan",
-      line,
+      lines: named,
     }));
     authorization = await new AuthorizeWriteSaga({
       prepare: () => authorize.prepare(files),
@@ -125,11 +125,11 @@ export function createSteps() {
       });
     },
     changeOfProductInImplementation(changeProduct: string): void {
-      const product = declared.find(({ name }) => name === changeProduct);
-      expect(product, changeProduct).toBeDefined();
+      named = changeProduct.split(", ");
+      const [first, ...others] = named.map((name) => declared.find((product) => product.name === name));
+      expect(others.concat(first).every((product) => product !== undefined), changeProduct).toBe(true);
       building = 1;
-      line = changeProduct;
-      made = product!.process;
+      made = first!.process;
     },
     projectRestrictsArea(restricted: string): void {
       const declaration = /^(.+) at (\S+)$/.exec(restricted);

@@ -7,7 +7,8 @@ const DecisionRevisionSchema = z.custom<BlockParams>((block) => typeof block ===
 export const StandardizationSchema = z.object({
   workOrder: z.string().min(1),
   origin: OriginSchema,
-  line: z.string().default(""),
+  // The products the change builds; none when the project declares none.
+  lines: z.array(z.string()).default([]),
   decisions: z.array(DecisionRevisionSchema),
   procedures: z.array(DecisionRevisionSchema),
 });

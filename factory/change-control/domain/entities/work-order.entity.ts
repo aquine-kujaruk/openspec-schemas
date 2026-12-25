@@ -6,13 +6,13 @@ export class WorkOrderEntity {
   readonly name!: string;
   readonly process!: string;
   readonly builds!: boolean;
-  readonly line?: string;
+  readonly lines!: string[];
 
   constructor(props: WorkOrderParams) {
     validateSchema(this, WorkOrderSchema, props);
   }
 
   admits(line?: LineEntity): boolean {
-    return line ? this.line === line.name && !(line.legacy && this.builds) : this.builds;
+    return line ? this.lines.includes(line.name) && !(line.legacy && this.builds) : this.builds;
   }
 }

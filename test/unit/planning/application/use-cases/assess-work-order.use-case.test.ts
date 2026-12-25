@@ -14,7 +14,7 @@ const setup = (judge: Judge | null, requests: JudgementRequestParams[]) => {
   const key = (model: string, r: JudgementRequestParams) => `${model}|${r.block}|${r.instructions}|${r.state}`;
   let seen: Candidate["judged"] | undefined;
   const records: WorkOrderAssessmentRepositoryInterface = {
-    findWorkOrder: (_root, name) => ({ name, dir: "/c", schema: "spec-plan", plan: PLAN, noBehaviour: true, deltaSpecs: [], linked: [] }),
+    findWorkOrder: (_root, name) => ({ name, dir: "/c", schema: "spec-plan", plan: PLAN, noBehaviour: true, deltaSpecs: [], products: [], linked: [] }),
     findLinks: async () => null,
     listWorkOrders: () => ["c"],
     listStanding: () => ({ decisions: new Map(), procedures: new Map() }),
@@ -27,6 +27,7 @@ const setup = (judge: Judge | null, requests: JudgementRequestParams[]) => {
     records: [".openspec.yaml"],
     products: {},
     workstreams: [],
+    spikes: [],
     validator: {
       judgements: () => requests,
       ready: (c) => {

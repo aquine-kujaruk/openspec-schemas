@@ -42,8 +42,10 @@ export type Candidate = {
   change: ChangeParams;
   plan: PlanParams;
   consolidated: ConsolidatedParams;
+  /** The workstreams a task may name, each after its product when the change builds several: `api/app-domain`. */
   workstreams: string[];
-  spike?: string;
+  /** The workstreams that build the approved spikes: one per web product of the change. */
+  spikes: string[];
   judged: JudgedParams;
 };
 

@@ -477,10 +477,38 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       // Then the decision `money-in-cents` is consolidated in `openspec/adr/api/product/money.md`
       await steps.decisionConsolidatedIn('money-in-cents', 'openspec/adr/api/product/money.md')
     })
+
+    // Line 223
+    test('in a change of `api, web`, `money-in-cents` tagged `@product:web` is consolidated in `openspec/adr/web/product/money.md`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api, web, worker`
+      await steps.projectDeclaresProducts('api, web, worker')
+      // And a verified change `add-orders` of the products `api, web` whose plan adds the decision `money-in-cents` tagged `@product:web` in the area `product` and topic `money`
+      await steps.verifiedChangeOfProductsAddsDecision('add-orders', 'api, web', 'money-in-cents', '@product:web', 'product', 'money')
+      // When the change `add-orders` is archived on `2026-12-25`
+      await steps.archiveChange('add-orders', '2026-12-25')
+      // Then the decision `money-in-cents` is consolidated in `openspec/adr/web/product/money.md`
+      await steps.decisionConsolidatedIn('money-in-cents', 'openspec/adr/web/product/money.md')
+    })
+
+    // Line 223
+    test('in a change of `api, web`, `money-in-cents` tagged `none` is consolidated in `openspec/adr/product/money.md`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api, web, worker`
+      await steps.projectDeclaresProducts('api, web, worker')
+      // And a verified change `add-orders` of the products `api, web` whose plan adds the decision `money-in-cents` tagged `none` in the area `product` and topic `money`
+      await steps.verifiedChangeOfProductsAddsDecision('add-orders', 'api, web', 'money-in-cents', 'none', 'product', 'money')
+      // When the change `add-orders` is archived on `2026-12-25`
+      await steps.archiveChange('add-orders', '2026-12-25')
+      // Then the decision `money-in-cents` is consolidated in `openspec/adr/product/money.md`
+      await steps.decisionConsolidatedIn('money-in-cents', 'openspec/adr/product/money.md')
+    })
   })
 
   describe('Rule: A consolidated decision keeps who took it', () => {
-    // Line 229
+    // Line 240
     test('a `decision` tagged `@by:person` consolidates tagged `@by:person`', async () => {
       const steps = createSteps()
 
@@ -492,7 +520,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.consolidatedKindTagged('decision', 'money-in-cents', '@by:person')
     })
 
-    // Line 229
+    // Line 240
     test('a `procedure` tagged `@by:agent` consolidates tagged `@by:agent`', async () => {
       const steps = createSteps()
 
@@ -504,7 +532,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.consolidatedKindTagged('procedure', 'prod-logs', '@by:agent')
     })
 
-    // Line 229
+    // Line 240
     test('a `requirement` tagged `@by:person` consolidates tagged `@by:person`', async () => {
       const steps = createSteps()
 
@@ -518,7 +546,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: Archiving a change of GitHub names the issues its pull request closes', () => {
-    // Line 246
+    // Line 257
     test('archiving a change whose publication `works` leaves it `archived` and prints `Closes #46, closes #47, closes #48`', async () => {
       const steps = createSteps()
 
@@ -530,7 +558,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.changePlaceAndLine('archived', 'Closes #46, closes #47, closes #48')
     })
 
-    // Line 246
+    // Line 257
     test('archiving a change whose publication `fails` leaves it `active` and prints `add-orders could not be published`', async () => {
       const steps = createSteps()
 
@@ -544,7 +572,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
   })
 
   describe('Rule: A change of GitHub is archived in GitHub', () => {
-    // Line 262
+    // Line 273
     test('archiving a change that lives in `GitHub` with `every spike in a commit` leaves it `archived` and its files `only in GitHub`', async () => {
       const steps = createSteps()
 
@@ -556,7 +584,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.changeAndFilesAre('archived', 'only in GitHub')
     })
 
-    // Line 262
+    // Line 273
     test('archiving a change that lives in `GitHub` with `a spike in no commit` leaves it `still active` and its files `where they were`', async () => {
       const steps = createSteps()
 
@@ -568,7 +596,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.changeAndFilesAre('still active', 'where they were')
     })
 
-    // Line 262
+    // Line 273
     test('archiving a change that lives in `GitHub` with `issues that give back another text` leaves it `still active` and its files `where they were`', async () => {
       const steps = createSteps()
 
@@ -580,7 +608,7 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.changeAndFilesAre('still active', 'where they were')
     })
 
-    // Line 262
+    // Line 273
     test('archiving a change that lives in `the local folder` with `every spike in a commit` leaves it `archived` and its files `in the repository\'s archive`', async () => {
       const steps = createSteps()
 

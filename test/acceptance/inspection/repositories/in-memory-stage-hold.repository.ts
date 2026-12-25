@@ -1,3 +1,4 @@
+import type { WorkCenterParams } from "../../../../factory/shared/domain/schemas/work-center.schema.ts";
 import type { StageHoldRepositoryInterface } from "../../../../factory/inspection/application/repository-interfaces/stage-hold.repository-interface.ts";
 import type { ResourceRunParams } from "../../../../factory/inspection/domain/schemas/inspect-work-order.schema.ts";
 import type { BuildingStageParams, StageRecordParams, StageWorkstream } from "../../../../factory/inspection/domain/schemas/stage-hold.schema.ts";
@@ -56,18 +57,20 @@ export class InMemoryStageHoldRepository implements StageHoldRepositoryInterface
     this.data.records.delete(name);
   }
 
-  private measure(stage: BuildingStageParams, target: string): ResourceRunParams {
-    this.runs.push({ line: stage.line, target });
-    return this.data.failedLines.has(stage.line ?? "")
+  /** A work center of a named product runs in that product and any other in the stage's. */
+  private measure(stage: BuildingStageParams, center: WorkCenterParams, target: string): ResourceRunParams {
+    const line = center.line ?? stage.line;
+    this.runs.push({ line, target });
+    return this.data.failedLines.has(line ?? "")
       ? { status: 1, output: "a rule is broken" }
       : { status: 0, output: "" };
   }
 
-  async runCheck(stage: BuildingStageParams, workstream: string): Promise<ResourceRunParams> {
-    return this.measure(stage, workstream);
+  async runCheck(stage: BuildingStageParams, center: WorkCenterParams): Promise<ResourceRunParams> {
+    return this.measure(stage, center, center.workstream);
   }
 
-  async runTests(stage: BuildingStageParams, kind: "unit" | "integration" | "acceptance"): Promise<ResourceRunParams> {
-    return this.measure(stage, kind);
+  async runTests(stage: BuildingStageParams, kind: "unit" | "integration" | "acceptance", center: WorkCenterParams): Promise<ResourceRunParams> {
+    return this.measure(stage, center, kind);
   }
 }

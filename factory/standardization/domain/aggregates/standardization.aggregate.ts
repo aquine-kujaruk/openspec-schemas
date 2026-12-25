@@ -16,7 +16,7 @@ const VERIFIED = "verified";
 export class StandardizationAggregate {
   readonly workOrder!: string;
   readonly origin!: OriginParams;
-  readonly line!: string;
+  readonly lines!: string[];
   readonly decisions!: BlockParams[];
   readonly procedures!: BlockParams[];
   private readonly proposed: Map<Kind, Map<string, StandingRecordEntity>>;
@@ -114,12 +114,17 @@ export class StandardizationAggregate {
     return first.rule === "not-validatable" ? first.message : `validation reports it not ready: ${first.message}`;
   }
 
+  /** The product whose folder keeps a decision: the change's own or, in one of several, the one its `@product` names; none when it binds them all. */
+  private lineOf(block: BlockParams): string | undefined {
+    return this.lines.length > 1 ? tagOf(block, "product")?.value : this.lines[0];
+  }
+
   private revisions(work: StandardWork) {
     const revise = (kind: Kind, blocks: BlockParams[]) => blocks.map((block) => {
       const standing = kind === "Decision" ? work.standing.decisions : work.standing.procedures;
 
       const home = () => [
-        work.folders[kind], kind === "Decision" ? this.line : "",
+        work.folders[kind], kind === "Decision" ? this.lineOf(block) ?? "" : "",
         tagOf(block, kind === "Decision" ? "area" : "purpose")?.value ?? "",
         `${tagOf(block, "topic")?.value}.md`,
       ].filter(Boolean).join("/");
@@ -127,7 +132,10 @@ export class StandardizationAggregate {
       const operation = operationsOf(block)[0]!;
       const from = operation.name !== "adds" && operation.value ? standing.get(operation.value)!.file : undefined;
 
-      const target = operation.name === "adds" || ((operation.name === "modifies" || operation.name === "replaces") && tagOf(block, "topic"))
+      // In a change of several products, a standing decision that names none of them stays in its file.
+      const stays = kind === "Decision" && this.lines.length > 1 && from !== undefined && !this.lineOf(block);
+
+      const target = operation.name === "adds" || (!stays && (operation.name === "modifies" || operation.name === "replaces") && tagOf(block, "topic"))
         ? home() : from;
 
       return { kind, block, operation, from, target };

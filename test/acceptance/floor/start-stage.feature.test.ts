@@ -90,4 +90,60 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.stageRecordsOwner('nobody')
     })
   })
+
+  describe('Rule: A stage of a change of several products prepares each one', () => {
+    // Line 56
+    test('a phase that builds `api/app-domain` in a change of `api, web` prints `...@api/billing`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of the products `api, web`, each with a delta spec of its module `billing`
+      await steps.changeOfProducts('api, web')
+      // And its next phase builds `api/app-domain`
+      await steps.phaseBuilds('api/app-domain')
+      // When the stage is started
+      await steps.stageStarted()
+      // Then it prints the products `api, web`
+      await steps.printsProducts('api, web')
+      // And it prints the module checks `...@api/billing`
+      await steps.printsModuleChecks('...@api/billing')
+      // And each product of `api, web` holds the generated tests of its own spec
+      await steps.productsHoldTests('api, web')
+    })
+
+    // Line 56
+    test('a phase that builds `web/app-domain` in a change of `api, web` prints `...@web/billing`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of the products `api, web`, each with a delta spec of its module `billing`
+      await steps.changeOfProducts('api, web')
+      // And its next phase builds `web/app-domain`
+      await steps.phaseBuilds('web/app-domain')
+      // When the stage is started
+      await steps.stageStarted()
+      // Then it prints the products `api, web`
+      await steps.printsProducts('api, web')
+      // And it prints the module checks `...@web/billing`
+      await steps.printsModuleChecks('...@web/billing')
+      // And each product of `api, web` holds the generated tests of its own spec
+      await steps.productsHoldTests('api, web')
+    })
+
+    // Line 56
+    test('a phase that builds `none` in a change of `api, web` prints `...@api/billing, ...@web/billing`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of the products `api, web`, each with a delta spec of its module `billing`
+      await steps.changeOfProducts('api, web')
+      // And its next phase builds `none`
+      await steps.phaseBuilds('none')
+      // When the stage is started
+      await steps.stageStarted()
+      // Then it prints the products `api, web`
+      await steps.printsProducts('api, web')
+      // And it prints the module checks `...@api/billing, ...@web/billing`
+      await steps.printsModuleChecks('...@api/billing, ...@web/billing')
+      // And each product of `api, web` holds the generated tests of its own spec
+      await steps.productsHoldTests('api, web')
+    })
+  })
 })

@@ -17,7 +17,10 @@ const { existsSync, readFileSync, rmSync } = new FileSystemAdapter();
 
 export type InspectionResources = {
   snapshot: FinalInspectionRecordResponse;
-  line?: string;
+  /** The products of the change, each checked and tested on its own; none when the project declares none. */
+  lines: string[];
+  /** The products among them whose schema has a rubric to review with. */
+  audited: string[];
   auditEnvironment: NodeJS.ProcessEnv;
   findWorkstream(file: string): string | undefined;
 };
@@ -37,21 +40,31 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     return FinalInspectionRecordResponseSchema.parse(this.resources.snapshot);
   }
 
-  private get selection(): string[] {
-    return this.resources.line ? ["--product", this.resources.line] : [];
+  /** The arguments that select each of `lines`, or the project itself when it declares no products. */
+  private static selections(lines: string[]): string[][] {
+    return lines.length ? lines.map((line) => ["--product", line]) : [[]];
   }
 
   async gauges(files: string[]): Promise<FileGaugeRecordResponse[]> {
     const report = join(cacheDir(this.root), "evidence.json");
-    rmSync(report, { force: true });
+    const results: FileGaugeRecordResponse[] = [];
 
-    if (this.resources.snapshot.repository)
-      capture("pnpm", ["exec", "vitest", "run", ...files, "--reporter=json", `--outputFile=${report}`], { cwd: this.root });
-    else
-      await this.run(["gauge", "run", "acceptance", "--report", report]);
+    // Every product writes the same report, so each one is read before the next runs.
+    for (const selection of FinalInspectionAdapter.selections(this.resources.lines)) {
+      rmSync(report, { force: true });
 
-    if (!existsSync(report)) return [];
+      if (this.resources.snapshot.repository)
+        capture("pnpm", ["exec", "vitest", "run", ...files, "--reporter=json", `--outputFile=${report}`], { cwd: this.root });
+      else
+        self(this.root, ["gauge", "run", "acceptance", "--report", report, ...selection]);
 
+      if (existsSync(report)) results.push(...FinalInspectionAdapter.gaugeResults(report));
+    }
+
+    return results;
+  }
+
+  private static gaugeResults(report: string): FileGaugeRecordResponse[] {
     try {
       const raw: unknown = JSON.parse(readFileSync(report, "utf8"));
 
@@ -61,21 +74,28 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     }
   }
 
-  async run(args: string[]) {
-    return self(this.root, [...args, ...this.selection]);
+  async run(args: string[], line?: string) {
+    const runs = FinalInspectionAdapter.selections(line ? [line] : this.resources.lines).map((selection) => self(this.root, [...args, ...selection]));
+    const failed = runs.filter(({ status }) => status !== 0);
+
+    return { status: failed[0]?.status ?? 0, output: (failed.length ? failed : runs).map(({ output }) => output).join("\n") };
   }
 
   async endToEnd(): Promise<EndToEndRecordResponse[]> {
     const report = join(cacheDir(this.root), "e2e.json");
-    rmSync(report, { force: true });
-    const result = await this.run(["gauge", "run", "e2e", "--report", report]);
+    const { lines } = this.resources;
 
-    if (result.status !== 0 && result.status !== 1)
-      return [{ test: "the end-to-end run", result: "failed", output: result.output }];
+    return FinalInspectionAdapter.selections(lines).flatMap((selection, index): EndToEndRecordResponse[] => {
+      rmSync(report, { force: true });
+      const result = self(this.root, ["gauge", "run", "e2e", "--report", report, ...selection]);
 
-    return existsSync(report)
-      ? EndToEndReportSchema.parse(JSON.parse(readFileSync(report, "utf8"))).tests
-      : [];
+      if (result.status !== 0 && result.status !== 1)
+        return [{ test: lines.length > 1 ? `the end-to-end run of ${lines[index]}` : "the end-to-end run", result: "failed", output: result.output }];
+
+      return existsSync(report)
+        ? EndToEndReportSchema.parse(JSON.parse(readFileSync(report, "utf8"))).tests
+        : [];
+    });
   }
 
   async findWorkstream(file: string): Promise<string | undefined> {
@@ -83,12 +103,14 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
   }
 
   async audit(): Promise<string[]> {
-    const result = self(this.root, ["line", "audit", ...this.selection], this.resources.auditEnvironment);
+    return FinalInspectionAdapter.selections(this.resources.audited).flatMap((selection) => {
+      const result = self(this.root, ["line", "audit", ...selection], this.resources.auditEnvironment);
 
-    if (result.status !== 0)
-      throw new QualityException(result.output, { cause: result });
+      if (result.status !== 0)
+        throw new QualityException(result.output, { cause: result });
 
-    return result.output.split("\n").filter((line) => /^S\d{2} p=/.test(line));
+      return result.output.split("\n").filter((line) => /^S\d{2} p=/.test(line));
+    });
   }
 
   changedPaths(): string[] | undefined {

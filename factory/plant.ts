@@ -130,7 +130,7 @@ const validation = new ValidateSaga({
   async processOf(root, name) {
     const process = assessment.processName(root, name, schema.schemaNames());
 
-    return loadValidationProcess(root, process);
+    return loadValidationProcess(root, process, documents.readChange(root, name)?.products);
   },
   validate: assessment.execute.bind(assessment),
 });
@@ -225,7 +225,10 @@ export const test = new GaugeRunAdapter({
 });
 
 export const certificateFiles = (root: string) => new QualityCertificateFileAdapter(root, CHANGES, async (name) => {
-  const named = documents.readChange(root, name)?.product;
+  const lines = documents.readChange(root, name)?.products ?? [];
+  if (lines.length > 1) return (await Promise.all(lines.map((line) => products.productOf(root, line)))).map(({ root: folder }) => folder);
+
+  const [named] = lines;
   const legacy = named && (await products.legacyProducts(root)).find(({ name }) => name === named);
   if (legacy) return [legacy.root];
 

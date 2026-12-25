@@ -207,6 +207,36 @@ describe("Rule: Verify walks every action of a web product in the real local app
   });
 });
 
+// Spec flow/implement: Requirement "Verify proves the crossing of several products on the real local ones".
+describe("Rule: Verify proves the crossing of several products on the real local ones", () => {
+  const verify = read("schemas/shared/phases/verify/SKILL.md");
+
+  it.each([
+    ["every scenario reached its end", "--procedure <slug>@local=passed", "Record it as `--procedure <slug>@local=passed` only when every scenario that crosses reached its end"],
+    ["one scenario stopped, or met a double", "--procedure <slug>@local=failed", "and as `--procedure <slug>@local=failed` when one stopped or met a double"],
+  ])("a crossing where `%s` records `%s`", (_reached, _outcome, sentence) => {
+    expect(verify).toContain("serve every product at once with its `local-run` procedure in development mode, each one calling the real local one beside it and none replaced by a double");
+    expect(verify).toContain("the checks and tests of each product alone never stand for it");
+    expect(verify).toContain(sentence);
+  });
+});
+
+// Spec flow/implement: Requirement "What shows up while building is judged by the approved scenarios".
+describe("Rule: What shows up while building is judged by the approved scenarios", () => {
+  const implement = read("schemas/shared/phases/implement/SKILL.md");
+  const feedback = read("schemas/shared/phases/feedback/SKILL.md");
+
+  it.each([
+    ["work an approved scenario needs", "a task or a step of this change, with no new approval", "When it does, it is a task or a step of this change: add it to the phase of its workstream and build it, with no new change and no new approval.", "What serves one is a task or a step of this change, with no new change and no new approval."],
+    ["work no approved scenario needs", "a new intention, recorded outside this change, that nothing waits for", "When it does not, it is a new intention: record it outside this change, where the project keeps its intentions, and go on. The work in progress never waits for it.", "What serves none is a new intention: record it outside this change, where the project keeps its intentions"],
+    ["an approved scenario false or impossible", "a question for the person", "When an approved scenario turns out false or impossible, stop: that alters what the person approved, so raise it as above and ask them.", "or an approved one turns out false or impossible, what they approved is altered: it is a question for the person"],
+  ])("`%s` is treated as `%s`", (_found, _treatment, whileBuilding, whileTakingFeedback) => {
+    expect(implement).toContain("does it serve an approved scenario?");
+    expect(implement).toContain(whileBuilding);
+    expect(feedback).toContain(whileTakingFeedback);
+  });
+});
+
 // Spec flow/implement: Requirement "The implementer takes the change from where it lives".
 describe("Rule: The implementer takes the change from where it lives", () => {
   const implement = read("schemas/shared/phases/implement/SKILL.md");

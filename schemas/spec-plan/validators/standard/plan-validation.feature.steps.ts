@@ -76,6 +76,9 @@ export function createSteps() {
   let verdict: VerdictParams | undefined;
   let name = CHANGE;
   let product: string | undefined;
+  /** The products of a change of several, the first one's folder holding its delta specs. */
+  let products: string[] = [];
+  const declaredSchemas = new Map<string, string>();
   let links: string[] = [];
   let keyConfigured = false;
   let decisionModel: { requests: number; endpoint: string } | undefined;
@@ -96,7 +99,7 @@ export function createSteps() {
   const list = (names: string) => (names === "none" ? [] : names.split(",").map((n) => n.trim()));
 
   const specs = () => [
-    ...Array.from({ length: specCount }, (_, i) => `orders/use-case-${i}/spec.md`),
+    ...Array.from({ length: specCount }, (_, i) => `${products.length > 1 ? `${products[0]}/` : ""}orders/use-case-${i}/spec.md`),
     ...Object.keys(extraSpecs),
   ];
   /** What the plan and its first phase tell in prose. */
@@ -126,7 +129,7 @@ export function createSteps() {
     const change = `openspec/changes/${name}`;
     files[`${change}/.openspec.yaml`] =
       `schema: ${made}\ncreated: 2026-11-13\n${noBehaviour ? "skip_specs: true\n" : ""}` +
-      `${product ? `x-product: ${product}\n` : ""}${links.length ? `x-linked: [${links.join(", ")}]\n` : ""}`;
+      `${product ? `x-product: ${product}\n` : ""}${products.length ? `x-product: [${products.join(", ")}]\n` : ""}${links.length ? `x-linked: [${links.join(", ")}]\n` : ""}`;
     files[`${change}/plan.md`] = plan();
     for (const path of specs()) files[`${change}/specs/${path}`] = extraSpecs[path] ?? "## ADDED Requirements\n";
     if (!files["factory.config.ts"]) files["factory.config.ts"] = 'export default { schema: "clean-backend", transports: ["cli"] };\n';
@@ -195,21 +198,51 @@ export function createSteps() {
       else if (placement === "outside a phase") strayTasks = [task];
       else throw new Error(`unknown placement: ${placement}`);
     },
-    async changeDeltaSpecsAndMark(deltaSpecs: string, marked: string): Promise<void> {
-      specCount = Number(deltaSpecs);
-      noBehaviour = marked === "set";
-    },
     async projectDeclaresProducts(products: string): Promise<void> {
       // The declarations may include a product marked legacy without a schema.
       declareProducts(root, products);
+      for (const [, name, schema] of products.matchAll(/(\S+) with ([\w-]+)/g)) declaredSchemas.set(name!, schema!);
       const config = readFileSync(join(root, "factory.config.ts"), "utf8");
       files["factory.config.ts"] = config.replace("export default {", 'export default { transports: ["cli"], ');
+    },
+    // A change ready for the products it names: the first one's schema, a phase per product that builds code and, when two do, the walk.
+    async changeNamesProducts(named: string): Promise<void> {
+      products = list(named);
+      made = declaredSchemas.get(products[0]!) ?? made;
+      if (products.length < 2) return;
+      const building: string[] = [];
+      for (const name of new Set(products)) {
+        const schema = declaredSchemas.get(name);
+        if (schema && (await loadSchema(schema)).definition.workstreams.length) building.push(name);
+      }
+      const [first, ...rest] = building.map((name) => [`${name}/app-domain: ${useCase}`, verify]);
+      phaseTasks = first!;
+      laterPhases = rest;
+      if (building.length > 1) procedures.push(procedure("local-walk", ["@adds", "@purpose:operate", "@topic:local-walk", "@env:local", "@by:agent"]));
+    },
+    firstPhaseNamesWorkstream(workstream: string): void {
+      phaseTasks[0] = `${workstream}: ${useCase}`;
+    },
+    async changeDeltaSpecsAndMark(deltaSpecs: string, marked: string): Promise<void> {
+      specCount = Number(deltaSpecs);
+      noBehaviour = marked === "set";
     },
     async changeNamesProduct(schema: string, named: string): Promise<void> {
       made = schema;
       if ((await loadSchema(made)).definition.workstreams.length === 0)
         phaseTasks = [useCase, verify];
       product = named === "none" ? undefined : named;
+    },
+    changeMadeWith(schema: string): void {
+      made = schema;
+    },
+    changePartsOfProducts(built: string, spec: string, tag: string): void {
+      const [first, ...rest] = list(built).map((name) => [`${name}/app-domain: ${useCase}`, verify]);
+      phaseTasks = first!;
+      laterPhases = rest;
+      specCount = 0;
+      extraSpecs[`${spec}/spec.md`] = "## ADDED Requirements\n";
+      decisions.push(decision("money-in-cents", ["@adds", ...(tag === "none" ? [] : [tag]), ...DECISION_TAGS]));
     },
     async changeLinks(change: string, linked: string): Promise<void> {
       name = change;
@@ -371,6 +404,13 @@ export function createSteps() {
       phaseTasks = tasksOf(first);
       laterPhases = [tasksOf(second)];
     },
+    productPhasesNaming(first: string, second: string): void {
+      this.phasesNamingWorkstreams(first, second);
+    },
+    planOnlyWalkProcedure(walk: string): void {
+      procedures.length = 0;
+      this.planWalkProcedure(walk);
+    },
 
     // Action
     async validateChange(): Promise<void> {
@@ -407,6 +447,13 @@ export function createSteps() {
     onePhasePerWorkstreamFindings(findings: string): void {
       const found = verdict!.findings.filter(({ rule }) => rule === "one-phase-per-workstream");
       expect(found, found.map(({ message }) => message).join("\n")).toHaveLength(Number(findings));
+    },
+    onePhasePerWorkstreamAdvises(advice: string): void {
+      const said = { "split the change": "split the change", "join them": "join them in one phase" }[advice];
+      expect(said, advice).toBeDefined();
+      const found = verdict!.findings.filter(({ rule }) => rule === "one-phase-per-workstream");
+      expect(found.map(({ message }) => message)).toEqual([expect.stringContaining(said!)]);
+      if (advice === "join them") expect(found[0]!.message).not.toContain("split");
     },
   };
 }

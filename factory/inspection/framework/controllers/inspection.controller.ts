@@ -1,5 +1,6 @@
 import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
 import { parsePlan, tagOf } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import { CheckModuleUseCase } from "../../application/use-cases/check-module.use-case.ts";
 import { AwaitStageUseCase } from "../../application/use-cases/await-stage.use-case.ts";
@@ -382,44 +383,67 @@ export class InspectionController extends BaseController {
         `the change ${name} was made with the schema ${order.schema ?? "(none)"}, which this package does not define; schemas: ${schema.schemaNames().join(", ")}`,
       );
 
+    const { products: named } = order;
     const workOrderProcess = await schema.loadSchema(order.schema);
-    const legacy = order.product && (await products.legacyProducts(root)).some(({ name }) => name === order.product);
+    const legacy = (await products.legacyProducts(root)).find(({ name }) => named.includes(name));
 
-    if (legacy && workOrderProcess.definition.workstreams.length)
-      throw new QualityException(`the product ${order.product} is legacy: change it with a schema that builds no product code`);
+    if (legacy && (workOrderProcess.definition.workstreams.length || named.length > 1))
+      throw new QualityException(`the product ${legacy.name} is legacy: change it with a schema that builds no product code`);
 
-    const product = legacy ? undefined : await products.productOf(root, order.product);
-    const layout = product && await generated.layoutOf(root, order.product);
-    const lineProcess = product && await schema.loadSchema(product.schema);
-    const config = product?.config ?? workOrderProcess.definition.defaults;
-    const keyVariable = config.review.keyVariable;
-    const key = environment.loadEnv(root, runtime.environment())[keyVariable];
+    const crosses = named.length > 1;
+    const loadEnv = environment.loadEnv(root, runtime.environment());
+
+    // A change of one product is built with its own schema; in one of several, each product with its.
+    const lines = legacy ? [] : await Promise.all((named.length ? named : [undefined]).map(async (line) => {
+      const product = await products.productOf(root, line);
+      const lineProcess = await schema.loadSchema(product.schema);
+
+      return {
+        name: product.name, root: product.root, config: product.config,
+        layout: await generated.layoutOf(root, line),
+        hasRubric: lineProcess.rubrics.length > 0,
+        workstreams: Object.entries((crosses ? lineProcess : workOrderProcess).workstreams).map(([workstream, definition]) => ({ workstream, definition })),
+        idOf: (workstream: string) => new WorkCenterValueObject({ line: crosses ? product.name : undefined, workstream }).id,
+      };
+    }));
+
+    const lineOf = (spec: string) => crosses ? lines.find(({ name }) => spec.startsWith(`${name}/`)) : lines[0];
+    const audited = lines.filter(({ hasRubric }) => hasRubric);
+    const keyVariables = [...new Set((audited.length ? audited : lines).map(({ config }) => config.review.keyVariable))];
+    if (!keyVariables.length) keyVariables.push(workOrderProcess.definition.defaults.review.keyVariable);
+    const missingKey = keyVariables.find((variable) => !loadEnv[variable]);
 
     const plan = parsePlan(order.plan ?? "");
 
-    const zones = Object.entries(workOrderProcess.workstreams).flatMap(([id, workstream]) =>
-      workstream.layers(config).flatMap((layer) =>
-        (layer.fallow?.zones ?? []).map(({ patterns }) => ({ id, patterns })),
+    const zones = lines.map((line) => ({
+      ...line,
+      zones: line.workstreams.flatMap(({ workstream, definition }) =>
+        definition.layers(line.config).flatMap((layer) =>
+          (layer.fallow?.zones ?? []).map(({ patterns }) => ({ id: line.idOf(workstream), patterns })),
+        ),
       ),
-    );
+    }));
 
     const adapter = new FinalInspectionAdapter(root, {
-      line: product?.name ?? order.product,
-      auditEnvironment: { ...runtime.environment(), [keyVariable]: key },
-      findWorkstream: (file) => {
-        const relative = product?.name && file.startsWith(`${product.root}/`)
-          ? file.slice(product.root.length + 1)
-          : file;
+      lines: named,
+      audited: named.length ? audited.map(({ name }) => name) : [],
+      auditEnvironment: { ...runtime.environment(), ...Object.fromEntries(keyVariables.map((variable) => [variable, loadEnv[variable]])) },
+      findWorkstream: (file) => zones.flatMap((line) => {
+        const inside = Boolean(line.name) && file.startsWith(`${line.root}/`);
+        const relative = inside ? file.slice(line.root.length + 1) : file;
+        // The output of a product's check may name its files from its own folder: only one of several products holds each.
+        if (crosses && !inside && !fileSystem.existsSync(path.join(root, line.root, file))) return [];
 
-        return zones.find(({ patterns }) => patterns.some((pattern) => path.matchesGlob(relative, pattern)))?.id;
-      },
+        return line.zones.find(({ patterns }) => patterns.some((pattern) => path.matchesGlob(relative, pattern)))?.id ?? [];
+      })[0],
       snapshot: {
         name,
-        repository: layout?.repository ?? false,
+        repository: lines.some(({ layout }) => layout.repository),
         drawings: order.deltaSpecs.map((file) => {
           const spec = file.replace(/^specs\//, "").replace(/\/spec\.md$/, "");
           const source = path.join(order.dir, file);
           const text = fileSystem.readFileSync(source, "utf8");
+          const layout = lineOf(spec)?.layout;
           const gauge = layout && generated.testOf(spec, layout);
           const suite = path.join("test", HarnessAdapter.paths.schemaTests, spec + ".test.ts");
 
@@ -428,17 +452,18 @@ export class InspectionController extends BaseController {
 
           return { spec, text, gauge };
         }),
-        workstreams: !plan.phases.some((phase) => phase.tasks.length) ? [] : Object.entries(workOrderProcess.workstreams).map(([id, workstream]) => ({
-          id,
-          upstream: config.workstreams[id]?.dependsOn ?? [],
-          tests: workstream.tests ?? [],
-        })),
+        workstreams: !plan.phases.some((phase) => phase.tasks.length) ? [] : lines.flatMap(({ config, workstreams, idOf }) =>
+          workstreams.map(({ workstream, definition }) => ({
+            id: idOf(workstream),
+            upstream: (config.workstreams[workstream]?.dependsOn ?? []).map(idOf),
+            tests: definition.tests ?? [],
+          }))),
         procedures: plan.procedures.map((block) => ({
           slug: block.slug,
           environments: (tagOf(block, "env")?.value ?? "").split(",").filter(Boolean),
           declined: tagOf(block, "probed")?.value === "declined",
         })),
-        review: { hasRubric: Boolean(lineProcess?.rubrics.length), keyVariable, configured: Boolean(key) },
+        review: { hasRubric: audited.length > 0, keyVariable: missingKey ?? keyVariables[0]!, configured: missingKey === undefined },
         tickedTasks: plan.phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({ text, workstream }))),
       },
     }, certificateFiles(root));
@@ -491,17 +516,27 @@ export class InspectionController extends BaseController {
     const building = this.plant<PlantBuildingWorkOrders>("buildingWorkOrders");
     const workOrdersInProgress = await building(root);
 
-    return Promise.all(workOrdersInProgress.map(async ({ name, schema: processName, product, plan }) => {
-      const workOrderProcess = await schema.loadSchema(processName);
-      const workstreams = Object.entries(workOrderProcess.workstreams);
-      const line = workstreams.length ? await products.productOf(root, product) : undefined;
+    return Promise.all(workOrdersInProgress.map(async ({ name, schema: processName, products: named, plan }) => {
+      const crosses = named.length > 1;
       const { owner } = await records.readRecord(name);
 
+      const workstreams = await Promise.all((named.length ? named : [undefined]).map(async (line) => {
+        const own = crosses ? (await products.productOf(root, line)).schema : processName;
+        const listed = Object.entries((await schema.loadSchema(own)).workstreams);
+        const config = listed.length ? (await products.productOf(root, line)).config : undefined;
+        const idOf = (workstream: string) => new WorkCenterValueObject({ line: crosses ? line : undefined, workstream }).id;
+
+        return listed.map(([id, workstream]) => ({
+          id: idOf(id), upstream: (config?.workstreams[id]?.dependsOn ?? []).map(idOf), tests: workstream.tests ?? [],
+        }));
+      }));
+
       return {
-        stage: { name, process: processName, line: product, phases: plan.phases, pendingFeedback: workOrders.raised(root, name).length > 0, helper, ...(owner ? { owner } : {}) },
-        workstreams: workstreams.map(([id, workstream]) => ({
-          id, upstream: line?.config.workstreams[id]?.dependsOn ?? [], tests: workstream.tests ?? [],
-        })),
+        stage: {
+          name, process: processName, ...(crosses ? {} : { line: named[0] }), phases: plan.phases,
+          pendingFeedback: workOrders.raised(root, name).length > 0, helper, ...(owner ? { owner } : {}),
+        },
+        workstreams: workstreams.flat(),
       };
     }));
   }

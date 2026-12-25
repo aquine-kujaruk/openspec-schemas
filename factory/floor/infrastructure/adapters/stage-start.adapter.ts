@@ -21,7 +21,7 @@ export class StageStartAdapter implements StageStartAdapterInterface {
     this.run = run;
   }
 
-  async prepareStage(name: string, phase: string, { code, line, owner }: StagePreparation): Promise<{ success: boolean; output: string }> {
+  async prepareStage(name: string, phase: string, { code, lines, owner }: StagePreparation): Promise<{ success: boolean; output: string }> {
     const hold = new FactoryStateAdapter().fileOf(this.root, name, "hold.json");
     const before = existsSync(hold) ? readFileSync(hold, "utf8") : undefined;
     const previousPhase = this.orders.readStage(this.root, name);
@@ -30,9 +30,9 @@ export class StageStartAdapter implements StageStartAdapterInterface {
     mkdirSync(dirname(hold), { recursive: true });
     writeFileSync(hold, `${JSON.stringify({ phase, failures: 0, waitingFor: "the agent", findings: [], ...(owner ? { owner } : {}) }, null, 2)}\n`);
 
-    const prep = line ? ["line", "prepare", "--product", line] : ["line", "prepare"];
+    const prepare = lines.length ? lines.map((line) => ["line", "prepare", "--product", line]) : [["line", "prepare"]];
 
-    for (const step of code ? [prep, ["gauge", "make"]] : [["gauge", "make"]]) {
+    for (const step of [...(code ? prepare : []), ["gauge", "make"]]) {
       const { status, output } = this.run(step);
 
       if (status !== 0) {

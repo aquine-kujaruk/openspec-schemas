@@ -84,7 +84,7 @@ export class StandardizationController extends BaseController {
         return documents.activeChanges(root).map((name) => {
           const order = documents.readChange(root, name);
 
-          return { name, created: order?.created ?? "", product: order?.product };
+          return { name, created: order?.created ?? "", products: order?.products ?? [] };
         });
       },
       readCertificate: async (name) => this.plant<ReadEvidence>("readEvidence")(root, name) ?? null,

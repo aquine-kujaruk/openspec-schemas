@@ -169,8 +169,8 @@ export class PlantAggregate {
     if (!started.length)
       return `${path} is product code and no change is in implementation: start with the \`plan\` phase, and write product code through the \`implement\` phase once validation reports the change ready`;
 
-    const listed = started.map(({ name, line, process }) =>
-      `${name}, ${line ? `product ${line}, ` : ""}${process}`,
+    const listed = started.map(({ name, lines, process }) =>
+      `${name}, ${lines.length ? `product${lines.length > 1 ? "s" : ""} ${lines.join(", ")}, ` : ""}${process}`,
     ).join("; ");
 
     if (line)

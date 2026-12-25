@@ -49,7 +49,8 @@ const LINKED_TAG = /\[(`?@[^\]`]+`?)\]\([^()\s]*\)/g;
 const TASK = /^\s*[-*] \[([ xX])\] (.*)$/;
 const ITEM = /^(?:[-*]|\d+\.) (.*)$/;
 const BLOCK = /^### (Decision|Procedure|Screen): (\S+)(?: · (.*))?$/;
-const WORKSTREAM = /^([a-z][a-z0-9-]*):\s+\S/;
+/** The workstream a task names, after its product in a change of several: `api/app-domain: …`. */
+const WORKSTREAM = /^((?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*):\s+\S/;
 
 /** A tag that links somewhere, `[@origin:x](https://…)`, read as the tag it holds. */
 export const withoutLinks = (line: string): string => line.replace(LINKED_TAG, "$1");

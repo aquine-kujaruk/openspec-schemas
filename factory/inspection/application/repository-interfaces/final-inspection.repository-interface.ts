@@ -1,12 +1,14 @@
 import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
+import type { WorkCenterParams } from "../../../shared/domain/schemas/work-center.schema.ts";
 import type { FinalInspectionParams, GaugeReportParams, ResourceRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import type { E2eResultParams } from "../../domain/schemas/quality-certificate.schema.ts";
 
 export interface FinalInspectionRepositoryInterface {
   loadInspection(name: string): Promise<FinalInspectionParams>;
   runGauges(files: string[]): Promise<GaugeReportParams>;
-  runCheck(workstream: string): Promise<ResourceRunParams>;
-  runTests(kind: "unit" | "integration"): Promise<ResourceRunParams>;
+  runCheck(center: WorkCenterParams): Promise<ResourceRunParams>;
+  /** Runs a kind of test in the product the work center belongs to. */
+  runTests(kind: "unit" | "integration", center: WorkCenterParams): Promise<ResourceRunParams>;
   checkFreshness(): Promise<ResourceRunParams>;
   runWholeCheck(): Promise<ResourceRunParams>;
   runEndToEnd(): Promise<E2eResultParams[]>;
