@@ -98,10 +98,18 @@ export function createSteps() {
   };
   const list = (names: string) => (names === "none" ? [] : names.split(",").map((n) => n.trim()));
 
+  /** A walk that names the products it proves. */
+  const walkOf = (slug: string, proved: string) =>
+    procedure(slug, ["@adds", "@purpose:operate", "@topic:local-walk", "@env:local", `@product:${proved}`, "@by:agent"]);
+
   const specs = () => [
     ...Array.from({ length: specCount }, (_, i) => `${products.length > 1 ? `${products[0]}/` : ""}orders/use-case-${i}/spec.md`),
     ...Object.keys(extraSpecs),
   ];
+  /** The products `said` names in the findings about the walks of a crossing. */
+  const walkFindings = (findings: VerdictParams["findings"], said: RegExp) =>
+    findings.filter(({ rule }) => rule === "crossing-walked").map(({ message }) => said.exec(message)?.[1]);
+
   /** What the plan and its first phase tell in prose. */
   const prose = { plan: "", phase: "" };
 
@@ -205,7 +213,7 @@ export function createSteps() {
       const config = readFileSync(join(root, "factory.config.ts"), "utf8");
       files["factory.config.ts"] = config.replace("export default {", 'export default { transports: ["cli"], ');
     },
-    // A change ready for the products it names: the first one's schema, a phase per product that builds code and, when two do, the walk.
+    // A change ready for the products it names: the first one's schema, a phase per product that builds code and a walk that proves them all.
     async changeNamesProducts(named: string): Promise<void> {
       products = list(named);
       made = declaredSchemas.get(products[0]!) ?? made;
@@ -216,9 +224,9 @@ export function createSteps() {
         if (schema && (await loadSchema(schema)).definition.workstreams.length) building.push(name);
       }
       const [first, ...rest] = building.map((name) => [`${name}/app-domain: ${useCase}`, verify]);
-      phaseTasks = first!;
+      phaseTasks = first ?? [useCase, verify];
       laterPhases = rest;
-      if (building.length > 1) procedures.push(procedure("local-walk", ["@adds", "@purpose:operate", "@topic:local-walk", "@env:local", "@by:agent"]));
+      procedures.push(walkOf("local-walk", [...new Set(products)].join(",")));
     },
     firstPhaseNamesWorkstream(workstream: string): void {
       phaseTasks[0] = `${workstream}: ${useCase}`;
@@ -291,6 +299,28 @@ export function createSteps() {
     },
     async planSpikeTask(task: string): Promise<void> {
       phaseTasks = [`react-framework: ${task}`, verify];
+    },
+    projectOfEveryKind(): void {
+      const kinds: Array<[schema: string, names: string[], entry: Record<string, unknown>]> = [
+        ["clean-backend", ["api", "billing"], { transports: ["http"] }],
+        ["clean-backend", ["notifier"], { transports: ["lambda"] }],
+        ["clean-react", ["web", "admin", "store"], {}],
+        ["spec-plan", ["mobile", "kiosk"], {}],
+        ["spec-plan", ["contracts"], { entry: [] }],
+      ];
+      const declared = kinds.flatMap(([schema, names, entry]) => names.map((name) => [name, { root: `apps/${name}`, schema, ...entry }] as const));
+      for (const [name, { schema }] of declared) declaredSchemas.set(name, schema);
+      files["factory.config.ts"] = `export default ${JSON.stringify({ products: Object.fromEntries(declared) })};\n`;
+    },
+    screensOfProducts(built: string, listed: string): void {
+      const [first, ...rest] = list(built).map((name) => [`${name}/react-framework: build \`OrdersListPage\``, verify]);
+      laterPhases = [phaseTasks, ...laterPhases, first!, ...rest];
+      phaseTasks = laterPhases.shift()!;
+      for (const [index, root] of list(listed).entries()) {
+        const screen = `orders-${index}`;
+        screenBlocks.push({ name: screen, tags: ["@approved:2026-11-16", `@page:${root}/src/orders/framework/ui/orders/orders.page.tsx`, `@spike:spikes/${screen}.html`, "@by:person"] });
+        files[`openspec/changes/${name}/spikes/${screen}.html`] = "<!doctype html><title>Orders</title>\n";
+      }
     },
     async decisionOfKindTaggedBy(kind: string, name: string, by: string): Promise<void> {
       const tags = by === "none" ? [] : by.split(" ");
@@ -411,6 +441,11 @@ export function createSteps() {
       procedures.length = 0;
       this.planWalkProcedure(walk);
     },
+    walksProve(walks: string): void {
+      procedures.length = 0;
+      if (walks !== "none")
+        for (const [index, proved] of walks.split(" + ").entries()) procedures.push(walkOf(`local-walk-${index + 1}`, list(proved).join(",")));
+    },
 
     // Action
     async validateChange(): Promise<void> {
@@ -454,6 +489,13 @@ export function createSteps() {
       const found = verdict!.findings.filter(({ rule }) => rule === "one-phase-per-workstream");
       expect(found.map(({ message }) => message)).toEqual([expect.stringContaining(said!)]);
       if (advice === "join them") expect(found[0]!.message).not.toContain("split");
+    },
+    productsLeftOut(left: string): void {
+      expect(walkFindings(verdict!.findings, /no walk proves (\S+):/)).toEqual(list(left));
+      expect(verdict!.ready, verdict!.findings.map(({ message }) => message).join("\n")).toBe(left === "none");
+    },
+    productsProvedAlone(alone: string): void {
+      expect(walkFindings(verdict!.advice, /every walk of (\S+) names it alone/)).toEqual(list(alone));
     },
   };
 }

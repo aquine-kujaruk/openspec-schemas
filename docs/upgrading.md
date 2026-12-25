@@ -2,6 +2,16 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## A crossing of any products
+
+A change may cross any number of products, of any kind and platform, and each one that runs is proved by a walk that names it. A change of one product, a project without `products`, a legacy product and every archived change work as they did, so most projects only update the package.
+
+1. In `factory.config.ts`, add `entry: []` to each product that starts nothing, such as one of documents or contracts, if a change will name it beside others. Without it, that change is asked for a walk of it. A server, a web product and an app of any platform declare nothing.
+2. In an open change that names several products, write in each `local-walk` procedure the products it proves: `@product:api,web`. The tag is new, and validation reports each product no walk names. It is not needed in a change of one product.
+3. In such a change, list a screen of each product that builds one, with its `@page` written from the root of the repository.
+
+See [A change that crosses several products](products.md#a-change-that-crosses-several-products).
+
 ## One change for a functionality that crosses products
 
 An intention that crosses several products is one change that builds them all, where it was one linked change per product. `x-product` takes a list, `x-product: [api, web]` (see [A change that crosses several products](products.md#a-change-that-crosses-several-products)). Nothing has to be migrated: a change of one product, a project without `products`, a legacy product and every open or archived change work as they did, linked changes included.

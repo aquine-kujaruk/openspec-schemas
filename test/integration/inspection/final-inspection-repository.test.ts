@@ -65,6 +65,7 @@ describe("the final inspection repository", () => {
           }];
         },
         async run() { return { status: 0, output: "" }; },
+        async runEach() { return []; },
         async endToEnd() { return []; },
         async findWorkstream() { return undefined; },
         async audit() { return []; },
@@ -191,17 +192,31 @@ it("surfaces malformed verification metadata as a quality exception", async () =
 });
 
 it.each(centers)("runs the check and the tests of `$workstream` in the product `$line`", async (center) => {
-  const { ran, run } = recordRuns();
+  const { ran, run, runEach } = recordRuns();
   const adapter = new FinalInspectionAdapter("/plant", RESOURCES, new QualityCertificateFileAdapter("/plant", ORDERS, async () => []));
   vi.spyOn(adapter, "run").mockImplementation(run);
+  vi.spyOn(adapter, "runEach").mockImplementation(runEach);
   const inspections = new FinalInspectionRepositoryImplementation(adapter);
 
   await inspections.runCheck(center);
   await inspections.runTests("unit", center);
-  await inspections.checkFreshness();
+  const fresh = await inspections.checkFreshness();
+  expect(await inspections.runWholeCheck()).toEqual(fresh);
+  expect(fresh.map(({ line, status }) => [line, status])).toEqual([["api", 0], ["web", 1]]);
   expect(ran).toEqual([
     { args: ["line", "check", "--workstream", "app-domain"], line: center.line },
     { args: ["gauge", "run", "unit"], line: center.line },
-    { args: ["gauge", "make", "--check"], line: undefined },
+    { args: ["gauge", "make", "--check"] },
+    { args: ["line", "check", "--whole"] },
   ]);
+});
+
+it("looks for the owner of a file only in the product whose output names it", async () => {
+  const owners = new Map([["web", "web/app-domain"], ["admin", "admin/app-domain"]]);
+  const resources = { ...RESOURCES, findWorkstream: (file: string, line?: string) => file === "src/orders/order.ts" ? owners.get(line ?? "") : undefined };
+  const adapter = new FinalInspectionAdapter("/plant", resources, new QualityCertificateFileAdapter("/plant", ORDERS, async () => []));
+  const inspections = new FinalInspectionRepositoryImplementation(adapter);
+
+  expect(await inspections.findWorkstream("src/orders/order.ts", "web")).toBe("web/app-domain");
+  expect(await inspections.findWorkstream("src/orders/order.ts", "admin")).toBe("admin/app-domain");
 });

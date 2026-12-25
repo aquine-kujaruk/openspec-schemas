@@ -60,6 +60,7 @@ export class AssessWorkOrderUseCase {
       consolidated: this.records.listStanding(root),
       workstreams: schema.workstreams,
       spikes: schema.spikes,
+      products: schema.products,
     };
 
     const judged = await this.judge(root, change, schema.validator.judgements?.(candidate) ?? []);

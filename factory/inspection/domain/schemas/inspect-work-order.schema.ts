@@ -27,6 +27,10 @@ export type WorkstreamParams = z.infer<typeof WorkstreamSchema>;
 const ResourceRunSchema = z.object({ status: z.number().nullable(), output: z.string() });
 export type ResourceRunParams = z.infer<typeof ResourceRunSchema>;
 
+/** The run of a command in one product, or in the project when it declares none. */
+const LineRunSchema = ResourceRunSchema.extend({ line: z.string().optional() });
+export type LineRunParams = z.infer<typeof LineRunSchema>;
+
 const GaugeReportSchema = z.array(
   z.object({
     name: z.string(),
@@ -44,8 +48,8 @@ export const FinalInspectionSchema = z.object({
   workstreams: z.array(WorkstreamSchema),
   procedures: z.array(ProcedureSchema),
   review: z.object({ hasRubric: z.boolean(), keyVariable: z.string(), configured: z.boolean() }),
-  // The ticked tasks of the plan, each proved by the paths it names.
-  tickedTasks: z.array(z.object({ text: z.string(), workstream: z.string().optional() })).default([]),
+  // The ticked tasks of the plan, each proved by the paths it names, inside `root` when its workstream names a product.
+  tickedTasks: z.array(z.object({ text: z.string(), workstream: z.string().optional(), root: z.string().optional() })).default([]),
 });
 
 export type FinalInspectionParams = z.input<typeof FinalInspectionSchema>;

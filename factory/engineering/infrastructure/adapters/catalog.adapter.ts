@@ -950,16 +950,16 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
       this.products.readProjectConfig(root),
     ]);
 
-    const products = config?.products ?? {};
+    const declared = config?.products ?? {};
 
     const builds = named.length > 1
       ? await Promise.all([...new Set(named)].flatMap((product) => {
-        const entry = products[product];
+        const entry = declared[product];
 
         // One the project does not declare, or a legacy one, is what validation reports.
-        return entry && !isLegacy(entry) ? [this.workCentersOf(product, entry.schema)] : [];
+        return entry && !isLegacy(entry) ? [this.productPart(product, entry, config)] : [];
       }))
-      : [{ workstreams: definition.workstreams, spikes: [definition.spike?.workstream ?? []].flat() }];
+      : [{ line: undefined, runs: undefined, workstreams: definition.workstreams, spikes: [definition.spike?.workstream ?? []].flat() }];
 
     return {
       validator,
@@ -967,15 +967,25 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
       records: definition.records.map(({ generates }) => generates),
       workstreams: builds.flatMap(({ workstreams }) => workstreams),
       spikes: builds.flatMap(({ spikes }) => spikes),
-      products,
+      products: Object.fromEntries(Object.entries(declared).map(([name, entry]) => [name, {
+        root: entry.root,
+        ...(isLegacy(entry) ? { legacy: true } : { schema: entry.schema }),
+        runs: builds.find(({ line }) => line === name)?.runs,
+      }])),
     };
   };
 
-  private async workCentersOf(line: string, schema: string) {
-    const { workstreams, spike } = await this.schema.loadDefinition(schema);
+  /** What a product brings to a change of several: its workstreams after its name and whether it runs, which is having an entry that starts it. */
+  private async productPart(line: string, entry: Exclude<ProductEntry, LegacyProductEntry>, project: ProjectConfig | undefined) {
+    const { workstreams, spike, defaults } = await this.schema.loadDefinition(entry.schema);
     const idOf = (workstream: string) => new WorkCenterValueObject({ line, workstream }).id;
 
-    return { workstreams: workstreams.map(idOf), spikes: spike ? [idOf(spike.workstream)] : [] };
+    return {
+      line,
+      runs: this.products.resolveProduct(defaults, project, line, entry).entry.length > 0,
+      workstreams: workstreams.map(idOf),
+      spikes: spike ? [idOf(spike.workstream)] : [],
+    };
   }
 
   constructor(

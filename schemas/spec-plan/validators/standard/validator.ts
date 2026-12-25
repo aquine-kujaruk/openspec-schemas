@@ -187,22 +187,45 @@ const buildsScreen = (text: string): boolean => {
   return !targets.length || targets.some((target) => !END_TO_END_TARGET.test(target.slice(1, -1).trim()));
 };
 
+/** The product a path belongs to, among those the change names: the one whose folder holds it, the deepest when one is inside another. */
+const productHolding = (c: Candidate, path: string): string | undefined => {
+  const at = normalize(path).split("\\").join("/");
+  const rootOf = (name: string) => normalize(c.products[name]?.root ?? "").split("\\").join("/").replace(/\/$/, "");
+  return c.change.products
+    .filter((name) => c.products[name] && (rootOf(name) === "." || at.startsWith(`${rootOf(name)}/`)))
+    .sort((one, other) => rootOf(other).length - rootOf(one).length)[0];
+};
+
+/** What is missing for each spike workstream with a task that builds a screen: a screen of the change or, in one of several products, of that product. */
+const missingScreens = (c: Candidate): FindingParams[] => {
+  const rule = "screen-approved";
+  const only = "only a task whose every target is an end-to-end file or command needs none";
+  const drawn = new Set(c.plan.screens.map((screen) => productHolding(c, tagOf(screen, "page")?.value ?? "")));
+  return c.spikes
+    .filter((spike) => c.plan.phases.some((p) => p.tasks.some((t) => t.workstream === spike && buildsScreen(t.text))))
+    .flatMap((spike) => {
+      if (c.change.products.length < 2)
+        return c.plan.screens.length ? [] : [{
+          rule,
+          message: `the plan has tasks of ${spike}, the spike workstream, and lists no screen: list each screen under ## Screens, spiked under spikes/ and approved while planning; ${only}`,
+        }];
+      const product = spike.split("/")[0]!;
+      return drawn.has(product) ? [] : [{
+        rule,
+        message: `the plan has tasks of ${spike}, the spike workstream of ${product}, and lists no screen of ${product}: list each one under ## Screens with its @page under ${c.products[product]?.root}, spiked under spikes/ and approved while planning; ${only}`,
+      }];
+    });
+};
+
 /**
  * A web change lists its screens, and each one is approved by whoever could decide it, names the
- * page the implementation builds, and names its spike, a throwaway HTML file in the change. A plan
- * with no screens may still carry the end-to-end tasks of the spike workstream.
+ * page the implementation builds, and names its spike, a throwaway HTML file in the change. In a
+ * change of several products each one that builds screens lists its own. A plan with no screens may
+ * still carry the end-to-end tasks of the spike workstream.
  */
 const screenApproved: Rule = (c) => {
   if (!c.spikes.length) return [];
-  const spiked = c.plan.phases.some((p) => p.tasks.some((t) => c.spikes.includes(t.workstream ?? "") && buildsScreen(t.text)));
-  const found: FindingParams[] = spiked && !c.plan.screens.length
-    ? [
-        {
-          rule: "screen-approved",
-          message: `the plan has tasks of ${c.spikes.join(", ")}, the spike workstream, and lists no screen: list each screen under ## Screens, spiked under spikes/ and approved while planning; only a task whose every target is an end-to-end file or command needs none`,
-        },
-      ]
-    : [];
+  const found = missingScreens(c);
   for (const screen of c.plan.screens) {
     const approved = tagOf(screen, "approved")?.value;
     if (!approved || !APPROVED.test(approved))
@@ -221,6 +244,13 @@ const screenApproved: Rule = (c) => {
         tag: "@page",
         message: `the screen ${screen.slug} names no page: tag it with @page:<path of the page the implementation builds>`,
       });
+    else if (c.change.products.length > 1 && !productHolding(c, tagOf(screen, "page")!.value!))
+      found.push({
+        rule: "screen-approved",
+        block: screen.slug,
+        tag: "@page",
+        message: `the screen ${screen.slug} names the page ${tagOf(screen, "page")!.value}, which is under none of the products of the change (${c.change.products.join(", ")}): write its path from the root of the repository, inside the folder of its product`,
+      });
     const spike = tagOf(screen, "spike")?.value;
     if (!spike || !isSpike(c.change.dir, spike, ".html"))
       found.push({
@@ -235,9 +265,9 @@ const screenApproved: Rule = (c) => {
   return found;
 };
 
-/** The environments a block says it runs in: `@env:local,prod` names two. */
-const envsOf = (block: BlockParams): string[] =>
-  (tagOf(block, "env")?.value ?? "").split(",").map((env) => env.trim()).filter(Boolean);
+/** The values of a tag that takes several: `@env:local,prod` names two environments, `@product:api,web` two products. */
+const listed = (block: BlockParams, tag: string): string[] =>
+  (tagOf(block, tag)?.value ?? "").split(",").map((value) => value.trim()).filter(Boolean);
 
 /** The procedures of topic `local-walk` the plan leaves standing. */
 const walksOf = (c: Candidate): BlockParams[] =>
@@ -250,7 +280,7 @@ const walksOf = (c: Candidate): BlockParams[] =>
 const screensWalked: Rule = (c) => {
   if (!c.spikes.length || !c.plan.screens.length) return [];
   const walks = walksOf(c);
-  if (walks.some((block) => envsOf(block).includes("local"))) return [];
+  if (walks.some((block) => listed(block, "env").includes("local"))) return [];
   return [
     {
       rule: "screens-walked",
@@ -265,28 +295,51 @@ const screensWalked: Rule = (c) => {
 const buildingProducts = (c: Candidate): string[] =>
   [...new Set(c.workstreams.flatMap((id) => (id.includes("/") ? [id.split("/")[0]!] : [])))];
 
-/**
- * A change that builds several products carries the walk of its crossing: a procedure of topic
- * `local-walk` that runs in `local` and that nobody declined, which verify carries out with every
- * product served for real.
- */
-const crossingWalked: Rule = (c) => {
-  const products = buildingProducts(c);
-  if (products.length < 2) return [];
-  const walks = walksOf(c);
-  if (walks.some((block) => envsOf(block).includes("local") && tagOf(block, "probed")?.value !== "declined")) return [];
-  const steps = "whose steps carry out every scenario that crosses from one product to another, each product served by its local-run procedure in development mode and none replaced by a double";
-  return [
-    {
-      rule: "crossing-walked",
-      message: walks.length
-        ? `the change builds ${products.join(", ")} and verify cannot carry out its procedure ${walks[0]!.slug} of topic local-walk: tag it @env:local, without @probed:declined, ${steps}`
-        : `the change builds ${products.join(", ")} and carries no walk of its crossing: add the procedure tagged @purpose:operate @topic:local-walk @env:local (@adds when openspec/runbooks holds none, @modifies:<slug> otherwise), ${steps}`,
-    },
-  ];
+/** Whether verify can carry a walk out: it runs in `local` and nobody declined it. */
+const walkable = (block: BlockParams): boolean => listed(block, "env").includes("local") && tagOf(block, "probed")?.value !== "declined";
+
+/** The products of a change of several that run, whatever their schema: a product runs unless its `entry` is empty. */
+const runningProducts = (c: Candidate): string[] =>
+  c.change.products.length < 2 ? [] : [...new Set(c.change.products)].filter((name) => c.products[name]?.runs);
+
+const WALK_STEPS = "whose steps carry out every scenario that reaches it, from what starts it to what it leaves in the last product, each product served by its local-run procedure in development mode, over what really joins them and none replaced by a double";
+
+/** Why no walk proves `product`, and what to write: a walk of it that verify cannot carry out, one that could name it, or none at all. */
+const unwalked = (product: string, running: string[], missing: string[], walks: BlockParams[]): string => {
+  const idle = walks.find((block) => listed(block, "product").includes(product));
+  if (idle) return `its procedure ${idle.slug} names it and verify cannot carry it out: tag it @env:local, without @probed:declined`;
+  const [walk] = walks.filter(walkable);
+  if (walk) return `name it in the @product of the procedure ${walk.slug} (@product:${[...new Set([...listed(walk, "product"), ...missing])].join(",")}) or of another of topic local-walk, ${WALK_STEPS}`;
+  return `add a procedure tagged @purpose:operate @topic:local-walk @env:local @product:${running.join(",")} (@adds when openspec/runbooks holds none, @modifies:<slug> otherwise), ${WALK_STEPS}`;
 };
 
-/** In a change of several products, the first builds code when any does, each one that builds code has a task, and each delta spec and each decision tagged `@product` is of one of them. */
+/**
+ * Each product of a change of several that runs is proved by a walk of the crossing: a procedure of
+ * topic `local-walk` that names it in `@product` and that verify can carry out. One walk or several
+ * share them; a product whose every walk names it alone is advised, since nothing proves it meets another.
+ */
+const crossingWalked: Rule = (c) => {
+  const running = runningProducts(c);
+  if (running.length < 2) return [];
+  const rule = "crossing-walked";
+  const walks = walksOf(c);
+  const proved = walks.filter(walkable).map((block) => running.filter((name) => listed(block, "product").includes(name)));
+  const missing = running.filter((name) => !proved.some((names) => names.includes(name)));
+  return running.flatMap((name): FindingParams[] => {
+    const own = proved.filter((names) => names.includes(name));
+    if (!own.length)
+      return [{ rule, message: `the change crosses ${running.join(", ")} and no walk proves ${name}: ${unwalked(name, running, missing, walks)}. A product that serves nothing says so with \`entry: []\` in factory.config.ts` }];
+    return own.some((names) => names.length > 1)
+      ? []
+      : [{ rule, advice: true, message: `every walk of ${name} names it alone, so none proves that it meets another product of the change: name in one walk the products a scenario goes through` }];
+  });
+};
+
+/**
+ * In a change of several products, the first builds code when any does, each one that builds code has
+ * a task, and each delta spec and each decision tagged `@product` is of one of them. A procedure may
+ * outlive the change and prove more products than it names, so its `@product` is one the project declares.
+ */
 const partsBelongToTheProducts: Rule = (c) => {
   const { products, deltaSpecs } = c.change;
   if (products.length < 2) return [];
@@ -313,6 +366,10 @@ const partsBelongToTheProducts: Rule = (c) => {
         ? [{ rule, block: block.slug, tag: "@product", message: `the decision ${block.slug} carries @product:${product.value ?? ""}, which is none of the products of the change (${named}): name the one it binds, or take the tag away when it binds them all` }]
         : [];
     }),
+    ...c.plan.procedures.filter((block) => operationOf(block)?.name !== "removes").flatMap((block) => listed(block, "product").filter((name) => !c.products[name]).map((name) => ({
+      rule, block: block.slug, tag: "@product",
+      message: `the procedure ${block.slug} names the product ${name} in @product, which the project does not declare; products: ${Object.keys(c.products).join(", ")}`,
+    }))),
   ];
 };
 

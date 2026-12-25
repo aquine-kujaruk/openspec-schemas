@@ -46,19 +46,19 @@ export class FinalInspectionRepositoryImplementation implements FinalInspectionR
   }
 
   checkFreshness() {
-    return this.records.run(["gauge", "make", "--check"]);
+    return this.records.runEach(["gauge", "make", "--check"]);
   }
 
   runWholeCheck() {
-    return this.records.run(["line", "check", "--whole"]);
+    return this.records.runEach(["line", "check", "--whole"]);
   }
 
   runEndToEnd() {
     return this.records.endToEnd();
   }
 
-  findWorkstream(file: string) {
-    return this.records.findWorkstream(file);
+  findWorkstream(file: string, line?: string) {
+    return this.records.findWorkstream(file, line);
   }
 
   runAudit() {

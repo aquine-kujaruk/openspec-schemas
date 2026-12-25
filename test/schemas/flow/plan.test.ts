@@ -451,21 +451,34 @@ describe("Rule: A change of several products carries the walk of its crossing", 
   const walk = skill.split("\n").find((line) => line.includes("carries the walk of its crossing")) ?? "";
 
   it("a change of `api, worker` that lists `0` screen(s) carries `the walk of the crossing`", () => {
-    expect(walk).toContain("A change that builds several products carries the walk of its crossing, spiked or not");
-    expect(walk).toContain("topic `local-walk` and `@env:local`, whose steps carry out every approved scenario that crosses from one product to another, from where a user starts it to where it ends");
-    expect(walk).toContain("each one calling the real local one beside it and none replaced by a double");
+    expect(walk).toContain("A change that names several products that run carries the walk of its crossing, spiked or not");
+    expect(walk).toContain("each naming in `@product` the products it proves (`@product:<product>,<product>`), which prove among them every product of the change that runs");
+    expect(walk).toContain("A product runs whatever its schema or its platform");
+    expect(walk).toContain("one that serves nothing (documents, contracts) says so with `entry: []`");
+    expect(walk).toContain("none is replaced by a double");
   });
 
   it("a change of `api, web` that lists `1` screen(s) carries `the walk of the app with the steps of the crossing`", async () => {
     const { definition } = await schema.loadSchema("clean-react");
 
-    expect(walk).toContain("When the change lists screens, these steps join the walk of the app in the same procedure.");
-    expect(definition.artifacts.find(({ id }) => id === "plan")?.instruction).toContain("the steps that cross from one to another join that same procedure");
+    expect(walk).toContain("When the change lists screens, these steps join the walk of the app that shows them.");
+    expect(definition.artifacts.find(({ id }) => id === "plan")?.instruction).toContain("the steps that cross from one product to another join the walk of the app that shows them, and each walk names in `@product` the products it proves");
+    expect(skill).toContain("spike its screens now, those of each such product apart,");
+    expect(definition.artifacts.find(({ id }) => id === "plan")?.instruction).toContain("one of topic `local-walk` carries `@product` too, with the products it proves (`@product:api,web`)");
   });
 
   it("a change of `api` that lists `0` screen(s) carries `no walk`", () => {
-    expect(walk).toMatch(/^ {3}A change that builds several products carries/);
+    expect(walk).toMatch(/^ {3}A change that names several products that run carries/);
     expect(skill).toContain("12. For a change spiked in step 11");
+  });
+
+  it("a crossing joined by `a call` is walked `from what starts it to what it leaves in the last product`", () => {
+    expect(walk).toContain("from what starts it (a person, a call, a message, a schedule) to what it leaves in the last product");
+    expect(walk).toContain("over what really joins them on this machine (a call, an event, a queue, a schedule, a shared store)");
+  });
+
+  it("a crossing joined by `an event, a queue, a schedule` is walked `waiting for its effect, with where it is seen and how long to wait`", () => {
+    expect(walk).toContain("When an effect does not come at once, the step says where it is seen (a record, a log line, a screen), how long to wait for it and, for a schedule, how to bring it forward.");
   });
 });
 

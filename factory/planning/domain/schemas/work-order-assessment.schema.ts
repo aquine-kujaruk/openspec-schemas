@@ -36,6 +36,11 @@ const VerdictSchema = z.object({
 
 export type VerdictParams = z.infer<typeof VerdictSchema>;
 
+// Where a product the project declares lives and, for one the change names, whether it has something to start.
+const ProductSchema = z.object({ root: z.string(), schema: z.string().optional(), legacy: z.boolean().optional(), runs: z.boolean().optional() });
+
+export type ProductParams = z.infer<typeof ProductSchema>;
+
 export type Candidate = {
   artifacts: string[];
   records: string[];
@@ -46,6 +51,8 @@ export type Candidate = {
   workstreams: string[];
   /** The workstreams that build the approved spikes: one per web product of the change. */
   spikes: string[];
+  /** The products the project declares, by name. */
+  products: Record<string, ProductParams>;
   judged: JudgedParams;
 };
 

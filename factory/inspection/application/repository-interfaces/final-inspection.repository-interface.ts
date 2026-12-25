@@ -1,6 +1,6 @@
 import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
 import type { WorkCenterParams } from "../../../shared/domain/schemas/work-center.schema.ts";
-import type { FinalInspectionParams, GaugeReportParams, ResourceRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { FinalInspectionParams, GaugeReportParams, LineRunParams, ResourceRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import type { E2eResultParams } from "../../domain/schemas/quality-certificate.schema.ts";
 
 export interface FinalInspectionRepositoryInterface {
@@ -9,10 +9,13 @@ export interface FinalInspectionRepositoryInterface {
   runCheck(center: WorkCenterParams): Promise<ResourceRunParams>;
   /** Runs a kind of test in the product the work center belongs to. */
   runTests(kind: "unit" | "integration", center: WorkCenterParams): Promise<ResourceRunParams>;
-  checkFreshness(): Promise<ResourceRunParams>;
-  runWholeCheck(): Promise<ResourceRunParams>;
+  /** Whether the generated tests of each product of the change are fresh. */
+  checkFreshness(): Promise<LineRunParams[]>;
+  /** The checks of each product of the change as a whole. */
+  runWholeCheck(): Promise<LineRunParams[]>;
   runEndToEnd(): Promise<E2eResultParams[]>;
-  findWorkstream(file: string): Promise<string | undefined>;
+  /** The workstream that owns a file the output of `line` names. */
+  findWorkstream(file: string, line?: string): Promise<string | undefined>;
   runAudit(): Promise<string[]>;
   readDigest(name: string): Promise<string>;
   changedPaths(): Promise<string[] | undefined>;
