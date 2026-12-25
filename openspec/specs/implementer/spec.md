@@ -952,3 +952,75 @@ In a web product with module packages, `no-unused-files` SHALL count as reached 
   | apps/web/src/shared/test/e2e/journey.fixture.ts   | no       |
   | apps/web/src/desk/test/e2e/forgotten.fixture.ts   | yes      |
   | apps/web/test/e2e/desk/evening.e2e.ts             | yes      |
+
+### Requirement: Runs at once answer as they would alone
+
+`@by:agent` [`@origin:2026-12-25-parallel-runs-keep-apart`](https://github.com/aquine-kujaruk/openspec-schemas/issues/439)
+
+Any runs of the command at the same time in one checkout, of any command, product, kind of test, module or workstream, also the same one twice, SHALL each judge only what they were asked and SHALL give the answer and the exit status they give alone. A run SHALL write what serves only it where no other run writes.
+
+#### Scenario Outline: `<first>` and `<second>` at once each answer as they do alone
+
+- **GIVEN** a project of two products where the tests of one fail <!-- projectWithAFailingProduct -->
+- **WHEN** `<first>` and `<second>` run at the same time <!-- runAtOnce -->
+- **THEN** each one gives the answer and the status it gives alone <!-- answerAsAlone -->
+
+##### Examples:
+
+  | first                                  | second                                 |
+  | -------------------------------------- | -------------------------------------- |
+  | gauge run unit --product api           | gauge run unit --product worker        |
+  | gauge run unit --product worker        | gauge run integration --product worker |
+  | gauge run unit --product worker        | gauge run unit --product worker        |
+  | line check --whole --product api       | line check --whole --product worker    |
+  | line check --whole --product api       | line check --whole --product api       |
+  | module check orders --product worker   | gauge run acceptance --product api     |
+
+### Requirement: What cannot be shared is used in turns
+
+`@by:agent` [`@origin:2026-12-25-parallel-runs-keep-apart`](https://github.com/aquine-kujaruk/openspec-schemas/issues/439)
+
+A command that writes the project SHALL go alone, and those that only judge it SHALL go together. The runs of the end-to-end tool SHALL go one at a time in a checkout, whatever their product, and so SHALL those that write the GitHub issues. A run that waits SHALL say which run it waits for. When its turn does not come in the time it has, it SHALL exit 2 naming that run, and SHALL NOT answer. A command that another run starts SHALL belong to the turn of that run.
+
+#### Scenario Outline: while `<first>` runs, `<second>` `<does>`
+
+- **GIVEN** `<first>` is running in the checkout <!-- runInTheCheckout -->
+- **WHEN** `<second>` starts <!-- secondRunStarts -->
+- **THEN** it `<does>` <!-- secondRunDoes -->
+
+##### Examples:
+
+  | first                       | second                        | does                |
+  | --------------------------- | ----------------------------- | ------------------- |
+  | gauge run unit              | line check                    | goes with it        |
+  | gauge make                  | gauge run unit                | waits for it to end |
+  | gauge run unit              | gauge make                    | waits for it to end |
+  | gauge make                  | gauge make --check            | waits for it to end |
+  | gauge run e2e --product web | gauge run e2e --product admin | waits for it to end |
+  | artifact publish            | artifact publish              | waits for it to end |
+
+#### Scenario: A turn that does not come is refused
+
+- **GIVEN** a run that writes the project and does not end <!-- runThatDoesNotEnd -->
+- **WHEN** another run waits all the time it has <!-- waitsAllItsTime -->
+- **THEN** it exits 2, naming the command and the process it waited for <!-- refusedNamingTheRun -->
+
+### Requirement: A run leaves none of its files behind
+
+`@by:agent` [`@origin:2026-12-25-parallel-runs-keep-apart`](https://github.com/aquine-kujaruk/openspec-schemas/issues/439)
+
+A run SHALL delete what it wrote for itself when it ends, whether it passes or fails. What a run that was killed left SHALL be deleted by the next run that writes, and what a run still going wrote SHALL NOT be touched.
+
+#### Scenario Outline: a run that `<ends>` leaves `<left>`
+
+- **GIVEN** a run that wrote files for itself <!-- runWithFiles -->
+- **WHEN** it `<ends>` <!-- runEnds -->
+- **THEN** the checkout holds `<left>` <!-- filesLeft -->
+
+##### Examples:
+
+  | ends                              | left              |
+  | --------------------------------- | ----------------- |
+  | passes                            | none of its files |
+  | fails                             | none of its files |
+  | is killed, and another run starts | none of its files |

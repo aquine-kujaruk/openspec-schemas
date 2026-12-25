@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -21,6 +22,37 @@ export const EVERY_KIND = {
   mobile: { root: "apps/mobile", schema: "spec-plan" },
   contracts: { root: "packages/contracts", schema: "spec-plan", entry: [] },
 };
+
+/** Two servers in one project, whose configuration has every test of a kind in one folder. */
+export const TWO_SERVERS = {
+  api: { ...CROSSED.api, modulePackages: false },
+  worker: { ...CROSSED.worker, modulePackages: false },
+};
+
+/** Starts the command and gives it while it runs, so a test can start another beside it. */
+export function startCommand(root: string, args: string[], environment: NodeJS.ProcessEnv = {}) {
+  const command = spawn(process.execPath, [join(PACKAGE_ROOT, "factory/main.ts"), ...args], {
+    cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root, NO_COLOR: "1", FORCE_COLOR: "0", ...environment },
+  });
+
+  let output = "";
+  command.stdout.on("data", (text) => { output += text; });
+  command.stderr.on("data", (text) => { output += text; });
+
+  return {
+    command,
+    output: () => output,
+    ended: new Promise<{ status: number | null; output: string }>((resolve) => command.on("close", (status) => resolve({ status, output }))),
+  };
+}
+
+/** The files of a run, in a folder the test chooses. */
+export const runFilesIn = (folder: string) => ({
+  own: (name: string) => join(folder, name),
+  beside: (at: string, name: string) => join(at, name),
+  kept: (name: string) => ({ path: join(folder, name), keep: () => undefined }),
+  discard: () => undefined,
+});
 
 /** A project of several products, each command run over the ones it says. */
 export function crossingProject(products: object = CROSSED) {

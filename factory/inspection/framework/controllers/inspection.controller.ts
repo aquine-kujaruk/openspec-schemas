@@ -18,6 +18,7 @@ import * as path from "node:path";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import * as paths from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { replaceFile, RunFilesAdapter } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { GherkinAdapter } from "../../infrastructure/adapters/gherkin.adapter.ts";
@@ -325,7 +326,7 @@ export class InspectionController extends BaseController {
       fileOf: this.plant<PlantInspection["examples"]>("examples").fileOf,
       generate: generate.generate,
       withUpstream: graph.withUpstream,
-      cacheDir: paths.cacheDir,
+      runFiles: new RunFilesAdapter(root),
       PROJECT_ROOT: root,
       architecture: project.architecture,
       config: project.config,
@@ -355,7 +356,7 @@ export class InspectionController extends BaseController {
   }
 
   private static recordRules(root: string, ledger: RulesLedgerParams): void {
-    fileSystem.writeFileSync(this.rulesRecord(root), `${JSON.stringify({ rules: ledger }, null, 2)}\n`);
+    replaceFile(this.rulesRecord(root), `${JSON.stringify({ rules: ledger }, null, 2)}\n`, root);
   }
 
   private static deterministicIds(): Set<string> {

@@ -1,6 +1,7 @@
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { join } from "node:path";
-import { cacheDir, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { RunFilesAdapter } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { EndToEndReportSchema, FileGaugeReportSchema, FinalInspectionRecordResponseSchema } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 
@@ -46,7 +47,7 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
   }
 
   async gauges(files: string[]): Promise<FileGaugeRecordResponse[]> {
-    const report = join(cacheDir(this.root), "evidence.json");
+    const report = new RunFilesAdapter(this.root).own("evidence.json");
     const results: FileGaugeRecordResponse[] = [];
 
     // Every product writes the same report, so each one is read before the next runs.
@@ -86,7 +87,7 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
   }
 
   async endToEnd(): Promise<EndToEndRecordResponse[]> {
-    const report = join(cacheDir(this.root), "e2e.json");
+    const report = new RunFilesAdapter(this.root).own("e2e.json");
     const { lines } = this.resources;
 
     return FinalInspectionAdapter.selections(lines).flatMap((selection, index): EndToEndRecordResponse[] => {

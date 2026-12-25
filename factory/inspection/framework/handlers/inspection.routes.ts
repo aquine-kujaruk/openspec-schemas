@@ -2,12 +2,12 @@ import type { InspectionController } from "../controllers/inspection.controller.
 import type { CliSource, Route } from "../../../shared/framework/router/index.ts";
 
 export const sources = {
-  moduleCheck: { command: "module check", usage: "module check <module> [--product <name>]: checks one module's rules and tests", product: true },
-  verify: { command: "work-order inspect", usage: "work-order inspect <change> [--proved <spec>]: runs the checks and tests and writes the quality certificate" },
-  rules: { command: "standard compare", usage: "standard compare [--json] [--product <name>]: lists the changed standards and where they fail" },
-  check: { command: "line check", usage: "line check [--workstream <id>] [--product <name>]: checks the standards for a line", product: true },
-  generate: { command: "gauge make", usage: "gauge make [--check] [--product <name>]: makes acceptance gauges from the drawings", product: true },
-  test: { command: "gauge run", usage: "gauge run <acceptance|integration|unit|e2e> [--module <module>] [--report <file>] [--product <name>]: runs one kind of gauge", product: true },
+  moduleCheck: { command: "module check", usage: "module check <module> [--product <name>]: checks one module's rules and tests", product: true, uses: () => ({ checkout: "reading" }) },
+  verify: { command: "work-order inspect", usage: "work-order inspect <change> [--proved <spec>]: runs the checks and tests and writes the quality certificate", uses: () => ({ checkout: "reading" }) },
+  rules: { command: "standard compare", usage: "standard compare [--json] [--product <name>]: lists the changed standards and where they fail", uses: () => ({ checkout: "reading" }) },
+  check: { command: "line check", usage: "line check [--workstream <id>] [--product <name>]: checks the standards for a line", product: true, uses: () => ({ checkout: "reading" }) },
+  generate: { command: "gauge make", usage: "gauge make [--check] [--product <name>]: makes acceptance gauges from the drawings", product: true, uses: (args) => ({ checkout: args.includes("--check") ? "reading" : "writing" }) },
+  test: { command: "gauge run", usage: "gauge run <acceptance|integration|unit|e2e> [--module <module>] [--report <file>] [--product <name>]: runs one kind of gauge", product: true, uses: () => ({ checkout: "reading" }) },
   gate: { command: "stage hold", usage: "stage hold [--helper]: judges whether an operator can finish", input: true },
   wait: { command: "stage wait", usage: "stage wait <change> --on <helper|person>: records that the phase being built waits on a helper or on the person" },
 } satisfies Record<string, CliSource>;

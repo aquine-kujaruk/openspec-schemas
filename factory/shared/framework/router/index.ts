@@ -1,6 +1,7 @@
 import { OpenSpecAdapter } from "../../infrastructure/adapters/openspec.adapter.ts";
 import type { ControllerResult, FailureKind } from "./controller-result.ts";
 import { projectOf } from "../hook-input.ts";
+import type { AccessParams } from "../../domain/schemas/turn.schema.ts";
 
 export abstract class BaseController {
   private static services: Record<string, unknown> = {};
@@ -81,7 +82,10 @@ export class Router<Source, Request, Response> {
   }
 }
 
-export type CliSource = { command: string; usage: string; product?: boolean; input?: boolean };
+/** What a command uses that a run at the same time could change: the files of the checkout and the GitHub issues. */
+export type SharedUse = { checkout?: AccessParams; issues?: AccessParams };
+
+export type CliSource = { command: string; usage: string; product?: boolean; input?: boolean; uses?(args: string[]): SharedUse };
 
 export type CliRequest = {
   command: string;

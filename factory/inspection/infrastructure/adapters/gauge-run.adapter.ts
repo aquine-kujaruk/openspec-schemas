@@ -1,8 +1,11 @@
+import { PlantException } from "../../../shared/domain/exceptions/plant.exceptions.ts";
 import { ModuleRootsValueObject } from "../../../shared/domain/value-objects/module-roots.value-object.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { basename, join, posix } from "node:path";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
-import { cacheDir, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { RunFilesAdapter } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
+import { TurnAdapter } from "../../../shared/infrastructure/adapters/turn.adapter.ts";
 import { E2eToolReportSchema, GaugeKindResponseSchema } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
 
 import type { E2eTest, E2eRun, E2eRunner } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
@@ -147,13 +150,32 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
 
       const tests = selection.endsWith(".e2e.ts") ? selection : join(selection, "**/*.e2e.ts");
 
-      const result = runE2e({
-        platform: config.platform.name,
-        holdsTests: globSync(tests, { cwd: PROJECT_ROOT }).length > 0,
-        cwd: join(PROJECT_ROOT, product.root),
-        // The tool reads the selection relative to the `e2e.config.ts` of the product it runs in.
-        root: posix.relative(product.root, selection),
-      });
+      // The tool keeps its report in the folder of the product and serves it on the port the project chose, which another product may choose too.
+      const command = ["gauge run", ...args, ...(product.name ? ["--product", product.name] : [])].join(" ");
+      let leave: () => void;
+
+      try {
+        leave = new TurnAdapter(PROJECT_ROOT).take("end-to-end tests", "writing", command);
+      } catch (cause) {
+        if (!(cause instanceof PlantException)) throw cause;
+        console.error(cause.message);
+
+        return 2;
+      }
+
+      let result: ReturnType<typeof runE2e>;
+
+      try {
+        result = runE2e({
+          platform: config.platform.name,
+          holdsTests: globSync(tests, { cwd: PROJECT_ROOT }).length > 0,
+          cwd: join(PROJECT_ROOT, product.root),
+          // The tool reads the selection relative to the `e2e.config.ts` of the product it runs in.
+          root: posix.relative(product.root, selection),
+        });
+      } finally {
+        leave();
+      }
 
       console.log(result.output);
 
@@ -187,8 +209,7 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
     }
 
     const root = module ? roots().testRoot(gauge.data, module) + "/**/*.test.ts" : KINDS[gauge.data]();
-    const key = module ? encodeURIComponent(roots().testRoot(gauge.data, module)) + "." : "";
-    const path = join(cacheDir(PROJECT_ROOT), `vitest.${key}${kind}.config.mjs`);
+    const path = new RunFilesAdapter(PROJECT_ROOT).own(`vitest.${kind}.config.mjs`);
 
     writeFileSync(
       path,

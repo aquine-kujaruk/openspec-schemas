@@ -2,7 +2,7 @@ import type { AuditController } from "../controllers/audit.controller.ts";
 import type { CliSource, Route } from "../../../shared/framework/router/index.ts";
 
 export const sources = {
-  review: { command: "line audit", usage: "line audit [--full] [--product <name>]: reviews the product against its schema’s rubric; --full judges every core file", product: true },
+  review: { command: "line audit", usage: "line audit [--full] [--product <name>]: reviews the product against its schema’s rubric; --full judges every core file", product: true, uses: () => ({ checkout: "reading" }) },
 } satisfies Record<string, CliSource>;
 
 export const routes = (controller: typeof AuditController) => [

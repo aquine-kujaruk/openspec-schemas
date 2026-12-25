@@ -2,11 +2,12 @@ import { AuditException } from "../../domain/exceptions/audit.exceptions.ts";
 import { AuditPassResponseSchema, CoreLayoutResponseSchema, PackageManifestResponseSchema, type CoreLayoutResponse } from "../adapter-interfaces/audit.adapter-interface.ts";
 import { createHash } from "node:crypto";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { replaceFile } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
 import { join, relative } from "node:path";
 import type { AuditAdapterInterface, AuditCatalogResponse } from "../adapter-interfaces/audit.adapter-interface.ts";
 import { TypeScriptAdapter } from "./typescript.adapter.ts";
 
-const { existsSync, globSync, readFileSync, writeFileSync } = new FileSystemAdapter();
+const { existsSync, globSync, readFileSync } = new FileSystemAdapter();
 const FILE_NOT_FOUND = "ENOENT";
 
 const RECORD_FILE = ".factory-review.json";
@@ -95,7 +96,7 @@ export class AuditAdapter implements AuditAdapterInterface {
   }
 
   savePass(root: string, pass: ReturnType<AuditAdapterInterface["readPass"]>): void {
-    writeFileSync(join(root, RECORD_FILE), `${JSON.stringify(pass, null, 2)}\n`);
+    replaceFile(join(root, RECORD_FILE), `${JSON.stringify(pass, null, 2)}\n`, root);
   }
 
   findCommit(root: string): string | null {

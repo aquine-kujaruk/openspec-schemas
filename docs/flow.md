@@ -91,6 +91,22 @@ export default {
 
 A command runner takes the change wherever it runs: the plan and specs must reach that place (push them, sync the folder) before the command starts the implementation there.
 
+## Runs at the same time
+
+Phases may be built at once, so any runs of `factory` may share a checkout. Each one judges only what it was asked, and answers what it would alone.
+
+| What a run touches | How it is kept apart |
+| --- | --- |
+| The configuration and the reports of the tools it calls | They are only of that run, and are deleted when it ends, passing or failing. What a killed run left is deleted by the next one |
+| The records that last: the stage, the evidence, the judgements, the feedback | They are written whole, and those a run adds to are written one run at a time |
+| The project, in `gauge make`, `stage start`, `line prepare`, `equipment inspect --fix`, `artifact fetch`, `artifact move`, `work-order take` and `work-order standardize` | These commands go alone: they wait for the checks under way, and later runs wait for them. With `--check`, `gauge make` and `line prepare` only read |
+| The end-to-end tool, with its folder and the port each project gives it | One run at a time in the checkout, whatever its product |
+| The GitHub issues | One command at a time |
+
+A run that waits says which one it waits for. After half an hour it exits 2, names that run and answers nothing. The checks of any products, kinds, modules and workstreams never wait for each other.
+
+What the tests of the project share is of the project: two runs of integration tests that write the same database, or open the same port, still meet there.
+
 ## Where changes live
 
 `artifacts` in `factory.config.ts` says where a change lives, while it is planned and built and once it is archived:

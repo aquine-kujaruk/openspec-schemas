@@ -3,12 +3,13 @@ import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/fac
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { createHash } from "node:crypto";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { replaceFile } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
 import { dirname, join } from "node:path";
 import { stringify } from "yaml";
 import { InspectionAuditState, type InspectionCertificateRecordResponse } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 import type { QualityCertificateFileAdapterInterface } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
 
-const { existsSync, globSync, mkdirSync, readFileSync, writeFileSync } = new FileSystemAdapter();
+const { existsSync, globSync, readFileSync } = new FileSystemAdapter();
 
 const table = (head: string[], rows: string[][]): string =>
   rows.length
@@ -108,8 +109,7 @@ export class QualityCertificateFileAdapter implements QualityCertificateFileAdap
     ].join("\n\n");
 
     const path = this.evidencePath(change);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, `---\n${stringify({ change, verdict, digest })}---\n\n${body}\n`);
+    replaceFile(path, `---\n${stringify({ change, verdict, digest })}---\n\n${body}\n`, dirname(path));
     this.changes.writeVerification(this.root, change, verdict === "verified" ? digest : undefined);
 
     return path;

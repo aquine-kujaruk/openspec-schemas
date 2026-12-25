@@ -53,7 +53,7 @@ export declare const test: (args: string[]) => Promise<number>;
 export type GaugeRunnerTools = {
   PROJECT_ROOT: string;
   config: { acceptance: string; unit: string; integration: string; e2e: string; platform: { name: string } };
-  product: { root: string };
+  product: { root: string; name?: string };
 };
 
 export interface GaugeRunAdapterInterface {

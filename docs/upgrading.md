@@ -2,6 +2,14 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Runs at the same time
+
+Any runs of `factory` at once in one checkout now answer as they would alone. Before, two of them could write the same configuration file, and the tests of one product could pass in the name of another. A project only updates the package.
+
+1. If two runs were started together under an earlier release to prove a change that is still open, run those checks again.
+2. A run may now say that it waits for another: a command that writes the project goes alone, and the end-to-end tests of a checkout go one run at a time (see [Runs at the same time](flow.md#runs-at-the-same-time)). After half an hour it exits 2 and names the run it waited for.
+3. The files earlier releases left in `node_modules/.cache/factory/` (`vitest.*.config.mjs`, `*.json`) are no longer used, and can be deleted.
+
 ## A crossing of any products
 
 A change may cross any number of products, of any kind and platform, and each one that runs is proved by a walk that names it. A change of one product, a project without `products`, a legacy product and every archived change work as they did, so most projects only update the package.

@@ -18,6 +18,8 @@ const execution = new ProcessAdapter();
 terminal.cleanTestEnvironment();
 
 const loadPlant = () => import("./plant.ts");
+// Loaded by the commands that take one, so the command says what it offers before the project installs anything.
+const loadTurns = () => Promise.all([import("./shared/framework/router/turns.ts"), import("./shared/infrastructure/adapters/turn.adapter.ts")]);
 
 const host = terminal.createHost(
   PACKAGE_ROOT,
@@ -45,14 +47,21 @@ const modules: readonly HandlerModule[] = [
 ];
 
 const commands: Commands = Object.fromEntries(modules.flatMap(({ sources, load }) =>
-  Object.values(sources).map(({ command, usage, product, input }) => [command, {
+  Object.values(sources).map(({ command, usage, product, input, uses }) => [command, {
     usage,
     product,
     input,
     async handle(request: CliRequest) {
-      await loadPlant();
+      const operation = async () => {
+        await loadPlant();
 
-      return (await load()).handler(request);
+        return (await load()).handler(request);
+      };
+
+      if (!uses) return operation();
+      const [{ inTurn }, { TurnAdapter }] = await loadTurns();
+
+      return inTurn(new TurnAdapter(PROJECT_ROOT), execution.environment(), request, uses(request.args), operation);
     },
   }])));
 

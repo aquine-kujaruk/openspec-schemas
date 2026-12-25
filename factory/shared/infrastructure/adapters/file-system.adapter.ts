@@ -2,6 +2,7 @@ import * as nodeFileSystem from "node:fs";
 import type { FileSystemAdapterInterface } from "../adapter-interfaces/file-system.adapter-interface.ts";
 
 export class FileSystemAdapter implements FileSystemAdapterInterface {
+  readonly appendFileSync = nodeFileSystem.appendFileSync;
   readonly closeSync = nodeFileSystem.closeSync;
   readonly cpSync = nodeFileSystem.cpSync;
   readonly existsSync = nodeFileSystem.existsSync;
@@ -12,6 +13,7 @@ export class FileSystemAdapter implements FileSystemAdapterInterface {
   readonly openSync = nodeFileSystem.openSync;
   readonly readFileSync = nodeFileSystem.readFileSync;
   readonly readdirSync = nodeFileSystem.readdirSync;
+  readonly readlinkSync = nodeFileSystem.readlinkSync;
   readonly realpathSync = nodeFileSystem.realpathSync;
   readonly renameSync = nodeFileSystem.renameSync;
   readonly rmSync = nodeFileSystem.rmSync;

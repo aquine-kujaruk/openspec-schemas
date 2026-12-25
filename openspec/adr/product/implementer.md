@@ -23,3 +23,11 @@ No workstream SHALL own the checks that need the whole product joined. A core SH
 In a schema whose framework layer has stores, every state that changes on a URL page SHALL live in that page's store, one store per page named after it, and what comes from a fetch or a mutation SHALL live in the query cache, never in a store. Once implemented, pages, components and controllers SHALL NOT keep such state in local component state where the page's store can hold it. A stub controller the spike workstream writes, before the real one replaces it, is the exception: it keeps its literal data in local state, with no store and no query cache.
 
 **Why** The person: "las stores son por página, pero por página de URL [...] para guardar todos esos estados que van cambiando, ni tener useReducer ni nada de eso, para lo que se usa un store". A page's state then survives its components and the page's own unmount, and one file per page says where to look for it. The stub stays the minimum that passes the end-to-end tests.
+
+### Decision: runs-share-nothing · A run writes only what is its own, or takes its turn
+
+[@origin:2026-12-25-parallel-runs-keep-apart](https://github.com/aquine-kujaruk/openspec-schemas/issues/439) @applies:factory @enforced:implementer-spec @by:agent
+
+Every file a run of the command writes for itself SHALL sit in the folder of that run or carry the run in its name, and SHALL be deleted when the run ends. A file that outlives the run SHALL be written whole. A command that writes the project, and a tool whose folder or port cannot be separated, SHALL take turns with the runs it would disturb, and SHALL say what it waits for.
+
+**Why** Phases of one change are built at once, and a check that answers for another product is worse than one that fails.

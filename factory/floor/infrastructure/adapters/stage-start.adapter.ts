@@ -1,11 +1,12 @@
-import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { dirname } from "node:path";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { replaceFile } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import type { StagePreparation } from "../../application/repository-interfaces/stage-start.repository-interface.ts";
 import type { StageStartAdapterInterface } from "../adapter-interfaces/stage-start.adapter-interface.ts";
 
-const { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } = new FileSystemAdapter();
+const { existsSync, readFileSync, rmSync } = new FileSystemAdapter();
 
 export class StageStartAdapter implements StageStartAdapterInterface {
   private readonly root: string;
@@ -27,8 +28,7 @@ export class StageStartAdapter implements StageStartAdapterInterface {
     const previousPhase = this.orders.readStage(this.root, name);
 
     this.orders.writeStage(this.root, name, phase);
-    mkdirSync(dirname(hold), { recursive: true });
-    writeFileSync(hold, `${JSON.stringify({ phase, failures: 0, waitingFor: "the agent", findings: [], ...(owner ? { owner } : {}) }, null, 2)}\n`);
+    replaceFile(hold, `${JSON.stringify({ phase, failures: 0, waitingFor: "the agent", findings: [], ...(owner ? { owner } : {}) }, null, 2)}\n`, dirname(hold));
 
     const prepare = lines.length ? lines.map((line) => ["line", "prepare", "--product", line]) : [["line", "prepare"]];
 
@@ -53,6 +53,6 @@ export class StageStartAdapter implements StageStartAdapterInterface {
       return;
     }
 
-    writeFileSync(hold, before);
+    replaceFile(hold, before, dirname(hold));
   }
 }
