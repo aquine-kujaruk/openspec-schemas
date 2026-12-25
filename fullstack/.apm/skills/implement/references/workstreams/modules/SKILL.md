@@ -21,4 +21,6 @@ Leave a blank line between consecutive statements when either spans multiple lin
 
 **Check:** `pnpm exec factory line check --workstream modules [--module <module>]`, which includes every upstream workstream's check.
 
+The rules of names, shape and imports read the product's files through an import graph the check reads from the root of the project, whatever `tsconfig.json` the project has. When the check reports `import-graph-is-read`, those rules judged nothing: it names the `tsconfig.json` that cannot be read, or the source file the graph lacks. Repair that file and run the check again; never take the other rules' silence for a pass.
+
 No file left unused and duplication under 4 % are checked over the whole product by `pnpm exec factory line check` and by the verify phase, not here: halfway through a change some code is not wired yet. When verify sends one back naming a file of this workstream, fix it here.
