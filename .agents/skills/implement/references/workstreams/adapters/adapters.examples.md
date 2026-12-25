@@ -129,47 +129,6 @@ export class HttpInvoiceAdapter implements InvoiceAdapterInterface {
 }
 ```
 
-```ts src/module/infrastructure/adapters/in-memory-invoice.adapter.ts
-import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions";
-import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../adapter-interfaces/invoice.adapter-interface";
-
-const SEED: InvoiceRecordResponse[] = InvoiceRecordResponseSchema.array().parse([
-  { id: "1", total: 10, status: "paid" },
-  { id: "2", total: 25, status: "pending" },
-]);
-
-export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
-  private readonly rows = SEED.map((row) => ({ ...row }));
-
-  constructor(private readonly failing: ReadonlySet<string> = new Set()) {}
-
-  async listInvoices(): Promise<InvoiceRecordResponse[]> {
-    this.failIfListed("listInvoices");
-
-    return [...this.rows];
-  }
-
-  async findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null> {
-    this.failIfListed("findInvoice");
-
-    return this.rows.find((row) => row.id === invoiceId) ?? null;
-  }
-
-  async saveInvoice(invoice: InvoiceRecordResponse): Promise<void> {
-    this.failIfListed("saveInvoice");
-    const index = this.rows.findIndex((row) => row.id === invoice.id);
-
-    if (index < 0) this.rows.push({ ...invoice });
-    else this.rows[index] = { ...invoice };
-  }
-
-  private failIfListed(operation: string): void {
-    if (this.failing.has(operation))
-      throw new InvoiceUnavailableException({ cause: new Error(`${operation} is switched to fail`) });
-  }
-}
-```
-
 ```ts src/module/infrastructure/adapters/http-client.adapter.ts
 import { ClientsUnavailableException } from "../../domain/exceptions/invoice.exceptions";
 import { HttpApiAdapter } from "../../../shared/infrastructure/adapters/http-api.adapter";
@@ -488,6 +447,73 @@ export class HttpAdapter {
 
 ```expect
 - src/module/infrastructure/adapters/http.adapter.ts (fallow)
+```
+
+### imports-fixture
+
+```ts test/integration/module/invoices.fixture.ts
+export const seed = "[]";
+```
+
+```ts src/module/infrastructure/adapters/cache.adapter.ts
+import { seed } from "../../../../test/integration/module/invoices.fixture";
+import { CacheResponseSchema, CachePatchResponseSchema, type CacheAdapterInterface } from "../adapter-interfaces/cache.adapter-interface";
+
+export class CacheAdapter implements CacheAdapterInterface {
+  read(raw: string = seed) {
+    return CacheResponseSchema.parse(JSON.parse(raw));
+  }
+
+  readPatch(raw: string) {
+    return CachePatchResponseSchema.parse(JSON.parse(raw));
+  }
+}
+```
+
+```expect
+- src/module/infrastructure/adapters/cache.adapter.ts (fallow)
+```
+
+## in-memory-adapter-lives-in-tests
+
+### in-memory-file-in-source
+
+```ts src/module/infrastructure/adapters/in-memory-cache.adapter.ts
+import type { CacheAdapterInterface } from "../adapter-interfaces/cache.adapter-interface";
+
+export class StoredCacheAdapter implements CacheAdapterInterface {
+  read() {
+    return { count: 1 };
+  }
+
+  readPatch() {
+    return {};
+  }
+}
+```
+
+```expect
+- src/module/infrastructure/adapters/in-memory-cache.adapter.ts (archunit)
+```
+
+### in-memory-class-in-source
+
+```ts src/module/infrastructure/adapters/stored-cache.adapter.ts
+import type { CacheAdapterInterface } from "../adapter-interfaces/cache.adapter-interface";
+
+export class InMemoryCacheAdapter implements CacheAdapterInterface {
+  read() {
+    return { count: 1 };
+  }
+
+  readPatch() {
+    return {};
+  }
+}
+```
+
+```expect
+- src/module/infrastructure/adapters/stored-cache.adapter.ts (archunit)
 ```
 
 ## no-framework-import
