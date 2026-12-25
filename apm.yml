@@ -7,7 +7,7 @@ targets:
 - codex
 dependencies:
   apm:
-  - aquine-kujaruk/openspec-schemas/backend#packages-v5.1.0
+  - aquine-kujaruk/openspec-schemas/backend#packages-v5.1.1
   mcp: []
 includes: auto
 scripts: {}
