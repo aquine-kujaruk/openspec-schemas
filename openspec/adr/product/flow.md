@@ -18,19 +18,19 @@ A schema whose platform is `web` SHALL declare a spike workstream. The plan of a
 
 ### Decision: phases-in-one-run · A started implementation builds every pending phase in one run
 
-[@origin:2026-12-05-gate-waits-on-work-in-flight](https://github.com/aquine-kujaruk/openspec-schemas/issues/315) @applies:phases @enforced:implement-skill,completion-gate @by:agent
+[@origin:2026-12-25-plans-tell-the-change](https://github.com/aquine-kujaruk/openspec-schemas/issues/395) @applies:phases @enforced:implement-skill,completion-gate @by:person
 
-The main agent SHALL start in the checkout of the approved plan, build its pending phases in order, close each with its verification task and continue through verification. On an attempted stop, a passing phase with pending work SHALL return the next action, unless the main agent declared with `factory stage wait` that the phase waits on a helper building it or on the person. Feedback, a check that repeatedly fails, input only the person can give and a phase a helper is building remain valid stops. The completion gate SHALL hold only the session that started the stage, when the stage records one.
+The main agent SHALL start in the checkout of the approved plan, write the signatures its phases share, build its pending phases and continue through verification, without asking between phases. Phases of different workstreams MAY be built at the same time, each by a helper; each is closed by its verification task, in the plan's order, and the one that joins them starts last. On an attempted stop, a passing phase with pending work SHALL return the next action, unless the main agent declared with `factory stage wait` that the phase waits on a helper building it or on the person. Feedback, a check that repeatedly fails, input only the person can give and a phase a helper is building remain valid stops. The completion gate SHALL hold only the session that started the stage, when the stage records one.
 
 **Why** The person already approved the ordered work. The recorded incident required a further prompt after a passing phase. A main agent that hands a phase to a helper, or waits on the person, was re-prompted on every turn while the work was in hand, and a session was held by another session's change in the same checkout (mau, 2026-12-03 and 2026-12-04).
 
 ### Decision: decisions-name-who-took-them · Every decision a change writes says whether the person or the agent took it
 
-[@origin:2026-11-17-approve-then-implement](https://github.com/aquine-kujaruk/openspec-schemas/issues/119) @applies:schemas,phases,toolkit @enforced:decision-authored @by:person
+[@origin:2026-12-25-plans-tell-the-change](https://github.com/aquine-kujaruk/openspec-schemas/issues/395) @applies:schemas,phases,toolkit @enforced:decision-authored @by:person
 
-Every decision a change writes SHALL carry `@by:person` or `@by:agent`: each line under the plan's Decisions, each architecture decision, procedure and screen, and each requirement a delta spec adds or modifies. Validation SHALL report a change not ready while one lacks it, and archiving SHALL keep it in what it consolidates.
+Every decision that outlives a change SHALL carry `@by:person` or `@by:agent`: each architecture decision, procedure and screen, and each requirement a delta spec adds or modifies. Validation SHALL report a change not ready while one lacks it, and archiving SHALL keep it in what it consolidates. In the text of a plan and its phases, a decision the person took SHALL end with `@by:person`; one with no tag is the agent's.
 
-**Why** The person wants to audit later which decisions were theirs and which the agent's, inside the plan and the specs themselves.
+**Why** The person wants to audit later which decisions were theirs and which the agent's, inside the plan and the specs themselves. In prose, marking only theirs says the same and lets the text be read.
 
 ### Decision: approve-then-implement · The person's approval is the plan's last question and starts the implementation where the project says
 
@@ -74,9 +74,9 @@ Every file a change folder holds SHALL be declared by the change's schema, as an
 
 ### Decision: tasks-are-the-route · A plan's tasks are the implementer's route, written where their context is
 
-[@origin:2026-12-01-tasks-woven-into-the-plan](https://github.com/aquine-kujaruk/openspec-schemas/issues/301) @applies:schemas,phases @enforced:plan-instruction,task-is-one-step @by:person
+[@origin:2026-12-25-plans-tell-the-change](https://github.com/aquine-kujaruk/openspec-schemas/issues/395) @applies:schemas,phases @enforced:plan-instruction,task-is-one-step @by:person
 
-A plan's tasks SHALL be the route the planner leaves the implementer: one step per file, object, setting or command, of every kind the change needs, whether or not a test covers it. Each task SHALL sit in its phase's text where the context and the decision behind it are written, and the text SHALL say in plain words which tasks go in series and which may go in parallel. A task SHALL name a workstream only when it writes product code inside that workstream.
+A plan's tasks SHALL be the route the planner leaves the implementer: one step per file, object, setting or command, of every kind the change needs, whether or not a test covers it. Each task SHALL sit in its phase's text right where the explanation reaches it, after the context and the decision behind it, and the text SHALL say in plain words which tasks go in series and which may go in parallel. A task with no context near it, or more than four in a row, means context is missing. A task SHALL name a workstream only when it writes product code inside that workstream.
 
 **Why** Plans gathered few tasks in a block at the end of each phase, mostly tests, and the implementer had to rebuild the route the planner already knew.
 
@@ -106,11 +106,11 @@ In a web change, `react-framework` SHALL test every page in each of its failure 
 
 ### Decision: changes-live-where-configured · Changes live where the project says, open and archived
 
-[@origin:2026-12-08-archive-lives-in-github](https://github.com/aquine-kujaruk/openspec-schemas/issues/339) @applies:factory,phases @enforced:publish-artifacts-acceptance,fetch-artifacts-acceptance,standardize-work-order-acceptance,move-archive-acceptance,completion-gate @by:person
+[@origin:2026-12-25-specs-are-their-own-issues](https://github.com/aquine-kujaruk/openspec-schemas/issues/391) @applies:factory,phases @enforced:publish-artifacts-acceptance,fetch-artifacts-acceptance,standardize-work-order-acceptance,move-archive-acceptance,completion-gate @by:person
 
-A change SHALL live, open and archived, in the place its project configures: the local folder, or GitHub as one issue per plan with one sub-issue per phase. In GitHub, the files under `openspec/changes/` SHALL be a working copy that publishes to the issues, is rebuilt from them without loss and leaves the repository when the change is archived. What stands (specs, decisions, procedures) SHALL live in the repository, and each block SHALL link the plan that last wrote it. The path of a delta spec SHALL say which standing spec it goes to; a label SHALL only help to find it.
+A change SHALL live, open and archived, in the place its project configures: the local folder, or GitHub as one issue per plan whose sub-issues are its phases and its delta specs, each on its own. The plan's issue SHALL link every one of them. In GitHub, the files under `openspec/changes/` SHALL be a working copy that publishes to the issues, is rebuilt from them without loss and leaves the repository when the change is archived. What stands (specs, decisions, procedures) SHALL live in the repository, and each block SHALL link the plan that last wrote it. The path of a delta spec SHALL say which standing spec it goes to; a label SHALL only help to find it.
 
-**Why** A plan is the handoff of what is being decided. The person reads it, and the implementer takes it, wherever each of them is, without the checkout where it was written. Once archived it is history: kept beside what stands, it buries the standard in old text.
+**Why** A plan is the handoff of what is being decided. The person reads it, and the implementer takes it, wherever each of them is, without the checkout where it was written. A spec says what the product guarantees and a phase says how a part is built, so neither holds the other. Once archived it is history: kept beside what stands, it buries the standard in old text.
 
 ### Decision: decisions-enter-the-plan-as-taken · A decision enters the plan the moment it is taken
 
@@ -127,3 +127,19 @@ A phase SHALL write each decision in the change's artifacts in the step that rec
 On a person's machine, an agent session SHALL delete whatever it created for one run or one investigation, in the turn that stops needing it and also when the run fails: caches, build output, reports, screenshots, logs, downloads, throwaway databases, programs it started and folders under the system's temporary folder. A file that git ignores is still left behind. With the worktree of a merged change it SHALL delete what `factory` kept for that change under the temporary folder. It SHALL ask before it deletes what a person provided, what another session uses or what exists nowhere else. A check or a command of the package SHALL delete the temporary folders it creates, except the ones it hands to the agent.
 
 **Why** What git ignores is invisible to a review, so it piles up on the person's machine: caches, screenshots and test folders that served once.
+
+### Decision: plan-says-what-phase-says-how · A plan says what changes and a phase says how one workstream builds it
+
+[@origin:2026-12-25-plans-tell-the-change](https://github.com/aquine-kujaruk/openspec-schemas/issues/395) @applies:schemas,phases @enforced:one-phase-per-workstream,plan-instruction @by:person
+
+A plan SHALL say what changes, why, what each phase does, how the phases join and when the change is done. A phase SHALL say how one part is built, with the context, the decisions and what was found beside the task that uses each, and never in a list. A delta spec SHALL say what the product guarantees, and no phase SHALL hold it. A change SHALL have one phase per workstream it touches; two phases of one workstream are two changes. The phases SHALL be built in parallel, in memory, over signatures written first, each starting from its tests, and the last one SHALL join them.
+
+**Why** The person, 2026-12-25: a plan was a list of decisions followed by one phase with everything in it, so neither who approves it nor who builds it could follow it.
+
+### Decision: nothing-waits-with-a-machine-on · What needs the person never waits on a running machine
+
+[@origin:2026-12-25-plans-tell-the-change](https://github.com/aquine-kujaruk/openspec-schemas/issues/395) @applies:phases @enforced:plan-skill,implement-skill @by:person
+
+Whatever needs the person SHALL be asked while planning. A permission SHALL be given once, outside the machine, with its secret in the store of the environment and never in an issue; the probe made with it, its command, its real answer and its date, SHALL be left in the phase that uses it, and SHALL be what the implementation builds against. A judgement SHALL be made over something that outlives the machine: a spike, a screenshot, a video, or the preview of the branch at a stable address. A live interaction SHALL happen while planning, with the person present. What comes up later SHALL become a question in the issue of the phase that needs it; that phase waits, the others go on, and the session ends when none is left.
+
+**Why** The person, 2026-12-25: planning and implementing may run on different machines, at hours when nobody is there. A tunnel to a sandbox dies with it and changes its address, which also breaks a sign-in that has to come back to it.

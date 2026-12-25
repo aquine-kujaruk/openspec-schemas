@@ -7,9 +7,9 @@ Starting a stage of a change: what the implementer is told to build next and, in
 
 ### Requirement: A stage names the module packages it touches and how to check them
 
-`@by:person` [`@origin:2026-12-01-modules-are-packages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/295)
+`@by:agent` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
 
-When `factory stage start` starts a phase of a change whose product has module packages, it SHALL print, after the tasks, each module the phase touches, with the command that checks that module and every module that depends on it: `pnpm exec vp run --filter "...@<scope>/<module>" check`. A module is touched when the phase's `**Proves**` line names one of its use cases or a task names a path under that module's folder. For a product without module packages it SHALL print no module check.
+When `factory stage start` starts a phase of a change whose product has module packages, it SHALL print, after the tasks, each module the phase touches, with the command that checks that module and every module that depends on it: `pnpm exec vp run --filter "...@<scope>/<module>" check`. A module is touched when a task of the phase names a path under that module's folder, or when a delta spec of the change is of one of its use cases. A phase that carries a `**Proves**` line, as plans did before the specs stood on their own, SHALL count only the delta specs that line names. For a product without module packages it SHALL print no module check.
 
 #### Scenario Outline: a phase proving `<proves>` with a task on `<path>` prints `<checks>`
 
@@ -20,10 +20,22 @@ When `factory stage start` starts a phase of a change whose product has module p
 
 ##### Examples:
 
-  | packages | proves              | path                                                  | checks                       |
-  | on       | billing/pay-invoice | apps/api/src/billing/domain/entities/invoice.entity.ts | ...@api/billing              |
+  | packages | proves              | path                                                    | checks                          |
+  | on       | billing/pay-invoice | apps/api/src/billing/domain/entities/invoice.entity.ts  | ...@api/billing                 |
   | on       | billing/pay-invoice | apps/api/src/shared/domain/exceptions/api.exceptions.ts | ...@api/billing, ...@api/shared |
-  | off      | billing/pay-invoice | src/billing/domain/entities/invoice.entity.ts          | none                         |
+  | off      | billing/pay-invoice | src/billing/domain/entities/invoice.entity.ts           | none                            |
+
+#### Scenario Outline: a phase that names no spec, of a change with the spec `<spec>` and a task on `<path>`, prints `<checks>`
+
+- **GIVEN** a ready change of a product whose module packages setting is `<packages>` <!-- changeProductModulePackages -->
+- **AND** its delta spec is `<spec>` and its next phase names no spec and has a task on `<path>` <!-- phaseWithoutProvesWithTask -->
+- **WHEN** the stage is started <!-- stageStarted -->
+- **THEN** it prints the module checks `<checks>` <!-- printsModuleChecks -->
+
+##### Examples:
+
+  | packages | spec                | path                                                    | checks                          |
+  | on       | billing/pay-invoice | apps/api/src/shared/domain/exceptions/api.exceptions.ts | ...@api/billing, ...@api/shared |
 
 ### Requirement: A stage records the session that starts it
 

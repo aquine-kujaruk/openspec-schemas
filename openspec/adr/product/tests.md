@@ -55,3 +55,11 @@ An end-to-end test of a server SHALL know nothing of what is inside the product,
 The kinds of test SHALL be a closed list that rules hold, not instructions: unit, acceptance, integration and end-to-end, each with its place and the form of its name, and their fixtures. A file that is a test, or supports one, and is of none of them SHALL fail the line check, and the write guard SHALL refuse it where its path gives it away. An agent that finds it could write such a test SHALL NOT write it, move it or rename it: it SHALL say what it was trying to prove and which kind proves it, and when none does it SHALL stop, have a separate agent review what took the work outside the design, and ask the person, with the evidence, only if that reason stands. The message of each rule SHALL say so, because the message is what the agent reads.
 
 **Why** The person, 2026-12-24: the design of the tests exists to cure a fault many models have, writing tests outside the established kinds and outside their format. The package will run with models other than Claude, so prose in a skill is not enough.
+
+### Decision: doubles-live-with-the-tests · An in-memory double lives with the tests of the layer it lets try
+
+[@origin:2026-12-25-in-memory-adapters-are-tests](https://github.com/aquine-kujaruk/openspec-schemas/issues/397) @applies:schemas @enforced:in-memory-adapter-lives-in-tests,integration-adapter-is-an-adapter,acceptance-repository-is-a-repository,infrastructure-imports-only-core @by:person
+
+An in-memory repository SHALL live in the acceptance tests of its module and an in-memory adapter in its integration tests, `<integration root>/adapters/in-memory-<name>.adapter.ts`, each implementing the interface the real one implements. The source SHALL hold none. The module that chooses the adapter MAY import an in-memory adapter to serve the product in mode `e2e`; no other file of the source SHALL import anything of the tests.
+
+**Why** The person, 2026-12-25: a double beside the real adapter reads as one more adapter of the product, and the repositories already had their place in the tests.

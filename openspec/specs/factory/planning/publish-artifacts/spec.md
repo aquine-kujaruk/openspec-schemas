@@ -5,33 +5,11 @@ Writing an open change to the place its project configures, so the person and wh
 
 ## Requirements
 
-### Requirement: A change is published as one issue with one sub-issue per phase
-
-`@by:person` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
-
-In a project whose artifacts live in GitHub, publishing a change SHALL write its plan as one issue, SHALL write each phase as a sub-issue of it, in order, and SHALL write each delta spec inside the sub-issue of the phase that proves it. A delta spec no phase proves SHALL go in the plan's issue. In a project whose artifacts live in the local folder, publishing SHALL write nothing and say so.
-
-#### Scenario Outline: a change with `<phases>` phase(s) whose artifacts live in `<place>` leaves `<plans>` plan issue(s) and `<subIssues>` sub-issue(s)
-
-- **GIVEN** a project whose artifacts live in `<place>` <!-- artifactsLiveIn -->
-- **AND** the change `<change>` has `<phases>` phase(s) and the first one proves `<spec>` <!-- changeWithPhases -->
-- **WHEN** the change `<change>` is published <!-- publishChange -->
-- **THEN** there are `<plans>` plan issue(s) with `<subIssues>` sub-issue(s) <!-- issuesWritten -->
-- **AND** the spec `<spec>` is in `<holder>` <!-- specIsIn -->
-
-##### Examples:
-
-  | place            | change     | phases | spec               | plans | subIssues | holder                   |
-  | ---------------- | ---------- | ------ | ------------------ | ----- | --------- | ------------------------ |
-  | GitHub           | add-orders | 2      | orders/list-orders | 1     | 2         | the sub-issue of phase 1 |
-  | GitHub           | add-orders | 0      | orders/list-orders | 1     | 0         | the plan issue           |
-  | the local folder | add-orders | 2      | orders/list-orders | 0     | 0         | no issue                 |
-
 ### Requirement: Publishing again writes only what changed
 
-`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
+`@by:agent` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
 
-Publishing a change already in GitHub SHALL write only the issues whose text differs, SHALL create the sub-issue of a new phase, and SHALL close the sub-issue of a phase the plan no longer has. It SHALL never create a second issue for the same plan.
+Publishing a change already in GitHub SHALL write only the issues whose text differs, SHALL create the sub-issue of a new phase or a new delta spec, and SHALL close the sub-issue of a phase or a delta spec the change no longer has. It SHALL never create a second issue for the same plan.
 
 #### Scenario Outline: after `<edit>`, publishing writes `<written>`, creates `<created>` and closes `<closed>`
 
@@ -42,13 +20,16 @@ Publishing a change already in GitHub SHALL write only the issues whose text dif
 
 ##### Examples:
 
-  | change     | edit                        | written        | created | closed  |
-  | ---------- | --------------------------- | -------------- | ------- | ------- |
-  | add-orders | nothing changed             | nothing        | nothing | nothing |
-  | add-orders | a decision was added        | the plan issue | nothing | nothing |
-  | add-orders | a task of phase 2 is ticked | phase 2        | nothing | nothing |
-  | add-orders | a third phase was added     | the plan issue | phase 3 | nothing |
-  | add-orders | the second phase was removed | the plan issue | nothing | phase 2 |
+  | change     | edit                         | written                     | created                 | closed                  |
+  | ---------- | ---------------------------- | --------------------------- | ----------------------- | ----------------------- |
+  | add-orders | nothing changed              | nothing                     | nothing                 | nothing                 |
+  | add-orders | a decision was added         | the plan issue              | nothing                 | nothing                 |
+  | add-orders | a task of phase 2 is ticked  | phase 2                     | nothing                 | nothing                 |
+  | add-orders | a third phase was added      | the plan issue              | phase 3                 | nothing                 |
+  | add-orders | the second phase was removed | the plan issue              | nothing                 | phase 2                 |
+  | add-orders | a delta spec was added       | the plan issue              | spec orders/get-order   | nothing                 |
+  | add-orders | a delta spec was edited      | spec orders/list-orders     | nothing                 | nothing                 |
+  | add-orders | its delta spec was removed   | the plan issue              | nothing                 | spec orders/list-orders |
 
 ### Requirement: An edit made in GitHub is never overwritten
 
@@ -135,19 +116,61 @@ The issue of a plan SHALL be marked with the module of each delta spec it holds,
 
 ### Requirement: A published delta spec links the standing spec it goes to
 
-`@by:person` [`@origin:2026-12-08-archive-lives-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/339)
+`@by:person` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
 
-Each delta spec in an issue SHALL be shown under its whole path, which names its product, its module and its use case, and SHALL link the standing spec of that path.
+The sub-issue of each delta spec SHALL be titled with its path, which names its product, its module and its use case, and SHALL link the standing spec of that path.
 
 #### Scenario Outline: the delta spec `<spec>` links `<standing>`
 
-- **GIVEN** the change `<change>` has `<phases>` phase(s) and the first one proves `<spec>` <!-- changeWithPhases -->
+- **GIVEN** the change `<change>` has `<phases>` phase(s) and its only delta spec is `<spec>` <!-- changeWithPhases -->
 - **WHEN** the change `<change>` is published <!-- publishChange -->
-- **THEN** the delta spec `<spec>` is shown under its path and links `<standing>` <!-- specLinksStanding -->
+- **THEN** the delta spec `<spec>` is titled with its path and links `<standing>` <!-- specLinksStanding -->
 
 ##### Examples:
 
-  | change     | phases | spec                   | standing                                    |
-  | ---------- | ------ | ---------------------- | ------------------------------------------- |
+  | change     | phases | spec                   | standing                                      |
+  | ---------- | ------ | ---------------------- | --------------------------------------------- |
   | add-orders | 2      | api/orders/list-orders | openspec/specs/api/orders/list-orders/spec.md |
-  | add-orders | 0      | orders/list-orders     | openspec/specs/orders/list-orders/spec.md   |
+  | add-orders | 0      | orders/list-orders     | openspec/specs/orders/list-orders/spec.md     |
+
+### Requirement: A change is published as one issue whose sub-issues are its phases and its specs
+
+`@by:person` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
+
+In a project whose artifacts live in GitHub, publishing a change SHALL write its plan as one issue, each phase as a sub-issue of it, in order, and each delta spec as a sub-issue of it too, after the phases. A phase SHALL hold no delta spec, whether or not its text names one. In a project whose artifacts live in the local folder, publishing SHALL write nothing and say so.
+
+#### Scenario Outline: a change with `<phases>` phase(s) and `<specs>` whose artifacts live in `<place>` leaves `<plans>` plan issue(s), `<phaseIssues>` phase(s) and `<specIssues>` spec(s)
+
+- **GIVEN** a project whose artifacts live in `<place>` <!-- artifactsLiveIn -->
+- **AND** the change `<change>` has `<phases>` phase(s) and the delta specs `<specs>` <!-- changeWithPhasesAndSpecs -->
+- **WHEN** the change `<change>` is published <!-- publishChange -->
+- **THEN** there are `<plans>` plan issue(s) with `<phaseIssues>` phase sub-issue(s) and `<specIssues>` spec sub-issue(s) <!-- issuesWritten -->
+- **AND** each of the delta specs `<specs>` is alone in its own sub-issue <!-- specsStandAlone -->
+
+##### Examples:
+
+  | place            | change     | phases | specs                                | plans | phaseIssues | specIssues |
+  | ---------------- | ---------- | ------ | ------------------------------------ | ----- | ----------- | ---------- |
+  | GitHub           | add-orders | 2      | orders/list-orders                   | 1     | 2           | 1          |
+  | GitHub           | add-orders | 1      | orders/list-orders, orders/get-order | 1     | 1           | 2          |
+  | GitHub           | add-orders | 0      | orders/list-orders                   | 1     | 0           | 1          |
+  | the local folder | add-orders | 2      | orders/list-orders                   | 0     | 0           | 0          |
+
+### Requirement: The plan's issue links its phases and its specs
+
+`@by:person` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
+
+The issue of a plan SHALL list its phases, in order, and its delta specs, each with a link to the sub-issue that holds it, so that whoever reads the plan reaches every part from it. The list SHALL NOT be part of any file of the change.
+
+#### Scenario Outline: the plan of a change with `<phases>` phase(s) and `<specs>` links `<links>`
+
+- **GIVEN** the change `<change>` has `<phases>` phase(s) and the delta specs `<specs>` <!-- changeWithPhasesAndSpecs -->
+- **WHEN** the change `<change>` is published <!-- publishChange -->
+- **THEN** its plan issue links the sub-issues `<links>` <!-- planLinks -->
+
+##### Examples:
+
+  | change     | phases | specs              | links                                                         |
+  | ---------- | ------ | ------------------ | ------------------------------------------------------------- |
+  | add-orders | 2      | orders/list-orders | Phase 1: Step 1, Phase 2: Step 2, Spec: orders/list-orders     |
+  | add-orders | 0      | orders/list-orders | Spec: orders/list-orders                                      |

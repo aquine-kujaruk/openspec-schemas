@@ -319,9 +319,9 @@ No module, and no file under its `domain` or `application`, SHALL hold in its na
 
 ### Requirement: tests-are-of-a-declared-kind · a test has the place and the form of a declared kind
 
-`@by:person` [`@origin:2026-12-24-no-test-outside-the-kinds`](https://github.com/aquine-kujaruk/openspec-schemas/issues/380)
+`@by:person` [`@origin:2026-12-25-in-memory-adapters-are-tests`](https://github.com/aquine-kujaruk/openspec-schemas/issues/397)
 
-In a product with module packages the kinds of test SHALL be a closed list, each in the test root of its kind inside a module, `<modules>/<module>/test/<kind>/` at the defaults, and in the form of its name: a unit test (`<x>.test.ts`), an acceptance test (`<use-case>.feature.steps.ts`, its generated `<use-case>.feature.test.ts` and `repositories/in-memory-<x>.repository.ts`), an integration test (`<x>.test.ts`) and an end-to-end test (`<x>.e2e.ts`), each with the fixtures that support it (`<x>.fixture.ts`). Every file the product reads that is a test, or supports one, SHALL have the place and the form of one of them. A file is a test, or supports one, when its name has the form of one (`*.test.*`, `*.spec.*`, `*.e2e.*`, `*.cy.*`, `*.fixture.*`, `*.feature.steps.*`), when a folder of its path is named for tests (`test`, `tests`, `__tests__`, `__mocks__`, `e2e`, `cypress`, `playwright`), when it imports a test library, or when it declares a test with `describe`, `it` or `test`. The configuration of the product's own runners (`vite.config.ts`, `vitest.config.ts`, `e2e.config.ts`) SHALL NOT break the rule. The rule SHALL read the files of the project itself, so that it holds in a project with no `tsconfig.json`; it SHALL leave out the paths the configuration ignores and the folders of the other products. A product whose modules are folders SHALL NOT break this rule.
+In a product with module packages the kinds of test SHALL be a closed list, each in the test root of its kind inside a module, `<modules>/<module>/test/<kind>/` at the defaults, and in the form of its name: a unit test (`<x>.test.ts`), an acceptance test (`<use-case>.feature.steps.ts`, its generated `<use-case>.feature.test.ts` and `repositories/in-memory-<x>.repository.ts`), an integration test (`<x>.test.ts` and `adapters/in-memory-<x>.adapter.ts`) and an end-to-end test (`<x>.e2e.ts`), each with the fixtures that support it (`<x>.fixture.ts`). Every file the product reads that is a test, or supports one, SHALL have the place and the form of one of them. A file is a test, or supports one, when its name has the form of one (`*.test.*`, `*.spec.*`, `*.e2e.*`, `*.cy.*`, `*.fixture.*`, `*.feature.steps.*`), when a folder of its path is named for tests (`test`, `tests`, `__tests__`, `__mocks__`, `e2e`, `cypress`, `playwright`), when it imports a test library, or when it declares a test with `describe`, `it` or `test`. The configuration of the product's own runners (`vite.config.ts`, `vitest.config.ts`, `e2e.config.ts`) SHALL NOT break the rule. The rule SHALL read the files of the project itself, so that it holds in a project with no `tsconfig.json`; it SHALL leave out the paths the configuration ignores and the folders of the other products. A product whose modules are folders SHALL NOT break this rule.
 
 #### Scenario Outline: with module packages `<packages>`, tests-are-of-a-declared-kind reports `<path>` holding `<content>`: `<reported>`
 
@@ -354,6 +354,8 @@ In a product with module packages the kinds of test SHALL be a closed list, each
   | on       | apps/api/src/orders/test/acceptance/get-order/get-order.feature.steps.ts       | a helper                | tests-are-of-a-declared-kind | no       |
   | on       | apps/api/src/orders/test/acceptance/repositories/in-memory-orders.repository.ts | a helper               | tests-are-of-a-declared-kind | no       |
   | on       | apps/api/src/orders/test/integration/orders-repository.test.ts                 | a vitest test           | tests-are-of-a-declared-kind | no       |
+  | on       | apps/api/src/orders/test/integration/adapters/in-memory-orders.adapter.ts      | a helper                | tests-are-of-a-declared-kind | no       |
+  | on       | apps/api/src/orders/test/integration/adapters/orders.adapter.ts                | a helper                | tests-are-of-a-declared-kind | yes      |
   | on       | apps/api/src/orders/test/e2e/create-order.e2e.ts                               | an end-to-end test      | tests-are-of-a-declared-kind | no       |
   | on       | apps/api/src/shared/test/e2e/http.fixture.ts                                   | a helper                | tests-are-of-a-declared-kind | no       |
   | on       | apps/api/e2e.config.ts                                                         | an end-to-end test      | tests-are-of-a-declared-kind | no       |
@@ -376,9 +378,9 @@ In a product with module packages the kinds of test SHALL be a closed list, each
 
 ### Requirement: fixture-declares-no-test · a fixture supports tests and declares none
 
-`@by:person` [`@origin:2026-12-24-no-test-outside-the-kinds`](https://github.com/aquine-kujaruk/openspec-schemas/issues/380)
+`@by:person` [`@origin:2026-12-25-in-memory-adapters-are-tests`](https://github.com/aquine-kujaruk/openspec-schemas/issues/397)
 
-A fixture of any kind (`<x>.fixture.ts`) and an in-memory repository of the acceptance tests SHALL NOT declare a test with `describe`, `it` or `test`: a test named as a fixture would be a test in the form of no kind.
+A fixture of any kind (`<x>.fixture.ts`), an in-memory repository of the acceptance tests and an in-memory adapter of the integration tests SHALL NOT declare a test with `describe`, `it` or `test`: a test named as a fixture would be a test in the form of no kind.
 
 #### Scenario Outline: fixture-declares-no-test reports `<path>` holding `<content>`: `<reported>`
 
@@ -393,6 +395,7 @@ A fixture of any kind (`<x>.fixture.ts`) and an in-memory repository of the acce
   | -------- | -------------------------------------------------------------- | ------------- | ------------------------ | -------- |
   | on       | apps/api/src/orders/test/unit/domain/entities/order.fixture.ts | a vitest test | fixture-declares-no-test | yes      |
   | on       | apps/api/src/shared/test/e2e/http.fixture.ts                   | a vitest test | fixture-declares-no-test | yes      |
+  | on       | apps/api/src/orders/test/integration/adapters/in-memory-order.adapter.ts | a vitest test | fixture-declares-no-test | yes      |
   | on       | apps/api/src/orders/test/unit/domain/entities/order.fixture.ts | a helper      | fixture-declares-no-test | no       |
 
 ### Requirement: one-test-runner · a product runs its tests with its own two runners

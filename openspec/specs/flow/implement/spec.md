@@ -26,9 +26,9 @@ The implement phase SHALL start only a change that validation reports as ready. 
 
 ### Requirement: Every pending phase is built in one run, in order
 
-[`@origin:2026-11-17-phases-in-one-run`](https://github.com/aquine-kujaruk/openspec-schemas/issues/134)
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
 
-Once the person has started the implementation of a ready change, a run of the implement phase SHALL build every phase of the plan that has unchecked tasks, in the plan's order, without asking the person between phases. It SHALL check off each task as it is done, SHALL start a phase only once the previous one's verification task passes, and SHALL then start the next phase itself. It SHALL stop before the last phase only when feedback is raised, when a check keeps failing and the agent cannot fix it, or when something only the person can give is missing. Once no task is left, the run SHALL go on to verify the change.
+Once the person has started the implementation of a ready change, a run of the implement phase SHALL build every phase of the plan that has unchecked tasks, in the plan's order, without asking the person between phases. Phases of different workstreams that share only signatures already written MAY be built at the same time, each by a helper. It SHALL check off each task as it is done, SHALL close each phase with its verification task before it starts the next one in the plan's order, and SHALL then start that one itself. The last phase, which joins the others, SHALL start only once every other is closed. It SHALL stop before the last phase only when feedback is raised, when a check keeps failing and the agent cannot fix it, or when something only the person can give is missing. Once no task is left, the run SHALL go on to verify the change.
 
 #### Scenario Outline: a run on a change with `<pending>` pending phase(s) leaves `<pendingAfter>`
 
@@ -81,12 +81,14 @@ Once the person has started the implementation of a ready change, a run of the i
 
 ### Requirement: The seams of a phase exist before any workstream starts
 
-The implement phase SHALL write every seam the phase declares before the first workstream of that phase starts, so that each workstream builds against signatures that are already fixed.
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+
+The implement phase SHALL write every seam the phases of the plan declare before the first workstream starts, so that each workstream builds against signatures that are already fixed.
 
 #### Scenario Outline: a phase declaring `<seams>` seam(s) has them when its first workstream starts
 
 - **GIVEN** a change that validation reports `<readiness>` <!-- changeValidationReports -->
-- **AND** the next phase of its plan declares `<seams>` seam(s) <!-- nextPhaseDeclaresSeams -->
+- **AND** the phases of its plan declare `<seams>` seam(s) <!-- phasesDeclareSeams -->
 - **WHEN** the implementation of the change is started <!-- startImplementation -->
 - **THEN** `<seams>` seam(s) exist in the product when the first workstream starts <!-- seamsExistAtFirstWorkstream -->
 
@@ -118,9 +120,9 @@ When a workstream cannot go on without a decision the plan does not settle and t
 
 ### Requirement: The spike workstream builds the approved screens and writes their end-to-end tests
 
-`@by:person` [`@origin:2026-12-24-tests-live-in-their-module`](https://github.com/aquine-kujaruk/openspec-schemas/issues/364)
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
 
-In a change whose schema declares a spike workstream, that workstream SHALL be the first the implementation builds for the screens listed under `## Screens`: it SHALL build each one from its approved spike, against stub controllers that return the spike's literal data, and SHALL write the end-to-end test of every journey the screen lists, under the end-to-end root of the screen's module, `src/<module>/test/e2e/` at the defaults, with the actions in natural language and deterministic checks on what the screen shows, passing against the stubs. When a journey writes, the stub controller behind its screen SHALL keep that literal data in its own local state and apply the write to it, with no store and no query cache, so that the screen shows the result. In a later phase, whose seams sign the use cases and adapters the real controllers compose, the same workstream SHALL replace the body of each stub controller with the real one, keeping its shape, after the core's tasks of that phase, and the same tests SHALL keep passing with the real controllers, use cases and in-memory adapters behind the screens. In that same phase it SHALL write, for every page the change adds or changes, one end-to-end test per operation the page calls, at `src/<module>/test/e2e/<page>.failures.e2e.ts`, that switches that operation to fail before the page loads and checks the failure state the screen lists. Each module SHALL be one family of views over the same data, and the shell, the router and the notices SHALL live in `shared`. A helper the journeys of several modules share SHALL be a fixture in the end-to-end root of `shared`, `src/shared/test/e2e/<name>.fixture.ts`. The first web change of a product SHALL write the end-to-end configuration from the product's local-run procedure.
+In a change whose schema declares a spike workstream, the phase of that workstream SHALL start with the screens listed under `## Screens`, before the core they will reach is built: it SHALL build each one from its approved spike, against stub controllers that return the spike's literal data, and SHALL write the end-to-end test of every journey the screen lists, under the end-to-end root of the screen's module, `src/<module>/test/e2e/` at the defaults, with the actions in natural language and deterministic checks on what the screen shows, passing against the stubs. When a journey writes, the stub controller behind its screen SHALL keep that literal data in its own local state and apply the write to it, with no store and no query cache, so that the screen shows the result. At the end of that same phase, over the seams that sign the use cases and adapters the real controllers compose, it SHALL replace the body of each stub controller with the real one, keeping its shape, once the phases of the core are closed, and the same tests SHALL keep passing with the real controllers, use cases and in-memory adapters behind the screens. There it SHALL also write, for every page the change adds or changes, one end-to-end test per operation the page calls, at `src/<module>/test/e2e/<page>.failures.e2e.ts`, that switches that operation to fail before the page loads and checks the failure state the screen lists. Each module SHALL be one family of views over the same data, and the shell, the router and the notices SHALL live in `shared`. A helper the journeys of several modules share SHALL be a fixture in the end-to-end root of `shared`, `src/shared/test/e2e/<name>.fixture.ts`. The first web change of a product SHALL write the end-to-end configuration from the product's local-run procedure.
 
 #### Scenario Outline: the journey `<journey>` is `<state>` once `<workstream>` is built
 
@@ -197,9 +199,9 @@ The implement skill SHALL tell the agent to run `pnpm exec factory stage wait <c
 
 ### Requirement: The adapters workstream proves each HTTP adapter against the real API
 
-`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
+`@by:person` [`@origin:2026-12-25-in-memory-adapters-are-tests`](https://github.com/aquine-kujaruk/openspec-schemas/issues/397)
 
-In a web change, the adapters workstream SHALL write one contract test for each HTTP adapter the change adds or changes, at `test/integration/<module>/<x>-adapter.test.ts` beside the adapter `<x>.adapter.ts` it proves. The test SHALL run the adapter against the real API, composed in-process when the repository holds it and started locally otherwise. It SHALL seed the API through the API's own routes, parse the records of every operation the adapter offers, and expect each failure the adapter translates as its domain exception. Each in-memory adapter the workstream writes SHALL take the set of its operations that fail and SHALL throw the module's domain exception from each listed operation. The instance module SHALL pick the in-memory adapter only in mode `e2e`, building that set from the switch the end-to-end test sets before the page loads, and SHALL pick the HTTP adapter in every other mode.
+In a web change, the adapters workstream SHALL write one contract test for each HTTP adapter the change adds or changes, at `test/integration/<module>/<x>-adapter.test.ts` beside the adapter `<x>.adapter.ts` it proves. The test SHALL run the adapter against the real API, composed in-process when the repository holds it and started locally otherwise. It SHALL seed the API through the API's own routes, parse the records of every operation the adapter offers, and expect each failure the adapter translates as its domain exception. The instance module SHALL pick the in-memory adapter of the integration tests only in mode `e2e`, building that set from the switch the end-to-end test sets before the page loads, and SHALL pick the HTTP adapter in every other mode.
 
 #### Scenario Outline: the adapters skill teaches `<topic>`
 
@@ -212,7 +214,6 @@ In a web change, the adapters workstream SHALL write one contract test for each 
   | topic                  | teaching                                                                                  |
   | ---------------------- | ----------------------------------------------------------------------------------------- |
   | an HTTP adapter        | one contract test at test/integration/<module>/<x>-adapter.test.ts against the real API     |
-  | an in-memory adapter   | it takes the operations that fail and throws its domain exception from each one             |
   | the instance module    | the in-memory adapter only in mode e2e, the HTTP adapter otherwise                          |
 
 ### Requirement: Verify walks every action of a web product in the real local app
@@ -329,3 +330,43 @@ The skills of `backend-framework` and `react-framework` SHALL tell the agent tha
   | ----------------- | --------------------------------------------- |
   | backend-framework | leaves end-to-end tests out and counts fixtures |
   | react-framework   | leaves end-to-end tests out and counts fixtures |
+
+### Requirement: The infrastructure workstream writes the in-memory adapters with the integration tests
+
+`@by:person` [`@origin:2026-12-25-in-memory-adapters-are-tests`](https://github.com/aquine-kujaruk/openspec-schemas/issues/397)
+
+The infrastructure workstream SHALL write each in-memory adapter once, at `test/integration/<module>/adapters/in-memory-<x>.adapter.ts`, in the integration tests of its module, and SHALL exercise the repository implementations over it. In a web product it SHALL take the set of its operations that fail and SHALL throw the module's domain exception from each listed operation.
+
+#### Scenario Outline: the infrastructure skill teaches `<topic>`
+
+- **GIVEN** the infrastructure skill the package installs <!-- infrastructureSkill -->
+- **WHEN** the agent reads it to build `<topic>` <!-- agentBuilds -->
+- **THEN** it says `<teaching>` <!-- skillSays -->
+
+##### Examples:
+
+  | topic                          | teaching                                                                       |
+  | ------------------------------ | ------------------------------------------------------------------------------ |
+  | an in-memory adapter           | one file at test/integration/<module>/adapters/in-memory-<x>.adapter.ts        |
+  | an operation that fails        | it takes the operations that fail and throws its domain exception from each one |
+
+### Requirement: A phase that waits for the person leaves its question in the issue
+
+`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+
+When the implementation meets something only the person can give, the implement skill SHALL tell the agent to write the question in the text of the phase that needs it, with what to do, where, and a link to what has to be looked at, and to publish the change, so that the person can answer from any device and another session can resume from the issue. Only that phase SHALL wait: the agent SHALL go on with the phases that do not depend on it, and SHALL end the session, never keep a machine on, when none is left. An answer SHALL count only when it comes from the person.
+
+#### Scenario Outline: the implement skill says `<teaching>` about `<moment>`
+
+- **GIVEN** the implement skill the package installs <!-- implementSkill -->
+- **WHEN** the agent reads it about `<moment>` <!-- agentReadsAbout -->
+- **THEN** it says `<teaching>` <!-- skillSays -->
+
+##### Examples:
+
+  | moment                         | teaching                                                                     |
+  | ------------------------------ | ---------------------------------------------------------------------------- |
+  | what to do with the question   | write it in the phase that needs it, with what to do and where, and publish  |
+  | the other phases               | go on with every phase that does not depend on the answer                    |
+  | nothing left to build          | end the session instead of keeping the machine on                            |
+  | an answer written in the issue | it counts only when the person wrote it                                      |
