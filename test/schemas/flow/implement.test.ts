@@ -212,10 +212,13 @@ describe("Rule: Verify proves the crossing of several products on the real local
   const verify = read("schemas/shared/phases/verify/SKILL.md");
 
   it.each([
-    ["every scenario reached its end", "--procedure <slug>@local=passed", "Record it as `--procedure <slug>@local=passed` only when every scenario that crosses reached its end"],
-    ["one scenario stopped, or met a double", "--procedure <slug>@local=failed", "and as `--procedure <slug>@local=failed` when one stopped or met a double"],
+    ["every scenario reached its end", "--procedure <slug>@local=passed", "Record it as `--procedure <slug>@local=passed` only when it reached every product it names and every scenario that crosses left its result in the last one"],
+    ["one scenario stopped, or met a double", "--procedure <slug>@local=failed", "and as `--procedure <slug>@local=failed` when one stopped, met a double"],
+    ["an effect did not come in the time it gives", "--procedure <slug>@local=failed", "left no effect in the time it had"],
+    ["a product it names was never reached", "--procedure <slug>@local=failed", "or never reached a product the walk names"],
   ])("a crossing where `%s` records `%s`", (_reached, _outcome, sentence) => {
-    expect(verify).toContain("serve every product at once with its `local-run` procedure in development mode, each one calling the real local one beside it and none replaced by a double");
+    expect(verify).toContain("serve together the products it names, each with its `local-run` procedure in development mode, over what really joins them (a call, an event, a queue, a schedule, a shared store) and none replaced by a double");
+    expect(verify).toContain("wait for it where the walk says it is seen, for as long as the walk gives it");
     expect(verify).toContain("the checks and tests of each product alone never stand for it");
     expect(verify).toContain(sentence);
   });

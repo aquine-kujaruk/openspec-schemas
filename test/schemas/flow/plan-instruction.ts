@@ -186,7 +186,7 @@ describe("Rule: A change has one phase per workstream and a last one that joins 
       ["the phases are built in parallel, in memory, over shared signatures", ["The phases are built in parallel, each in memory", "every seam is written before any phase starts"]],
       ["each phase starts from its tests", ["Each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework."]],
       ["the last phase joins the parts", ["The last phase joins the parts", "a test that needs two workstreams goes there"]],
-      ["a change of several products has one phase per workstream of each", ["A change of several products has one phase per workstream of each product, every task written `<product>/<workstream>: <task>`"]],
+      ["a change of several products has one phase per workstream of each", ["A change of several products has one phase per workstream of each product, every task written `<product>/<workstream>: <task>`", "the phases of each product link the seams of the others they reach: the call, the message or the record they share"]],
       ["once approved, what a workstream still needs joins its phase", ["Once the plan is approved the number of changes no longer moves: what a workstream still needs joins its phase."]],
     ])(`the plan instruction of \`${name}\` says \`%s\``, async (_teaching, sentences) => {
       for (const sentence of sentences) expect(await planInstructionOf(name)).toContain(sentence);

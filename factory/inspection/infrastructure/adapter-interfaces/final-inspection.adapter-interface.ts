@@ -5,6 +5,7 @@ export const FinalInspectionRecordResponseSchema = FinalInspectionSchema;
 
 export type FinalInspectionRecordResponse = z.input<typeof FinalInspectionRecordResponseSchema>;
 export type InspectionRunResponse = { status: number | null; output: string };
+export type InspectionLineRunResponse = InspectionRunResponse & { line?: string };
 
 const FileGaugeRecordResponseSchema = z.object({
   name: z.string(),
@@ -23,8 +24,11 @@ export interface FinalInspectionAdapterInterface {
   gauges(files: string[]): Promise<FileGaugeRecordResponse[]>;
   /** Runs a command in the product `line`, or once in each product of the change, joined, when none is given. */
   run(args: string[], line?: string): Promise<InspectionRunResponse>;
+  /** Runs a command once in each product of the change, or in the project when it declares none, and gives each run apart. */
+  runEach(args: string[]): Promise<InspectionLineRunResponse[]>;
   endToEnd(): Promise<EndToEndRecordResponse[]>;
-  findWorkstream(file: string): Promise<string | undefined>;
+  /** The workstream that owns a file, looked for only in the product `line` when it is given. */
+  findWorkstream(file: string, line?: string): Promise<string | undefined>;
   audit(): Promise<string[]>;
   digest(name: string): Promise<string>;
   changedPaths(): string[] | undefined;

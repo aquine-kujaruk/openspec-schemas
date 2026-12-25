@@ -81,12 +81,15 @@ export class InspectWorkOrderUseCase {
   }
 
   private async inspectWholeWorkOrder(inspection: FinalInspectionEntity): Promise<CheckFailureParams[]> {
-    const check = await this.records.runWholeCheck();
-    if (check.status === 0) return [];
+    const broken = (await this.records.runWholeCheck()).filter(({ status }) => status !== 0);
 
-    const owners = await Promise.all(FinalInspectionEntity.filesNamedIn(check.output).map((file) => this.records.findWorkstream(file)));
+    const failures = await Promise.all(broken.map(async (check) => {
+      const owners = await Promise.all(FinalInspectionEntity.filesNamedIn(check.output).map((file) => this.records.findWorkstream(file, check.line)));
 
-    return inspection.wholeFailures([...new Set(owners.filter((id): id is string => id !== undefined))], check.output);
+      return inspection.wholeFailures([...new Set(owners.filter((id): id is string => id !== undefined))], check);
+    }));
+
+    return failures.flat();
   }
 
   private async audit(inspection: FinalInspectionEntity): Promise<QualityCertificateParams["review"]> {

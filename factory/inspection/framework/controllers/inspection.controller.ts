@@ -428,11 +428,9 @@ export class InspectionController extends BaseController {
       lines: named,
       audited: named.length ? audited.map(({ name }) => name) : [],
       auditEnvironment: { ...runtime.environment(), ...Object.fromEntries(keyVariables.map((variable) => [variable, loadEnv[variable]])) },
-      findWorkstream: (file) => zones.flatMap((line) => {
-        const inside = Boolean(line.name) && file.startsWith(`${line.root}/`);
-        const relative = inside ? file.slice(line.root.length + 1) : file;
-        // The output of a product's check may name its files from its own folder: only one of several products holds each.
-        if (crosses && !inside && !fileSystem.existsSync(path.join(root, line.root, file))) return [];
+      findWorkstream: (file, name) => zones.filter((line) => !name || line.name === name).flatMap((line) => {
+        // The output of a product's check may name its files from its own folder.
+        const relative = line.name && file.startsWith(`${line.root}/`) ? file.slice(line.root.length + 1) : file;
 
         return line.zones.find(({ patterns }) => patterns.some((pattern) => path.matchesGlob(relative, pattern)))?.id ?? [];
       })[0],
@@ -464,7 +462,9 @@ export class InspectionController extends BaseController {
           declined: tagOf(block, "probed")?.value === "declined",
         })),
         review: { hasRubric: audited.length > 0, keyVariable: missingKey ?? keyVariables[0]!, configured: missingKey === undefined },
-        tickedTasks: plan.phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({ text, workstream }))),
+        tickedTasks: plan.phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({
+          text, workstream, root: crosses && workstream ? lineOf(workstream)?.root : undefined,
+        }))),
       },
     }, certificateFiles(root));
 

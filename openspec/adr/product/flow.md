@@ -152,10 +152,10 @@ The person's approval SHALL fix the scenarios, which are what done means, and th
 
 **Why** The person, 2026-12-25: how many changes there are cannot be known before planning, but it has to be known before building and not move afterwards.
 
-### Decision: crossing-is-walked · A change of several products is verified on the real local ones
+### Decision: crossing-is-walked · Every product of a change that runs is proved by a walk on the real local ones
 
-[@origin:2026-12-25-one-change-crosses-products](https://github.com/aquine-kujaruk/openspec-schemas/issues/411) @applies:phases,schemas @enforced:crossing-walked,verify @by:person
+[@origin:2026-12-25-crossings-of-any-products](https://github.com/aquine-kujaruk/openspec-schemas/issues/427) @applies:phases,schemas @enforced:crossing-walked,verify @by:person
 
-A change that names several products that build code SHALL carry a procedure of topic `local-walk` that runs in `local`, whose steps carry out every approved scenario that crosses, with every product served by its `local-run` in development mode and none replaced by a double. The change SHALL NOT be verified while that walk was not carried out or failed. The checks of each product alone SHALL NOT stand for it.
+When two or more of the products a change names run, each of them SHALL be proved by a procedure of topic `local-walk` that runs in `local` and names it in `@product`. One walk or several MAY do it. Whether a product runs SHALL NOT depend on its schema or its platform: it runs unless its `entry` is empty. The steps SHALL carry out every approved scenario that crosses, from what starts it to what it leaves in the last product, over what really joins the products, with each one served by its `local-run` in development mode and none replaced by a double. When an effect does not come at once, the walk SHALL wait for it and SHALL say where it is seen. The change SHALL NOT be verified while one of its walks was not carried out or failed. The checks of each product alone SHALL NOT stand for them.
 
-**Why** The person, 2026-12-25: done means the scenarios pass from start to end. Each side against its double passes while the two do not fit.
+**Why** The person, 2026-12-25: done means the scenarios pass from start to end, and the package has to work however many products a project has and of whatever kind. A walk that does not say what it proves lets a product through that nobody tried.

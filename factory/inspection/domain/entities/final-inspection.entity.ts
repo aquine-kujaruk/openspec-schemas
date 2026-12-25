@@ -6,6 +6,7 @@ import {
   FinalInspectionSchema,
   type FinalInspectionParams,
   type GaugeReportParams,
+  type LineRunParams,
   type ResourceRunParams,
   type WorkstreamParams,
 } from "../schemas/inspect-work-order.schema.ts";
@@ -43,7 +44,7 @@ export class FinalInspectionEntity {
   readonly workstreams!: WorkstreamParams[];
   readonly procedures!: FinalInspectionParams["procedures"];
   readonly review!: FinalInspectionParams["review"];
-  readonly tickedTasks!: { text: string; workstream?: string }[];
+  readonly tickedTasks!: { text: string; workstream?: string; root?: string }[];
 
   constructor(props: FinalInspectionParams) {
     validateSchema(this, FinalInspectionSchema, props);
@@ -77,13 +78,17 @@ export class FinalInspectionEntity {
   taskProofs({ changed, known, ignored, present }: PathFacts): TaskProofParams[] {
     if (!changed) return [];
 
-    const matches = (named: string, path: string) =>
-      path === named || path.startsWith(`${named}/`) || path.endsWith(`/${named}`);
-
     const candidates = [...new Set([...(known ?? []), ...changed])];
-    const touched = (named: string) => changed.some((path) => matches(named, path));
 
-    return this.tickedTasks.flatMap(({ text, workstream }) => {
+    return this.tickedTasks.flatMap(({ text, workstream, root }) => {
+      // A path written from inside a product is only of the product the task builds.
+      const holds = (path: string) => !root || root === "." || path.startsWith(`${root}/`);
+
+      const matches = (named: string, path: string) =>
+        path === named || path.startsWith(`${named}/`) || (path.endsWith(`/${named}`) && holds(path));
+
+      const touched = (named: string) => changed.some((path) => matches(named, path));
+
       const paths = FinalInspectionEntity.pathsNamedIn(text)
         .filter((named) => FILE_NAME.test(named) || candidates.some((path) => matches(named, path)));
 
@@ -102,6 +107,11 @@ export class FinalInspectionEntity {
 
   get builds(): boolean {
     return this.workstreams.length > 0;
+  }
+
+  /** The change builds several products, so each of its workstreams goes after the name of its own. */
+  private get crosses(): boolean {
+    return this.workstreams.some(({ id }) => WorkCenterValueObject.named(id).line !== undefined);
   }
 
   get runsEndToEnd(): boolean {
@@ -124,7 +134,7 @@ export class FinalInspectionEntity {
   scenarioResults(ran: GaugeReportParams, proved: string[] = []): ScenarioResultValueObject[] {
     return this.inspected().flatMap(({ spec, gauge, expected }) => {
       const file = gauge?.file.replaceAll("\\", "/");
-      const tests = file ? ran.find(({ name }) => ("/" + name.replaceAll("\\", "/")).endsWith("/" + file))?.assertions : undefined;
+      const tests = file ? FinalInspectionEntity.assertionsOf(file, ran) : undefined;
 
       const result = (requirement: string, scenario: string, outcome: "passed" | "failed" | "missing") =>
         new ScenarioResultValueObject({ spec, requirement, scenario, result: outcome });
@@ -172,17 +182,21 @@ export class FinalInspectionEntity {
     return check.status !== 0 ? check : tests.find(({ status }) => status !== 0);
   }
 
-  freshnessFailures(fresh: ResourceRunParams, failing: CheckFailureParams[]): CheckFailureParams[] {
-    if (fresh.status === 0 || failing.length) return [];
+  /** One failure per product whose generated tests are stale, on its first workstream. */
+  freshnessFailures(fresh: LineRunParams[], failing: CheckFailureParams[]): CheckFailureParams[] {
+    if (failing.length) return [];
 
-    return [{
-      workstream: this.workstreams[0]?.id ?? "generated tests",
-      output: `the generated tests are not fresh:\n${fresh.output}`,
-    }];
+    return fresh.filter(({ status }) => status !== 0).map(({ line, output }) => ({
+      workstream: this.workstreams.find(({ id }) => !line || (WorkCenterValueObject.named(id).line ?? line) === line)?.id ?? line ?? "generated tests",
+      output: `the generated tests are not fresh:\n${output}`,
+    }));
   }
 
-  wholeFailures(owners: string[], output: string): CheckFailureParams[] {
-    return (owners.length ? owners : [this.name]).map((workstream) => ({ workstream, output }));
+  /** The failure of a whole check on each workstream that owns a file it names, or on the product when none does. */
+  wholeFailures(owners: string[], { line, output }: LineRunParams): CheckFailureParams[] {
+    const product = this.crosses ? line : undefined;
+
+    return (owners.length ? owners : [product ?? this.name]).map((workstream) => ({ workstream, output }));
   }
 
   endToEndFailures(e2e: EndToEndRun[]): CheckFailureParams[] {
@@ -209,6 +223,15 @@ export class FinalInspectionEntity {
         return { slug, env, treatment: declined ? "declined" : "not executed" };
       }),
     );
+  }
+
+  /** What the run says of `file`: of the paths that end in it, the shortest, since a product's folder may be the end of another's. */
+  private static assertionsOf(file: string, ran: GaugeReportParams): GaugeReportParams[number]["assertions"] | undefined {
+    const [closest] = ran
+      .filter(({ name }) => ("/" + name.replaceAll("\\", "/")).endsWith("/" + file))
+      .sort((first, second) => first.name.length - second.name.length);
+
+    return closest?.assertions;
   }
 
   private inspected() {

@@ -5,7 +5,7 @@ import { expect } from "vitest";
 import { InspectSaga } from "../../../factory/inspection/framework/sagas/inspect.saga.ts";
 import { InspectWorkOrderUseCase, type InspectionOptions } from "../../../factory/inspection/application/use-cases/inspect-work-order.use-case.ts";
 import type { QualityCertificateAggregate } from "../../../factory/inspection/domain/aggregates/quality-certificate.aggregate.ts";
-import type { GaugeReportParams, InspectionDrawingsParams, WorkstreamParams } from "../../../factory/inspection/domain/schemas/inspect-work-order.schema.ts";
+import type { GaugeReportParams, InspectionDrawingsParams, LineRunParams, WorkstreamParams } from "../../../factory/inspection/domain/schemas/inspect-work-order.schema.ts";
 import type { E2eResultParams } from "../../../factory/inspection/domain/schemas/quality-certificate.schema.ts";
 import { InMemoryFinalInspectionRepository } from "./repositories/in-memory-final-inspection.repository.ts";
 
@@ -34,6 +34,8 @@ export function createSteps() {
   let tagged: string | undefined;
   let probedAs: string | undefined;
   let givenOutcome: string | undefined;
+  /** How each walk of a crossing ended; the outcome is absent for one nobody carried out. */
+  let walkRuns: { slug: string; outcome?: "passed" | "failed" }[] | undefined;
   let certificate: QualityCertificateAggregate;
   let suiteAssertion: string | undefined;
   let delivered: { repository: boolean; spec: string } | undefined;
@@ -41,7 +43,8 @@ export function createSteps() {
   let written = true;
   let operations: string | undefined;
   const vouched: string[] = [];
-  let wholeOutput = "";
+  const whole: LineRunParams[] = [];
+  const stale: LineRunParams[] = [];
   const workstreamOwners = new Map<string, string>();
   let e2e: E2eResultParams[] = [];
   let failedE2e: string | undefined;
@@ -105,6 +108,7 @@ export function createSteps() {
   };
 
   const procedureOutcomes = (): InspectionOptions["procedures"] => {
+    if (walkRuns) return Object.fromEntries(walkRuns.flatMap(({ slug, outcome }) => outcome ? [[`${slug}@local`, outcome]] : []));
     if (givenOutcome === undefined) return {
       [`${PROCEDURE}@local`]: "passed",
       [`${PROCEDURE}@sandbox`]: "passed",
@@ -176,7 +180,7 @@ export function createSteps() {
       const [, rule, file] = named;
       product.set(file!, "export const unused = 1;");
       before.push([file!, product.get(file!)!]);
-      wholeOutput = `${rule}: ${file}`;
+      whole.push({ status: 1, output: `${rule}: ${file}` });
       if (file!.includes("/framework/ui/")) workstreamOwners.set(file!, "react-framework");
       else if (file!.includes("/domain/")) workstreamOwners.set(file!, "app-domain");
       else if (file!.includes("/infrastructure/")) workstreamOwners.set(file!, "infrastructure");
@@ -245,6 +249,21 @@ export function createSteps() {
       crossing!.failing = failure;
       const workstream = /^the check of (\S+)$/.exec(failure)?.[1];
       if (workstream) checkFailures.set(workstream, `the check of ${workstream} fails`);
+
+      // Every product has the same file, and the output of its whole check names it from the product's own folder.
+      const shared = "src/orders/domain/order.entity.ts";
+      const wholeOf = /^the whole check of (\S+), on a file both have$/.exec(failure)?.[1];
+      for (const name of crossing!.products) workstreamOwners.set(`${name}:${shared}`, `${name}/app-domain`);
+      if (wholeOf) whole.push({ line: wholeOf, status: 1, output: `unused-files: ${shared}` });
+
+      const staleOf = /^the generated tests of (\S+)$/.exec(failure)?.[1];
+      if (staleOf) stale.push({ line: staleOf, status: 1, output: "list-orders.feature.test.ts is stale" });
+    },
+    crossingWalks(walks: string): void {
+      walkRuns = walks.split(", ").map((walk) => {
+        const [, slug, outcome] = /^(\S+) (passed|failed|not executed)$/.exec(walk)!;
+        return { slug: slug!, ...(outcome === "passed" || outcome === "failed" ? { outcome } : {}) };
+      });
     },
 
     // Action
@@ -254,13 +273,14 @@ export function createSteps() {
         inspection: {
           name: CHANGE, repository: Boolean(suiteAssertion || delivered?.repository), drawings,
           workstreams: crossing ? workstreamsOf(crossing.products, streams) : streams,
-          procedures: crossing ? [{ slug: "local-walk", environments: ["local"], declined: false }] : tagged ? [{ slug: PROCEDURE, environments: [tagged], declined: probedAs === "declined" }] : [],
+          procedures: crossing ? (walkRuns ?? [{ slug: "local-walk" }]).map(({ slug }) => ({ slug, environments: ["local"], declined: false })) : tagged ? [{ slug: PROCEDURE, environments: [tagged], declined: probedAs === "declined" }] : [],
           review: { hasRubric: true, configured: auditConfigured, keyVariable: "OPENAI_API_KEY" },
           tickedTasks: ticked ? [{ text: ticked }] : [],
         },
         gauges,
         checkFailures,
-        wholeOutput,
+        whole,
+        stale,
         workstreamOwners,
         endToEnd: failedE2e ? [{ test: failedE2e, result: "failed" }] : e2e,
         warnings: auditWarnings,

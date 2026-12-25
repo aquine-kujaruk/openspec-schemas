@@ -1079,5 +1079,161 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       // And feedback is raised on `web/app-domain`
       await steps.feedbackRaisedOn('web/app-domain')
     })
+
+    // Line 295
+    test('in a change of `web, admin` where `a scenario of admin` fails, the change is `not verified`, feedback on `admin/app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `web, admin`
+      await steps.builtChangeOfProducts('web, admin')
+      // And the walk of its crossing `passed`
+      await steps.crossingWalk('passed')
+      // And `a scenario of admin` fails
+      await steps.productPartFails('a scenario of admin')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `admin/app-domain`
+      await steps.feedbackRaisedOn('admin/app-domain')
+    })
+
+    // Line 295
+    test('in a change of `web, admin` where `the whole check of web, on a file both have` fails, the change is `not verified`, feedback on `web/app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `web, admin`
+      await steps.builtChangeOfProducts('web, admin')
+      // And the walk of its crossing `passed`
+      await steps.crossingWalk('passed')
+      // And `the whole check of web, on a file both have` fails
+      await steps.productPartFails('the whole check of web, on a file both have')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `web/app-domain`
+      await steps.feedbackRaisedOn('web/app-domain')
+    })
+
+    // Line 295
+    test('in a change of `web, admin` where `the whole check of admin, on a file both have` fails, the change is `not verified`, feedback on `admin/app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `web, admin`
+      await steps.builtChangeOfProducts('web, admin')
+      // And the walk of its crossing `passed`
+      await steps.crossingWalk('passed')
+      // And `the whole check of admin, on a file both have` fails
+      await steps.productPartFails('the whole check of admin, on a file both have')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `admin/app-domain`
+      await steps.feedbackRaisedOn('admin/app-domain')
+    })
+
+    // Line 295
+    test('in a change of `web, admin` where `the generated tests of admin` fails, the change is `not verified`, feedback on `admin/app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `web, admin`
+      await steps.builtChangeOfProducts('web, admin')
+      // And the walk of its crossing `passed`
+      await steps.crossingWalk('passed')
+      // And `the generated tests of admin` fails
+      await steps.productPartFails('the generated tests of admin')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `admin/app-domain`
+      await steps.feedbackRaisedOn('admin/app-domain')
+    })
+
+    // Line 295
+    test('in a change of `api, web, admin, notifier` where `nothing` fails, the change is `verified`, feedback on `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `api, web, admin, notifier`
+      await steps.builtChangeOfProducts('api, web, admin, notifier')
+      // And the walk of its crossing `passed`
+      await steps.crossingWalk('passed')
+      // And `nothing` fails
+      await steps.productPartFails('nothing')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And feedback is raised on `nothing`
+      await steps.feedbackRaisedOn('nothing')
+    })
+
+    // Line 295
+    test('in a change of `api, web, admin, notifier` where `the check of notifier/app-domain` fails, the change is `not verified`, feedback on `notifier/app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `api, web, admin, notifier`
+      await steps.builtChangeOfProducts('api, web, admin, notifier')
+      // And the walk of its crossing `passed`
+      await steps.crossingWalk('passed')
+      // And `the check of notifier/app-domain` fails
+      await steps.productPartFails('the check of notifier/app-domain')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `notifier/app-domain`
+      await steps.feedbackRaisedOn('notifier/app-domain')
+    })
+
+    // Line 318
+    test('a change whose walks are `walk-web passed, walk-admin passed` is `verified`, feedback on `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `api, web, admin`
+      await steps.builtChangeOfProducts('api, web, admin')
+      // And its walks ended `walk-web passed, walk-admin passed`
+      await steps.crossingWalks('walk-web passed, walk-admin passed')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And feedback is raised on `nothing`
+      await steps.feedbackRaisedOn('nothing')
+    })
+
+    // Line 318
+    test('a change whose walks are `walk-web passed, walk-admin not executed` is `not verified`, feedback on `walk-admin`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `api, web, admin`
+      await steps.builtChangeOfProducts('api, web, admin')
+      // And its walks ended `walk-web passed, walk-admin not executed`
+      await steps.crossingWalks('walk-web passed, walk-admin not executed')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `walk-admin`
+      await steps.feedbackRaisedOn('walk-admin')
+    })
+
+    // Line 318
+    test('a change whose walks are `walk-web failed, walk-admin passed` is `not verified`, feedback on `walk-web`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of the products `api, web, admin`
+      await steps.builtChangeOfProducts('api, web, admin')
+      // And its walks ended `walk-web failed, walk-admin passed`
+      await steps.crossingWalks('walk-web failed, walk-admin passed')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `walk-web`
+      await steps.feedbackRaisedOn('walk-web')
+    })
   })
 })

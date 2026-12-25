@@ -832,9 +832,9 @@ The plan skill SHALL say that how many changes an intention needs is not known b
 
 ### Requirement: A change of several products carries the walk of its crossing
 
-`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+`@by:person` [`@origin:2026-12-25-crossings-of-any-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/427)
 
-When a change names several products that build code, its plan SHALL carry a procedure of topic `local-walk` tagged `@env:local`. Its steps SHALL carry out every approved scenario that crosses from one product to another, from where a user starts it to where it ends, each with the result it leaves. Every product SHALL be served by its `local-run` procedure in development mode, each one calling the real local one beside it, and none SHALL be replaced by a double. When the change lists screens, these steps SHALL join the walk of the app.
+When two or more of the products a change names run, its plan SHALL carry procedures of topic `local-walk` tagged `@env:local`, one or several, that name in `@product` the products each one proves and that prove, among all of them, every one that runs. Their steps SHALL carry out every approved scenario that crosses from one product to another, from what starts it to what it leaves in the last product, each step with the result it leaves. What starts a scenario MAY be a person, a call, a message or a schedule, and the products MAY be joined by a call, an event, a queue, a schedule or a shared store. Every product SHALL be served by its `local-run` procedure in development mode, over what really joins them on the local machine, and none SHALL be replaced by a double. When an effect does not come at once, the walk SHALL wait for it and SHALL say where it is seen and how long to wait. An app whose schema has no workstreams SHALL be proved like any other, and a product that serves nothing SHALL say so with `entry: []` and need no walk. When the change lists screens, these steps SHALL join the walk of the app.
 
 #### Scenario Outline: a change of `<products>` that lists `<screens>` screen(s) carries `<walk>`
 
@@ -849,3 +849,16 @@ When a change names several products that build code, its plan SHALL carry a pro
   | api, worker | 0       | the walk of the crossing                           |
   | api, web    | 1       | the walk of the app with the steps of the crossing |
   | api         | 0       | no walk                                            |
+
+#### Scenario Outline: a crossing joined by `<joined>` is walked `<walked>`
+
+- **GIVEN** an intention that crosses products joined by `<joined>` <!-- productsJoinedBy -->
+- **WHEN** the plan phase writes the first proposal <!-- writeFirstProposal -->
+- **THEN** its walk is written `<walked>` <!-- walkWritten -->
+
+##### Examples:
+
+  | joined                         | walked                                                          |
+  | ------------------------------ | --------------------------------------------------------------- |
+  | a call                         | from what starts it to what it leaves in the last product       |
+  | an event, a queue, a schedule  | waiting for its effect, with where it is seen and how long to wait |

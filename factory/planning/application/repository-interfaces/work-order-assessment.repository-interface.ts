@@ -1,4 +1,4 @@
-import type { JudgementRequestParams, Validator } from "../../domain/schemas/work-order-assessment.schema.ts";
+import type { JudgementRequestParams, ProductParams, Validator } from "../../domain/schemas/work-order-assessment.schema.ts";
 import type { ChangeParams } from "../../../shared/domain/schemas/change-record.schema.ts";
 import type { ConsolidatedParams } from "../../../shared/domain/schemas/standing-record.schema.ts";
 
@@ -10,7 +10,7 @@ export type WorkOrderProcess = {
   validator: Validator;
   workstreams: string[];
   spikes: string[];
-  products: Record<string, { schema?: string; legacy?: boolean }>;
+  products: Record<string, ProductParams>;
 };
 
 export interface WorkOrderAssessmentRepositoryInterface {

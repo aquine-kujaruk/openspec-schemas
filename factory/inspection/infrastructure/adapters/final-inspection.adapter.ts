@@ -6,7 +6,7 @@ import { EndToEndReportSchema, FileGaugeReportSchema, FinalInspectionRecordRespo
 
 import type {
   EndToEndRecordResponse, FileGaugeRecordResponse, FinalInspectionAdapterInterface, FinalInspectionRecordResponse,
-  InspectionCertificateRecordResponse,
+  InspectionCertificateRecordResponse, InspectionLineRunResponse,
 } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 
 import type { QualityCertificateFileAdapterInterface } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
@@ -22,7 +22,7 @@ export type InspectionResources = {
   /** The products among them whose schema has a rubric to review with. */
   audited: string[];
   auditEnvironment: NodeJS.ProcessEnv;
-  findWorkstream(file: string): string | undefined;
+  findWorkstream(file: string, line?: string): string | undefined;
 };
 
 export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
@@ -74,8 +74,12 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     }
   }
 
+  async runEach(args: string[], lines = this.resources.lines): Promise<InspectionLineRunResponse[]> {
+    return FinalInspectionAdapter.selections(lines).map((selection, index) => ({ ...self(this.root, [...args, ...selection]), line: lines[index] }));
+  }
+
   async run(args: string[], line?: string) {
-    const runs = FinalInspectionAdapter.selections(line ? [line] : this.resources.lines).map((selection) => self(this.root, [...args, ...selection]));
+    const runs = await this.runEach(args, line ? [line] : undefined);
     const failed = runs.filter(({ status }) => status !== 0);
 
     return { status: failed[0]?.status ?? 0, output: (failed.length ? failed : runs).map(({ output }) => output).join("\n") };
@@ -98,8 +102,8 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     });
   }
 
-  async findWorkstream(file: string): Promise<string | undefined> {
-    return this.resources.findWorkstream(file);
+  async findWorkstream(file: string, line?: string): Promise<string | undefined> {
+    return this.resources.findWorkstream(file, line);
   }
 
   async audit(): Promise<string[]> {

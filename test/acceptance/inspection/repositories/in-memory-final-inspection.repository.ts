@@ -3,7 +3,7 @@ import type { WorkCenterParams } from "../../../../factory/shared/domain/schemas
 import type { FinalInspectionRepositoryInterface } from "../../../../factory/inspection/application/repository-interfaces/final-inspection.repository-interface.ts";
 import type { QualityCertificateAggregate } from "../../../../factory/inspection/domain/aggregates/quality-certificate.aggregate.ts";
 import type {
-  FinalInspectionParams, FindingParams, GaugeReportParams, ResourceRunParams,
+  FinalInspectionParams, FindingParams, GaugeReportParams, LineRunParams, ResourceRunParams,
 } from "../../../../factory/inspection/domain/schemas/inspect-work-order.schema.ts";
 import type { E2eResultParams } from "../../../../factory/inspection/domain/schemas/quality-certificate.schema.ts";
 
@@ -11,7 +11,10 @@ type Seed = {
   inspection: FinalInspectionParams;
   gauges: GaugeReportParams;
   checkFailures: Map<string, string>;
-  wholeOutput: string;
+  /** The products, or the project, whose whole check or generated tests fail. */
+  whole: LineRunParams[];
+  stale?: LineRunParams[];
+  /** The workstream of each file, after its product and a colon in a change of several. */
   workstreamOwners: Map<string, string>;
   endToEnd: E2eResultParams[];
   warnings: string[];
@@ -51,20 +54,20 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
     return pass;
   }
 
-  async checkFreshness(): Promise<ResourceRunParams> {
-    return pass;
+  async checkFreshness(): Promise<LineRunParams[]> {
+    return [pass, ...this.data.stale ?? []];
   }
 
-  async runWholeCheck(): Promise<ResourceRunParams> {
-    return this.data.wholeOutput ? { status: 1, output: this.data.wholeOutput } : pass;
+  async runWholeCheck(): Promise<LineRunParams[]> {
+    return [pass, ...this.data.whole];
   }
 
   async runEndToEnd(): Promise<E2eResultParams[]> {
     return this.data.endToEnd;
   }
 
-  async findWorkstream(file: string): Promise<string | undefined> {
-    return this.data.workstreamOwners.get(file);
+  async findWorkstream(file: string, line?: string): Promise<string | undefined> {
+    return this.data.workstreamOwners.get(line ? `${line}:${file}` : file);
   }
 
   async runAudit(): Promise<string[]> {

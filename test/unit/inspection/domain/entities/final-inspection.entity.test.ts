@@ -78,6 +78,51 @@ describe("task proofs of tasks that name several paths", () => {
   });
 });
 
+describe("two products with files of the same name", () => {
+  const file = "src/orders/test/acceptance/list-orders.feature.test.ts";
+
+  const inspection = new FinalInspectionEntity({
+    name: "orders",
+    repository: false,
+    drawings: [
+      { spec: "web/orders/list-orders", text: "## ADDED Requirements", gauge: `web/${file}` },
+      { spec: "admin/orders/list-orders", text: "## ADDED Requirements", gauge: `apps/web/${file}` },
+    ],
+    workstreams: ["web/app-domain", "admin/app-domain"].map((id) => ({ id, upstream: [], tests: [] })),
+    procedures: [],
+    review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" },
+    tickedTasks: [
+      { text: "write `src/orders/index.ts`", workstream: "web/app-domain", root: "web" },
+      { text: "write `src/orders/index.ts`", workstream: "admin/app-domain", root: "apps/web" },
+    ],
+  });
+
+  it("read each its own result, though the folder of one ends as the other's", () => {
+    const ran = [["apps/web", false], ["web", true]].map(([root, passed]) => ({
+      name: `/plant/${root}/${file}`, assertions: [{ requirement: "Orders are listed", scenario: "newest first", passed: Boolean(passed) }],
+    }));
+
+    expect(inspection.scenarioResults(ran).map(({ spec, result }) => [spec, result])).toEqual([
+      ["web/orders/list-orders", "passed"], ["admin/orders/list-orders", "failed"],
+    ]);
+  });
+
+  it("prove a task only with the file of its own product", () => {
+    const proofs = inspection.taskProofs({ changed: ["web/src/orders/index.ts"], known: [], ignored: [], present: [] });
+
+    expect(proofs.map(({ workstream, unchanged }) => [workstream, unchanged])).toEqual([
+      ["web/app-domain", []], ["admin/app-domain", ["src/orders/index.ts"]],
+    ]);
+  });
+
+  it("answer each for its own stale tests and its own whole check", () => {
+    const [stale] = inspection.freshnessFailures([{ line: "web", status: 0, output: "" }, { line: "admin", status: 1, output: "stale" }], []);
+
+    expect(stale?.workstream).toBe("admin/app-domain");
+    expect(inspection.wholeFailures([], { line: "admin", status: 1, output: "duplicated" })).toEqual([{ workstream: "admin", output: "duplicated" }]);
+  });
+});
+
 describe("the end-to-end tests of the product a change builds", () => {
   const inspectionOf = (workstreams: string[]) => new FinalInspectionEntity({
     name: "orders",

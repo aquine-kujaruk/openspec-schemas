@@ -325,9 +325,9 @@ Each procedure of purpose `access` that adds, modifies, replaces or renames SHAL
 
 ### Requirement: Every screen a web change lists is approved
 
-`@by:agent` [`@origin:2026-12-24-e2e-proves-the-server`](https://github.com/aquine-kujaruk/openspec-schemas/issues/369)
+`@by:person` [`@origin:2026-12-25-crossings-of-any-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/427)
 
-In a change whose schema declares a spike workstream, each block under `## Screens` SHALL carry the tag `@approved`, valued with the date it was approved or with `declined` when the person declined to see it, SHALL name the page the implementation will build (`@page`), and SHALL name its spike (`@spike`), an HTML file under the change's `spikes/` folder that exists. A plan with a task of the spike workstream SHALL list at least one screen, unless every target of each such task is an end-to-end file, folder or command: a path with an `e2e` segment, a `*.e2e.ts` file, `e2e.config.ts` or `factory gauge run e2e`. Validation SHALL report the change as not ready, naming the screen or the tag, otherwise. A change whose schema declares no spike workstream SHALL NOT be asked for screens.
+In a change whose schema declares a spike workstream, each block under `## Screens` SHALL carry the tag `@approved`, valued with the date it was approved or with `declined` when the person declined to see it, SHALL name the page the implementation will build (`@page`), and SHALL name its spike (`@spike`), an HTML file under the change's `spikes/` folder that exists. A plan with a task of the spike workstream SHALL list at least one screen, unless every target of each such task is an end-to-end file, folder or command: a path with an `e2e` segment, a `*.e2e.ts` file, `e2e.config.ts` or `factory gauge run e2e`. In a change of several products, each product with such a task SHALL list a screen of its own, whose page sits in that product's folder, and no screen SHALL name a page outside the products of the change. Validation SHALL report the change as not ready, naming the screen, the product or the tag, otherwise. A change whose schema declares no spike workstream SHALL NOT be asked for screens.
 
 #### Scenario Outline: a `<schema>` change with a screen approved `<approved>` and `<tasks>` spike task(s) is `<readiness>`
 
@@ -369,6 +369,27 @@ In a change whose schema declares a spike workstream, each block under `## Scree
   | clean-react | run `pnpm exec factory gauge run e2e --product web`                 | ready     |
   | clean-react | build `OrdersListPage`                                              | not ready |
   | clean-react | write `src/desk/test/e2e/morning.e2e.ts` and build `OrdersListPage` | not ready |
+
+#### Scenario Outline: a change of `<named>` that builds screens of `<built>` and lists screens under `<listed>` is `<readiness>`
+
+- **GIVEN** a project with several servers, several web products, an app and a product that serves nothing <!-- projectOfEveryKind -->
+- **AND** a ready change that names the products `<named>` <!-- changeNamesProducts -->
+- **AND** it builds screens of `<built>` and lists an approved screen under each of `<listed>` <!-- screensOfProducts -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | named                  | built                  | listed                                  | readiness |
+  | ---------------------- | ---------------------- | --------------------------------------- | --------- |
+  | web, admin             | web, admin             | apps/web, apps/admin                    | ready     |
+  | web, admin             | web, admin             | apps/web                                | not ready |
+  | web, admin             | web                    | apps/web                                | ready     |
+  | api, web, admin        | web, admin             | apps/admin                              | not ready |
+  | api, web, admin, store | web, admin, store      | apps/web, apps/admin, apps/store        | ready     |
+  | api, web, admin, store | web, admin, store      | apps/web, apps/store                    | not ready |
+  | web, mobile            | web                    | apps/web, apps/mobile                   | ready     |
+  | api, web               | web                    | apps/web, apps/admin                    | not ready |
 
 ### Requirement: Every decision names who took it
 
@@ -708,9 +729,9 @@ The tasks of a phase that name a workstream SHALL all name the same one, and no 
 
 ### Requirement: A change of several products carries the walk of its crossing
 
-`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+`@by:person` [`@origin:2026-12-25-crossings-of-any-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/427)
 
-In a change that names several products whose schemas build code, the plan SHALL carry a procedure tagged `@topic:local-walk` whose `@env` names `local` and which is not `@probed:declined`. Validation SHALL report the change as not ready otherwise, naming the procedure to add. A change with fewer than two products that build code SHALL NOT be asked for it.
+A product of a change runs unless its settings leave its `entry` empty, whatever its schema or its platform. When two or more of the products a change names run, each of them SHALL be named in the `@product` of a procedure tagged `@topic:local-walk` whose `@env` names `local` and which is not `@probed:declined`: `@product:api,web` names two. One procedure or several MAY name them. Validation SHALL report the change as not ready otherwise, naming each product left out and the procedure to add. A product a procedure names SHALL be one the project declares. A change with fewer than two products that run SHALL NOT be asked for a walk. When every procedure that names a product names no other of the change that runs, validation SHALL advise it, and SHALL NOT report the change as not ready for it.
 
 #### Scenario Outline: a change of `<named>` with a walk `<walk>` is `<readiness>`
 
@@ -722,11 +743,57 @@ In a change that names several products whose schemas build code, the plan SHALL
 
 ##### Examples:
 
-  | products                                     | named    | walk                                                 | readiness |
-  | -------------------------------------------- | -------- | ---------------------------------------------------- | --------- |
-  | api with clean-backend, web with clean-react | api, web | tagged @topic:local-walk @env:local                  | ready     |
-  | api with clean-backend, web with clean-react | api, web | absent                                               | not ready |
-  | api with clean-backend, web with clean-react | api, web | tagged @topic:local-walk @env:prod                   | not ready |
-  | api with clean-backend, web with clean-react | api, web | tagged @topic:local-walk @env:local @probed:declined | not ready |
-  | api with clean-backend, web with clean-react | api      | absent                                               | ready     |
-  | api with clean-backend, contracts with spec-plan | api, contracts | absent                                         | ready     |
+  | products                                     | named    | walk                                                                  | readiness |
+  | -------------------------------------------- | -------- | --------------------------------------------------------------------- | --------- |
+  | api with clean-backend, web with clean-react | api, web | tagged @topic:local-walk @env:local @product:api,web                  | ready     |
+  | api with clean-backend, web with clean-react | api, web | tagged @topic:local-walk @env:local                                   | not ready |
+  | api with clean-backend, web with clean-react | api, web | absent                                                                | not ready |
+  | api with clean-backend, web with clean-react | api, web | tagged @topic:local-walk @env:prod @product:api,web                   | not ready |
+  | api with clean-backend, web with clean-react | api, web | tagged @topic:local-walk @env:local @product:api,web @probed:declined | not ready |
+  | api with clean-backend, web with clean-react | api, web | tagged @topic:local-walk @env:local @product:api,web,shop             | not ready |
+  | api with clean-backend, web with clean-react, admin with clean-react | api, web | tagged @topic:local-walk @env:local @product:api,web,admin | ready |
+  | api with clean-backend, web with clean-react | api      | absent                                                                | ready     |
+
+#### Scenario Outline: in a change of `<named>` whose walks prove `<walks>`, validation leaves out `<left>`
+
+- **GIVEN** a project with several servers, several web products, an app and a product that serves nothing <!-- projectOfEveryKind -->
+- **AND** a ready change that names the products `<named>` <!-- changeNamesProducts -->
+- **AND** each of its walks proves the products `<walks>` <!-- walksProve -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** validation names the products `<left>` as left out of every walk <!-- productsLeftOut -->
+
+##### Examples:
+
+  | named                                                      | walks                                            | left           |
+  | ---------------------------------------------------------- | ------------------------------------------------ | -------------- |
+  | api, web, admin                                            | api, web                                         | admin          |
+  | api, web, admin                                            | api, web, admin                                  | none           |
+  | api, web, admin                                            | api, web + api, admin                            | none           |
+  | web, admin                                                 | web                                              | admin          |
+  | web, admin                                                 | web, admin                                       | none           |
+  | api, notifier                                              | none                                             | api, notifier  |
+  | api, notifier                                              | api, notifier                                    | none           |
+  | api, mobile                                                | none                                             | api, mobile    |
+  | api, mobile                                                | api, mobile                                      | none           |
+  | mobile, kiosk                                              | mobile                                           | kiosk          |
+  | api, contracts                                             | none                                             | none           |
+  | api, web, contracts                                        | api, web                                         | none           |
+  | api, billing, notifier, web, admin, store, mobile          | api, web, admin, store + api, billing, notifier  | mobile         |
+  | api, billing, notifier, web, admin, store, mobile          | api, billing, notifier, web, admin, store, mobile | none          |
+
+#### Scenario Outline: in a change of `<named>` whose walks prove `<walks>`, validation advises on `<alone>`
+
+- **GIVEN** a project with several servers, several web products, an app and a product that serves nothing <!-- projectOfEveryKind -->
+- **AND** a ready change that names the products `<named>` <!-- changeNamesProducts -->
+- **AND** each of its walks proves the products `<walks>` <!-- walksProve -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+- **AND** validation advises that the products `<alone>` are proved alone <!-- productsProvedAlone -->
+
+##### Examples:
+
+  | named           | walks                 | readiness | alone    |
+  | --------------- | --------------------- | --------- | -------- |
+  | api, web        | api + web             | ready     | api, web |
+  | api, web, admin | api, web + admin      | ready     | admin    |
+  | api, web, admin | api, web + api, admin | ready     | none     |

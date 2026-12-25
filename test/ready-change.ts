@@ -27,10 +27,14 @@ export function writeReadyChange(project: ReturnType<typeof modulePackageProject
 /** What a change of the products `api` and `web` is written with: the workstream its first phase builds, or none; how the walk of its crossing is tagged, or null for none; its ticked tasks and its products. */
 type CrossingOptions = { first?: string; walk?: string | null; done?: boolean; products?: string[] };
 
+/** The products whose schema has no workstreams: their phase names none, and they have no delta spec. */
+const PLAIN = ["mobile", "contracts"];
+
 /** Writes a ready change, `check-order`, that builds the invoices of each of its products and carries the walk of their crossing. */
 export function writeCrossingChange(project: Pick<ReturnType<typeof modulePackageProject>, "write">, options: CrossingOptions = {}) {
-  const { first = "api/app-domain", walk = "@env:local", done = false, products = ["api", "web"] } = options;
-  const built = products.map((product) => `${product}/app-domain`);
+  const { done = false, products = ["api", "web"] } = options;
+  const { first = `${products[0]}/app-domain`, walk = `@env:local @product:${products.join(",")}` } = options;
+  const built = products.map((product) => PLAIN.includes(product) ? "none" : `${product}/app-domain`);
   const phases = [first, ...built.filter((workstream) => workstream !== first)];
   const box = `- [${done ? "x" : " "}]`;
 
@@ -41,7 +45,7 @@ export function writeCrossingChange(project: Pick<ReturnType<typeof modulePackag
     ...(walk === null ? [] : [
       "## Procedures", "### Procedure: local-walk · Walk the payment",
       `@adds @purpose:operate @topic:local-walk ${walk} @by:agent`,
-      "**When** Verifying.\n\n**Requires** Both products.\n\n**Steps**\n\n1. Pay an invoice on its page.\n\n**Verification** The invoice is paid in the api.",
+      "**When** Verifying.\n\n**Requires** Every product.\n\n**Steps**\n\n1. Pay an invoice on its page.\n\n**Verification** The invoice is paid in the api.",
     ]),
     "## Phases",
     ...phases.flatMap((workstream, index) => [
@@ -50,7 +54,7 @@ export function writeCrossingChange(project: Pick<ReturnType<typeof modulePackag
     ]),
   ].join("\n\n") + "\n");
 
-  for (const product of products)
+  for (const product of products.filter((name) => !PLAIN.includes(name)))
     project.write(`${CHANGE}specs/${product}/billing/pay-invoice/spec.md`, [
       "## Purpose", `Pay an invoice in the ${product}, so that whoever owes it can settle it from its page.`, "## ADDED Requirements", "### Requirement: Invoices are paid",
       "`@by:person`", "An invoice SHALL be paid.",
