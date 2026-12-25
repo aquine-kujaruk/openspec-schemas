@@ -4,9 +4,9 @@ dependencies:
 - repo_url: aquine-kujaruk/openspec-schemas
   name: backend
   host: github.com
-  resolved_commit: cb7463c61c591f0f43d218825e49ba9c55b6482f
-  resolved_ref: packages-v5.3.0
-  version: 5.3.0
+  resolved_commit: 85639ee4902b1a54aca9795fa64b8f83bb244a02
+  resolved_ref: packages-v5.4.0
+  version: 5.4.0
   virtual_path: backend
   is_virtual: true
   package_type: apm_package
@@ -43,7 +43,7 @@ dependencies:
   - .agents/skills/plan/references/spike.md
   - .agents/skills/setup
   - .agents/skills/setup/SKILL.md
-  - .agents/skills/setup/assets/factory-5.3.0.tgz
+  - .agents/skills/setup/assets/factory-5.4.0.tgz
   - .agents/skills/setup/assets/manifest.json
   - .agents/skills/verify
   - .agents/skills/verify/SKILL.md
@@ -80,14 +80,14 @@ dependencies:
   - .claude/skills/plan/references/spike.md
   - .claude/skills/setup
   - .claude/skills/setup/SKILL.md
-  - .claude/skills/setup/assets/factory-5.3.0.tgz
+  - .claude/skills/setup/assets/factory-5.4.0.tgz
   - .claude/skills/setup/assets/manifest.json
   - .claude/skills/verify
   - .claude/skills/verify/SKILL.md
   deployed_file_hashes:
     .agents/skills/archive/SKILL.md: sha256:df179936860f885e9512c936546fc1e050066e6c89a82bf4db50536a0ba0a1e3
     .agents/skills/feedback/SKILL.md: sha256:88a7f56a1ce9b9a6e6584c7c05344439b532d2fc6c0a9bb1bcbe0d9a9a7be5fe
-    .agents/skills/implement/SKILL.md: sha256:685209689f94f4eaf4928359caaacdcb28609e19995e137760d0395fb5b5eaab
+    .agents/skills/implement/SKILL.md: sha256:e5fe5464fad4144163ac5f596db7e780b946c80037aeb4def500f86dc79bb688
     .agents/skills/implement/references/workstreams/adapters/SKILL.md: sha256:c79c012aec999cd7a83576ab7fa5a7557d8a6ea9c6af1103ff2b148e3c42e4fa
     .agents/skills/implement/references/workstreams/adapters/adapters.examples.md: sha256:a72a405257a6d734dbd27751abb05d1e939602e732b4a3987a34ea9ebd64339c
     .agents/skills/implement/references/workstreams/app-domain/SKILL.md: sha256:292e33470c31d6cd9c2f2ae76c410e500def04b59bec4cc8ce6362df06f89ad7
@@ -109,16 +109,16 @@ dependencies:
     .agents/skills/implement/references/workstreams/modules/SKILL.md: sha256:373919dbc43a579b39cf7a4b25f7f59c13b8f512b36fc9d4c30a58c6246e0489
     .agents/skills/implement/references/workstreams/modules/modules.examples.md: sha256:045686357e55d0d53c3bea5bc20746c7a1cf8b9016aa932df59e4eacaf4662eb
     .agents/skills/implement/references/workstreams/modules/modules.scores.json: sha256:e527d4cd6aaca131162d1207cd536880e6244d1efc072c48158e036039a53fcb
-    .agents/skills/plan/SKILL.md: sha256:0dc794ef05a4506567fbf9489544b295d5814d28d612affe710ce225726b50c6
+    .agents/skills/plan/SKILL.md: sha256:af1a9d3044fd8e2d1efd18effe9a13d67f6f062c62f5b353f0918611277409c9
     .agents/skills/plan/references/spike.md: sha256:c3b8502e652825c353b7647385c917315f55e611a9d549bc6cf3a2a8ab865af0
     .agents/skills/setup/SKILL.md: sha256:3178f6113c5be8a5585a6a0e5cafe95be373a43d8bb38e0fc98a6b55e40f2a12
-    .agents/skills/setup/assets/factory-5.3.0.tgz: sha256:ee549a07db5bde6a5212ddc0af5fe44e565ac2be808f0e745e2c4c888adbe0f6
-    .agents/skills/setup/assets/manifest.json: sha256:de08a505048ae2158c25bcda0f9c2ffa661779130735ccbc950c9a1316b1cf6e
-    .agents/skills/verify/SKILL.md: sha256:8e3915c29ec1e70098d191c758c1e37519faf96db4dd457dd8e074d298641d37
+    .agents/skills/setup/assets/factory-5.4.0.tgz: sha256:8e153990b0d06f0f975c19c20ee2c5828e23620b3f05f08775338e9171322eec
+    .agents/skills/setup/assets/manifest.json: sha256:77ad7af45ac357ea6ab1de2d9c4e542cbf9f6aea9d4788667a1bd743f6ae0ef7
+    .agents/skills/verify/SKILL.md: sha256:2c7cec5c00c770cdf8dc792a3b4c27c0870dccc51da8017117c332a5047d9404
     .claude/rules/flow.md: sha256:fa12f5275443fb90aa63622a3638be9238919cd7f0069cb9b8e98949d24a3033
     .claude/skills/archive/SKILL.md: sha256:df179936860f885e9512c936546fc1e050066e6c89a82bf4db50536a0ba0a1e3
     .claude/skills/feedback/SKILL.md: sha256:88a7f56a1ce9b9a6e6584c7c05344439b532d2fc6c0a9bb1bcbe0d9a9a7be5fe
-    .claude/skills/implement/SKILL.md: sha256:685209689f94f4eaf4928359caaacdcb28609e19995e137760d0395fb5b5eaab
+    .claude/skills/implement/SKILL.md: sha256:e5fe5464fad4144163ac5f596db7e780b946c80037aeb4def500f86dc79bb688
     .claude/skills/implement/references/workstreams/adapters/SKILL.md: sha256:c79c012aec999cd7a83576ab7fa5a7557d8a6ea9c6af1103ff2b148e3c42e4fa
     .claude/skills/implement/references/workstreams/adapters/adapters.examples.md: sha256:a72a405257a6d734dbd27751abb05d1e939602e732b4a3987a34ea9ebd64339c
     .claude/skills/implement/references/workstreams/app-domain/SKILL.md: sha256:292e33470c31d6cd9c2f2ae76c410e500def04b59bec4cc8ce6362df06f89ad7
@@ -140,13 +140,13 @@ dependencies:
     .claude/skills/implement/references/workstreams/modules/SKILL.md: sha256:373919dbc43a579b39cf7a4b25f7f59c13b8f512b36fc9d4c30a58c6246e0489
     .claude/skills/implement/references/workstreams/modules/modules.examples.md: sha256:045686357e55d0d53c3bea5bc20746c7a1cf8b9016aa932df59e4eacaf4662eb
     .claude/skills/implement/references/workstreams/modules/modules.scores.json: sha256:e527d4cd6aaca131162d1207cd536880e6244d1efc072c48158e036039a53fcb
-    .claude/skills/plan/SKILL.md: sha256:0dc794ef05a4506567fbf9489544b295d5814d28d612affe710ce225726b50c6
+    .claude/skills/plan/SKILL.md: sha256:af1a9d3044fd8e2d1efd18effe9a13d67f6f062c62f5b353f0918611277409c9
     .claude/skills/plan/references/spike.md: sha256:c3b8502e652825c353b7647385c917315f55e611a9d549bc6cf3a2a8ab865af0
     .claude/skills/setup/SKILL.md: sha256:3178f6113c5be8a5585a6a0e5cafe95be373a43d8bb38e0fc98a6b55e40f2a12
-    .claude/skills/setup/assets/factory-5.3.0.tgz: sha256:ee549a07db5bde6a5212ddc0af5fe44e565ac2be808f0e745e2c4c888adbe0f6
-    .claude/skills/setup/assets/manifest.json: sha256:de08a505048ae2158c25bcda0f9c2ffa661779130735ccbc950c9a1316b1cf6e
-    .claude/skills/verify/SKILL.md: sha256:8e3915c29ec1e70098d191c758c1e37519faf96db4dd457dd8e074d298641d37
-  content_hash: sha256:a56512071ff2910c98d5afc097a0262ab2393276c218715f63f32b0244c88c26
+    .claude/skills/setup/assets/factory-5.4.0.tgz: sha256:8e153990b0d06f0f975c19c20ee2c5828e23620b3f05f08775338e9171322eec
+    .claude/skills/setup/assets/manifest.json: sha256:77ad7af45ac357ea6ab1de2d9c4e542cbf9f6aea9d4788667a1bd743f6ae0ef7
+    .claude/skills/verify/SKILL.md: sha256:2c7cec5c00c770cdf8dc792a3b4c27c0870dccc51da8017117c332a5047d9404
+  content_hash: sha256:efad8920f650238dd58ff487532fe07ed1b006ef0db70fd6680ea98b9a204a0d
 - repo_url: aquine-kujaruk/feat2test
   name: gherkin-craft
   host: github.com
@@ -507,7 +507,7 @@ deployments:
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:685209689f94f4eaf4928359caaacdcb28609e19995e137760d0395fb5b5eaab
+  content_hash: sha256:e5fe5464fad4144163ac5f596db7e780b946c80037aeb4def500f86dc79bb688
 - kind: project-relative
   target: claude
   value: .claude/skills/implement/references/workstreams/adapters/SKILL.md
@@ -831,7 +831,7 @@ deployments:
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:0dc794ef05a4506567fbf9489544b295d5814d28d612affe710ce225726b50c6
+  content_hash: sha256:af1a9d3044fd8e2d1efd18effe9a13d67f6f062c62f5b353f0918611277409c9
 - kind: project-relative
   target: claude
   value: .claude/skills/plan/references/spike.md
@@ -861,13 +861,13 @@ deployments:
   content_hash: sha256:3178f6113c5be8a5585a6a0e5cafe95be373a43d8bb38e0fc98a6b55e40f2a12
 - kind: project-relative
   target: claude
-  value: .claude/skills/setup/assets/factory-5.3.0.tgz
+  value: .claude/skills/setup/assets/factory-5.4.0.tgz
   runtime: null
   scope: project
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:ee549a07db5bde6a5212ddc0af5fe44e565ac2be808f0e745e2c4c888adbe0f6
+  content_hash: sha256:8e153990b0d06f0f975c19c20ee2c5828e23620b3f05f08775338e9171322eec
 - kind: project-relative
   target: claude
   value: .claude/skills/setup/assets/manifest.json
@@ -876,7 +876,7 @@ deployments:
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:de08a505048ae2158c25bcda0f9c2ffa661779130735ccbc950c9a1316b1cf6e
+  content_hash: sha256:77ad7af45ac357ea6ab1de2d9c4e542cbf9f6aea9d4788667a1bd743f6ae0ef7
 - kind: project-relative
   target: claude
   value: .claude/skills/verify
@@ -894,7 +894,7 @@ deployments:
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:8e3915c29ec1e70098d191c758c1e37519faf96db4dd457dd8e074d298641d37
+  content_hash: sha256:2c7cec5c00c770cdf8dc792a3b4c27c0870dccc51da8017117c332a5047d9404
 - kind: project-relative
   target: codex
   value: .agents/skills/archive
@@ -1083,7 +1083,7 @@ deployments:
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:685209689f94f4eaf4928359caaacdcb28609e19995e137760d0395fb5b5eaab
+  content_hash: sha256:e5fe5464fad4144163ac5f596db7e780b946c80037aeb4def500f86dc79bb688
 - kind: project-relative
   target: codex
   value: .agents/skills/implement/references/workstreams/adapters/SKILL.md
@@ -1407,7 +1407,7 @@ deployments:
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:0dc794ef05a4506567fbf9489544b295d5814d28d612affe710ce225726b50c6
+  content_hash: sha256:af1a9d3044fd8e2d1efd18effe9a13d67f6f062c62f5b353f0918611277409c9
 - kind: project-relative
   target: codex
   value: .agents/skills/plan/references/spike.md
@@ -1437,13 +1437,13 @@ deployments:
   content_hash: sha256:3178f6113c5be8a5585a6a0e5cafe95be373a43d8bb38e0fc98a6b55e40f2a12
 - kind: project-relative
   target: codex
-  value: .agents/skills/setup/assets/factory-5.3.0.tgz
+  value: .agents/skills/setup/assets/factory-5.4.0.tgz
   runtime: null
   scope: project
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:ee549a07db5bde6a5212ddc0af5fe44e565ac2be808f0e745e2c4c888adbe0f6
+  content_hash: sha256:8e153990b0d06f0f975c19c20ee2c5828e23620b3f05f08775338e9171322eec
 - kind: project-relative
   target: codex
   value: .agents/skills/setup/assets/manifest.json
@@ -1452,7 +1452,7 @@ deployments:
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:de08a505048ae2158c25bcda0f9c2ffa661779130735ccbc950c9a1316b1cf6e
+  content_hash: sha256:77ad7af45ac357ea6ab1de2d9c4e542cbf9f6aea9d4788667a1bd743f6ae0ef7
 - kind: project-relative
   target: codex
   value: .agents/skills/verify
@@ -1470,7 +1470,7 @@ deployments:
   owners:
   - aquine-kujaruk/openspec-schemas/backend
   active_owner: aquine-kujaruk/openspec-schemas/backend
-  content_hash: sha256:8e3915c29ec1e70098d191c758c1e37519faf96db4dd457dd8e074d298641d37
+  content_hash: sha256:2c7cec5c00c770cdf8dc792a3b4c27c0870dccc51da8017117c332a5047d9404
 - kind: uri
   target: lsp
   value: typescript
