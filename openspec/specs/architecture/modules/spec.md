@@ -448,3 +448,60 @@ The report of `no-tests-in-src`, `tests-live-in-their-module`, `tests-are-of-a-d
   | on       | tests-are-of-a-declared-kind | apps/api/src/orders/test/contract/orders.test.ts               | a vitest test          | to ask the person only if the reason stands              |
   | on       | fixture-declares-no-test     | apps/api/src/orders/test/unit/domain/entities/order.fixture.ts | a vitest test          | not to move the file or rename it to pass                |
   | on       | one-test-runner              | apps/api/jest.config.ts                                        | a runner configuration | not to move the file or rename it to pass                |
+
+### Requirement: import-graph-is-read · the rules read every source file of the product through the import graph
+
+`@by:person` [`@origin:2026-12-25-nothing-passes-unjudged`](https://github.com/aquine-kujaruk/openspec-schemas/issues/386)
+
+The check SHALL read the import graph of a product from the root of the project, whatever `tsconfig.json` the project has: one at its root, one in the product's folder, both or none, and whatever that file includes or leaves out. Every TypeScript file under the product's entry, its modules root and its test roots SHALL be in the graph the rules read, except the paths the configuration ignores, the folders of the other products and the generated acceptance tests. When the graph cannot be read, or lacks one of those files, the check SHALL fail with a finding of `import-graph-is-read` that names the `tsconfig.json` or the file, says that the rules of names, shape and imports judged nothing, and says what to repair. It SHALL run no rule of names and shape then, and SHALL NOT report that there are no violations.
+
+#### Scenario Outline: with the `tsconfig.json` `<tsconfig>`, `<rule>` reports `<path>` holding `<content>`: `<reported>`
+
+- **GIVEN** a product with module packages `<packages>` <!-- productWithModulePackages -->
+- **AND** the `tsconfig.json` of the project is `<tsconfig>` <!-- projectTsconfigIs -->
+- **AND** the file `<path>` holding `<content>` <!-- fileHolding -->
+- **WHEN** the modules workstream of the product is checked <!-- modulesWorkstreamChecked -->
+- **THEN** `<rule>` reports `<path>`: `<reported>` <!-- ruleReportsPath -->
+
+##### Examples:
+
+  | packages | tsconfig                                         | path                                                     | content       | rule            | reported |
+  | -------- | ------------------------------------------------ | -------------------------------------------------------- | ------------- | --------------- | -------- |
+  | on       | at the root                                      | apps/api/src/orders/domain/entities/order.entity.test.ts | a vitest test | no-tests-in-src | yes      |
+  | on       | in the product's folder                          | apps/api/src/orders/domain/entities/order.entity.test.ts | a vitest test | no-tests-in-src | yes      |
+  | on       | at the root and in the product's folder          | apps/api/src/orders/domain/entities/order.entity.test.ts | a vitest test | no-tests-in-src | yes      |
+  | on       | missing                                          | apps/api/src/orders/domain/entities/order.entity.test.ts | a vitest test | no-tests-in-src | yes      |
+  | on       | at the root, leaving the tests out               | apps/api/src/orders/domain/entities/order.entity.test.ts | a vitest test | no-tests-in-src | yes      |
+  | on       | at the root, with its files in a referenced one  | apps/api/src/orders/domain/entities/order.entity.test.ts | a vitest test | no-tests-in-src | yes      |
+  | off      | in the product's folder                          | apps/api/src/orders/domain/entities/order.entity.test.ts | a vitest test | no-tests-in-src | yes      |
+  | on       | in the product's folder                          | apps/api/src/orders/domain/entities/order.helper.ts      | a helper      | no-tests-in-src | no       |
+
+#### Scenario Outline: with the `tsconfig.json` `<tsconfig>`, `<rule>` reports `<path>`: `<reported>`
+
+- **GIVEN** a product with module packages `<packages>` <!-- productWithModulePackages -->
+- **AND** the `tsconfig.json` of the project is `<tsconfig>` <!-- projectTsconfigIs -->
+- **WHEN** the modules workstream of the product is checked <!-- modulesWorkstreamChecked -->
+- **THEN** `<rule>` reports `<path>`: `<reported>` <!-- ruleReportsPath -->
+
+##### Examples:
+
+  | packages | tsconfig                           | rule                 | path          | reported |
+  | -------- | ---------------------------------- | -------------------- | ------------- | -------- |
+  | on       | unreadable                         | import-graph-is-read | tsconfig.json | yes      |
+  | on       | at the root                        | import-graph-is-read | tsconfig.json | no       |
+  | on       | missing                            | import-graph-is-read | tsconfig.json | no       |
+  | on       | at the root, leaving the tests out | import-graph-is-read | tsconfig.json | no       |
+
+#### Scenario Outline: the report of `<rule>` for `<path>` tells the agent `<instruction>`
+
+- **GIVEN** a product with module packages `<packages>` <!-- productWithModulePackages -->
+- **AND** the `tsconfig.json` of the project is `<tsconfig>` <!-- projectTsconfigIs -->
+- **WHEN** the modules workstream of the product is checked <!-- modulesWorkstreamChecked -->
+- **THEN** the report of `<rule>` for `<path>` tells the agent `<instruction>` <!-- reportTells -->
+
+##### Examples:
+
+  | packages | tsconfig   | rule                 | path          | instruction                                             |
+  | -------- | ---------- | -------------------- | ------------- | ------------------------------------------------------- |
+  | on       | unreadable | import-graph-is-read | tsconfig.json | that the rules of names, shape and imports judged nothing |
+  | on       | unreadable | import-graph-is-read | tsconfig.json | to repair the file and run the check again              |

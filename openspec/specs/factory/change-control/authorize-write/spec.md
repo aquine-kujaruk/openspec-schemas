@@ -371,3 +371,59 @@ In a product with module packages the guard SHALL refuse the write of a file who
   | api at apps/api | api           | on       | apps/api/src/orders/test/contract/orders.test.ts | to stop and have a separate agent review its reason |
   | api at apps/api | api           | on       | apps/api/src/orders/test/contract/orders.test.ts | to ask the person only if the reason stands         |
   | api at apps/api | api           | on       | apps/api/jest.config.ts                          | not to move the file or rename it to pass           |
+
+### Requirement: A write is judged by the project its path stands in
+
+`@by:person` [`@origin:2026-12-25-nothing-passes-unjudged`](https://github.com/aquine-kujaruk/openspec-schemas/issues/386)
+
+The guard SHALL judge each file by the project its path stands in, whatever folder the session started in. A path's project is the nearest folder above it that holds `openspec/` together with `factory.config.ts` or an installed factory. When that project installs another version of the factory than the one that started, the installed one SHALL judge the file. When it installs none, the same version, or one that fails to answer, the factory that started SHALL judge the file over that project's configuration and its changes in implementation. A refusal for a path in another project than the session's SHALL name that project. A path that stands in no such project SHALL be allowed, as before.
+
+#### Scenario Outline: from a session started in another checkout, writing `<path>` in a checkout with `<installed>` installed is `<verdict>`
+
+- **GIVEN** a session started in a checkout of a project <!-- sessionStartedInCheckout -->
+- **AND** another checkout of the project with `<installed>` installed <!-- checkoutWithInstalled -->
+- **WHEN** an agent is about to write `<path>` in that checkout <!-- aboutToWriteThere -->
+- **THEN** the write is `<verdict>` <!-- writeVerdict -->
+- **AND** it is judged by `<judge>` <!-- writeJudgedBy -->
+
+##### Examples:
+
+  | installed                                | path                              | verdict | judge                       |
+  | ---------------------------------------- | --------------------------------- | ------- | --------------------------- |
+  | no factory                               | src/orders/domain/order.entity.ts | refused | the session's factory       |
+  | no factory                               | README.md                         | allowed | the session's factory       |
+  | no factory                               | factory.config.ts                 | refused | the session's factory       |
+  | the session's version                    | src/orders/domain/order.entity.ts | refused | the session's factory       |
+  | another version that refuses every write | README.md                         | refused | the factory installed there |
+  | another version that allows every write  | src/orders/domain/order.entity.ts | allowed | the factory installed there |
+  | another version that fails               | src/orders/domain/order.entity.ts | refused | the session's factory       |
+
+#### Scenario Outline: the refused write of `<path>` in a checkout with `<installed>` installed names that checkout
+
+- **GIVEN** a session started in a checkout of a project <!-- sessionStartedInCheckout -->
+- **AND** another checkout of the project with `<installed>` installed <!-- checkoutWithInstalled -->
+- **WHEN** an agent is about to write `<path>` in that checkout <!-- aboutToWriteThere -->
+- **THEN** the refusal names that checkout <!-- refusalNamesThatCheckout -->
+
+##### Examples:
+
+  | installed                                | path                              |
+  | ---------------------------------------- | --------------------------------- |
+  | no factory                               | src/orders/domain/order.entity.ts |
+  | another version that refuses every write | README.md                         |
+
+#### Scenario Outline: writing `<path>` in a folder that is `<folder>` is `<verdict>`
+
+- **GIVEN** a session started in a checkout of a project <!-- sessionStartedInCheckout -->
+- **AND** a folder that is `<folder>` <!-- folderThatIs -->
+- **WHEN** an agent is about to write `<path>` in that checkout <!-- aboutToWriteThere -->
+- **THEN** the write is `<verdict>` <!-- writeVerdict -->
+
+##### Examples:
+
+  | folder                                    | path                              | verdict |
+  | ----------------------------------------- | --------------------------------- | ------- |
+  | no project                                | src/orders/domain/order.entity.ts | allowed |
+  | a project that does not use the factory   | src/orders/domain/order.entity.ts | allowed |
+  | the session's own checkout                | src/orders/domain/order.entity.ts | refused |
+  | the session's own checkout                | README.md                         | allowed |
