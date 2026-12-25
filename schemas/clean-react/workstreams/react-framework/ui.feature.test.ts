@@ -65,10 +65,80 @@ describe('Feature: architecture/ui Specification', () => {
       // Then it is broken in the files the expectation records
       await steps.brokenAsExpected()
     })
+
+    // Line 42
+    test('in a product at `apps/web`, jsx-only-in-ui reports `apps/web/src/main.tsx`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a React product at `apps/web`
+      await steps.reactProductAt('apps/web')
+      // And the JSX file `apps/web/src/main.tsx`
+      await steps.jsxFile('apps/web/src/main.tsx')
+      // When the ui layer of the product is checked
+      await steps.uiLayerChecked()
+      // Then jsx-only-in-ui reports `apps/web/src/main.tsx`: `no`
+      await steps.jsxRuleReports('apps/web/src/main.tsx', 'no')
+    })
+
+    // Line 42
+    test('in a product at `apps/web`, jsx-only-in-ui reports `apps/web/src/orders/framework/ui/orders/orders.page.tsx`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a React product at `apps/web`
+      await steps.reactProductAt('apps/web')
+      // And the JSX file `apps/web/src/orders/framework/ui/orders/orders.page.tsx`
+      await steps.jsxFile('apps/web/src/orders/framework/ui/orders/orders.page.tsx')
+      // When the ui layer of the product is checked
+      await steps.uiLayerChecked()
+      // Then jsx-only-in-ui reports `apps/web/src/orders/framework/ui/orders/orders.page.tsx`: `no`
+      await steps.jsxRuleReports('apps/web/src/orders/framework/ui/orders/orders.page.tsx', 'no')
+    })
+
+    // Line 42
+    test('in a product at `apps/web`, jsx-only-in-ui reports `apps/web/src/orders/domain/entities/card.tsx`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a React product at `apps/web`
+      await steps.reactProductAt('apps/web')
+      // And the JSX file `apps/web/src/orders/domain/entities/card.tsx`
+      await steps.jsxFile('apps/web/src/orders/domain/entities/card.tsx')
+      // When the ui layer of the product is checked
+      await steps.uiLayerChecked()
+      // Then jsx-only-in-ui reports `apps/web/src/orders/domain/entities/card.tsx`: `yes`
+      await steps.jsxRuleReports('apps/web/src/orders/domain/entities/card.tsx', 'yes')
+    })
+
+    // Line 42
+    test('in a product at `the root of the project`, jsx-only-in-ui reports `src/main.tsx`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a React product at `the root of the project`
+      await steps.reactProductAt('the root of the project')
+      // And the JSX file `src/main.tsx`
+      await steps.jsxFile('src/main.tsx')
+      // When the ui layer of the product is checked
+      await steps.uiLayerChecked()
+      // Then jsx-only-in-ui reports `src/main.tsx`: `no`
+      await steps.jsxRuleReports('src/main.tsx', 'no')
+    })
+
+    // Line 42
+    test('in a product at `the root of the project`, jsx-only-in-ui reports `src/orders/domain/entities/card.tsx`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a React product at `the root of the project`
+      await steps.reactProductAt('the root of the project')
+      // And the JSX file `src/orders/domain/entities/card.tsx`
+      await steps.jsxFile('src/orders/domain/entities/card.tsx')
+      // When the ui layer of the product is checked
+      await steps.uiLayerChecked()
+      // Then jsx-only-in-ui reports `src/orders/domain/entities/card.tsx`: `yes`
+      await steps.jsxRuleReports('src/orders/domain/entities/card.tsx', 'yes')
+    })
   })
 
   describe('Rule: jsx-neither-compares-nor-counts · framework JSX neither compares nor counts', () => {
-    // Line 48
+    // Line 62
     test('`jsx-compares-and-counts` breaks jsx-neither-compares-nor-counts', async () => {
       const steps = createSteps()
 
@@ -82,7 +152,7 @@ describe('Feature: architecture/ui Specification', () => {
   })
 
   describe('Rule: ui-never-persists · framework ui, bridges and the entry navigate but never persist', () => {
-    // Line 63
+    // Line 77
     test('`ui-persists` breaks ui-never-persists', async () => {
       const steps = createSteps()
 
@@ -96,7 +166,7 @@ describe('Feature: architecture/ui Specification', () => {
   })
 
   describe('Rule: A reference module satisfies the whole layer', () => {
-    // Line 78
+    // Line 92
     test('`reference` breaks no rule', async () => {
       const steps = createSteps()
 
@@ -110,7 +180,7 @@ describe('Feature: architecture/ui Specification', () => {
   })
 
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 85
+    // Line 99
     test('rubric S23 / local-selection is yes', async () => {
       const steps = createSteps()
 
@@ -122,7 +192,7 @@ describe('Feature: architecture/ui Specification', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 85
+    // Line 99
     test('rubric S23 / reference is no', async () => {
       const steps = createSteps()
 

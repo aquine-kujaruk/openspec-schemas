@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { LintAdapter } from "../../factory/inspection/infrastructure/adapters/lint.adapter.ts";
 import { defaults } from "../../schemas/spec-plan/schema.ts";
@@ -51,6 +51,7 @@ describe("whole-product checks", () => {
       config,
       product: { elsewhere },
       archunitRules: vi.fn(),
+      graphFiles: vi.fn(),
     });
 
     expect(await check(["--whole"])).toBe(0);
@@ -70,5 +71,76 @@ describe("whole-product checks", () => {
       ...ignore,
     ]);
     expect(deadCode.entry).toContain("tests/core/**/*.test.ts");
+  });
+});
+
+// Spec architecture/modules, import-graph-is-read: the rules read every source file of the product through the import graph.
+describe("the import graph the rules read", () => {
+  const SOURCE = "src/orders/domain/entities/order.entity.ts";
+  const GRAPH_RULE = "import-graph-is-read";
+
+  /** The product holds one source and one generated acceptance test, which the rules do not need to read. */
+  const sourcesOf = (pattern: string): string[] =>
+    pattern === "src/**/*.ts" ? [SOURCE, "src/orders/test/acceptance/list-orders.feature.test.ts"] : [];
+
+  const checking = (graphFiles: (tsconfig: string) => Promise<string[]>) => {
+    const writeFileSync = vi.fn();
+    const ruleCheck = vi.fn(async () => []);
+    const findings: Array<{ file: string; standard: string }> = [];
+    const said: string[] = [];
+
+    const { check } = new LintAdapter({
+      files: { globSync: sourcesOf as never, writeFileSync },
+      fileOf: vi.fn(),
+      generate: async () => 0,
+      withUpstream: vi.fn(),
+      cacheDir: () => ".fallow",
+      PROJECT_ROOT: ".",
+      runTool: () => ({ status: 0, stdout: "", stderr: "" }),
+      architecture: { ...defaults, checks: [], workstreams: [{ id: "modules", checks: [], dependsOn: [], layers: [{ name: "modules" }] }] },
+      config: { ...defaults, modules: "src/*" },
+      product: { elsewhere: [] },
+      archunitRules: () => [{ rules: [{ id: "domain-vocabulary", title: "names", check: ruleCheck }] }],
+      graphFiles,
+    });
+
+    return {
+      run: () => check([], (finding) => findings.push(finding), (line) => said.push(line)),
+      findings, said, ruleCheck,
+      written: () => writeFileSync.mock.calls.map(([file, body]) => ({ file: String(file), body: JSON.parse(String(body)) }))
+        .find(({ file }) => file.endsWith(".tsconfig.json")),
+    };
+  };
+
+  it("is read from the root of the project, over the project's tsconfig and the product's sources", async () => {
+    const { run, written, ruleCheck, findings } = checking(async () => [SOURCE]);
+
+    expect(await run()).toBe(0);
+    const { file, body } = written()!;
+    const original = resolve("tsconfig.json");
+
+    expect(dirname(file)).toBe(".");
+    expect(body).toEqual({ extends: original, references: [{ path: original }], files: [resolve(SOURCE)] });
+    expect(ruleCheck).toHaveBeenCalledOnce();
+    expect(findings).toEqual([]);
+  });
+
+  it("fails naming each source the graph lacks, and runs no rule over it", async () => {
+    const { run, ruleCheck, findings, said } = checking(async () => []);
+
+    expect(await run()).toBe(1);
+    expect(findings).toEqual([{ file: SOURCE, standard: GRAPH_RULE, tool: "archunit" }]);
+    expect(said.join("\n")).toContain(`${SOURCE}: [${GRAPH_RULE}] this source file of the product is not in the import graph`);
+    expect(said.join("\n")).not.toContain("no violations");
+    expect(ruleCheck).not.toHaveBeenCalled();
+  });
+
+  it("fails naming the tsconfig when the graph cannot be read", async () => {
+    const { run, ruleCheck, findings, said } = checking(async () => { throw new Error("Invalid TypeScript config: '}' expected.\n  at somewhere"); });
+
+    expect(await run()).toBe(1);
+    expect(findings).toEqual([{ file: "tsconfig.json", standard: GRAPH_RULE, tool: "archunit" }]);
+    expect(said.join("\n")).toContain(`tsconfig.json: [${GRAPH_RULE}] the import graph of the product could not be read: Invalid TypeScript config: '}' expected. The rules of names, shape and imports judged nothing. Repair the file and run the check again.`);
+    expect(ruleCheck).not.toHaveBeenCalled();
   });
 });

@@ -36,6 +36,8 @@ it("surfaces a malformed architecture finding as a quality exception", async () 
     fileOf: () => "adapter.ts",
     generate: async () => 0,
     withUpstream: (workstreams) => workstreams,
+    files: { globSync: () => [], writeFileSync: () => undefined },
+    graphFiles: async () => [],
     archunitRules: () => [{ rules: [{
       id: "adapter-file-reads-top-down",
       title: "Adapter files read top-down",

@@ -1,3 +1,4 @@
+import { matchesGlob } from "node:path";
 import { not } from "factory/sdk";
 import { restrictedGlobals } from "factory/sdk";
 import type { Layer, Options } from "factory/sdk";
@@ -75,7 +76,10 @@ export const ui = (o: Options): Layer => {
             .inFolder(`${root}/**`)
             .withName(/\.tsx$/)
             .should()
-            .beInPath(/(\/framework\/(ui|bridges)\/|^[^/]+\/[^/]+\.tsx$)/)
+            .adhereTo(
+              (f) => /\/framework\/(ui|bridges)\//.test(f.path) || o.entry.some((entry) => matchesGlob(f.path, entry)),
+              `[jsx-only-in-ui] keep JSX in framework/ui, in framework/bridges or in the entry (${o.entry.join(", ")})`,
+            )
             .check(ctx.opts),
       },
       {

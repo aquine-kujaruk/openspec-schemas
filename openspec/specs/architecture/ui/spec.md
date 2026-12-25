@@ -32,9 +32,9 @@ A file in `framework/ui` SHALL import only domain, controllers, view-models and 
 
 ### Requirement: jsx-only-in-ui · framework keeps JSX in ui, bridges and the entry
 
-[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+`@by:agent` [`@origin:2026-12-25-nothing-passes-unjudged`](https://github.com/aquine-kujaruk/openspec-schemas/issues/386)
 
-Every `.tsx` file SHALL live in `framework/ui`, `framework/bridges` or be the entry.
+Every `.tsx` file SHALL live in `framework/ui`, `framework/bridges` or be the entry. The entry is the one the product configures, wherever the product's folder is in the project.
 
 #### Scenario Outline: `<example>` breaks jsx-only-in-ui
 
@@ -47,6 +47,23 @@ Every `.tsx` file SHALL live in `framework/ui`, `framework/bridges` or be the en
   | example        | rule           |
   | -------------- | -------------- |
   | jsx-outside-ui | jsx-only-in-ui |
+
+#### Scenario Outline: in a product at `<folder>`, jsx-only-in-ui reports `<path>`: `<reported>`
+
+- **GIVEN** a React product at `<folder>` <!-- reactProductAt -->
+- **AND** the JSX file `<path>` <!-- jsxFile -->
+- **WHEN** the ui layer of the product is checked <!-- uiLayerChecked -->
+- **THEN** jsx-only-in-ui reports `<path>`: `<reported>` <!-- jsxRuleReports -->
+
+##### Examples:
+
+  | folder                  | path                                                    | reported |
+  | ----------------------- | ------------------------------------------------------- | -------- |
+  | apps/web                | apps/web/src/main.tsx                                   | no       |
+  | apps/web                | apps/web/src/orders/framework/ui/orders/orders.page.tsx | no       |
+  | apps/web                | apps/web/src/orders/domain/entities/card.tsx            | yes      |
+  | the root of the project | src/main.tsx                                            | no       |
+  | the root of the project | src/orders/domain/entities/card.tsx                     | yes      |
 
 ### Requirement: jsx-neither-compares-nor-counts · framework JSX neither compares nor counts
 

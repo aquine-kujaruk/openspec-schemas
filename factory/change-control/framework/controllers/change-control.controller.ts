@@ -8,6 +8,7 @@ import { AuthorizeCommitUseCase } from "../../application/use-cases/authorize-co
 import { AuthorizeWriteUseCase } from "../../application/use-cases/authorize-write.use-case.ts";
 import type { WorkOrderParams } from "../../domain/schemas/work-order.schema.ts";
 import { GitCommandValueObject } from "../../domain/value-objects/git-command.value-object.ts";
+import { GateAdapter } from "../../infrastructure/adapters/gate.adapter.ts";
 import { HistoryAdapter } from "../../infrastructure/adapters/history.adapter.ts";
 import { PlantAdapter } from "../../infrastructure/adapters/plant.adapter.ts";
 import { HistoryRepositoryImplementation } from "../../infrastructure/repository-implementations/history.repository-implementation.ts";
@@ -25,17 +26,25 @@ type Products = {
 type Building = (root: string) => Promise<Array<{ name: string; schema: string; product?: string; builds: boolean }>>;
 
 export class ChangeControlController extends BaseController {
+  /** Judges each file in the project its path stands in, never only in `CLAUDE_PROJECT_DIR`'s: a session that started in one checkout also writes in others. */
   static async authorizeWrite(request: CliRequest): Promise<ControllerResult<{ refusals: string[] }>> {
-    const root = this.projectOf(request);
-    const plant = this.plantOf(root, this.workingDirectory(request));
-    const paths = this.filesOf(request);
+    const home = this.projectOf(request);
+    const cwd = this.workingDirectory(request);
+    const gate = new GateAdapter();
+    const plants = new Map<string, string[]>();
 
-    const saga = new AuthorizeWriteSaga({
-      prepare: () => new AuthorizeWriteUseCase(plant()).prepare(paths),
-      listReleased: () => this.released(root),
-    });
+    for (const file of this.filesOf(request).map((path) => resolve(cwd, path))) {
+      const plant = gate.plantOf(file) ?? home;
+      plants.set(plant, [...(plants.get(plant) ?? []), file]);
+    }
 
-    return this.verdict(await saga.execute());
+    const operations = [...plants].map(([plant, files]) => ({
+      ...(plant === home ? {} : { elsewhere: plant, installed: { files, ask: () => gate.judge(plant, files)?.refusals } }),
+      prepare: () => new AuthorizeWriteUseCase(this.plantOf(plant, plant)()).prepare(files),
+      listReleased: () => this.released(plant),
+    }));
+
+    return this.verdict(await new AuthorizeWriteSaga(...operations).execute());
   }
 
   /** Judges the command in the repository it commits or pushes in, never in `CLAUDE_PROJECT_DIR`'s, and refuses it when judging fails. */

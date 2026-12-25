@@ -1,7 +1,7 @@
 import { ModuleRootsValueObject } from "../../../shared/domain/value-objects/module-roots.value-object.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { ScopedCheckResponseSchema, ArchitectureViolationResponseSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, join, matchesGlob, relative, resolve, sep } from "node:path";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { NodeToolAdapter, type RunNodeTool } from "../../../shared/infrastructure/adapters/node-tool.adapter.ts";
 import { ProcessAdapter, cacheDir as factoryCacheDir, capture, jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
@@ -25,6 +25,11 @@ export const layersOf = (architecture: Architecture): Layer[] =>
   architecture.workstreams.flatMap((workstream) => workstream.layers);
 
 export const COVERAGE_RULE = "every-file-in-a-zone";
+
+/** The finding of a check whose import graph could not be read, or lacks a source file of the product. */
+const GRAPH_RULE = "import-graph-is-read";
+const GRAPH_TITLE = "the rules read every source file of the product through the import graph";
+const UNJUDGED = "The rules of names, shape and imports judged nothing";
 
 export const oxlintOverrides = (architecture: Architecture): OxlintOverride[] =>
   layersOf(architecture).flatMap((layer) => layer.oxlint?.(architecture.platform) ?? []);
@@ -146,10 +151,11 @@ export const schemaPackageVeto = (options: {
 const createRules = ({
   workingDirectory,
   projectFiles,
+  extractGraph,
   withUpstream,
   product,
   digest,
-}: RulesPorts): Pick<typeof RuleCatalogue, "archunitRules" | "idsInMessages" | "ownRuleIds" | "ruleIds" | "deterministicIds" | "ledger"> => {
+}: RulesPorts): Pick<typeof RuleCatalogue, "archunitRules" | "graphFiles" | "idsInMessages" | "ownRuleIds" | "ruleIds" | "deterministicIds" | "ledger"> => {
   const { existsSync, writeFileSync, readFileSync } = fileSystem;
   const cacheDir = factoryCacheDir;
 
@@ -195,6 +201,9 @@ const createRules = ({
         }) ?? [],
     }));
 
+  const graphFiles = async (tsconfig: string): Promise<string[]> =>
+    [...new Set((await extractGraph(tsconfig)).flatMap((edge) => [edge.source, edge.target]))];
+
   const ID_IN_MESSAGE = /\[([a-z0-9]+(?:-[a-z0-9]+)*)\]/g;
 
   const idsInMessages = (text: string): string[] =>
@@ -227,6 +236,7 @@ const createRules = ({
       ...archunit,
       ...checks,
       ...(fallow.length ? [COVERAGE_RULE] : []),
+      ...(archunit.length ? [GRAPH_RULE] : []),
     ]);
   };
 
@@ -304,22 +314,12 @@ const createRules = ({
     );
   };
 
-  return { archunitRules, idsInMessages, ownRuleIds, ruleIds, deterministicIds, ledger };
+  return { archunitRules, graphFiles, idsInMessages, ownRuleIds, ruleIds, deterministicIds, ledger };
 };
 
-const createCheck = ({
-  files = fileSystem,
-  fileOf,
-  generate,
-  withUpstream,
-  cacheDir,
-  PROJECT_ROOT,
-  architecture,
-  config,
-  product,
-  archunitRules,
-}: InspectionTools, runTool: RunNodeTool): {check: QualityCheck} => {
-  const { globSync, writeFileSync } = files;
+const createCheck = (tools: InspectionTools, runTool: RunNodeTool): {check: QualityCheck} => {
+  const { fileOf, generate, withUpstream, cacheDir, PROJECT_ROOT, architecture, config, product, archunitRules, graphFiles } = tools;
+  const { globSync, writeFileSync } = tools.files ?? fileSystem;
   const { existsSync } = new FileSystemAdapter();
 
   type Selection = { layers: Layer[]; checks: Check[]; whole: boolean };
@@ -448,31 +448,67 @@ const createCheck = ({
       return path;
     };
 
-    const scopedTsconfig = () => {
-      if (!onlyModule) return undefined;
+    const projectTsconfig = (): string | undefined =>
+      [join(product.root ?? ".", "tsconfig.json"), "tsconfig.json"].map((path) => resolve(PROJECT_ROOT, path)).find(existsSync);
 
-      const original = [join(product.root ?? ".", "tsconfig.json"), "tsconfig.json"]
-        .map((path) => resolve(PROJECT_ROOT, path))
-        .find(existsSync);
+    /** The TypeScript files the rules must read: the module's, or what the product's type check reads. */
+    const sourcesToRead = (): string[] => {
+      const all = (folder: string) => [`${folder}/**/*.ts`, `${folder}/**/*.tsx`];
 
-      const sources = [...new Set(inputFolders.flatMap((folder) =>
-        globSync(folder + "/**/*.{ts,tsx}", { cwd: PROJECT_ROOT, exclude: ["**/node_modules/**"] }),
-      ))];
+      const patterns = onlyModule
+        ? inputFolders.flatMap(all)
+        : [
+            ...config.entry,
+            ...all(config.modules.replace(/\/\*$/, "")),
+            ...(["acceptance", "unit", "integration", "e2e"] as const).flatMap((kind) => all(roots.testRoot(kind, "*"))),
+          ];
 
+      const left = onlyModule ? [] : [...config.ignore, ...product.elsewhere].filter((pattern) => !pattern.startsWith("!"));
+
+      return [...new Set(patterns.flatMap((pattern) => globSync(pattern, { cwd: PROJECT_ROOT, exclude: ["**/node_modules/**"] })))]
+        .map((file) => file.split(sep).join("/"))
+        .filter((file) => /\.tsx?$/.test(file) && (onlyModule || !file.endsWith(".feature.test.ts")) && !left.some((pattern) => matchesGlob(file, pattern)))
+        .sort();
+    };
+
+    /**
+     * The configuration the import graph is read from. ArchUnit names every file from the folder of its tsconfig,
+     * and the rules match paths from the root of the project, so it is written there, whatever tsconfig the project has.
+     */
+    const graphTsconfig = (sources: string[]): string | undefined => {
       if (!sources.length) return undefined;
+      const original = projectTsconfig();
+      const file = join(PROJECT_ROOT, ".factory-" + encodeURIComponent(selectedRoots[0] ?? product.root ?? ".") + ".tsconfig.json");
+      const files = sources.map((source) => resolve(PROJECT_ROOT, source));
+      const defaults = { compilerOptions: { module: "esnext", moduleResolution: "bundler", jsx: "preserve" }, include: [] };
 
-      // ArchUnit reports paths relative to the directory containing its tsconfig.
-      const file = join(PROJECT_ROOT, ".factory-" + encodeURIComponent(selectedRoots[0]!) + ".tsconfig.json");
+      const body = onlyModule
+        ? { ...(original ? { extends: original } : defaults), files, include: [] }
+        : { ...(original ? { extends: original, references: [{ path: original }] } : defaults), files };
 
-      writeFileSync(file, JSON.stringify({
-        ...(original ? { extends: original } : {
-          compilerOptions: { module: "esnext", moduleResolution: "bundler", jsx: "preserve" },
-        }),
-        files: sources.map((source) => resolve(PROJECT_ROOT, source)),
-        include: [],
-      }));
+      writeFileSync(file, JSON.stringify(body));
 
       return file;
+    };
+
+    /** What the import graph does not hold: every source it lacks, or the configuration when it cannot be read at all. */
+    const unread = async (tsconfig: string, sources: string[]): Promise<Array<{ file: string; message: string }>> => {
+      try {
+        const held = new Set((await graphFiles(tsconfig)).map((file) => file.split(sep).join("/")));
+
+        return sources.filter((source) => !held.has(source)).map((file) => ({
+          file,
+          message: `this source file of the product is not in the import graph. ${UNJUDGED} about it. Check that the project's tsconfig.json can read it as TypeScript and run the check again.`,
+        }));
+      } catch (error) {
+        const original = projectTsconfig();
+        const reason = (error instanceof Error ? error.message : String(error)).split("\n")[0]!.replaceAll(tsconfig, original ?? tsconfig);
+
+        return [{
+          file: relative(PROJECT_ROOT, original ?? tsconfig).split(sep).join("/"),
+          message: `the import graph of the product could not be read: ${reason} ${UNJUDGED}. Repair the file and run the check again.`,
+        }];
+      }
     };
 
     let failed = false;
@@ -554,7 +590,8 @@ const createCheck = ({
       }
     } else say("\n▶ oxlint: no files");
 
-    const projectConfig = layers.length ? scopedTsconfig() : undefined;
+    const sources = layers.length ? sourcesToRead() : [];
+    const projectConfig = graphTsconfig(sources);
 
     try {
       if (layers.length && (!onlyModule || projectConfig)) {
@@ -565,9 +602,16 @@ const createCheck = ({
           workstreams: [{ id: "", layers, checks: [], dependsOn: [] }],
         };
 
-        let broken = 0;
+        const missing = projectConfig ? await unread(projectConfig, sources) : [];
+        let broken = missing.length;
+        if (missing.length) say(`  ${GRAPH_RULE} · ${GRAPH_TITLE}`);
 
-        for (const { rules } of archunitRules(only, projectConfig, onlyModule ? [onlyModule, "shared"] : undefined))
+        for (const { file, message } of missing) {
+          say(`    ${file}: [${GRAPH_RULE}] ${message}`);
+          record?.({ file, standard: GRAPH_RULE, tool: "archunit" });
+        }
+
+        for (const { rules } of missing.length ? [] : archunitRules(only, projectConfig, onlyModule ? [onlyModule, "shared"] : undefined))
           for (const rule of rules) {
             const violations = (await rule.check()).filter((violation) => {
               if (!onlyModule) return true;

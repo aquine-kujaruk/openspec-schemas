@@ -30,7 +30,7 @@ BaseController.register({
     readProjectConfig: async () => undefined,
     productRoots: () => ["src"],
   },
-  buildingWorkOrders: async () => [],
+  buildingWorkOrders: async (root: string) => root.includes("building-") ? [{ name: "add-orders", schema: "clean-backend", builds: true }] : [],
 });
 
 const request = (path: string): CliRequest => ({ command: "write authorize", args: [path], input: {}, workingDirectory: "/project" });
@@ -53,6 +53,45 @@ it("adds legacy folders to the write guard", async () => {
 
   expect(result.failure?.kind).toBe("refused");
   expect(result.warnings?.[0]).toContain("api-legacy is legacy");
+});
+
+// Spec factory/change-control/authorize-write: a write is judged by the project its path stands in.
+describe("a write outside the checkout the session started in", () => {
+  const roots: string[] = [];
+
+  afterEach(() => {
+    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  });
+
+  const checkout = (prefix: string) => {
+    const root = mkdtempSync(join(tmpdir(), prefix));
+    roots.push(root);
+    mkdirSync(join(root, "openspec"));
+    writeFileSync(join(root, "factory.config.ts"), "export default {};\n");
+
+    return root;
+  };
+
+  const writing = (home: string, ...files: string[]): CliRequest =>
+    ({ command: "write authorize", args: files, input: {}, workingDirectory: home, projectDirectory: home });
+
+  it("is refused when one of its files, in either checkout, is refused", async () => {
+    const [home, other] = [checkout("home-"), checkout("other-")];
+    const result = await ChangeControlController.authorizeWrite(writing(home, join(home, "README.md"), join(other, "src/orders/order.entity.ts")));
+
+    expect(result.failure?.kind).toBe("refused");
+    expect(result.warnings).toHaveLength(1);
+    expect(result.warnings?.[0]).toContain(`In the project at ${other}: src/orders/order.entity.ts is product code`);
+  });
+
+  it("is judged with the changes in implementation of the checkout it lands in", async () => {
+    const [home, other] = [checkout("home-"), checkout("building-")];
+    const there = await ChangeControlController.authorizeWrite(writing(home, join(other, "src/orders/order.entity.ts")));
+    const here = await ChangeControlController.authorizeWrite(writing(other, join(home, "src/orders/order.entity.ts")));
+
+    expect(there.warnings ?? []).toEqual([]);
+    expect(here.failure?.kind).toBe("refused");
+  });
 });
 
 describe("the commit guard's controller", () => {

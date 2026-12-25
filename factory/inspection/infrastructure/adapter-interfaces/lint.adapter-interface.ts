@@ -37,6 +37,8 @@ export type InspectionTools = {
   config: FactoryConfig;
   product: { root?: string; elsewhere: string[] };
   archunitRules(architecture: Architecture, tsconfig?: string, modules?: string[]): { rules: Rule[] }[];
+  /** The files of the import graph a TypeScript configuration gives, named from its folder. */
+  graphFiles(tsconfig: string): Promise<string[]>;
 };
 
 export type RunInspectionTool = (
@@ -76,9 +78,12 @@ export declare const ledger: (
   rubricFiles: string[],
 ) => Record<string, string>;
 
+export declare const graphFiles: (tsconfig: string) => Promise<string[]>;
+
 export type RulesPorts = {
   workingDirectory: () => string;
   projectFiles: (typeof import("archunit"))["projectFiles"];
+  extractGraph: (typeof import("archunit"))["extractGraph"];
   withUpstream: (workstreams: Workstream[], id: string) => Workstream[];
   product: { root: string };
   digest: (text: string) => string;

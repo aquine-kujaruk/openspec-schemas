@@ -69,6 +69,20 @@ describe("the command as an agent's hook", () => {
     expect(r.stdout).toBe("");
   }, 60_000);
 
+  // Spec factory/change-control/authorize-write: a write is judged by the project its path stands in, whatever folder the session started in.
+  it("refuses a path in another checkout than the one the session started in, naming that checkout", () => {
+    const [home, other] = [project(), project()];
+    const r = spawnSync(process.execPath, [CLI, "write", "authorize"], {
+      cwd: home,
+      encoding: "utf8",
+      input: JSON.stringify({ cwd: home, tool_name: "Write", tool_input: { file_path: join(other, "src/orders/order.entity.ts") } }),
+      env: { ...process.env, CLAUDE_PROJECT_DIR: home },
+    });
+
+    expect(r.status).toBe(2);
+    expect(r.stderr).toContain(`In the project at ${other}: src/orders/order.entity.ts is product code`);
+  }, 60_000);
+
   it("refuses a patch when one of its files is harness, and lets the same patch through without it", () => {
     const root = project();
     readyChange(root, "add-orders");

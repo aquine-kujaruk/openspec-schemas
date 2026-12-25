@@ -96,6 +96,8 @@ export const capture = (
     env?: NodeJS.ProcessEnv;
     input?: string;
     show?: boolean;
+    /** Milliseconds after which the command is stopped; it then answers as failed. */
+    timeout?: number;
   } = {},
 ): Ran => {
   const dir = mkdtempSync(join(tmpdir(), `${COMMAND}-run-`));
@@ -116,6 +118,7 @@ export const capture = (
     const result = spawnSync(command, args, {
       cwd: options.cwd,
       env: options.env,
+      timeout: options.timeout,
       shell: process.platform === "win32",
       stdio: [fds[0] ?? "ignore", fds[1] ?? "inherit", fds[2] ?? "inherit"],
     });

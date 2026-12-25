@@ -330,6 +330,7 @@ export class InspectionController extends BaseController {
       config: project.config,
       product: project.product,
       archunitRules: rules.archunitRules,
+      graphFiles: rules.graphFiles,
     });
   }
 
