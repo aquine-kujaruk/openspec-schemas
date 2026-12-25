@@ -1,7 +1,7 @@
 {
   "package": "fullstack",
-  "version": "5.4.0",
-  "command": "factory-5.4.0.tgz",
+  "version": "5.4.1",
+  "command": "factory-5.4.1.tgz",
   "agents": [
     "claude",
     "codex"
