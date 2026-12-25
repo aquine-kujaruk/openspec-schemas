@@ -4,7 +4,9 @@ import { ScopedCheckResponseSchema, ArchitectureViolationResponseSchema } from "
 import { basename, dirname, join, matchesGlob, relative, resolve, sep } from "node:path";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { NodeToolAdapter, type RunNodeTool } from "../../../shared/infrastructure/adapters/node-tool.adapter.ts";
-import { ProcessAdapter, cacheDir as factoryCacheDir, capture, jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import typescript from "typescript";
+import { RunFilesAdapter } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
+import { ProcessAdapter, capture, jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { FallowReportSchema, InspectionRecordSchema, TypescriptManifestResponseSchema } from "../adapter-interfaces/lint.adapter-interface.ts";
 
@@ -157,14 +159,13 @@ const createRules = ({
   digest,
 }: RulesPorts): Pick<typeof RuleCatalogue, "archunitRules" | "graphFiles" | "idsInMessages" | "ownRuleIds" | "ruleIds" | "deterministicIds" | "ledger"> => {
   const { existsSync, writeFileSync, readFileSync } = fileSystem;
-  const cacheDir = factoryCacheDir;
 
   const projectTsconfig = (): string => {
     const own = join(product.root, "tsconfig.json");
     if (product.root !== "." && existsSync(own)) return own;
     if (existsSync("tsconfig.json")) return "tsconfig.json";
     const root = workingDirectory();
-    const path = join(cacheDir(root), "tsconfig.json");
+    const path = new RunFilesAdapter(root).own("tsconfig.json");
 
     writeFileSync(
       path,
@@ -318,7 +319,7 @@ const createRules = ({
 };
 
 const createCheck = (tools: InspectionTools, runTool: RunNodeTool): {check: QualityCheck} => {
-  const { fileOf, generate, withUpstream, cacheDir, PROJECT_ROOT, architecture, config, product, archunitRules, graphFiles } = tools;
+  const { fileOf, generate, withUpstream, runFiles, PROJECT_ROOT, architecture, config, product, archunitRules, graphFiles } = tools;
   const { globSync, writeFileSync } = tools.files ?? fileSystem;
   const { existsSync } = new FileSystemAdapter();
 
@@ -409,8 +410,6 @@ const createCheck = (tools: InspectionTools, runTool: RunNodeTool): {check: Qual
     if (!selected) return 2;
     const { layers, checks, whole } = selected;
 
-    const cache = cacheDir(PROJECT_ROOT);
-
     const roots = ModuleRootsValueObject.of(config);
     const rootFor = (module: string) => config.modules.replace(/\/\*$/, "") + "/" + module;
 
@@ -441,8 +440,7 @@ const createCheck = (tools: InspectionTools, runTool: RunNodeTool): {check: Qual
       !onlyModule || moduleRoots.some((root) => resolve(PROJECT_ROOT, file).startsWith(root));
 
     const compose = (name: string, body: unknown): string => {
-      const unique = onlyModule ? encodeURIComponent(selectedRoots[0]!) + "." + name : name;
-      const path = join(cache, unique);
+      const path = runFiles.own(name);
       writeFileSync(path, JSON.stringify(body, null, 2));
 
       return path;
@@ -478,7 +476,7 @@ const createCheck = (tools: InspectionTools, runTool: RunNodeTool): {check: Qual
     const graphTsconfig = (sources: string[]): string | undefined => {
       if (!sources.length) return undefined;
       const original = projectTsconfig();
-      const file = join(PROJECT_ROOT, ".factory-" + encodeURIComponent(selectedRoots[0] ?? product.root ?? ".") + ".tsconfig.json");
+      const file = runFiles.beside(PROJECT_ROOT, "graph.tsconfig.json");
       const files = sources.map((source) => resolve(PROJECT_ROOT, source));
       const defaults = { compilerOptions: { module: "esnext", moduleResolution: "bundler", jsx: "preserve" }, include: [] };
 
@@ -638,7 +636,7 @@ const createCheck = (tools: InspectionTools, runTool: RunNodeTool): {check: Qual
         else say("  no violations");
       }
     } finally {
-      if (projectConfig) new FileSystemAdapter().rmSync(projectConfig, { force: true });
+      if (projectConfig) runFiles.discard(projectConfig);
     }
 
     const findTsc = (folder: string): string | undefined => {
@@ -655,6 +653,15 @@ const createCheck = (tools: InspectionTools, runTool: RunNodeTool): {check: Qual
 
         if (dir === stop || dirname(dir) === dir) return undefined;
       }
+    };
+
+    /** Whether TypeScript keeps what it built from one check to the next, which the project may say in a configuration this one extends. */
+    const compilesIncrementally = (tsconfig: string): boolean => {
+      const { options } = typescript.parseJsonConfigFileContent(
+        typescript.readConfigFile(tsconfig, typescript.sys.readFile).config ?? {}, { ...typescript.sys, readDirectory: () => [] }, dirname(tsconfig),
+      );
+
+      return Boolean(options.incremental || options.composite);
     };
 
     const typeCheck = (eachCheck: Check): boolean => {
@@ -692,10 +699,12 @@ const createCheck = (tools: InspectionTools, runTool: RunNodeTool): {check: Qual
         "**/*.feature.test.ts",
       ].filter((pattern) => !pattern.startsWith("!")).map(absolute);
 
-      const file = join(folder, `.factory-${eachCheck.id}.tsconfig.json`);
+      const file = runFiles.beside(folder, `${eachCheck.id}.tsconfig.json`);
+      const built = original && compilesIncrementally(original) ? runFiles.kept(`types.${encodeURIComponent(product.root ?? ".")}.tsbuildinfo`) : undefined;
 
       writeFileSync(file, JSON.stringify({
         extends: original ? [defaults, original] : [defaults],
+        ...(built ? { compilerOptions: { tsBuildInfoFile: built.path } } : {}),
         files: [],
         include,
         exclude,
@@ -708,7 +717,8 @@ const createCheck = (tools: InspectionTools, runTool: RunNodeTool): {check: Qual
           { cwd: folder },
         );
 
-        const lines = `${result.stdout}${result.stderr}`.split("\n").map((line) => line.trimEnd()).filter(Boolean);
+        const named = relative(folder, original ?? join(folder, "tsconfig.json"));
+        const lines = `${result.stdout}${result.stderr}`.replaceAll(basename(file), named).split("\n").map((line) => line.trimEnd()).filter(Boolean);
 
         for (const line of lines) {
           say(`  ${line}`);
@@ -727,7 +737,8 @@ const createCheck = (tools: InspectionTools, runTool: RunNodeTool): {check: Qual
 
         return result.status !== 0;
       } finally {
-        new FileSystemAdapter().rmSync(file, { force: true });
+        runFiles.discard(file);
+        built?.keep();
       }
     };
 

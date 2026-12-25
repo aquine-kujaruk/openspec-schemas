@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { runFilesIn } from "../module-packages.ts";
 import { LintAdapter } from "../../factory/inspection/infrastructure/adapters/lint.adapter.ts";
 import { defaults } from "../../schemas/spec-plan/schema.ts";
 import { wholeProduct } from "../../schemas/shared/cores/clean-core/checks.ts";
@@ -44,7 +45,7 @@ describe("whole-product checks", () => {
       fileOf: vi.fn(),
       generate: vi.fn(),
       withUpstream: vi.fn(),
-      cacheDir: () => ".fallow",
+      runFiles: runFilesIn(".fallow"),
       PROJECT_ROOT: ".",
       runTool: () => ({ status: 0, stdout: "", stderr: "" }),
       architecture: { ...defaults, workstreams: [], checks: wholeProduct },
@@ -94,7 +95,7 @@ describe("the import graph the rules read", () => {
       fileOf: vi.fn(),
       generate: async () => 0,
       withUpstream: vi.fn(),
-      cacheDir: () => ".fallow",
+      runFiles: runFilesIn(".fallow"),
       PROJECT_ROOT: ".",
       runTool: () => ({ status: 0, stdout: "", stderr: "" }),
       architecture: { ...defaults, checks: [], workstreams: [{ id: "modules", checks: [], dependsOn: [], layers: [{ name: "modules" }] }] },

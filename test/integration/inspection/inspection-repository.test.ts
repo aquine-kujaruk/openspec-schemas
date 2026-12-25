@@ -1,5 +1,6 @@
 import { defaults } from "../../../schemas/spec-plan/schema.ts";
 import { QualityException } from "../../../factory/inspection/domain/exceptions/quality.exceptions.ts";
+import { runFilesIn } from "../../module-packages.ts";
 import { LintAdapter } from "../../../factory/inspection/infrastructure/adapters/lint.adapter.ts";
 import { describe, expect, it } from "vitest";
 
@@ -32,7 +33,7 @@ it("surfaces a malformed architecture finding as a quality exception", async () 
     config: defaults,
     product: { elsewhere: [] },
     PROJECT_ROOT: ".",
-    cacheDir: () => ".",
+    runFiles: runFilesIn("."),
     fileOf: () => "adapter.ts",
     generate: async () => 0,
     withUpstream: (workstreams) => workstreams,

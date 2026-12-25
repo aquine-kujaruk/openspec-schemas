@@ -2,6 +2,8 @@ import { ValidationException } from "../../domain/exceptions/validation.exceptio
 import { FactoryStateAdapter } from "./factory-state.adapter.ts";
 import { HarnessAdapter } from "./harness.adapter.ts";
 import { FileSystemAdapter } from "./file-system.adapter.ts";
+import { replaceFile } from "./run-files.adapter.ts";
+import { TurnAdapter } from "./turn.adapter.ts";
 import { PACKAGE_ROOT, ProcessAdapter, SOURCE_EXT } from "./process.adapter.ts";
 import { createRequire } from "node:module";
 import { ChangeContentsValueObject } from "../../domain/value-objects/change-contents.value-object.ts";
@@ -71,14 +73,20 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
       return;
     }
 
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, text, "utf8");
+    // Written beside in the root: a change holds only what its schema declares, at every moment.
+    replaceFile(file, text, root);
   }
 
   updateArtifact(reference: ArtifactReference, edit: (current: string | undefined) => string | null): void {
-    const current = this.readArtifact(reference);
-    const next = edit(current);
-    if (next !== (current ?? null)) this.writeArtifact(reference, next);
+    const leave = new TurnAdapter(reference.root).take(reference.path, "writing", `edit of ${reference.path}`);
+
+    try {
+      const current = this.readArtifact(reference);
+      const next = edit(current);
+      if (next !== (current ?? null)) this.writeArtifact(reference, next);
+    } finally {
+      leave();
+    }
   }
 
   listArtifacts(root: string, pattern: string): string[] {
@@ -277,8 +285,7 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
 
   savePublishedState(name: string, state: PublishedStateResponse): void {
     const file = new FactoryStateAdapter().fileOf(this.root, name, "published.json");
-    mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${JSON.stringify(state, null, 2)}\n`);
+    replaceFile(file, `${JSON.stringify(state, null, 2)}\n`, dirname(file));
   }
 
   saveIncoming(name: string, files: ChangeFileResponse[]): string {

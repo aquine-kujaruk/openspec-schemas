@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { globSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { type Dirent, globSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, matchesGlob, resolve } from "node:path";
@@ -60,7 +60,8 @@ const filesRead = (o: Options): string[] => {
     withFileTypes: true,
     exclude: (entry) => UNREAD.has(entry.name) || (entry.isDirectory() && entry.name.startsWith(".")),
   })
-    .filter((entry) => entry.isFile())
+    // Node gives no entry for a file that went away while it listed the folder, as one of another run may.
+    .filter((entry: Dirent | null) => entry?.isFile())
     .map((entry) => join(entry.parentPath, entry.name))
     .filter((path) => !left.some((pattern) => matchesGlob(path, pattern) || path.startsWith(`${pattern}/`)));
 };

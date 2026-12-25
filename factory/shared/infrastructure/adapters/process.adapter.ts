@@ -58,8 +58,10 @@ export const deltaSpecGlob = (
     "openspec/changes/*/specs/",
   );
 
+export const cachePath = (root: string): string => join(root, "node_modules/.cache/factory");
+
 export const cacheDir = (root = process.cwd()): string => {
-  const dir = join(root, "node_modules/.cache/factory");
+  const dir = cachePath(root);
   mkdirSync(dir, { recursive: true });
 
   return dir;

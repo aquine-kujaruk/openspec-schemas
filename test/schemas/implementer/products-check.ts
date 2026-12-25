@@ -1,11 +1,17 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { once } from "node:events";
+import { appendFileSync, chmodSync, existsSync, globSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { products } from "../../../factory/plant.ts";
-import { crossingProject, EVERY_KIND } from "../../module-packages.ts";
+import { sources as inspection } from "../../../factory/inspection/framework/handlers/inspection.routes.ts";
+import { sources as planning } from "../../../factory/planning/framework/handlers/planning.routes.ts";
+import type { CliSource } from "../../../factory/shared/framework/router/index.ts";
+import { inTurn } from "../../../factory/shared/framework/router/turns.ts";
+import { TurnAdapter } from "../../../factory/shared/infrastructure/adapters/turn.adapter.ts";
+import { crossingProject, EVERY_KIND, startCommand, TWO_SERVERS } from "../../module-packages.ts";
 import { writeCrossingChange } from "../../ready-change.ts";
 import { write } from "../support/factory-fixtures.ts";
 
@@ -242,4 +248,243 @@ describe("a change that crosses products of every kind, through the command", ()
     expect(output).toMatch(/checks: failing in api\/app-domain(?!.*mobile)/);
     expect(output).not.toContain("end-to-end run of mobile");
   }, 240_000);
+});
+
+/** A project of two servers with tests of every kind, where the unit tests of one fail and the code of both breaks rules. */
+const projectWithAFailingProduct = () => {
+  const { root, write: add } = crossingProject(TWO_SERVERS);
+
+  for (const product of ["api", "worker"]) {
+    add(`apps/${product}/src/orders/domain/entities/${product}.entity.ts`, `import { readFileSync } from "node:fs";\nexport const ${product}Text = readFileSync("${product}");\n`);
+
+    for (const kind of ["unit", "integration", "acceptance"])
+      add(`apps/${product}/test/${kind}/orders/${product}-${kind}.test.ts`, `import { existsSync } from "node:fs";
+import { expect, it } from "vitest";
+
+it("judges the ${kind} tests of ${product}", async () => {
+  while (process.env.HOLD && !existsSync("go")) await new Promise((resolve) => setTimeout(resolve, 20));
+  expect("${product}").toBe("${kind === "unit" ? "api" : product}");
+}, 60_000);
+`);
+  }
+
+  return root;
+};
+
+const CACHE = "node_modules/.cache/factory";
+
+/** The files a run left in the checkout; the folders of the runs and the turns stay, empty. */
+const leftIn = (root: string) => [
+  ...globSync(`${CACHE}/**/*`, { cwd: root, withFileTypes: true }).filter((entry) => entry.isFile()).map(({ name }) => name),
+  ...["runs", "turns/checkout"].flatMap((folder) => existsSync(join(root, CACHE, folder)) ? readdirSync(join(root, CACHE, folder)) : []),
+  ...globSync(["**/.factory-*"], { cwd: root, exclude: (name) => name === "node_modules" }),
+];
+
+/** What a run answers, without the times and without what `fallow` says of its own cache. */
+const answerOf = ({ status, output }: { status: number | null; output: string }) => ({
+  status,
+  lines: output.split("\n").map((line) => line.replace(/\d+(\.\d+)?\s?m?s\b.*/, "").trim())
+    .filter((line) => line && !/^(Start at|Duration|Finished in)|Graph cache/.test(line)).sort(),
+});
+
+const until = async (happens: () => boolean) => {
+  for (let tries = 0; !happens() && tries < 1200; tries += 1) await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(happens()).toBe(true);
+};
+
+describe("Rule: Runs at once answer as they would alone", () => {
+  const root = projectWithAFailingProduct();
+  const alone = new Map<string, ReturnType<typeof answerOf>>();
+  const run = async (command: string) => answerOf(await startCommand(root, command.split(" ")).ended);
+
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it.each([
+    ["gauge run unit --product api", "gauge run unit --product worker"],
+    ["gauge run unit --product worker", "gauge run integration --product worker"],
+    ["gauge run unit --product worker", "gauge run unit --product worker"],
+    ["line check --whole --product api", "line check --whole --product worker"],
+    ["line check --whole --product api", "line check --whole --product api"],
+    ["module check orders --product worker", "gauge run acceptance --product api"],
+  ])("`%s` and `%s` at once each answer as they do alone", async (first, second) => {
+    for (const command of [first, second]) if (!alone.has(command)) alone.set(command, await run(command));
+
+    expect(await Promise.all([run(first), run(second)])).toEqual([alone.get(first), alone.get(second)]);
+    expect(leftIn(root)).toEqual([]);
+  }, 180_000);
+
+  it("two type checks of a project that compiles incrementally share what was built, and leave nothing else", async () => {
+    const compiled = projectWithAFailingProduct();
+    write(compiled, "tsconfig.json", JSON.stringify({ compilerOptions: { incremental: true, target: "es2023", module: "preserve", noEmit: true, strict: true, skipLibCheck: true, types: [] }, include: ["apps"] }));
+    symlinkSync(fileURLToPath(new URL("../../../node_modules/typescript", import.meta.url)), join(compiled, "node_modules/typescript"), "dir");
+    const check = async (product: string) => answerOf(await startCommand(compiled, ["line", "check", "--whole", "--product", product]).ended);
+
+    try {
+      const [api, worker] = [await check("api"), await check("worker")];
+
+      expect(await Promise.all([check("api"), check("worker"), check("api")])).toEqual([api, worker, api]);
+      expect(leftIn(compiled).sort()).toEqual(["types.apps%2Fapi.tsbuildinfo", "types.apps%2Fworker.tsbuildinfo"]);
+      expect(globSync("**/*.tsbuildinfo", { cwd: compiled, exclude: (name) => name === "node_modules" })).toEqual([]);
+    } finally {
+      rmSync(compiled, { recursive: true, force: true });
+    }
+  }, 180_000);
+
+  it("the two products answer otherwise alone, so an answer given for the other is seen", () => {
+    expect(alone.get("gauge run unit --product api")?.status).toBe(0);
+    expect(alone.get("gauge run unit --product worker")?.status).toBe(1);
+  });
+});
+
+describe("Rule: What cannot be shared is used in turns", () => {
+  const { root, write: add } = crossingProject({ ...TWO_SERVERS, web: { ...EVERY_KIND.web, modulePackages: false }, admin: { ...EVERY_KIND.admin, modulePackages: false } });
+  const declared: Record<string, CliSource> = Object.fromEntries([...Object.values(inspection), ...Object.values(planning)].map((source) => [source.command, source]));
+
+  for (const product of ["web", "admin"]) {
+    const tool = `apps/${product}/node_modules/.bin/e2e`;
+    add(tool, "#!/bin/sh\ntouch started\nwhile [ -n \"$HOLD\" ] && [ ! -e ../../go ]; do sleep 0.05; done\n");
+    chmodSync(join(root, tool), 0o755);
+  }
+
+  const alive: Promise<unknown>[] = [];
+  const start = (args: string[], environment?: NodeJS.ProcessEnv) => {
+    const run = startCommand(root, args, environment);
+    alive.push(run.ended);
+
+    return run;
+  };
+  const release = () => writeFileSync(join(root, "go"), "");
+
+  /** `first` while it runs: the end-to-end tool is the one that waits, and any other command takes the turns its route says. */
+  const running = (first: string) => {
+    const [subject, verb, ...args] = first.split(" ");
+    const command = `${subject} ${verb}`;
+    if (args[0] === "e2e") return start(first.split(" "), { HOLD: "1" }).ended;
+
+    return inTurn(new TurnAdapter(root), {}, { command, args, input: {}, workingDirectory: root }, declared[command]!.uses!(args), async () => {
+      await until(() => existsSync(join(root, "go")));
+
+      return {};
+    });
+  };
+
+  beforeEach(() => ["go", "apps/web/started", "apps/admin/started"].forEach((file) => rmSync(join(root, file), { force: true })));
+  // A test that fails leaves no run waiting for the next one.
+  afterEach(async () => { release(); await Promise.all(alive.splice(0)); });
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  it.each([
+    ["gauge run unit", "line check", "goes with it"],
+    ["gauge make", "gauge run unit", "waits for it to end"],
+    ["gauge run unit", "gauge make", "waits for it to end"],
+    ["gauge make", "gauge make --check", "waits for it to end"],
+    ["gauge run e2e --product web", "gauge run e2e --product admin", "waits for it to end"],
+    ["artifact publish", "artifact publish", "waits for it to end"],
+  ])("while `%s` runs, `%s` `%s`", async (first, second, does) => {
+    const before = running(first);
+    alive.push(before);
+    if (first.includes("e2e")) await until(() => existsSync(join(root, "apps/web/started")));
+    const after = start(second.split(" "));
+    let ended = false;
+    void after.ended.then(() => { ended = true; });
+    const waiting = `waiting for \`factory ${first}\` (process `;
+
+    if (does === "goes with it") {
+      await until(() => ended);
+      expect(after.output()).not.toContain("waiting for");
+    } else {
+      await until(() => after.output().includes(waiting));
+      expect(ended).toBe(false);
+      expect(existsSync(join(root, "apps/admin/started"))).toBe(false);
+    }
+
+    release();
+    await before;
+    await after.ended;
+    expect(leftIn(root)).toEqual([]);
+  }, 120_000);
+
+  it("A turn that does not come is refused", async () => {
+    const first = start(["gauge", "run", "e2e", "--product", "web"], { HOLD: "1" });
+    await until(() => existsSync(join(root, "apps/web/started")));
+    const said: string[] = [];
+    const operation = { ran: false };
+
+    const refused = await inTurn(
+      new TurnAdapter(root, (line) => said.push(line), 200), {}, { command: "gauge make", args: [], input: {}, workingDirectory: root }, { checkout: "writing" },
+      async () => { operation.ran = true; return {}; },
+    );
+
+    expect(refused.failure).toMatchObject({ kind: "refused" });
+    expect(refused.failure?.message).toContain("`factory gauge run e2e --product web` (process ");
+    expect(said).toHaveLength(1);
+    expect(operation.ran).toBe(false);
+    release();
+    expect((await first.ended).status).toBe(0);
+  }, 120_000);
+
+  it.each([["reading", "goes on"], ["writing", "fails"]] as const)("where nothing can be written, a run %s %s", (access, does) => {
+    const closed = mkdtempSync(join(tmpdir(), "products-check-"));
+    chmodSync(closed, 0o555);
+    const take = () => new TurnAdapter(closed).take("checkout", access, "work-order validate");
+
+    try {
+      if (does === "goes on") expect(take()).toBeTypeOf("function");
+      else expect(take).toThrow("EACCES");
+    } finally {
+      chmodSync(closed, 0o755);
+      rmSync(closed, { recursive: true, force: true });
+    }
+  });
+
+  it("a command that a run starts goes in the turn of that run", async () => {
+    const environment: NodeJS.ProcessEnv = {};
+    const request = { command: "gauge make", args: [], input: {}, workingDirectory: root };
+
+    const nested = await inTurn(new TurnAdapter(root), environment, request, { checkout: "writing" }, async () => {
+      const started = await start(["gauge", "make", "--check", "--product", "api"], environment).ended;
+
+      return { data: started };
+    });
+
+    expect(nested.data).toMatchObject({ status: 0 });
+  }, 120_000);
+});
+
+describe("Rule: A run leaves none of its files behind", () => {
+  it.each([
+    ["passes", "none of its files"],
+    ["fails", "none of its files"],
+    ["is killed, and another run starts", "none of its files"],
+  ])("a run that `%s` leaves `%s`", async (ends) => {
+    const root = projectWithAFailingProduct();
+    const product = ends === "fails" ? "worker" : "api";
+    const runs = join(root, CACHE, "runs");
+
+    try {
+      const run = startCommand(root, ["gauge", "run", "unit", "--product", product], { HOLD: "1" });
+      await until(() => existsSync(runs) && readdirSync(runs).length === 1);
+      const [name] = readdirSync(runs);
+
+      if (ends.startsWith("is killed")) {
+        const beside = join(root, `.factory-${name}-graph.tsconfig.json`);
+        writeFileSync(beside, "{}");
+        appendFileSync(join(runs, name!, "beside"), `${beside}\n`);
+        const killed = once(run.command, "exit");
+        run.command.kill("SIGKILL");
+        await killed;
+        expect(leftIn(root)).toContain(`.factory-${name}-graph.tsconfig.json`);
+        writeFileSync(join(root, "go"), "");
+        expect((await startCommand(root, ["gauge", "run", "unit", "--product", product]).ended).status).toBe(0);
+      } else {
+        writeFileSync(join(root, "go"), "");
+        expect((await run.ended).status).toBe(product === "worker" ? 1 : 0);
+      }
+
+      expect(leftIn(root)).toEqual([]);
+    } finally {
+      writeFileSync(join(root, "go"), "");
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 120_000);
 });

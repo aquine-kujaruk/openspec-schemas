@@ -1,4 +1,5 @@
 import type { FileSystemAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/file-system.adapter-interface.ts";
+import type { RunFilesAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/run-files.adapter-interface.ts";
 import { z } from "zod";
 import type { Architecture, Check, FactoryConfig, Layer, OxlintOverride, Rule, Workstream } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { QualityControlRunRecordParams } from "../../domain/schemas/quality-control-run.schema.ts";
@@ -30,7 +31,7 @@ export type InspectionTools = {
   fileOf(violation: unknown): string;
   generate(args: string[]): Promise<number>;
   withUpstream(workstreams: Workstream[], id: string): Workstream[];
-  cacheDir(root: string): string;
+  runFiles: RunFilesAdapterInterface;
   PROJECT_ROOT: string;
   runTool?: RunInspectionTool;
   architecture: Architecture;

@@ -2,6 +2,8 @@ import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/envi
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { createHash } from "node:crypto";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { replaceFile } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
+import { TurnAdapter } from "../../../shared/infrastructure/adapters/turn.adapter.ts";
 import { dirname } from "node:path";
 import type { Judge } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
 import { JudgementCacheResponseSchema, type JudgementRequestParams, type DecisionJudgeAdapterInterface } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
@@ -11,7 +13,7 @@ import { JudgementUnanswered } from "../../domain/exceptions/planning.exceptions
 
 const runtime = new ProcessAdapter();
 
-const { existsSync, mkdirSync, readFileSync, writeFileSync } = new FileSystemAdapter();
+const { existsSync, readFileSync } = new FileSystemAdapter();
 
 const JUDGEMENTS = "judgements.json";
 const QUESTION = "basis-holds";
@@ -93,11 +95,16 @@ export class DecisionJudgeAdapter implements DecisionJudgeAdapterInterface {
 
   record(root: string, name: string, model: string, request: JudgementRequestParams, probability: number) {
     const fingerprint = this.fingerprint(request);
-    const kept = this.read(root, name).filter((record) => !(record.block === request.block && record.model === model));
-    kept.push({ block: request.block, model, fingerprint, probability });
-    const path = this.file(root, name);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, `${JSON.stringify(kept, null, 2)}\n`);
+    const leave = new TurnAdapter(root).take(`${JUDGEMENTS} of ${name}`, "writing", `record of a judgement on ${name}`);
+
+    try {
+      const kept = this.read(root, name).filter((record) => !(record.block === request.block && record.model === model));
+      kept.push({ block: request.block, model, fingerprint, probability });
+      const path = this.file(root, name);
+      replaceFile(path, `${JSON.stringify(kept, null, 2)}\n`, dirname(path));
+    } finally {
+      leave();
+    }
   }
 
   private file(root: string, name: string) {

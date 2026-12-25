@@ -2,6 +2,7 @@ import { QualityException } from "../../domain/exceptions/quality.exceptions.ts"
 import { ApmLockResponseSchema } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 import { createHash } from "node:crypto";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
+import { replaceFile } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { dirname, join } from "node:path";
@@ -11,7 +12,7 @@ import { GateRecordResponseSchema, type BuildingRecord, type GateRecordResponse,
 
 const { self } = new ProcessAdapter();
 
-const { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } = new FileSystemAdapter();
+const { existsSync, readFileSync, rmSync } = new FileSystemAdapter();
 
 export type StageHoldResources = {
   hasCurrentVerification?(name: string): Promise<boolean>;
@@ -142,8 +143,7 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
 
   async writeRecord(name: string, record: GateRecordResponse): Promise<void> {
     const path = this.path(name);
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(path, `${JSON.stringify(record, null, 2)}\n`);
+    replaceFile(path, `${JSON.stringify(record, null, 2)}\n`, dirname(path));
   }
 
   async removeRecord(name: string): Promise<void> {
