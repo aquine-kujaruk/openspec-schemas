@@ -197,6 +197,7 @@ export const gaugeLayout = GherkinAdapter.layout({
 
 export const rules = LintAdapter.rules({
   projectFiles: (...args) => archunit().projectFiles(...args),
+  extractGraph: (...args) => archunit().extractGraph(...args),
   withUpstream: graph.withUpstream,
   product: { get root() { return project.product.root; } },
   workingDirectory: runtime.workingDirectory,

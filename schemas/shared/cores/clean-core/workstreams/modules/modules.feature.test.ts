@@ -1205,8 +1205,222 @@ describe('Feature: Keep the modules apart', () => {
     })
   })
 
+  describe('Rule: import-graph-is-read · the rules read every source file of the product through the import graph', () => {
+    // Line 391
+    test('with the `tsconfig.json` `at the root`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `at the root`
+      await steps.projectTsconfigIs('at the root')
+      // And the file `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts`: `yes`
+      await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
+    })
+
+    // Line 391
+    test('with the `tsconfig.json` `in the product\'s folder`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `in the product's folder`
+      await steps.projectTsconfigIs('in the product\'s folder')
+      // And the file `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts`: `yes`
+      await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
+    })
+
+    // Line 391
+    test('with the `tsconfig.json` `at the root and in the product\'s folder`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `at the root and in the product's folder`
+      await steps.projectTsconfigIs('at the root and in the product\'s folder')
+      // And the file `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts`: `yes`
+      await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
+    })
+
+    // Line 391
+    test('with the `tsconfig.json` `missing`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `missing`
+      await steps.projectTsconfigIs('missing')
+      // And the file `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts`: `yes`
+      await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
+    })
+
+    // Line 391
+    test('with the `tsconfig.json` `at the root, leaving the tests out`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `at the root, leaving the tests out`
+      await steps.projectTsconfigIs('at the root, leaving the tests out')
+      // And the file `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts`: `yes`
+      await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
+    })
+
+    // Line 391
+    test('with the `tsconfig.json` `at the root, with its files in a referenced one`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `at the root, with its files in a referenced one`
+      await steps.projectTsconfigIs('at the root, with its files in a referenced one')
+      // And the file `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts`: `yes`
+      await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
+    })
+
+    // Line 391
+    test('with the `tsconfig.json` `in the product\'s folder`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`: `yes` #2', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `off`
+      await steps.productWithModulePackages('off')
+      // And the `tsconfig.json` of the project is `in the product's folder`
+      await steps.projectTsconfigIs('in the product\'s folder')
+      // And the file `apps/api/src/orders/domain/entities/order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.entity.test.ts`: `yes`
+      await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.entity.test.ts', 'yes')
+    })
+
+    // Line 391
+    test('with the `tsconfig.json` `in the product\'s folder`, `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.helper.ts` holding `a helper`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `in the product's folder`
+      await steps.projectTsconfigIs('in the product\'s folder')
+      // And the file `apps/api/src/orders/domain/entities/order.helper.ts` holding `a helper`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/order.helper.ts', 'a helper')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `no-tests-in-src` reports `apps/api/src/orders/domain/entities/order.helper.ts`: `no`
+      await steps.ruleReportsPath('no-tests-in-src', 'apps/api/src/orders/domain/entities/order.helper.ts', 'no')
+    })
+
+    // Line 409
+    test('with the `tsconfig.json` `unreadable`, `import-graph-is-read` reports `tsconfig.json`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `unreadable`
+      await steps.projectTsconfigIs('unreadable')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `import-graph-is-read` reports `tsconfig.json`: `yes`
+      await steps.ruleReportsPath('import-graph-is-read', 'tsconfig.json', 'yes')
+    })
+
+    // Line 409
+    test('with the `tsconfig.json` `at the root`, `import-graph-is-read` reports `tsconfig.json`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `at the root`
+      await steps.projectTsconfigIs('at the root')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `import-graph-is-read` reports `tsconfig.json`: `no`
+      await steps.ruleReportsPath('import-graph-is-read', 'tsconfig.json', 'no')
+    })
+
+    // Line 409
+    test('with the `tsconfig.json` `missing`, `import-graph-is-read` reports `tsconfig.json`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `missing`
+      await steps.projectTsconfigIs('missing')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `import-graph-is-read` reports `tsconfig.json`: `no`
+      await steps.ruleReportsPath('import-graph-is-read', 'tsconfig.json', 'no')
+    })
+
+    // Line 409
+    test('with the `tsconfig.json` `at the root, leaving the tests out`, `import-graph-is-read` reports `tsconfig.json`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `at the root, leaving the tests out`
+      await steps.projectTsconfigIs('at the root, leaving the tests out')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `import-graph-is-read` reports `tsconfig.json`: `no`
+      await steps.ruleReportsPath('import-graph-is-read', 'tsconfig.json', 'no')
+    })
+
+    // Line 422
+    test('the report of `import-graph-is-read` for `tsconfig.json` tells the agent `that the rules of names, shape and imports judged nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `unreadable`
+      await steps.projectTsconfigIs('unreadable')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the report of `import-graph-is-read` for `tsconfig.json` tells the agent `that the rules of names, shape and imports judged nothing`
+      await steps.reportTells('import-graph-is-read', 'tsconfig.json', 'that the rules of names, shape and imports judged nothing')
+    })
+
+    // Line 422
+    test('the report of `import-graph-is-read` for `tsconfig.json` tells the agent `to repair the file and run the check again`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the `tsconfig.json` of the project is `unreadable`
+      await steps.projectTsconfigIs('unreadable')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then the report of `import-graph-is-read` for `tsconfig.json` tells the agent `to repair the file and run the check again`
+      await steps.reportTells('import-graph-is-read', 'tsconfig.json', 'to repair the file and run the check again')
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 387
+    // Line 435
     test('rubric S08 / cross-module-import is yes', async () => {
       const steps = createSteps()
 
@@ -1218,7 +1432,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 387
+    // Line 435
     test('rubric S08 / reference is no', async () => {
       const steps = createSteps()
 
@@ -1230,7 +1444,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 387
+    // Line 435
     test('rubric S29 / abbreviated-names is yes', async () => {
       const steps = createSteps()
 
@@ -1242,7 +1456,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 387
+    // Line 435
     test('rubric S29 / spelled-names is no', async () => {
       const steps = createSteps()
 

@@ -2,6 +2,22 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Nothing passes unjudged
+
+Two things that passed in silence are judged from this release on. Neither asks a project to change its configuration; both may show a project something it did not see before.
+
+**The write guard judges a write in the project its path stands in.** Until now it judged only the checkout the session started in, so a session that started in the main checkout wrote in a worktree with no guard at all, whatever release either one had. Now each file is judged by the nearest folder above it that holds `openspec/` with `factory.config.ts` or an installed factory. When that project installs another release than the one that started, its own factory judges the file; when it installs none, the same one, or one that fails to answer, the factory that started judges it over that project's configuration and its changes in implementation. A refusal for a path outside the session's checkout opens with `In the project at <folder>:`.
+
+1. Install this release in the checkout your sessions start in, the main one, before anything else: the hook runs the factory of that folder, and only a factory from this release on hands the judgment over. A worktree with a newer factory is not protected by its refusals while the main checkout runs an older one.
+2. Build a change in its own worktree as before, and start its phases there (`pnpm exec factory stage start <change>`): product code in a worktree is now refused, as in the main checkout, until a change is in implementation in that worktree.
+3. Know what the guard cannot see, and leave it to `pnpm exec factory line check`: a file written by a shell command instead of the agent's write tools, what a file holds (the guard reads its path), and a folder it cannot tell is a factory project (one with neither `factory.config.ts` nor an installed factory).
+
+**The rules of names, shape and imports read every source file of the product.** They read files through an import graph that named them from the folder of the `tsconfig.json`, and matched them from the root of the project. So in a project whose `tsconfig.json` is not at its root (one per product, or none) every one of those rules reported nothing in the whole-product check, and a file the `tsconfig.json` leaves out (`"exclude": ["**/*.test.ts"]`) was read by none. The check now reads the graph from the root of the project in every layout, with every TypeScript file of the product's entry, modules root and test roots in it.
+
+1. Run `pnpm exec factory line check --product <product>` for each product. Findings of rules the project already had may appear for the first time; `factory equipment inspect` does not list them as `outdated`, because no rule changed. Fix each one as its message says.
+2. When the check reports `import-graph-is-read`, the graph could not be read, or lacks the file it names, and the rules judged nothing: repair the `tsconfig.json` it names, or the file, and run the check again.
+3. A `clean-react` product in a folder (`apps/web`) had its entry reported by no rule; `jsx-only-in-ui` now accepts the entry the product configures (`apps/web/src/*.tsx` at the defaults), so nothing changes there.
+
 ## No test outside the declared kinds
 
 With module packages (`modulePackages: true`, the default of `clean-backend` and `clean-react`) the kinds of test are a closed list that rules hold: a unit test (`src/<module>/test/unit/**/<x>.test.ts`), an acceptance test (`src/<module>/test/acceptance/<use-case>/<use-case>.feature.steps.ts`, its generated `.feature.test.ts` and `repositories/in-memory-<x>.repository.ts`), an integration test (`src/<module>/test/integration/**/<x>.test.ts`) and an end-to-end test (`src/<module>/test/e2e/**/<x>.e2e.ts`), each with its fixtures (`<x>.fixture.ts`). Three rules of the `modules` workstream are new, and `factory line check` fails on each:

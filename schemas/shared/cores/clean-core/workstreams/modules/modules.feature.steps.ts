@@ -32,8 +32,29 @@ const CONTENTS: Record<string, string> = {
   "a script that runs node --test": manifest({ scripts: { smoke: "node --test scripts" } }),
 };
 
+const COMPILER = '"compilerOptions":{"module":"nodenext","allowImportingTsExtensions":true,"noEmit":true}';
+
+/** The files each layout of the delta spec gives the project in place of the `tsconfig.json` at its root. */
+const TSCONFIGS: Record<string, Record<string, string>> = {
+  "at the root": { "tsconfig.json": `{${COMPILER},"include":["apps"]}` },
+  "in the product's folder": { "apps/api/tsconfig.json": `{${COMPILER},"include":["src"]}` },
+  "at the root and in the product's folder": {
+    "tsconfig.json": `{${COMPILER},"include":["apps"]}`,
+    "apps/api/tsconfig.json": `{${COMPILER},"include":["src"]}`,
+  },
+  missing: {},
+  "at the root, leaving the tests out": { "tsconfig.json": `{${COMPILER},"include":["apps"],"exclude":["**/*.test.ts"]}` },
+  "at the root, with its files in a referenced one": {
+    "tsconfig.json": '{"files":[],"references":[{"path":"./tsconfig.app.json"}]}',
+    "tsconfig.app.json": '{"compilerOptions":{"module":"nodenext","allowImportingTsExtensions":true,"composite":true},"include":["apps"]}',
+  },
+  unreadable: { "tsconfig.json": "{ not json" },
+};
+
 /** What each instruction of the delta spec reads as in a report. */
 const INSTRUCTIONS: Record<string, string> = {
+  "that the rules of names, shape and imports judged nothing": "The rules of names, shape and imports judged nothing",
+  "to repair the file and run the check again": "Repair the file and run the check again.",
   "not to move the file or rename it to pass": "Do not move the file and do not rename it to pass.",
   "to say what it was proving and which kind proves it": "Say what you were trying to prove and which kind proves it",
   "to stop and have a separate agent review its reason": "stop: have a separate agent review what took your work outside the design",
@@ -107,6 +128,11 @@ export const isReady = (value: Status) => value.status === "ready";
     },
     projectWithoutTsconfig(): void {
       rmSync(join(fixture, "tsconfig.json"));
+    },
+    projectTsconfigIs(tsconfig: string): void {
+      expect(Object.keys(TSCONFIGS)).toContain(tsconfig);
+      rmSync(join(fixture, "tsconfig.json"));
+      for (const [path, body] of Object.entries(TSCONFIGS[tsconfig]!)) write(path, body);
     },
 
     // Action

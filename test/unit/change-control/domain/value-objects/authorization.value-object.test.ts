@@ -27,4 +27,19 @@ describe("write authorization", () => {
     expect(authorization.blockedBy).toBe(generated);
     expect(authorization.refusals).toEqual(refusals);
   });
+
+  it("joins the parts of a write that lands in several projects, naming the project of each refusal elsewhere", () => {
+    const here = new AuthorizationValueObject({ refusals: [{ path: "src/orders/order.ts", reason: "no change in implementation" }] });
+    const there = AuthorizationValueObject.answered(["/worktree/README.md", "/worktree/notes.md"], ["refused there"]).standingIn("/worktree");
+    const whole = AuthorizationValueObject.all([here, new AuthorizationValueObject({ refusals: [] }), there]);
+
+    expect(whole.allowed).toBe(false);
+    expect(whole.refusals).toEqual([
+      { path: "src/orders/order.ts", reason: "no change in implementation" },
+      { path: "/worktree/README.md, /worktree/notes.md", reason: "In the project at /worktree: refused there" },
+    ]);
+    expect(AuthorizationValueObject.all([here])).toBe(here);
+    expect(AuthorizationValueObject.all([]).allowed).toBe(true);
+    expect(AuthorizationValueObject.answered(["README.md"], []).allowed).toBe(true);
+  });
 });

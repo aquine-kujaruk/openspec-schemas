@@ -39,6 +39,23 @@ export const linkTypeTooling = (root: string, options: { vite?: boolean } = {}):
 
 export const ONE_SCHEMA = 'export default { schema: "clean-backend", transports: ["cli"] };\n';
 
+/** What the stand-in factory prints when it refuses. */
+export const STAND_IN_REFUSAL = "refused by the factory installed here";
+
+/**
+ * Installs a stand-in for the factory in a scratch project: a command that records in `asked.json` the arguments
+ * and the `CLAUDE_PROJECT_DIR` it was run with, and exits with `status`, printing a refusal when that is 2.
+ */
+export const installStandInFactory = (root: string, version: string, status: number): void => {
+  write(root, "node_modules/factory/package.json", JSON.stringify({ name: "factory", version, bin: { factory: "./guard.mjs" } }));
+  write(root, "node_modules/factory/guard.mjs", [
+    'import { writeFileSync } from "node:fs";',
+    'writeFileSync("asked.json", JSON.stringify({ args: process.argv.slice(2), project: process.env.CLAUDE_PROJECT_DIR ?? null }));',
+    `if (${status} === 2) console.error(${JSON.stringify(STAND_IN_REFUSAL)});`,
+    `process.exit(${status});`,
+  ].join("\n"));
+};
+
 export const scratchProject = (prefix: string): string => {
   const root = mkdtempSync(join(tmpdir(), prefix));
   write(root, "factory.config.ts", ONE_SCHEMA);

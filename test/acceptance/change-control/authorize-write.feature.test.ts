@@ -1130,4 +1130,202 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.refusalTells('not to move the file or rename it to pass')
     })
   })
+
+  describe('Rule: A write is judged by the project its path stands in', () => {
+    // Line 327
+    test('from a session started in another checkout, writing `src/orders/domain/order.entity.ts` in a checkout with `no factory` installed is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And another checkout of the project with `no factory` installed
+      await steps.checkoutWithInstalled('no factory')
+      // When an agent is about to write `src/orders/domain/order.entity.ts` in that checkout
+      await steps.aboutToWriteThere('src/orders/domain/order.entity.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+      // And it is judged by `the session's factory`
+      await steps.writeJudgedBy('the session\'s factory')
+    })
+
+    // Line 327
+    test('from a session started in another checkout, writing `README.md` in a checkout with `no factory` installed is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And another checkout of the project with `no factory` installed
+      await steps.checkoutWithInstalled('no factory')
+      // When an agent is about to write `README.md` in that checkout
+      await steps.aboutToWriteThere('README.md')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+      // And it is judged by `the session's factory`
+      await steps.writeJudgedBy('the session\'s factory')
+    })
+
+    // Line 327
+    test('from a session started in another checkout, writing `factory.config.ts` in a checkout with `no factory` installed is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And another checkout of the project with `no factory` installed
+      await steps.checkoutWithInstalled('no factory')
+      // When an agent is about to write `factory.config.ts` in that checkout
+      await steps.aboutToWriteThere('factory.config.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+      // And it is judged by `the session's factory`
+      await steps.writeJudgedBy('the session\'s factory')
+    })
+
+    // Line 327
+    test('from a session started in another checkout, writing `src/orders/domain/order.entity.ts` in a checkout with `the session\'s version` installed is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And another checkout of the project with `the session's version` installed
+      await steps.checkoutWithInstalled('the session\'s version')
+      // When an agent is about to write `src/orders/domain/order.entity.ts` in that checkout
+      await steps.aboutToWriteThere('src/orders/domain/order.entity.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+      // And it is judged by `the session's factory`
+      await steps.writeJudgedBy('the session\'s factory')
+    })
+
+    // Line 327
+    test('from a session started in another checkout, writing `README.md` in a checkout with `another version that refuses every write` installed is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And another checkout of the project with `another version that refuses every write` installed
+      await steps.checkoutWithInstalled('another version that refuses every write')
+      // When an agent is about to write `README.md` in that checkout
+      await steps.aboutToWriteThere('README.md')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+      // And it is judged by `the factory installed there`
+      await steps.writeJudgedBy('the factory installed there')
+    })
+
+    // Line 327
+    test('from a session started in another checkout, writing `src/orders/domain/order.entity.ts` in a checkout with `another version that allows every write` installed is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And another checkout of the project with `another version that allows every write` installed
+      await steps.checkoutWithInstalled('another version that allows every write')
+      // When an agent is about to write `src/orders/domain/order.entity.ts` in that checkout
+      await steps.aboutToWriteThere('src/orders/domain/order.entity.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+      // And it is judged by `the factory installed there`
+      await steps.writeJudgedBy('the factory installed there')
+    })
+
+    // Line 327
+    test('from a session started in another checkout, writing `src/orders/domain/order.entity.ts` in a checkout with `another version that fails` installed is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And another checkout of the project with `another version that fails` installed
+      await steps.checkoutWithInstalled('another version that fails')
+      // When an agent is about to write `src/orders/domain/order.entity.ts` in that checkout
+      await steps.aboutToWriteThere('src/orders/domain/order.entity.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+      // And it is judged by `the session's factory`
+      await steps.writeJudgedBy('the session\'s factory')
+    })
+
+    // Line 344
+    test('the refused write of `src/orders/domain/order.entity.ts` in a checkout with `no factory` installed names that checkout', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And another checkout of the project with `no factory` installed
+      await steps.checkoutWithInstalled('no factory')
+      // When an agent is about to write `src/orders/domain/order.entity.ts` in that checkout
+      await steps.aboutToWriteThere('src/orders/domain/order.entity.ts')
+      // Then the refusal names that checkout
+      await steps.refusalNamesThatCheckout()
+    })
+
+    // Line 344
+    test('the refused write of `README.md` in a checkout with `another version that refuses every write` installed names that checkout', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And another checkout of the project with `another version that refuses every write` installed
+      await steps.checkoutWithInstalled('another version that refuses every write')
+      // When an agent is about to write `README.md` in that checkout
+      await steps.aboutToWriteThere('README.md')
+      // Then the refusal names that checkout
+      await steps.refusalNamesThatCheckout()
+    })
+
+    // Line 355
+    test('writing `src/orders/domain/order.entity.ts` in a folder that is `no project` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And a folder that is `no project`
+      await steps.folderThatIs('no project')
+      // When an agent is about to write `src/orders/domain/order.entity.ts` in that checkout
+      await steps.aboutToWriteThere('src/orders/domain/order.entity.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 355
+    test('writing `src/orders/domain/order.entity.ts` in a folder that is `a project that does not use the factory` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And a folder that is `a project that does not use the factory`
+      await steps.folderThatIs('a project that does not use the factory')
+      // When an agent is about to write `src/orders/domain/order.entity.ts` in that checkout
+      await steps.aboutToWriteThere('src/orders/domain/order.entity.ts')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+
+    // Line 355
+    test('writing `src/orders/domain/order.entity.ts` in a folder that is `the session\'s own checkout` is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And a folder that is `the session's own checkout`
+      await steps.folderThatIs('the session\'s own checkout')
+      // When an agent is about to write `src/orders/domain/order.entity.ts` in that checkout
+      await steps.aboutToWriteThere('src/orders/domain/order.entity.ts')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+    })
+
+    // Line 355
+    test('writing `README.md` in a folder that is `the session\'s own checkout` is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given a session started in a checkout of a project
+      await steps.sessionStartedInCheckout()
+      // And a folder that is `the session's own checkout`
+      await steps.folderThatIs('the session\'s own checkout')
+      // When an agent is about to write `README.md` in that checkout
+      await steps.aboutToWriteThere('README.md')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+    })
+  })
 })

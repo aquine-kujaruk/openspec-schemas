@@ -1,17 +1,55 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { loadSchema } from "factory/sdk";
-import { expect } from "vitest";
+import { expect, onTestFinished } from "vitest";
+import { ChangeControlController } from "../../../factory/change-control/framework/controllers/change-control.controller.ts";
+import { BaseController } from "../../../factory/shared/framework/router/index.ts";
+import { PACKAGE_ROOT } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { installStandInFactory, STAND_IN_REFUSAL, write } from "../../schemas/support/factory-fixtures.ts";
 import { PlantAdapter } from "../../../factory/change-control/infrastructure/adapters/plant.adapter.ts";
 import { AuthorizeWriteUseCase } from "../../../factory/change-control/application/use-cases/authorize-write.use-case.ts";
 import { AuthorizeWriteSaga } from "../../../factory/change-control/framework/sagas/authorize-write.saga.ts";
 import type { LineParams } from "../../../factory/change-control/domain/schemas/line.schema.ts";
 import type { RestrictedAreaParams } from "../../../factory/change-control/domain/schemas/restricted-area.schema.ts";
-import type { AuthorizationValueObject } from "../../../factory/change-control/domain/value-objects/authorization.value-object.ts";
+import { AuthorizationValueObject } from "../../../factory/change-control/domain/value-objects/authorization.value-object.ts";
 import { InMemoryPlantRepository } from "./repositories/in-memory-plant.repository.ts";
+
+/** What each stand-in of the delta spec installs in the other checkout: the version it names and the status its command exits with. */
+const INSTALLED: Record<string, { version?: string; status: number } | undefined> = {
+  "no factory": undefined,
+  "the session's version": { status: 2 },
+  "another version that refuses every write": { version: "0.0.1", status: 2 },
+  "another version that allows every write": { version: "0.0.1", status: 0 },
+  "another version that fails": { version: "0.0.1", status: 1 },
+};
+
+/** A project with one product whose code is under `src`, as the factory reads it from any checkout. */
+const registerOneProduct = (): void => BaseController.register({
+  products: {
+    projectProducts: async () => [{ name: "", root: ".", config: { acceptance: "test/acceptance" } }],
+    legacyProducts: async () => [],
+    readProjectConfig: async () => undefined,
+    productRoots: () => ["src"],
+  },
+  buildingWorkOrders: async () => [],
+});
 
 export function createSteps() {
   const plant = new InMemoryPlantRepository();
+  let home = "";
+  let there = "";
+
+  const scratch = (...files: string[]): string => {
+    const root = mkdtempSync(join(tmpdir(), "checkout-"));
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+    for (const file of files) write(root, file, "x\n");
+
+    return root;
+  };
+
   const authorize = new AuthorizeWriteUseCase(plant);
   const configuredRoots = ["src", "test/acceptance", "test/integration", "test/unit"];
   let building = 0;
@@ -119,6 +157,27 @@ export function createSteps() {
 
       product!.tests = { unit: root("unit"), acceptance: root("acceptance"), integration: root("integration"), e2e: root("e2e") };
     },
+    sessionStartedInCheckout(): void {
+      registerOneProduct();
+      home = scratch("openspec/config.yaml", "factory.config.ts");
+    },
+    checkoutWithInstalled(installed: string): void {
+      expect(Object.keys(INSTALLED)).toContain(installed);
+      there = scratch("openspec/config.yaml", "factory.config.ts");
+      const standIn = INSTALLED[installed];
+      const { version } = JSON.parse(readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8")) as { version: string };
+      if (standIn) installStandInFactory(there, standIn.version ?? version, standIn.status);
+    },
+    folderThatIs(folder: string): void {
+      const folders: Record<string, () => string> = {
+        "no project": () => scratch(),
+        "a project that does not use the factory": () => scratch("openspec/config.yaml"),
+        "the session's own checkout": () => home,
+      };
+
+      expect(Object.keys(folders)).toContain(folder);
+      there = folders[folder]!();
+    },
 
     // Action
     async aboutToWrite(path: string): Promise<void> {
@@ -126,6 +185,13 @@ export function createSteps() {
     },
     async aboutToWriteSeveral(paths: string): Promise<void> {
       await judge(paths.split(", "));
+    },
+    async aboutToWriteThere(path: string): Promise<void> {
+      const answer = await ChangeControlController.authorizeWrite({
+        command: "write authorize", args: [], input: { cwd: home, tool_input: { file_path: join(there, path) } }, workingDirectory: home, projectDirectory: home,
+      });
+
+      authorization = AuthorizationValueObject.answered([path], answer.warnings ?? []);
     },
 
     // Outcome
@@ -159,6 +225,16 @@ export function createSteps() {
 
       expect(Object.keys(said)).toContain(instruction);
       expect(authorization.refusals.map(({ reason }) => reason).join("\n")).toContain(said[instruction]);
+    },
+    writeJudgedBy(judge: string): void {
+      const refusedThere = authorization.refusals.some(({ reason }) => reason.includes(STAND_IN_REFUSAL));
+
+      expect(["the session's factory", "the factory installed there"]).toContain(judge);
+      if (judge === "the factory installed there") expect(existsSync(join(there, "asked.json"))).toBe(true);
+      expect(refusedThere).toBe(judge === "the factory installed there" && !authorization.allowed);
+    },
+    refusalNamesThatCheckout(): void {
+      expect(authorization.refusals.map(({ reason }) => reason).join("\n")).toContain(`In the project at ${there}: `);
     },
   };
 }
