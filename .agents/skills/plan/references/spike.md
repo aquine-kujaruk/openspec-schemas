@@ -26,6 +26,14 @@ A spike is a decision the person sees or hears instead of reading: by default a 
 - The page also stays free to use outside the tabs, so the person can poke at it in any order.
 - Write the same journeys under the screen's block in the plan, as a numbered list of plain-language steps, each ending with what the screen shows afterwards. The implementation turns each one into an end-to-end test.
 
+## Picture
+
+Whoever approves a screen may be on a phone, and GitHub shows an HTML page as its source, so each spike of a screen has a picture beside it, `spikes/<name>.png`, embedded in the screen's block.
+
+- Open the page in a headless browser, the one the project's end-to-end tests use or any installed one, in a window of 1200 by 900, and capture it in the state its question is about: `npx playwright screenshot --viewport-size=1200,900 "file://$PWD/spikes/<name>.html" spikes/<name>.png`.
+- A screen with variants still to choose has one picture per variant, `spikes/<name>-b.png`, each under its key and name. Once one is approved only its picture stays.
+- Look at each picture before you embed it: it shows the screen loaded, with its data, and its text reads at the width of an issue. Take it again after every change to the spike.
+
 ## Done
 
-The spike is done when it opens by double click, states its question, paints every state its journeys reach, and the screen's block names it with `@spike:spikes/<name>.html`.
+The spike is done when it opens by double click, states its question, paints every state its journeys reach, and the screen's block names it with `@spike:spikes/<name>.html` and embeds its picture.
