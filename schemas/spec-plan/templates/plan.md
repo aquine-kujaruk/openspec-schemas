@@ -11,69 +11,21 @@ schema: <schema of the change>
 
 <!-- What changes and why, for someone who knows nothing of it. A decision the person took ends with @by:person; one with no tag is the agent's. -->
 
+## What will look different
+
 <!-- What will look different once this is archived, and what will not. -->
 
-<!-- What each phase does, in one or two sentences, and how they join, with a drawing when there are several. -->
+## How the parts join
 
-<!-- The delta specs, by name, and when the change is done. No task, no signature, no path. -->
+<!-- What each phase does, in one or two sentences, and how they join, with a drawing in Mermaid when there are several: a solid arrow only to the last phase of a product. -->
 
-<!-- Each section below appears only when it holds something; Phases, whenever the change builds something. -->
+<!-- The delta specs, linked, and when the change is done. No task, no signature, no path: 800 words at most up to here. -->
+
+<!-- Each section below appears only when it holds something; Phases, whenever the change builds something. In a change with no phase, each decision, procedure and screen stands in a section of its own before Feedback (Architecture decisions, Procedures, Screens), under a heading one level up. -->
 
 ## Open questions
 
 <!-- One item per decision only the person can take: the question, the options, and the one you would pick. The last item is always the person's approval, linking the plan, each delta spec and each spike. Gone once the change is ready. -->
-
-## Architecture decisions
-
-<!--
-One block per decision a future change must respect:
-
-### Decision: <slug> · <title>
-
-@adds @area:product @topic:<topic> @applies:<layers> @enforced:<rule, check or review> @by:<person or agent>
-
-<The statement, with SHALL.>
-
-**Why** <the reason, in a sentence or two>
-
-**Alternatives** <what was discarded and why>
-
-**Consequences** <what this now costs or forbids>
--->
-
-## Procedures
-
-<!--
-One block per way of setting the system up, reaching it, diagnosing it or operating it:
-
-### Procedure: <slug> · <title>
-
-@adds @purpose:access @topic:<topic> @env:<environments> @probed:<YYYY-MM-DD or declined> @keys:<VAR,VAR> @by:<person or agent>
-
-**When** <the situation that calls for it>
-
-**Requires** <access and tools; where each secret is kept>
-
-**Steps**
-
-1. <step>
-
-**Verification** <how to tell it worked>
--->
-
-## Screens
-
-<!--
-Only in a schema with a spike workstream (a web frontend): one block per screen the change adds or changes, spiked while planning as a throwaway HTML file under spikes/:
-
-### Screen: <slug> · <title>
-
-@approved:<YYYY-MM-DD or declined> @page:<path of the page the implementation builds> @spike:spikes/<name>.html @by:<person or agent>
-
-<What the screen shows, and which variant was approved.>
-
-<Each journey through it: a numbered list of plain-language steps, each ending with what the screen shows afterwards.>
--->
 
 ## Phases
 
@@ -88,6 +40,52 @@ Only in a schema with a spike workstream (a web frontend): one block per screen 
 ```ts
 // the signatures other phases build against, when this one offers them
 ```
+
+<!--
+A decision a future change must respect, where the text reaches it:
+
+#### Decision: <slug> · <title>
+
+@adds @area:product @topic:<topic> @applies:<layers> @enforced:<rule, check or review> @by:<person or agent>
+
+<The statement, with SHALL.>
+
+**Why** <the reason, in a sentence or two>
+
+**Alternatives** <what was discarded and why>
+
+**Consequences** <what this now costs or forbids>
+
+A way of setting the system up, reaching it, diagnosing it or operating it; the walk that proves the parts joined goes in the last phase:
+
+#### Procedure: <slug> · <title>
+
+@adds @purpose:access @topic:<topic> @env:<environments> @probed:<YYYY-MM-DD or declined> @keys:<VAR,VAR> @by:<person or agent>
+
+**When** <the situation that calls for it>
+
+**Requires** <access and tools; where each secret is kept>
+
+**Steps**
+
+1. <step>
+
+**Verification** <how to tell it worked>
+
+Only in a schema with a spike workstream (a web frontend), each screen this phase builds, spiked while planning as a throwaway HTML file under spikes/:
+
+#### Screen: <slug> · <title>
+
+@approved:<YYYY-MM-DD or declined> @page:<path of the page the implementation builds> @spike:spikes/<name>.html @by:<person or agent>
+
+![<what the screen shows>](spikes/<name>.png)
+
+<What the screen shows, and which variant was approved.>
+
+<Each journey through it: a numbered list of plain-language steps, each ending with what the screen shows afterwards.>
+
+A block ends at the next heading, so the text that goes on after it has one of its own.
+-->
 
 <Why the first step comes first (its test), then the step itself:>
 

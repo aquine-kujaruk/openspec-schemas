@@ -28,6 +28,7 @@ export { sdkArchitecture as architecture } from "./plant.ts";
 export { coreRules } from "./inspection/infrastructure/adapters/lint.adapter.ts";
 import { CatalogAdapter } from "./engineering/infrastructure/adapters/catalog.adapter.ts";
 export const declareProducts = CatalogAdapter.declareProducts;
+export { anchorOf } from "./shared/domain/schemas/plan-document.schema.ts";
 export { deltaRequirementsOf } from "./shared/domain/schemas/plan-document.schema.ts";
 export { deltaSpecGlob } from "./shared/infrastructure/adapters/process.adapter.ts";
 export { sdkExampleArchitecture as exampleArchitecture } from "./plant.ts";

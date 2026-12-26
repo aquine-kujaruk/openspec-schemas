@@ -13,7 +13,7 @@ export function writeReadyChange(project: ReturnType<typeof modulePackageProject
   project.write(CHANGE + "plan.md", [
     "---\nname: check-order\napproved_at: 2026-12-01\n---",
     "# Check order", "Pay an invoice.", "## Phases",
-    "### " + PHASE, ...(proves ? ["**Proves** " + proves] : []),
+    "### " + PHASE, "An unpaid invoice is paid once.", ...(proves ? ["**Proves** " + proves] : []),
     `- [${tick}] app-domain: write \`` + path + `\`\n- [${tick}] verify with \`pnpm run test\``,
   ].join("\n\n") + "\n");
   project.write(CHANGE + "specs/" + spec + "/spec.md", [
@@ -42,15 +42,16 @@ export function writeCrossingChange(project: Pick<ReturnType<typeof modulePackag
   project.write(CHANGE + "plan.md", [
     "---\nname: check-order\napproved_at: 2026-12-25\n---",
     "# Check order", "Pay an invoice from its page.",
-    ...(walk === null ? [] : [
-      "## Procedures", "### Procedure: local-walk · Walk the payment",
-      `@adds @purpose:operate @topic:local-walk ${walk} @by:agent`,
-      "**When** Verifying.\n\n**Requires** Every product.\n\n**Steps**\n\n1. Pay an invoice on its page.\n\n**Verification** The invoice is paid in the api.",
-    ]),
     "## Phases",
     ...phases.flatMap((workstream, index) => [
-      `### Phase ${index + 1}: Part ${index + 1}`,
+      `### Phase ${index + 1}: Part ${index + 1}`, "An unpaid invoice is paid once.",
       `${box} ${workstream === "none" ? "" : `${workstream}: `}write \`InvoiceEntity\`\n${box} verify with \`pnpm run test\``,
+    ]),
+    // the walk that proves the parts joined stands in the last phase
+    ...(walk === null ? [] : [
+      "#### Procedure: local-walk · Walk the payment",
+      `@adds @purpose:operate @topic:local-walk ${walk} @by:agent`,
+      "**When** Verifying.\n\n**Requires** Every product.\n\n**Steps**\n\n1. Pay an invoice on its page.\n\n**Verification** The invoice is paid in the api.",
     ]),
   ].join("\n\n") + "\n");
 
