@@ -2,6 +2,14 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Corrections change their origin
+
+The flow instruction now tells an agent to keep nothing about the project, or about how to work in it, in a private memory of its own, and to take each correction to where the mistake came from (see [the flow guide](flow.md)). A project only updates the package: the instruction arrives with it, and nothing is checked.
+
+1. Read what your agents keep privately about the project: their memory files and notes.
+2. Take each note to its origin. What would hold in any project is a line in the project's list of requests for the package, under a heading of its own in `AGENTS.md`, outside the part the package writes. What is a fact of the project goes to its decisions, its procedures or its own instructions, through a change. What is about a change that is open goes to that change, through the `feedback` skill.
+3. Delete the notes. Ask the person before deleting one that exists nowhere else.
+
 ## A change is one slice
 
 The plan phase now counts the slices of an intention before it writes anything, and validation reports a change not ready when, in one product, its plan has 85 tasks or more or the change holds 9 delta specs or more (see [An intention with several parts](flow.md#an-intention-with-several-parts)). A project only updates the package: the rule and the `plan` skill arrive with it, and a change under both numbers is validated as before.

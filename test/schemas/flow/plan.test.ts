@@ -630,6 +630,46 @@ describe("Rule: The flow instruction says that a plan is read in its pieces", ()
   });
 });
 
+// Spec flow/plan: Requirement "A correction changes its origin, never a private memory".
+describe("Rule: A correction changes its origin, never a private memory", () => {
+  const instruction = readFileSync(new URL("../../../schemas/shared/instructions/flow.md", import.meta.url), "utf8");
+  const paragraphs = instruction.split("\n\n");
+  const corrected = paragraphs.find((paragraph) => paragraph.startsWith("Keep nothing about this project")) ?? "";
+  const outOfMemory = "Keep nothing about this project, or about how to work in it, in a private memory of your own: a note only you read leaves the next agent and the next project to make the same mistake.";
+  const package_ = "What would hold in any project belongs to the package:";
+  const project = "What is a fact of this project belongs to its decisions, its procedures or its own instructions, through a change.";
+
+  it("the paragraph follows the one on what the schema gives no place", () => {
+    expect(paragraphs[paragraphs.indexOf(corrected) - 1]).toMatch(/^A change holds only the artifacts and records its schema declares\./);
+    expect(corrected).toContain("When the person corrects you, change where the mistake came from.");
+    // A correction of a change that is open keeps the way the instruction already gives it.
+    expect(instruction).toContain("- `feedback` when the person corrects a change that is open");
+  });
+
+  it.each([
+    ["any project", "a project that installs the package", "a line in the project's list of requests for the package", [
+      package_,
+      "in a project that installs it, add a line to the project's list of requests for the package, under a heading of its own in `AGENTS.md`, outside the part the package writes, saying what happened and what the package should do;",
+    ]],
+    ["any project", "the package's own repository", "a change of the package", [package_, "in the package's own repository, plan a change."]],
+    ["this project", "a project that installs the package", "the project's decisions, procedures or instructions, by a change", [project]],
+    ["this project", "the package's own repository", "the project's decisions, procedures or instructions, by a change", [project]],
+  ])("a correction that holds in `%s`, given in `%s`, goes to `%s`", (_holds, _where, _origin, sentences) => {
+    for (const sentence of sentences) expect(corrected).toContain(sentence);
+    expect(corrected).toContain(outOfMemory);
+  });
+
+  it.each([
+    ["disagrees with", "the project's rules"],
+    ["agrees with", "the project's rules"],
+  ])("a private note that `%s` the project's rules leaves the agent following `%s`", () => {
+    expect(corrected).toContain("Where a private note and the project's rules disagree, the rules win.");
+    expect(corrected).toContain(outOfMemory);
+    // The paragraph is the same in every project: it names no product, no schema and no place where changes live.
+    expect(corrected).not.toMatch(/product|schema|GitHub/);
+  });
+});
+
 // Spec flow/plan: Requirement "The person's approval is the plan's last question and shows the artifacts themselves".
 describe("Rule: The person's approval is the plan's last question and shows the artifacts themselves", () => {
   const text = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
