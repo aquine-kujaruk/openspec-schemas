@@ -4,4 +4,8 @@ export interface ReadingArtifactRepositoryInterface {
   readingPath(language: string, source: string): string;
   readCopy(path: string): Promise<{fingerprint?: string} | null>;
   recordFingerprint(path: string, fingerprint: string): Promise<void>;
+  getText(path: string): Promise<string>;
+  listDeltaSpecs(plan: string): Promise<string[]>;
+  piecePath(source: string, phase?: number): string;
+  writePiece(path: string, text: string): Promise<void>;
 }

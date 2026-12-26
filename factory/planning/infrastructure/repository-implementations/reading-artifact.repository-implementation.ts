@@ -20,7 +20,26 @@ export class ReadingArtifactRepositoryImplementation implements ReadingArtifactR
     return artifact;
   }
 
-  readingPath(language: string, source: string): string {
+  async getText(path: string): Promise<string> {
+    const text = await this.resource.readText(path);
+    if (text === null) throw new PlanningException(`${path} does not exist`, { cause: { path } });
+
+    return text;
+  }
+
+  listDeltaSpecs(plan: string): Promise<string[]> {
+    return this.resource.listDeltaSpecs(plan);
+  }
+
+  piecePath(source: string, phase?: number): string {
+    return this.resource.piecePath(source, phase);
+  }
+
+  writePiece(path: string, text: string): Promise<void> {
+    return this.resource.writePiece(path, text);
+  }
+
+    readingPath(language: string, source: string): string {
     return this.resource.readingPath(language, source);
   }
 

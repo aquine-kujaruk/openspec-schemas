@@ -274,4 +274,438 @@ describe('Feature: factory/planning/make-reading-copies Specification', () => {
       await steps.commandNamesCopy('the artifact as it is')
     })
   })
+
+  describe('Rule: The plan of a change is read in the pieces its issues have', () => {
+    // Line 92
+    test('the plan of a change with `0` phase(s) and `0` delta spec(s) is read in `1` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `0` phase(s) and which holds `0` delta spec(s)
+      await steps.changeWithPlan('open', '0', '0')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then the command names `1` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('1')
+      // And the plan's own piece links `0` of them
+      await steps.planPieceLinks('0')
+    })
+
+    // Line 92
+    test('the plan of a change with `1` phase(s) and `0` delta spec(s) is read in `2` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `1` phase(s) and which holds `0` delta spec(s)
+      await steps.changeWithPlan('open', '1', '0')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then the command names `2` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('2')
+      // And the plan's own piece links `1` of them
+      await steps.planPieceLinks('1')
+    })
+
+    // Line 92
+    test('the plan of a change with `3` phase(s) and `2` delta spec(s) is read in `6` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `3` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '3', '2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then the command names `6` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('6')
+      // And the plan's own piece links `5` of them
+      await steps.planPieceLinks('5')
+    })
+
+    // Line 92
+    test('the plan of a change with `10` phase(s) and `14` delta spec(s) is read in `25` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `10` phase(s) and which holds `14` delta spec(s)
+      await steps.changeWithPlan('open', '10', '14')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then the command names `25` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('25')
+      // And the plan's own piece links `24` of them
+      await steps.planPieceLinks('24')
+    })
+
+    // Line 92
+    test('the plan of a change with `2` phase(s) and `1` delta spec(s) is read in `4` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `archived in the folder` whose plan has `2` phase(s) and which holds `1` delta spec(s)
+      await steps.changeWithPlan('archived in the folder', '2', '1')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then the command names `4` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('4')
+      // And the plan's own piece links `3` of them
+      await steps.planPieceLinks('3')
+    })
+
+    // Line 92
+    test('the plan of a change with `3` phase(s) and `2` delta spec(s) is read in `6` copy(ies) #2', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `pt`
+      await steps.personLanguage('pt')
+      // And a change `open` whose plan has `3` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '3', '2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then the command names `6` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('6')
+      // And the plan's own piece links `5` of them
+      await steps.planPieceLinks('5')
+    })
+
+    // Line 92
+    test('the plan of a change with `3` phase(s) and `2` delta spec(s) is read in `0` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `none`
+      await steps.projectLanguage('none')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `3` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '3', '2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then the command names `0` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('0')
+      // And the plan's own piece links `0` of them
+      await steps.planPieceLinks('0')
+    })
+
+    // Line 92
+    test('the plan of a change with `3` phase(s) and `2` delta spec(s) is read in `0` copy(ies) #2', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `en`
+      await steps.projectLanguage('en')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `3` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '3', '2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then the command names `0` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('0')
+      // And the plan's own piece links `0` of them
+      await steps.planPieceLinks('0')
+    })
+
+    // Line 111
+    test('a plan whose text holds `two phases, the first with a phase heading in a code block` is cut into `3` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan holds `two phases, the first with a phase heading in a code block`
+      await steps.changeWithPlanText('two phases, the first with a phase heading in a code block')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then the command names `3` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('3')
+    })
+
+    // Line 111
+    test('a plan whose text holds `two phases and a Feedback section after them` is cut into `3` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan holds `two phases and a Feedback section after them`
+      await steps.changeWithPlanText('two phases and a Feedback section after them')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then the command names `3` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('3')
+    })
+
+    // Line 111
+    test('a plan whose text holds `no Phases section` is cut into `1` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan holds `no Phases section`
+      await steps.changeWithPlanText('no Phases section')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then the command names `1` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('1')
+    })
+
+    // Line 124
+    test('asking for `the plan` names `5` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `2` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '2', '2')
+      // When the reading copies of `the plan` are asked for
+      await steps.askCopiesOf('the plan')
+      // Then the command names `5` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('5')
+    })
+
+    // Line 124
+    test('asking for `the plan and each of its delta specs` names `5` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `2` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '2', '2')
+      // When the reading copies of `the plan and each of its delta specs` are asked for
+      await steps.askCopiesOf('the plan and each of its delta specs')
+      // Then the command names `5` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('5')
+    })
+
+    // Line 124
+    test('asking for `the plan, twice` names `5` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `2` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '2', '2')
+      // When the reading copies of `the plan, twice` are asked for
+      await steps.askCopiesOf('the plan, twice')
+      // Then the command names `5` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('5')
+    })
+
+    // Line 124
+    test('asking for `one of its delta specs` names `1` copy(ies)', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `2` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '2', '2')
+      // When the reading copies of `one of its delta specs` are asked for
+      await steps.askCopiesOf('one of its delta specs')
+      // Then the command names `1` copy(ies), every one outside the repository
+      await steps.commandNamesCopies('1')
+    })
+  })
+
+  describe('Rule: Each piece of a plan is stale or fresh on its own', () => {
+    // Line 144
+    test('after `nothing changes`, `0` of the copies of a plan are stale', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `3` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '3', '2')
+      // And every copy of its plan is written
+      await steps.everyPlanCopyWritten()
+      // And `nothing changes`
+      await steps.planEdited('nothing changes')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then `0` copy(ies) are reported stale
+      await steps.staleCopies('0')
+    })
+
+    // Line 144
+    test('after `the second phase gains a task`, `1` of the copies of a plan are stale', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `3` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '3', '2')
+      // And every copy of its plan is written
+      await steps.everyPlanCopyWritten()
+      // And `the second phase gains a task`
+      await steps.planEdited('the second phase gains a task')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then `1` copy(ies) are reported stale
+      await steps.staleCopies('1')
+    })
+
+    // Line 144
+    test('after `the plan\'s first paragraph changes`, `1` of the copies of a plan are stale', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `3` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '3', '2')
+      // And every copy of its plan is written
+      await steps.everyPlanCopyWritten()
+      // And `the plan's first paragraph changes`
+      await steps.planEdited('the plan\'s first paragraph changes')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then `1` copy(ies) are reported stale
+      await steps.staleCopies('1')
+    })
+
+    // Line 144
+    test('after `one delta spec gains a scenario`, `1` of the copies of a plan are stale', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `3` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '3', '2')
+      // And every copy of its plan is written
+      await steps.everyPlanCopyWritten()
+      // And `one delta spec gains a scenario`
+      await steps.planEdited('one delta spec gains a scenario')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then `1` copy(ies) are reported stale
+      await steps.staleCopies('1')
+    })
+
+    // Line 144
+    test('after `the first phase takes another title`, `2` of the copies of a plan are stale', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `3` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '3', '2')
+      // And every copy of its plan is written
+      await steps.everyPlanCopyWritten()
+      // And `the first phase takes another title`
+      await steps.planEdited('the first phase takes another title')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then `2` copy(ies) are reported stale
+      await steps.staleCopies('2')
+    })
+
+    // Line 144
+    test('after `a fourth phase is added`, `2` of the copies of a plan are stale', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `3` phase(s) and which holds `2` delta spec(s)
+      await steps.changeWithPlan('open', '3', '2')
+      // And every copy of its plan is written
+      await steps.everyPlanCopyWritten()
+      // And `a fourth phase is added`
+      await steps.planEdited('a fourth phase is added')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then `2` copy(ies) are reported stale
+      await steps.staleCopies('2')
+    })
+
+    // Line 162
+    test('marking the copies written with `4` of them in place exits with `0`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `2` phase(s) and which holds `1` delta spec(s)
+      await steps.changeWithPlan('open', '2', '1')
+      // And `4` of the copies of its plan are in place
+      await steps.planCopiesInPlace('4')
+      // When the copies of its plan are told written
+      await steps.tellPlanCopiesWritten()
+      // Then the command exits with status `0`
+      await steps.readingExitStatus('0')
+    })
+
+    // Line 162
+    test('marking the copies written with `3` of them in place exits with `1`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `2` phase(s) and which holds `1` delta spec(s)
+      await steps.changeWithPlan('open', '2', '1')
+      // And `3` of the copies of its plan are in place
+      await steps.planCopiesInPlace('3')
+      // When the copies of its plan are told written
+      await steps.tellPlanCopiesWritten()
+      // Then the command exits with status `1`
+      await steps.readingExitStatus('1')
+    })
+
+    // Line 162
+    test('marking the copies written with `0` of them in place exits with `1`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change `open` whose plan has `2` phase(s) and which holds `1` delta spec(s)
+      await steps.changeWithPlan('open', '2', '1')
+      // And `0` of the copies of its plan are in place
+      await steps.planCopiesInPlace('0')
+      // When the copies of its plan are told written
+      await steps.tellPlanCopiesWritten()
+      // Then the command exits with status `1`
+      await steps.readingExitStatus('1')
+    })
+  })
 })

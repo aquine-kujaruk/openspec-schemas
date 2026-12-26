@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -12,7 +12,7 @@ const fileSystem = new FileSystemAdapter();
 
 const environment = new EnvironmentAdapter();
 
-const { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } = fileSystem;
+const { existsSync, globSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } = fileSystem;
 
 const fingerprint = (text: string | Buffer) => createHash("sha256").update(text).digest("hex");
 
@@ -39,8 +39,36 @@ export class ReadingArtifactAdapter implements ReadingArtifactAdapterInterface {
       : null;
   }
 
+  async readText(path: string) {
+    const file = join(this.root, path);
+
+    return existsSync(file) && statSync(file).isFile() ? readFileSync(file, "utf8") : null;
+  }
+
+  async listDeltaSpecs(plan: string) {
+    const specs = `${plan.slice(0, plan.lastIndexOf("/"))}/specs`;
+
+    return globSync("**/spec.md", { cwd: join(this.root, specs) })
+      .map((found) => `${specs}/${found.replaceAll("\\", "/")}`)
+      .filter((found) => statSync(join(this.root, found)).isFile())
+      .sort();
+  }
+
   readingPath(language: string, source: string) {
-    return join(tmpdir(), "factory-reading", language, `${basename(this.root)}-${fingerprint(resolve(this.root)).slice(0, 8)}`, source);
+    return join(tmpdir(), "factory-reading", language, this.project, source);
+  }
+
+  piecePath(source: string, phase?: number) {
+    return join(tmpdir(), "factory-reading", "pieces", this.project, phase === undefined ? source : source.replace(/\.md$/, `.phase-${phase}.md`));
+  }
+
+  /** Runs of the command may share a checkout, so nobody reads a piece half written: it is written beside its place, then moved there. */
+  async writePiece(path: string, text: string) {
+    const draft = `${path}.${randomUUID()}.part`;
+
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(draft, text);
+    renameSync(draft, path);
   }
 
   async readCopy(path: string) {
@@ -53,5 +81,10 @@ export class ReadingArtifactAdapter implements ReadingArtifactAdapterInterface {
   async recordFingerprint(path: string, hash: string) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(`${path}.source`, `${hash}\n`);
+  }
+
+  /** The folder of this project under the temporary one: its name, and its place on the machine so two checkouts of one name stay apart. */
+  private get project(): string {
+    return `${basename(this.root)}-${fingerprint(resolve(this.root)).slice(0, 8)}`;
   }
 }

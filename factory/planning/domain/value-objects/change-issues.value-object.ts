@@ -4,6 +4,7 @@ import { validateSchema } from "../../../shared/domain/schemas/validation.schema
 import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
 import { PlanningException } from "../exceptions/planning.exceptions.ts";
 import { ChangeIssuesSchema, type ChangeFileParams, type ChangeIssuesParams, type IssueTextParams, type PublishedIssueParams } from "../schemas/change-issues.schema.ts";
+import { PlanPiecesValueObject } from "./plan-pieces.value-object.ts";
 
 const BODY_LIMIT = 65_536;
 const TITLE_LIMIT = 256;
@@ -22,14 +23,10 @@ const NOTE = "<!-- factory:note -->";
 // GitHub keeps an empty span everywhere; a table drops an empty comment, and mentions and links all the same.
 const SEPARATOR = "<span></span>";
 
-// What GitHub shows as written: fenced blocks, code spans, comments and link targets.
-const LITERAL = /^[ \t>]*(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$[\s\S]*?(?:^[ \t>]*(?:\1|\2)[`~]*[ \t\r]*$|(?![\s\S]))|(?<!`)(`+)(?!`)(?:(?!\n[ \t\r]*\n)[\s\S])*?(?<!`)\3(?!`)|`+|<!--[\s\S]*?-->|\]\([^()\s]*\)|https?:\/\/[^\s<>()`]+/gm;
-
 // A mention or an issue number, with the separators already between it and its name.
 const REFERENCE = /(?<![A-Za-z0-9/])@(?:<span><\/span>)*(?=\w)|#(?:<span><\/span>)*(?=\d)/g;
 const NEUTRALIZED = /(?<![A-Za-z0-9/])@(?:<span><\/span>)+(?=\w)|#(?:<span><\/span>)+(?=\d)/g;
 
-type Slices = { front?: string; head: string; phases: string[]; tail: string };
 type OtherFile = { path: string; url: string };
 type ArchivedFile = OtherFile & { committed: boolean };
 
@@ -223,12 +220,12 @@ export class ChangeIssuesValueObject {
   private static written(
     change: string, plan: string, files: ChangeFileParams[], { standing, others = [], origin }: Surroundings,
   ): IssueTextParams[] {
-    const { front, head, phases, tail } = ChangeIssuesValueObject.slices(plan);
+    const { front, head, phases, tail, titles } = PlanPiecesValueObject.from(plan);
 
     const phaseIssues = phases.map((text, index): IssueTextParams => ({
       phase: index + 1,
       spec: null,
-      title: ChangeIssuesValueObject.titleOf(text, `Phase ${index + 1}`),
+      title: titles[index]!.slice(0, TITLE_LIMIT),
       body: `${ChangeIssuesValueObject.slice(PLAN, index + 2, text)}${NOTE}`,
     }));
 
@@ -251,37 +248,6 @@ export class ChangeIssuesValueObject {
     const title = /^# (.+)$/m.exec(head)?.[1]?.trim() || change;
 
     return [{ phase: null, spec: null, title: title.slice(0, TITLE_LIMIT), body }, ...children];
-  }
-
-  private static slices(plan: string): Slices {
-    const front = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(plan)?.[0];
-    const text = plan.slice(front?.length ?? 0);
-    const visible = text.replace(LITERAL, (literal) => literal.replace(/[^\n]/g, " "));
-    const starts: number[] = [];
-    let end = text.length;
-    let inPhases = false;
-
-    for (const heading of visible.matchAll(/^(#{1,3}) [^\n]*$/gm)) {
-      if (heading[1]!.length < 3) {
-        if (starts.length) {
-          end = heading.index;
-          break;
-        }
-
-        inPhases = heading[0].trim().toLowerCase() === "## phases";
-      } else if (inPhases && /^### Phase\b/.test(heading[0])) starts.push(heading.index);
-    }
-
-    return {
-      front,
-      head: text.slice(0, starts[0] ?? text.length),
-      phases: starts.map((start, index) => text.slice(start, starts[index + 1] ?? end)),
-      tail: starts.length ? text.slice(end) : "",
-    };
-  }
-
-  private static titleOf(phase: string, fallback: string): string {
-    return (/^### (.+)$/m.exec(phase)?.[1]?.trim() || fallback).slice(0, TITLE_LIMIT);
   }
 
   private static note(text: string): string {
@@ -393,7 +359,7 @@ export class ChangeIssuesValueObject {
     let result = "";
     let read = 0;
 
-    for (const literal of text.matchAll(LITERAL)) {
+    for (const literal of PlanPiecesValueObject.literalsOf(text)) {
       result += edit(text.slice(read, literal.index)) + literal[0];
       read = literal.index + literal[0].length;
     }
