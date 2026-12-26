@@ -27,6 +27,7 @@ type Planned = {
   phases: number;
   created: string;
   products?: string[];
+  blocksInPhase?: boolean;
 };
 
 const block = (kind: "Decision" | "Procedure", slug: string, tags: string[], body: string): string =>
@@ -122,6 +123,9 @@ export function createSteps() {
         : [];
     });
 
+  const decisionBlocks = ({ decisions }: Planned): string[] =>
+    decisions.map(({ slug, tags }) => block("Decision", slug, tags, decisionBody(alternativesListed)));
+
   const prepare = (): void => {
     if (standing.size) {
       repository.seedStanding(
@@ -142,15 +146,13 @@ export function createSteps() {
       plan: [
         `---\nname: ${name}\napproved_at: 2026-11-10\n---`,
         "# Work order",
-        "## Architecture decisions",
-        ...order.decisions.map(({ slug, tags }) =>
-          block("Decision", slug, tags, decisionBody(alternativesListed)),
-        ),
-        "## Procedures",
-        ...order.procedures,
+        ...(order.blocksInPhase ? [] : ["## Architecture decisions", ...decisionBlocks(order), "## Procedures", ...order.procedures]),
         "## Phases",
         ...Array.from({ length: order.phases }, (_, index) => [
-          `### Phase ${index + 1}: Step ${index + 1} works`, "- [x] app-domain: build step", "- [x] app-domain: verify the phase",
+          `### Phase ${index + 1}: Step ${index + 1} works`,
+          ...(order.blocksInPhase && index === 0
+            ? [...[...decisionBlocks(order), ...order.procedures].map((text) => `#${text}`), "#### What the tasks do"] : []),
+          "- [x] app-domain: build step", "- [x] app-domain: verify the phase",
         ]).flat(),
       ].join("\n\n"),
       drawings: {
@@ -299,8 +301,19 @@ export function createSteps() {
       livesIn(place);
       planned(change);
       expect(["every spike in a commit", "a spike in no commit", "issues that give back another text"]).toContain(state);
-      github.seedOthers(change, [{ path: SPIKE, url: `https://example.test/blob/abc/${SPIKE}`, committed: state !== "a spike in no commit" }]);
+      github.seedOthers(change, [{ path: SPIKE, url: `https://example.test/blob/abc/${SPIKE}`, committed: state !== "a spike in no commit", pushed: false }]);
       if (state === "issues that give back another text") github.answered = (body) => body.replace("# Work order", "# Another");
+    },
+    verifiedChangeBlockIn(change: string, kind: string, place: string): void {
+      const order = planned(change);
+      expect(["a section of its own", "a phase"]).toContain(place);
+      order.blocksInPhase = place === "a phase";
+
+      if (kind === "decision") addDecision(order, "money-in-cents", "product", "money");
+      else {
+        expect(kind).toBe("procedure");
+        order.procedures.push(block("Procedure", "prod-logs", ["@adds", "@purpose:diagnose", "@topic:logs", "@env:prod", "@by:agent"], procedureBody));
+      }
     },
 
     // Action
@@ -407,6 +420,14 @@ export function createSteps() {
       expect(plan!.labels).toContain("archived");
       expect(plan!.body).toContain(`Archived as \`${row!.archivedAs}\`.`);
       expect(plan!.body).toContain(`[${SPIKE}](https://example.test/blob/abc/${SPIKE})`);
+    },
+    async blockStandsIn(kind: string, path: string): Promise<void> {
+      const text = (await repository.readStandingFile(path)) ?? "";
+      const [title, slug, rule] = kind === "decision"
+        ? ["Decision", "money-in-cents", "The system SHALL keep this rule."] as const
+        : ["Procedure", "prod-logs", "**Verification** It shows."] as const;
+      expect(blockAt(text, title, slug)).toContain(rule);
+      expect(text).not.toMatch(/^#### |^- \[/m);
     },
   };
 }

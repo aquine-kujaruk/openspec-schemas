@@ -1,4 +1,4 @@
-import type { OtherFile, PlanIssuesRepositoryInterface } from "../../../../factory/planning/application/repository-interfaces/plan-issues.repository-interface.ts";
+import type { Addresses, OtherFile, PlanIssuesRepositoryInterface } from "../../../../factory/planning/application/repository-interfaces/plan-issues.repository-interface.ts";
 import { PlanningException } from "../../../../factory/planning/domain/exceptions/planning.exceptions.ts";
 import type { ChangeFileParams, IssueTextParams, PublishedIssueParams } from "../../../../factory/planning/domain/schemas/change-issues.schema.ts";
 import type { PublishedStateParams } from "../../../../factory/shared/domain/schemas/change-files.schema.ts";
@@ -49,8 +49,14 @@ export class InMemoryPlanIssuesRepository implements PlanIssuesRepositoryInterfa
     return [...this.others.get(change) ?? []];
   }
 
-  async getStandingUrl(): Promise<string> {
-    return "https://example.test/blob/main/openspec/specs";
+  async getAddresses(changes: string[]): Promise<Addresses> {
+    const plans = await Promise.all(changes.map(async (change) => [change, (await this.listIssues(change))[0]?.number] as const));
+
+    return {
+      files: "https://example.test/blob/main",
+      issues: "https://example.test/issues",
+      plans: Object.fromEntries(plans.flatMap(([change, number]) => number === undefined ? [] : [[change, number]])),
+    };
   }
 
   async saveFiles(change: string, files: ChangeFileParams[]): Promise<void> {

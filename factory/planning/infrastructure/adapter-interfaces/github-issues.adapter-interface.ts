@@ -49,8 +49,10 @@ export interface GithubIssuesAdapterInterface {
   addSubIssue(parent: number, id: number): Promise<void>;
   updateIssue(number: number, changes: { title?: string; body?: string; labels?: string[]; state?: "closed"; state_reason?: "not_planned" | "completed" }): Promise<void>;
   issueUrl(number: number): Promise<string>;
-  /** The address of a file of the project at the commit that holds it as it is, or on the branch while none does. */
-  fileAt(path: string): Promise<{ url: string; committed: boolean }>;
+  /** The address the number of an issue is added to. */
+  issuesUrl(): Promise<string>;
+  /** The address of a file of the project at the commit that holds it as it is, or on the branch while none does, and whether GitHub has that commit. */
+  fileAt(path: string): Promise<{ url: string; committed: boolean; pushed: boolean }>;
   /** The address of a path of the project on its default branch. */
   standingUrl(path: string): Promise<string>;
 }

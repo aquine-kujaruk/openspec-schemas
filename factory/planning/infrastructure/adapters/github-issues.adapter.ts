@@ -68,21 +68,27 @@ export class GithubIssuesAdapter implements GithubIssuesAdapterInterface {
   }
 
   async issueUrl(number: number): Promise<string> {
-    return `${this.repositoryAt(this.repository).html_url}/issues/${number}`;
+    return `${await this.issuesUrl()}/${number}`;
   }
 
-  async fileAt(path: string): Promise<{ url: string; committed: boolean }> {
+  async issuesUrl(): Promise<string> {
+    return `${this.repositoryAt(this.repository).html_url}/issues`;
+  }
+
+  async fileAt(path: string): Promise<{ url: string; committed: boolean; pushed: boolean }> {
     const git = (...args: string[]) => capture("git", args, { cwd: this.root }).stdout.trim();
     const commit = git("status", "--porcelain", "--ignored", "--", path) ? "" : git("log", "-1", "--format=%H", "--", path);
     const place = commit || git("branch", "--show-current") || "HEAD";
 
-    return { url: `${this.checkout().html_url}/blob/${encodeURI(place)}/${encodeURI(path)}`, committed: commit !== "" };
+    const pushed = commit !== "" && git("branch", "--remotes", "--contains", commit) !== "";
+
+    return { url: `${this.checkout().html_url}/blob/${encodeURI(place)}/${encodeURI(path)}`, committed: commit !== "", pushed };
   }
 
   async standingUrl(path: string): Promise<string> {
     const { html_url: url, default_branch: branch } = this.checkout();
 
-    return `${url}/blob/${encodeURI(branch)}/${encodeURI(path)}`;
+    return [url, "blob", encodeURI(branch), encodeURI(path)].filter(Boolean).join("/");
   }
 
   /** The repository of the code, which is the checkout's own wherever the issues live. */

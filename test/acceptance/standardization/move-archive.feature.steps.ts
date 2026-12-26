@@ -73,8 +73,8 @@ export function createSteps() {
       const spike = { path: SPIKE, url: `https://example.test/${SPIKE}` };
 
       if (reason === IN_NO_COMMIT) {
-        github.seedOthers(`archive/${failing}`, [{ ...spike, committed: false }]);
-        solve = () => github.seedOthers(`archive/${failing}`, [{ ...spike, committed: true }]);
+        github.seedOthers(`archive/${failing}`, [{ ...spike, committed: false, pushed: false }]);
+        solve = () => github.seedOthers(`archive/${failing}`, [{ ...spike, committed: true, pushed: false }]);
 
         return;
       }

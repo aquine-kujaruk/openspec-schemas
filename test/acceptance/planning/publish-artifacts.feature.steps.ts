@@ -5,22 +5,24 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "vitest";
 import "../../../factory/plant.ts";
+import { ChangeIssuesValueObject } from "../../../factory/planning/domain/value-objects/change-issues.value-object.ts";
 import { PublishArtifactsUseCase } from "../../../factory/planning/application/use-cases/publish-artifacts.use-case.ts";
 import { PublishMergedArtifactsUseCase } from "../../../factory/planning/application/use-cases/publish-merged-artifacts.use-case.ts";
 import { PlanningController } from "../../../factory/planning/framework/controllers/planning.controller.ts";
 import { InMemoryPlanIssuesRepository } from "./repositories/in-memory-plan-issues.repository.ts";
 
-type Plan = { phases: number; proves?: string; body: string; approved: boolean; ticked: number[] };
+type Plan = { phases: number; proves?: string; body: string; approved: boolean; ticked: number[]; phaseText?: string };
 
 const specPath = (name: string) => `specs/${name}/spec.md`;
 const deltaSpec = (name: string) => ({ path: specPath(name), text: "## ADDED Requirements\n\n### Requirement: Orders are listed\n" });
 
-const planOf = (change: string, { phases, proves, body, approved, ticked }: Plan): string => [
+const planOf = (change: string, { phases, proves, body, approved, ticked, phaseText }: Plan): string => [
   `---\nname: ${change}\n${approved ? "approved_at: 2026-12-07\n" : ""}---\n`,
   "# Add orders\n", "## Decisions\n", `${body}\n`, "## Phases\n",
   ...Array.from({ length: phases }, (_, index) => [
     `### Phase ${index + 1}: Step ${index + 1}\n`,
     ...(index === 0 && proves ? [`**Proves** ${proves}\n`] : []),
+    ...(index === 1 && phaseText ? [`${phaseText}\n`] : []),
     `- [${ticked.includes(index + 1) ? "x" : " "}] app-domain: build step ${index + 1}\n`,
   ].join("\n")),
   "## Next step\n",
@@ -36,6 +38,9 @@ export function createSteps() {
   let deltas: ReturnType<typeof deltaSpec>[] = [];
   let failure: unknown;
   let said: string[] = [];
+  let unpushed: string[] = [];
+  let linkedIn = "";
+  let linked = "";
 
   const seed = () => repository.seed(name, [
     { path: "plan.md", text: planOf(name, plan) },
@@ -45,6 +50,8 @@ export function createSteps() {
 
   const issues = () => repository.github.issues.filter((issue) => !issue.dropped);
   const planIssue = () => issues().find((issue) => issue.labels.includes("plan"))!;
+  /** The plan of the change under test, when another one is published before it. */
+  const mine = () => issues().find((issue) => issue.body.startsWith(`<!-- factory:change ${name} -->`))!;
   const children = () => issues().filter((issue) => issue.parent !== undefined);
 
   const named = (numbers: number[]): string => numbers.map((number) => {
@@ -61,7 +68,7 @@ export function createSteps() {
     failure = undefined;
 
     try {
-      await publication.execute(name);
+      ({ missing: unpushed } = await publication.execute(name));
     } catch (cause) {
       failure = cause;
     }
@@ -150,6 +157,31 @@ export function createSteps() {
       plan.proves = deltas.length ? specs : undefined;
       seed();
     },
+    changeLinking(change: string, link: string, place: string): void {
+      name = change;
+      linkedIn = place;
+      linked = link;
+      deltas = [deltaSpec("orders/list-orders")];
+      if (place === "the plan") plan.body = `- See [this](${link}).`;
+      else {
+        expect(place).toBe("phase 2");
+        plan.phaseText = `See [this](${link}).`;
+      }
+      seed();
+    },
+    async otherChanges(published: string, unpublished: string): Promise<void> {
+      repository.seed(published, [{ path: "plan.md", text: planOf(published, { phases: 1, body: "- Paid.", approved: false, ticked: [] }) }]);
+      await publish.execute(published);
+      expect(await repository.listIssues(unpublished)).toEqual([]);
+    },
+    changeEmbedding(change: string, file: string, state: string): void {
+      expect(["pushed", "only here"]).toContain(state);
+      name = change;
+      plan.body = `![The orders](${file})`;
+      const pushed = state === "pushed";
+      repository.seedOthers(change, [{ path: file, url: `https://example.test/blob/abc/${file}`, committed: pushed, pushed }]);
+      seed();
+    },
 
     // Action
     async publishChange(change: string): Promise<void> {
@@ -228,6 +260,50 @@ export function createSteps() {
 
       expect(linked.join(", ")).toBe(links);
       expect(repository.github.issues).toHaveLength(linked.length + 1);
+    },
+    listStandsBefore(section: string): void {
+      const { body } = planIssue();
+      const list = body.search(/^- #\d+$/m);
+      expect(list).toBeGreaterThan(body.indexOf("# Add orders"));
+      expect(list).toBeLessThan(body.indexOf(`## ${section}`));
+    },
+    linkLeadsTo(target: string): void {
+      expect(failure).toBeUndefined();
+      const own = issues().filter((issue) => issue.number >= mine().number);
+      const holder = linkedIn === "the plan" ? mine() : own.find(({ phase }) => phase === 2)!;
+      const [, address] = /\[this\]\(([^ )]+)/.exec(holder.body)!;
+      const numbered = (issue: { number: number } | undefined) => `https://example.test/issues/${issue!.number}`;
+
+      const addresses: Record<string, string> = {
+        "the issue of the delta spec": numbered(own.find(({ spec }) => spec !== null)),
+        "the issue of phase 1": numbered(own.find(({ phase }) => phase === 1)),
+        "the issue of phase 2": numbered(own.find(({ phase }) => phase === 2)),
+        "the issue of the plan": numbered(mine()),
+        "the issue of the plan pay-orders": numbered(planIssue()),
+        "docs/orders.md on main": "https://example.test/blob/main/docs/orders.md",
+        "nowhere new": linked,
+      };
+
+      expect(Object.keys(addresses)).toContain(target);
+      expect(address).toBe(addresses[target]);
+    },
+    async linkGivenBack(link: string): Promise<void> {
+      const { files } = ChangeIssuesValueObject.fromIssues(await repository.listIssues(String(mine().number)));
+      const given = await repository.listFiles(name);
+      expect(files.toSorted((left, right) => left.path.localeCompare(right.path))).toEqual(given.toSorted((left, right) => left.path.localeCompare(right.path)));
+      expect(files.find(({ path }) => path === "plan.md")!.text).toContain(`[this](${link})`);
+    },
+    async pictureShown(shown: string): Promise<void> {
+      const { body } = planIssue();
+      const [file] = await repository.listOthers(name);
+      const image = `![The orders](https://example.test/blob/abc/${file!.path}?raw=true "factory:${file!.path}")`;
+      expect(["an image", "its name"]).toContain(shown);
+      expect(body.includes(image)).toBe(shown === "an image");
+      expect(body.includes(`(${file!.path}, not in GitHub yet)`)).toBe(shown === "its name");
+      expect(body.includes(`- [${file!.path}](`)).toBe(shown === "an image");
+    },
+    missingFromGithub(missing: string): void {
+      expect(unpushed.join(", ") || "nothing").toBe(missing);
     },
   };
 }

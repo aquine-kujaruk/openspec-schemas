@@ -394,6 +394,8 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.publishChange('add-orders')
       // Then its plan issue links the sub-issues `Phase 1: Step 1, Phase 2: Step 2, Spec: orders/list-orders`
       await steps.planLinks('Phase 1: Step 1, Phase 2: Step 2, Spec: orders/list-orders')
+      // And the list stands before the section `Decisions`
+      await steps.listStandsBefore('Decisions')
     })
 
     // Line 141
@@ -406,6 +408,184 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.publishChange('add-orders')
       // Then its plan issue links the sub-issues `Spec: orders/list-orders`
       await steps.planLinks('Spec: orders/list-orders')
+      // And the list stands before the section `Decisions`
+      await steps.listStandsBefore('Decisions')
+    })
+  })
+
+  describe('Rule: A link of a published change leads to what it names', () => {
+    // Line 158
+    test('the link `specs/orders/list-orders/spec.md` in `the plan` leads to `the issue of the delta spec`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders`, with two phases and a delta spec, links `specs/orders/list-orders/spec.md` in `the plan`
+      await steps.changeLinking('add-orders', 'specs/orders/list-orders/spec.md', 'the plan')
+      // And another change `pay-orders` is published and `ship-orders` is not
+      await steps.otherChanges('pay-orders', 'ship-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then in GitHub that link leads to `the issue of the delta spec`
+      await steps.linkLeadsTo('the issue of the delta spec')
+      // And its issues give the link `specs/orders/list-orders/spec.md` back as it was written
+      await steps.linkGivenBack('specs/orders/list-orders/spec.md')
+    })
+
+    // Line 158
+    test('the link `#phase-2-step-2` in `the plan` leads to `the issue of phase 2`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders`, with two phases and a delta spec, links `#phase-2-step-2` in `the plan`
+      await steps.changeLinking('add-orders', '#phase-2-step-2', 'the plan')
+      // And another change `pay-orders` is published and `ship-orders` is not
+      await steps.otherChanges('pay-orders', 'ship-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then in GitHub that link leads to `the issue of phase 2`
+      await steps.linkLeadsTo('the issue of phase 2')
+      // And its issues give the link `#phase-2-step-2` back as it was written
+      await steps.linkGivenBack('#phase-2-step-2')
+    })
+
+    // Line 158
+    test('the link `#phase-1-step-1` in `phase 2` leads to `the issue of phase 1`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders`, with two phases and a delta spec, links `#phase-1-step-1` in `phase 2`
+      await steps.changeLinking('add-orders', '#phase-1-step-1', 'phase 2')
+      // And another change `pay-orders` is published and `ship-orders` is not
+      await steps.otherChanges('pay-orders', 'ship-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then in GitHub that link leads to `the issue of phase 1`
+      await steps.linkLeadsTo('the issue of phase 1')
+      // And its issues give the link `#phase-1-step-1` back as it was written
+      await steps.linkGivenBack('#phase-1-step-1')
+    })
+
+    // Line 158
+    test('the link `plan.md` in `phase 2` leads to `the issue of the plan`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders`, with two phases and a delta spec, links `plan.md` in `phase 2`
+      await steps.changeLinking('add-orders', 'plan.md', 'phase 2')
+      // And another change `pay-orders` is published and `ship-orders` is not
+      await steps.otherChanges('pay-orders', 'ship-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then in GitHub that link leads to `the issue of the plan`
+      await steps.linkLeadsTo('the issue of the plan')
+      // And its issues give the link `plan.md` back as it was written
+      await steps.linkGivenBack('plan.md')
+    })
+
+    // Line 158
+    test('the link `../pay-orders/plan.md` in `the plan` leads to `the issue of the plan pay-orders`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders`, with two phases and a delta spec, links `../pay-orders/plan.md` in `the plan`
+      await steps.changeLinking('add-orders', '../pay-orders/plan.md', 'the plan')
+      // And another change `pay-orders` is published and `ship-orders` is not
+      await steps.otherChanges('pay-orders', 'ship-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then in GitHub that link leads to `the issue of the plan pay-orders`
+      await steps.linkLeadsTo('the issue of the plan pay-orders')
+      // And its issues give the link `../pay-orders/plan.md` back as it was written
+      await steps.linkGivenBack('../pay-orders/plan.md')
+    })
+
+    // Line 158
+    test('the link `../ship-orders/plan.md` in `the plan` leads to `nowhere new`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders`, with two phases and a delta spec, links `../ship-orders/plan.md` in `the plan`
+      await steps.changeLinking('add-orders', '../ship-orders/plan.md', 'the plan')
+      // And another change `pay-orders` is published and `ship-orders` is not
+      await steps.otherChanges('pay-orders', 'ship-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then in GitHub that link leads to `nowhere new`
+      await steps.linkLeadsTo('nowhere new')
+      // And its issues give the link `../ship-orders/plan.md` back as it was written
+      await steps.linkGivenBack('../ship-orders/plan.md')
+    })
+
+    // Line 158
+    test('the link `../../../docs/orders.md` in `the plan` leads to `docs/orders.md on main`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders`, with two phases and a delta spec, links `../../../docs/orders.md` in `the plan`
+      await steps.changeLinking('add-orders', '../../../docs/orders.md', 'the plan')
+      // And another change `pay-orders` is published and `ship-orders` is not
+      await steps.otherChanges('pay-orders', 'ship-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then in GitHub that link leads to `docs/orders.md on main`
+      await steps.linkLeadsTo('docs/orders.md on main')
+      // And its issues give the link `../../../docs/orders.md` back as it was written
+      await steps.linkGivenBack('../../../docs/orders.md')
+    })
+
+    // Line 158
+    test('the link `https://example.com/orders` in `the plan` leads to `nowhere new`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders`, with two phases and a delta spec, links `https://example.com/orders` in `the plan`
+      await steps.changeLinking('add-orders', 'https://example.com/orders', 'the plan')
+      // And another change `pay-orders` is published and `ship-orders` is not
+      await steps.otherChanges('pay-orders', 'ship-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then in GitHub that link leads to `nowhere new`
+      await steps.linkLeadsTo('nowhere new')
+      // And its issues give the link `https://example.com/orders` back as it was written
+      await steps.linkGivenBack('https://example.com/orders')
+    })
+
+    // Line 158
+    test('the link `#nowhere` in `the plan` leads to `nowhere new`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders`, with two phases and a delta spec, links `#nowhere` in `the plan`
+      await steps.changeLinking('add-orders', '#nowhere', 'the plan')
+      // And another change `pay-orders` is published and `ship-orders` is not
+      await steps.otherChanges('pay-orders', 'ship-orders')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then in GitHub that link leads to `nowhere new`
+      await steps.linkLeadsTo('nowhere new')
+      // And its issues give the link `#nowhere` back as it was written
+      await steps.linkGivenBack('#nowhere')
+    })
+  })
+
+  describe('Rule: A file that is not in GitHub is named and not linked', () => {
+    // Line 183
+    test('the picture `spikes/orders.png`, which is `pushed`, is shown as `an image`', async () => {
+      const steps = createSteps()
+
+      // Given the plan of the change `add-orders` embeds the picture `spikes/orders.png`, which is `pushed`
+      await steps.changeEmbedding('add-orders', 'spikes/orders.png', 'pushed')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then its plan issue shows the picture as `an image`
+      await steps.pictureShown('an image')
+      // And publishing names `nothing` as missing from GitHub
+      await steps.missingFromGithub('nothing')
+    })
+
+    // Line 183
+    test('the picture `spikes/orders.png`, which is `only here`, is shown as `its name`', async () => {
+      const steps = createSteps()
+
+      // Given the plan of the change `add-orders` embeds the picture `spikes/orders.png`, which is `only here`
+      await steps.changeEmbedding('add-orders', 'spikes/orders.png', 'only here')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then its plan issue shows the picture as `its name`
+      await steps.pictureShown('its name')
+      // And publishing names `spikes/orders.png` as missing from GitHub
+      await steps.missingFromGithub('spikes/orders.png')
     })
   })
 })

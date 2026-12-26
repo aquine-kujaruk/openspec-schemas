@@ -2,6 +2,14 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Links of a published change open
+
+A project that keeps its changes in GitHub sees two things change the next time it publishes one. The links to the phases and the delta specs move near the top of the plan. A link written for the files leads to the issue, the file or the plan it names, and a picture a plan embeds is shown in the issue (see `flow.md`, "Where changes live"). A plan may also write a decision, a procedure or a screen inside the phase that uses it, as `#### Decision: <slug> · <title>`: it is read, checked and archived like one written in a section. It ends at the next heading, so give the text after it one of its own.
+
+1. Publish each open change again with `pnpm exec factory artifact publish <change>`. Its files do not change.
+2. When it prints `not in GitHub, so named without a link`, commit and push those files, and publish again.
+3. A plan with its decisions in sections before the phases is still read. Archived plans are not written again.
+
 ## A module is a bounded context
 
 The domain discovery of the plan phase now says what a module of a server is: a bounded context of the domain, a part of the business with its own words. It names three cuts that are not one: by who acts (a person, a role, an agent, a model), by a page or a screen of a client, and by how a part runs. A web product is cut by its families of views, as before. A project only updates the package: nothing is checked and nothing breaks.

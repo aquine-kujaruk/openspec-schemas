@@ -3,7 +3,8 @@ import type { PublishedStateParams } from "../../../shared/domain/schemas/change
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
 import { PlanningException } from "../exceptions/planning.exceptions.ts";
-import { ChangeIssuesSchema, type ChangeFileParams, type ChangeIssuesParams, type IssueTextParams, type PublishedIssueParams } from "../schemas/change-issues.schema.ts";
+import { ChangeIssuesSchema, type ChangeFileParams, type ChangeIssuesParams, type IssueTextParams, type PublishedIssueParams, type SurroundingsParams } from "../schemas/change-issues.schema.ts";
+import { ChangeLinksValueObject } from "./change-links.value-object.ts";
 import { PlanPiecesValueObject } from "./plan-pieces.value-object.ts";
 
 const BODY_LIMIT = 65_536;
@@ -27,11 +28,8 @@ const SEPARATOR = "<span></span>";
 const REFERENCE = /(?<![A-Za-z0-9/])@(?:<span><\/span>)*(?=\w)|#(?:<span><\/span>)*(?=\d)/g;
 const NEUTRALIZED = /(?<![A-Za-z0-9/])@(?:<span><\/span>)+(?=\w)|#(?:<span><\/span>)+(?=\d)/g;
 
-type OtherFile = { path: string; url: string };
-type ArchivedFile = OtherFile & { committed: boolean };
-
-/** What an issue says besides its files: where the standing specs are, the files it cannot hold and the name the change was archived under. */
-type Surroundings = { standing: string; others?: OtherFile[]; origin?: string };
+// A number as long as any an issue will have, to know how much its links take before it exists.
+const LONGEST_NUMBER = 9_999_999;
 
 /** What tells the issues of one change apart: the phase or the delta spec each one holds, and neither for the plan's. */
 type Identity = Pick<IssueTextParams, "phase" | "spec">;
@@ -41,17 +39,19 @@ export class ChangeIssuesValueObject {
   readonly change!: string;
   readonly issues!: IssueTextParams[];
   readonly files!: ChangeFileParams[];
+  readonly surroundings?: ChangeIssuesParams["surroundings"];
 
   constructor(props: ChangeIssuesParams) {
     validateSchema(this, ChangeIssuesSchema, props);
   }
 
-  static fromFiles(change: string, files: ChangeFileParams[], surroundings: Surroundings): ChangeIssuesValueObject {
-    const plan = files.find(({ path }) => path === PLAN);
-    if (!plan) throw new PlanningException(`${change} has no ${PLAN} to publish`);
+  static fromFiles(change: string, files: ChangeFileParams[], surroundings: SurroundingsParams): ChangeIssuesValueObject {
+    if (!files.some(({ path }) => path === PLAN)) throw new PlanningException(`${change} has no ${PLAN} to publish`);
 
-    const issues = ChangeIssuesValueObject.written(change, plan.text, files.filter(({ path }) => path !== PLAN), surroundings);
-    const long = issues.find(({ body }) => [...body].length > BODY_LIMIT);
+    const issues = ChangeIssuesValueObject.written(change, files, surroundings);
+    const written = new ChangeIssuesValueObject({ change, issues, files, surroundings: { others: [], ...surroundings } });
+    const linked = written.linkedTo(issues.map((issue) => ({ ...issue, number: LONGEST_NUMBER, id: 0, open: true, labels: [] })));
+    const long = linked.issues.find(({ body }) => [...body].length > BODY_LIMIT);
 
     if (long) {
       const holder = long.spec ?? (long.phase === null ? "the plan's own text" : `phase ${long.phase}`);
@@ -60,19 +60,18 @@ export class ChangeIssuesValueObject {
       throw new PlanningException(`${holder} of ${change} takes ${[...long.body].length} characters and an issue holds ${BODY_LIMIT}: ${split}`);
     }
 
-    const joined = ChangeIssuesValueObject.fromIssues(issues);
-
-    if (!ChangeIssuesValueObject.same(joined.files, files))
+    if (![issues, linked.issues].every((texts) => ChangeIssuesValueObject.same(ChangeIssuesValueObject.fromIssues(texts).files, files)))
       throw new PlanningException(`the issues of ${change} would not give its files back as they are: nothing is published`);
 
-    return new ChangeIssuesValueObject({ change, issues, files });
+    return written;
   }
 
   /** An archived change as its issues: what they cannot hold is linked, so a commit has to hold it as it is. */
   static fromArchived(
-    change: string, files: ChangeFileParams[], surroundings: { standing: string; others: ArchivedFile[]; origin: string },
+    change: string, files: ChangeFileParams[], surroundings: SurroundingsParams & { origin: string },
   ): ChangeIssuesValueObject {
-    const loose = surroundings.others.filter(({ committed }) => !committed);
+    const { others = [] } = surroundings;
+    const loose = others.filter(({ committed }) => !committed);
 
     if (loose.length) {
       throw new PlanningException(
@@ -80,7 +79,8 @@ export class ChangeIssuesValueObject {
       );
     }
 
-    return ChangeIssuesValueObject.fromFiles(change, files, surroundings);
+    // The commit that archives the change is pushed right after it, with every file it holds.
+    return ChangeIssuesValueObject.fromFiles(change, files, { ...surroundings, others: others.map((other) => ({ ...other, pushed: true })) });
   }
 
   static fromIssues(issues: IssueTextParams[]): ChangeIssuesValueObject {
@@ -115,15 +115,18 @@ export class ChangeIssuesValueObject {
     };
   }
 
-  /** The same issues, with the plan's list of its phases and specs linking the ones `holders` already hold. */
+  /** The same issues, with the plan's list and every link of their texts leading to the ones `holders` already hold. */
   linkedTo(holders: PublishedIssueParams[]): ChangeIssuesValueObject {
-    const [plan, ...children] = this.issues;
-    const unlinked = ChangeIssuesValueObject.index(children);
-    if (!plan || !unlinked) return this;
+    if (!this.surroundings) return this;
 
-    const body = plan.body.replace(unlinked, () => ChangeIssuesValueObject.index(children, holders));
+    const issues = ChangeIssuesValueObject.written(this.change, this.files, this.surroundings, holders);
 
-    return new ChangeIssuesValueObject({ change: this.change, issues: [{ ...plan, body }, ...children], files: this.files });
+    return new ChangeIssuesValueObject({ change: this.change, issues, files: this.files, surroundings: this.surroundings });
+  }
+
+  /** The files of the change that no issue holds and GitHub does not have yet. */
+  get missing(): string[] {
+    return (this.surroundings?.others ?? []).filter(({ pushed }) => !pushed).map(({ path }) => path);
   }
 
   changedSince(published: PublishedIssueParams[]): IssueTextParams[] {
@@ -218,36 +221,66 @@ export class ChangeIssuesValueObject {
   }
 
   private static written(
-    change: string, plan: string, files: ChangeFileParams[], { standing, others = [], origin }: Surroundings,
+    change: string, files: ChangeFileParams[], { addresses, others = [], origin }: SurroundingsParams, holders: PublishedIssueParams[] = [],
   ): IssueTextParams[] {
-    const { front, head, phases, tail, titles } = PlanPiecesValueObject.from(plan);
-
-    const phaseIssues = phases.map((text, index): IssueTextParams => ({
-      phase: index + 1,
-      spec: null,
-      title: titles[index]!.slice(0, TITLE_LIMIT),
-      body: `${ChangeIssuesValueObject.slice(PLAN, index + 2, text)}${NOTE}`,
-    }));
-
+    const plan = PlanPiecesValueObject.from(files.find(({ path }) => path === PLAN)!.text);
     const specs = files.filter(({ path }) => path.startsWith(SPECS));
-    const children = [...phaseIssues, ...specs.map((file) => ChangeIssuesValueObject.deltaSpec(file, standing))];
-    const records = files.filter(({ path }) => !path.startsWith(SPECS));
+    const records = files.filter(({ path }) => path !== PLAN && !path.startsWith(SPECS));
+    const numberOf = (identity: Identity) => holders.find((holder) => ChangeIssuesValueObject.holdsSame(holder, identity))?.number;
+    const parent = numberOf({ phase: null, spec: null });
+
+    const links = new ChangeLinksValueObject({
+      change,
+      addresses,
+      others,
+      pieces: [
+        { path: PLAN, text: `${plan.head}\n${plan.tail}`, number: parent },
+        ...plan.phases.map((text, index) => ({ path: PLAN, text, number: numberOf({ phase: index + 1, spec: null }) })),
+        ...specs.map(({ path, text }) => ({ path, text, number: numberOf({ phase: null, spec: path }) })),
+        ...records.map(({ path, text }) => ({ path, text, number: parent })),
+      ],
+    });
+
+    const slice = (path: string, order: number, text: string) => ChangeIssuesValueObject.slice(path, order, links.linked(path, text));
+    const before = [plan.opening, plan.sections].filter(Boolean);
+    const [opening = "", ...sections] = plan.opening ? before : ["", ...before];
+    const first = opening ? 2 : 1;
+
+    const children = [
+      ...plan.phases.map((text, index): IssueTextParams => ({
+        phase: index + 1,
+        spec: null,
+        title: plan.titles[index]!.slice(0, TITLE_LIMIT),
+        body: `${slice(PLAN, first + sections.length + index, text)}${NOTE}`,
+      })),
+      ...specs.map(({ path, text }) => ChangeIssuesValueObject.deltaSpec(path, slice(path, 1, text), `${addresses.files}/openspec/specs`)),
+    ];
 
     const body = [
       `<!-- factory:change ${change} -->\n`,
       origin === undefined ? "" : ChangeIssuesValueObject.note(`\nArchived as \`${origin}\`.\n`),
-      front === undefined ? "" : ChangeIssuesValueObject.fold("front matter", ChangeIssuesValueObject.fenced(PLAN, front)),
-      ChangeIssuesValueObject.slice(PLAN, 1, head),
-      ChangeIssuesValueObject.index(children),
-      tail ? ChangeIssuesValueObject.slice(PLAN, phases.length + 2, tail) : "",
-      others.length ? ChangeIssuesValueObject.note(`\n**Other files**\n\n${others.map(({ path, url }) => `- [${path}](${url})`).join("\n")}\n`) : "",
+      plan.front === undefined ? "" : ChangeIssuesValueObject.fold("front matter", ChangeIssuesValueObject.fenced(PLAN, plan.front)),
+      opening && slice(PLAN, 1, opening),
+      ChangeIssuesValueObject.index(children, holders),
+      ...sections.map((text, index) => slice(PLAN, first + index, text)),
+      plan.tail && slice(PLAN, first + sections.length + plan.phases.length, plan.tail),
+      ChangeIssuesValueObject.otherFiles(others),
       ...records.map((file) => ChangeIssuesValueObject.fold(file.path, ChangeIssuesValueObject.fenced(file.path, file.text))),
       NOTE,
     ].join("");
 
-    const title = /^# (.+)$/m.exec(head)?.[1]?.trim() || change;
+    const title = /^# (.+)$/m.exec(plan.head)?.[1]?.trim() || change;
 
     return [{ phase: null, spec: null, title: title.slice(0, TITLE_LIMIT), body }, ...children];
+  }
+
+  /** The files no issue holds: a link to each one GitHub has, and the name of the rest. */
+  private static otherFiles(others: NonNullable<SurroundingsParams["others"]>): string {
+    if (!others.length) return "";
+
+    const lines = others.map(({ path, url, pushed }) => pushed ? `- [${path}](${url})` : `- ${path}, not in GitHub yet`);
+
+    return ChangeIssuesValueObject.note(`\n**Other files**\n\n${lines.join("\n")}\n`);
   }
 
   private static note(text: string): string {
@@ -259,7 +292,7 @@ export class ChangeIssuesValueObject {
   }
 
   /** A delta spec alone in its issue: the standing spec it goes to, then its text. */
-  private static deltaSpec({ path, text }: ChangeFileParams, standing: string): IssueTextParams {
+  private static deltaSpec(path: string, slice: string, standing: string): IssueTextParams {
     const goesTo = path.slice(SPECS.length);
     const name = goesTo.endsWith(SPEC_FILE) ? goesTo.slice(0, -SPEC_FILE.length) : goesTo;
     const link = ChangeIssuesValueObject.note(`\nGoes to [openspec/specs/${goesTo}](${standing}/${encodeURI(goesTo)}).\n`);
@@ -268,7 +301,7 @@ export class ChangeIssuesValueObject {
       phase: null,
       spec: path,
       title: `Spec: ${name}`.slice(0, TITLE_LIMIT),
-      body: `${link}${ChangeIssuesValueObject.slice(path, 1, text)}${NOTE}`,
+      body: `${link}${slice}${NOTE}`,
     };
   }
 
@@ -320,7 +353,7 @@ export class ChangeIssuesValueObject {
 
         const text = Number(order) === 0
           ? ChangeIssuesValueObject.unescaped(segment.slice(segment.indexOf("\n") + 1, segment.lastIndexOf("\n")))
-          : ChangeIssuesValueObject.restored(ChangeIssuesValueObject.unescaped(segment));
+          : ChangeLinksValueObject.written(ChangeIssuesValueObject.restored(ChangeIssuesValueObject.unescaped(segment)));
 
         found.set(path, (found.get(path) ?? new Map()).set(Number(order), text));
       });

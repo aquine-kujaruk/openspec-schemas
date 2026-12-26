@@ -13,14 +13,16 @@ type Operation = (typeof OPERATIONS)[number];
 const TagSchema = z.object({ name: z.string(), value: z.string().optional() });
 export type TagParams = z.infer<typeof TagSchema>;
 
-const BlockSchema = z.object({ slug: z.string(), title: z.string(), tags: z.array(TagSchema), body: z.string() });
+// phase: the title of the phase that holds the block; none when a section of the plan does.
+const BlockSchema = z.object({ slug: z.string(), title: z.string(), tags: z.array(TagSchema), body: z.string(), phase: z.string().optional() });
 export type BlockParams = z.infer<typeof BlockSchema>;
 
 // context: the prose of its phase written just before the task, where the planner left its reason.
 const TaskSchema = z.object({ text: z.string(), done: z.boolean(), workstream: z.string().optional(), context: z.string().default("") });
 type Task = z.infer<typeof TaskSchema>;
 
-const PhaseSchema = z.object({ title: z.string(), proves: z.array(z.string()), tasks: z.array(TaskSchema) });
+// text: what stands under its heading, as written.
+const PhaseSchema = z.object({ title: z.string(), proves: z.array(z.string()), tasks: z.array(TaskSchema), text: z.string().default("") });
 type Phase = z.infer<typeof PhaseSchema>;
 
 const ChangeDecisionSchema = z.object({ text: z.string(), tags: z.array(TagSchema) });
@@ -40,6 +42,8 @@ const PlanSchema = z.object({
   screens: z.array(BlockSchema),
   phases: z.array(PhaseSchema),
   strayTasks: z.array(TaskSchema),
+  // What the plan says before its phases, its open questions and the sections that hold blocks aside.
+  opening: z.string().default(""),
 });
 
 export type PlanParams = z.infer<typeof PlanSchema>;
@@ -48,12 +52,19 @@ const TAG = /@([a-z][a-z-]*)(?::(\S+))?/g;
 const LINKED_TAG = /\[(`?@[^\]`]+`?)\]\([^()\s]*\)/g;
 const TASK = /^\s*[-*] \[([ xX])\] (.*)$/;
 const ITEM = /^(?:[-*]|\d+\.) (.*)$/;
-const BLOCK = /^### (Decision|Procedure|Screen): (\S+)(?: · (.*))?$/;
+/** A block is one level under what holds it: a section of the plan, or a phase. */
+const BLOCK = /^(###|####) (Decision|Procedure|Screen): (\S+)(?: · (.*))?$/;
+const BLOCK_SECTIONS: Record<string, string> = { "architecture decisions": "Decision", procedures: "Procedure", screens: "Screen" };
+const NO_OPENING = ["open questions", "phases", ...Object.keys(BLOCK_SECTIONS)];
 /** The workstream a task names, after its product in a change of several: `api/app-domain: …`. */
 const WORKSTREAM = /^((?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*):\s+\S/;
 
 /** A tag that links somewhere, `[@origin:x](https://…)`, read as the tag it holds. */
 export const withoutLinks = (line: string): string => line.replace(LINKED_TAG, "$1");
+
+/** The anchor GitHub gives a heading. */
+export const anchorOf = (heading: string): string =>
+  heading.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "").replaceAll(" ", "-");
 
 /** True for a line that holds only tags in code spans, linked or not. */
 export const isRequirementTagLine = (line: string): boolean => /^(?:`@[^`]*`\s*)+$/.test(withoutLinks(line).trim());
@@ -89,6 +100,7 @@ export const parsePlan = (text: string): PlanParams => {
     screens: [],
     phases: [],
     strayTasks: [],
+    opening: "",
   };
 
   const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
@@ -99,14 +111,30 @@ export const parsePlan = (text: string): PlanParams => {
   if (approved) plan.approvedAt = approved.replace(/^["']|["']$/g, "");
   let section = "";
   let block: BlockParams | undefined;
+  let kind: string | undefined;
   let phase: Phase | undefined;
   let tagging = false;
   let fence: string | undefined;
   let prose: string[] = [];
   let afterTask = false;
+  let phasesStarted = false;
 
-  for (const line of text.replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+  const start = (durable: RegExpExecArray): void => {
+    kind = durable[2]!;
+    block = { slug: durable[3]!, title: durable[4] ?? "", tags: [], body: "", ...(phase ? { phase: phase.title } : {}) };
+    (kind === "Decision" ? plan.decisions : kind === "Procedure" ? plan.procedures : plan.screens).push(block);
+    tagging = true;
+  };
+
+  const keep = (line: string): void => {
+    if (phase) phase.text += `${line}\n`;
+    else if (!phasesStarted && !NO_OPENING.includes(section)) plan.opening += `${line}\n`;
+  };
+
+  for (const line of text.slice(front?.[0].length ?? 0).replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
     const opening = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
+
+    if (fence || opening) keep(line);
 
     if (fence) {
       if (opening?.startsWith(fence)) fence = undefined;
@@ -122,56 +150,41 @@ export const parsePlan = (text: string): PlanParams => {
     }
 
     if (/^#{1,2} /.test(line)) {
-      section = line.startsWith("## ")
-        ? line.slice(3).trim().toLowerCase()
-        : "";
-
+      section = line.startsWith("## ") ? line.slice(3).trim().toLowerCase() : "";
+      phasesStarted ||= section === "phases";
       block = undefined;
       phase = undefined;
       prose = [];
+      keep(line);
       continue;
     }
+
+    const durable = BLOCK.exec(line);
 
     if (line.startsWith("### ")) {
       block = undefined;
       phase = undefined;
       prose = [];
-      const durable = BLOCK.exec(line);
 
-      const kind =
-        section === "architecture decisions"
-          ? "Decision"
-          : section === "procedures"
-            ? "Procedure"
-            : section === "screens"
-              ? "Screen"
-              : undefined;
-
-      if (durable && durable[1] === kind) {
-        block = {
-          slug: durable[2]!,
-          title: durable[3] ?? "",
-          tags: [],
-          body: "",
-        };
-
-        (kind === "Decision"
-          ? plan.decisions
-          : kind === "Procedure"
-            ? plan.procedures
-            : plan.screens
-        ).push(block);
-
-        tagging = true;
-      } else if (section === "phases" && /^### Phase\b/.test(line)) {
-        phase = { title: line.slice(4).trim(), proves: [], tasks: [] };
+      if (durable && durable[2] === BLOCK_SECTIONS[section]) start(durable);
+      else if (section === "phases" && /^### Phase\b/.test(line)) {
+        phase = { title: line.slice(4).trim(), proves: [], tasks: [], text: "" };
         plan.phases.push(phase);
-      }
+      } else keep(line);
 
       continue;
     }
 
-    if (section !== "screens") plan.toldSpikes.push(...toldSpikesIn(line));
+    keep(line);
+
+    if (phase && line.startsWith("#### ")) {
+      block = undefined;
+      prose = [];
+      if (durable) start(durable);
+      continue;
+    }
+
+    if (section !== "screens" && !(block && kind === "Screen")) plan.toldSpikes.push(...toldSpikesIn(line));
 
     const proves = /^\*\*Proves\*\*\s+(.*)$/.exec(line);
 
