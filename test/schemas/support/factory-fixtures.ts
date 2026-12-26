@@ -111,6 +111,13 @@ export type PlanParts = {
 /** One workstream per phase, as a plan has them; a phase past the last names none. */
 const WORKSTREAMS = ["app-domain", "infrastructure", "adapters", "modules"];
 
+/** The blocks of a plan sit in the phase that uses them, one level under it; the phase's own text goes on under its own heading. */
+const heldBlocks = ({ decisions = [], procedures = [] }: PlanParts): string => {
+  const held = [...decisions, ...procedures].map((text) => `#${text}\n\n`);
+
+  return held.length ? `${held.join("")}#### What is built\n\n` : "";
+};
+
 const planText = (name: string, parts: PlanParts = {}): string =>
   [
     `---\nname: ${name}\n${parts.approved === null ? "" : `approved_at: ${parts.approved ?? "2026-11-12"}\n`}---`,
@@ -119,15 +126,15 @@ const planText = (name: string, parts: PlanParts = {}): string =>
     ["## Open questions", ...(parts.questions ?? []).map((q) => `- ${q}`)].join(
       "\n\n",
     ),
-    ["## Architecture decisions", ...(parts.decisions ?? [])].join("\n\n"),
-    ["## Procedures", ...(parts.procedures ?? [])].join("\n\n"),
+    "## Architecture decisions",
+    "## Procedures",
     "## Phases",
     ...(parts.phases ?? [false]).map((done, i) => {
       const workstream = parts.bare || !WORKSTREAMS[i] ? "" : `${WORKSTREAMS[i]}: `;
       const box = `- [${done ? "x" : " "}] ${workstream}`;
       const proves = i === (parts.phases?.length ?? 1) - 1 && parts.proves?.length ? `**Proves** ${parts.proves.join(", ")}\n\n` : "";
 
-      return `### Phase ${i + 1}: Step ${i + 1} works\n\nThe orders are kept, so step ${i + 1} reads them.\n\n${proves}${box}build \`step${i + 1}.ts\`\n${box}verify the phase: \`pnpm run test\``;
+      return `### Phase ${i + 1}: Step ${i + 1} works\n\n${i ? "" : heldBlocks(parts)}The orders are kept, so step ${i + 1} reads them.\n\n${proves}${box}build \`step${i + 1}.ts\`\n${box}verify the phase: \`pnpm run test\``;
     }),
     [
       "## Feedback",
