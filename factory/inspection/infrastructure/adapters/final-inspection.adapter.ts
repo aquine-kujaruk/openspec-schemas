@@ -12,9 +12,12 @@ import type {
 
 import type { QualityCertificateFileAdapterInterface } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
 
-const { capture, self } = new ProcessAdapter();
+const { capture, environment, self } = new ProcessAdapter();
 
 const { existsSync, readFileSync, rmSync } = new FileSystemAdapter();
+
+/** Runs the checks of the packages of the workspace, and keeps the result of each with the files it read. */
+export const WORKSPACE_TOOL = "node_modules/.bin/vp";
 
 export type InspectionResources = {
   snapshot: FinalInspectionRecordResponse;
@@ -23,6 +26,8 @@ export type InspectionResources = {
   /** The products among them whose schema has a rubric to review with. */
   audited: string[];
   auditEnvironment: NodeJS.ProcessEnv;
+  /** The glob of the module folders of a product, from the project's root. */
+  modulesOf?(product: string): string;
   findWorkstream(file: string, line?: string): string | undefined;
 };
 
@@ -84,6 +89,21 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     const failed = runs.filter(({ status }) => status !== 0);
 
     return { status: failed[0]?.status ?? 0, output: (failed.length ? failed : runs).map(({ output }) => output).join("\n") };
+  }
+
+  async moduleChecks(products: string[]): Promise<InspectionLineRunResponse[]> {
+    const tool = join(this.root, WORKSPACE_TOOL);
+    const env = { ...environment(), NO_COLOR: "1", FORCE_COLOR: "0" };
+
+    return products.map((product) => {
+      const filter = `./${this.resources.modulesOf?.(product) ?? ""}`;
+      const { status, stdout, stderr } = capture(tool, ["run", "--fail-if-no-match", "--filter", filter, "check"], { cwd: this.root, env });
+
+      // The runner also names the files whose tests passed, which would give the failure to workstreams that have none.
+      const output = `${stdout}${stderr}`.split("\n").filter((line) => !/^\s*✓/.test(line)).join("\n");
+
+      return { status, output, line: product || undefined };
+    });
   }
 
   async endToEnd(): Promise<EndToEndRecordResponse[]> {

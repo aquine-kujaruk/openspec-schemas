@@ -139,3 +139,24 @@ describe("the end-to-end tests of the product a change builds", () => {
     expect(inspectionOf([]).runsEndToEnd).toBe(false);
   });
 });
+
+describe("the tests a workstream runs over its whole product", () => {
+  const kindsOf = (id: string, checkedByModule?: string[]) => {
+    const workstream = { id, upstream: [], tests: ["acceptance" as const, "unit" as const] };
+
+    return new FinalInspectionEntity({
+      name: "orders", repository: false, drawings: [], workstreams: [workstream], procedures: [],
+      review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" }, checkedByModule,
+    }).testKinds(workstream);
+  };
+
+  it.each([
+    ["its product has no module packages", "app-domain", undefined, ["unit"]],
+    ["the modules of the project prove them", "app-domain", [""], []],
+    ["the modules of the only product prove them", "app-domain", ["api"], []],
+    ["the modules of its own product prove them", "api/app-domain", ["api"], []],
+    ["only the modules of another product prove theirs", "web/app-domain", ["api"], ["unit"]],
+  ])("when %s", (_when, id, checkedByModule, kinds) => {
+    expect(kindsOf(id, checkedByModule)).toEqual(kinds);
+  });
+});

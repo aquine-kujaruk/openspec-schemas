@@ -26,6 +26,8 @@ export interface FinalInspectionAdapterInterface {
   run(args: string[], line?: string): Promise<InspectionRunResponse>;
   /** Runs a command once in each product of the change, or in the project when it declares none, and gives each run apart. */
   runEach(args: string[]): Promise<InspectionLineRunResponse[]>;
+  /** Runs the check of every module of each product, once per product; the workspace tool repeats only those whose files changed. */
+  moduleChecks(products: string[]): Promise<InspectionLineRunResponse[]>;
   endToEnd(): Promise<EndToEndRecordResponse[]>;
   /** The workstream that owns a file, looked for only in the product `line` when it is given. */
   findWorkstream(file: string, line?: string): Promise<string | undefined>;

@@ -84,6 +84,7 @@ export class PlantAdapter implements PlantAdapterInterface {
     const scope = product || new ProcessAdapter().packageScope(root);
     const modules = this.modulesOf(root, product, roots);
     const known = new Set(modules);
+    const workingTree = new ProcessAdapter().isFactoryRepository(root);
 
     for (const module of modules) {
       const folder = posix.join(modulesRoot, module);
@@ -94,6 +95,7 @@ export class PlantAdapter implements PlantAdapterInterface {
         product: product || undefined,
         toProjectRoot: posix.relative(folder, ".") || ".",
         imports: this.importsOf(root, modulesRoot, module, known),
+        workingTree,
       });
 
       files.set(posix.join(folder, "package.json"), generated.manifest);

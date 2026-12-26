@@ -183,6 +183,7 @@ export class ProcessAdapter implements ProcessAdapterInterface {
   readonly capture = capture;
   readonly runTool = runPackageTool;
   readonly self = runFactory;
+  readonly isFactoryRepository = isFactoryRepository;
 
   packageScope(project: string): string {
     const manifest: unknown = JSON.parse(readFileSync(join(project, "package.json"), "utf8"));

@@ -1,9 +1,6 @@
 import type { Workstream } from "./shared/domain/schemas/line-types.schema.ts";
 import { validatorModuleResponseSchema } from "./engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
-import { DEFAULTS as REVIEW_DEFAULTS } from "./shared/domain/schemas/review.schema.ts";
 import { join } from "node:path";
-import { RubricEntity } from "./audit/domain/entities/rubric.entity.ts";
-import { AuditAdapter } from "./audit/infrastructure/adapters/audit.adapter.ts";
 import { DecisionModelAdapter } from "./shared/infrastructure/adapters/decision-model.adapter.ts";
 import type { Validator } from "factory/sdk";
 import { ProcessEntity } from "./engineering/domain/entities/process.entity.ts";
@@ -13,9 +10,6 @@ import { CatalogAdapter } from "./engineering/infrastructure/adapters/catalog.ad
 import { PlantAdapter } from "./engineering/infrastructure/adapters/plant.adapter.ts";
 import { PlantRepositoryImplementation } from "./engineering/infrastructure/repository-implementations/plant.repository-implementation.ts";
 import { resolveConfig } from "./shared/domain/schemas/configuration.schema.ts";
-import { ArchiveWorkOrderUseCase } from "./floor/application/use-cases/archive-work-order.use-case.ts";
-import { ListBuildingWorkOrdersUseCase } from "./floor/application/use-cases/list-building-work-orders.use-case.ts";
-import { WorkOrderRepositoryImplementation } from "./floor/infrastructure/repository-implementations/work-order.repository-implementation.ts";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import * as path from "node:path";
@@ -30,20 +24,6 @@ import { RubricEvidenceAdapter } from "./inspection/infrastructure/adapters/rubr
 import type { InspectionCertificateRecordResponse } from "./inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts";
 import { DrawingProjectionRepositoryImplementation } from "./inspection/infrastructure/repository-implementations/drawing-projection.repository-implementation.ts";
 import * as paths from "./shared/infrastructure/adapters/process.adapter.ts";
-import { MaintainEquipmentUseCase } from "./maintenance/application/use-cases/maintain-equipment.use-case.ts";
-import { EquipmentInstallationService, SECTION } from "./maintenance/domain/services/equipment-installation.service.ts";
-import { SuspectProcedureService } from "./maintenance/domain/services/suspect-procedure.service.ts";
-import { EquipmentAdapter, PLACES } from "./maintenance/infrastructure/adapters/equipment.adapter.ts";
-import { EquipmentRepositoryImplementation } from "./maintenance/infrastructure/repository-implementations/equipment.repository-implementation.ts";
-import { AssessWorkOrderUseCase } from "./planning/application/use-cases/assess-work-order.use-case.ts";
-import { RecordFeedbackUseCase } from "./planning/application/use-cases/record-feedback.use-case.ts";
-import { PlanningController } from "./planning/framework/controllers/planning.controller.ts";
-import { ValidateSaga } from "./planning/framework/sagas/validate.saga.ts";
-import { DecisionJudgeAdapter } from "./planning/infrastructure/adapters/decision-judge.adapter.ts";
-import { FeedbackRepositoryImplementation } from "./planning/infrastructure/repository-implementations/feedback.repository-implementation.ts";
-import { WorkOrderAssessmentRepositoryImplementation } from "./planning/infrastructure/repository-implementations/work-order-assessment.repository-implementation.ts";
-import { NotValidatable } from "./planning/domain/exceptions/planning.exceptions.ts";
-import { LinkedPlanAdapter } from "./planning/infrastructure/adapters/linked-plan.adapter.ts";
 import { EnvironmentAdapter } from "./shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter } from "./shared/infrastructure/adapters/openspec.adapter.ts";
 import { CHANGES, DECISIONS, PROCEDURES } from "./shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
@@ -90,96 +70,26 @@ export async function listProducts(root: string) {
   }));
 }
 
-const documents = new OpenSpecAdapter(PROJECT_ROOT);
+export const documents = new OpenSpecAdapter(PROJECT_ROOT);
 const environment = new EnvironmentAdapter();
 
-const equipment = EquipmentAdapter.forProject(products,
-  (root) => indexStanding(documents.readDocuments(root, PROCEDURES), "Procedure"));
+/** The parts of the other contexts, each loaded by the first order that uses it. */
+const planning = () => import("./plant-planning.ts");
+const floor = () => import("./plant-floor.ts");
 
-const installation = new EquipmentInstallationService();
-const procedures = new SuspectProcedureService();
+type Planning = Awaited<ReturnType<typeof planning>>;
+type Floor = Awaited<ReturnType<typeof floor>>;
 
-const maintenance = new MaintainEquipmentUseCase(new EquipmentRepositoryImplementation(equipment));
-const maintainEquipment = maintenance.execute.bind(maintenance);
+export const assess = async (...given: Parameters<Planning["assess"]>) => (await planning()).assess(...given);
+export const recordFeedback = async (...given: Parameters<Planning["recordFeedback"]>) => (await planning()).recordFeedback(...given);
+export const knownOrder = async (...given: Parameters<Planning["knownOrder"]>) => (await planning()).knownOrder(...given);
+export const findings = async (...given: Parameters<Planning["findings"]>) => (await planning()).findings(...given);
+export const publishArchived = async (...given: Parameters<Planning["publishArchived"]>) => (await planning()).publishArchived(...given);
+export const archiveOrder = async (...given: Parameters<Floor["archiveOrder"]>) => (await floor()).archiveOrder(...given);
 
-export const installed = { PLACES, readInstalled: equipment.readInstalled.bind(equipment) };
-
-export const doctor = {
-  ...installed, SECTION,
-  schemaLinkHolds: equipment.schemaLinkHolds.bind(equipment),
-  unwiredGuards: equipment.unwiredGuards.bind(equipment),
-  pinnedVersion: equipment.pinnedVersion.bind(equipment),
-  withSection: installation.withSection.bind(installation),
-  run: (args: string[]) => maintainEquipment(PROJECT_ROOT, { fix: args.includes("--fix") }),
-};
-
-export const suspects = {
-  codeOf: procedures.codeOf.bind(procedures),
-  runsOf: procedures.runsOf.bind(procedures),
-  holdingsOf: equipment.holdingsOf.bind(equipment),
-  suspectsOf: procedures.suspectsOf.bind(procedures),
-};
-
-const assessment = new AssessWorkOrderUseCase(
-  new WorkOrderAssessmentRepositoryImplementation(
-    documents, DecisionJudgeAdapter.forProject(products, REVIEW_DEFAULTS), LinkedPlanAdapter.forProject(products),
-  ),
-);
-
-const validation = new ValidateSaga({
-  async processOf(root, name) {
-    const process = assessment.processName(root, name, schema.schemaNames());
-
-    return loadValidationProcess(root, process, documents.readChange(root, name)?.products);
-  },
-  validate: assessment.execute.bind(assessment),
-});
-
-export const assess = validation.execute.bind(validation);
-
-const feedback = new RecordFeedbackUseCase(new FeedbackRepositoryImplementation(documents));
-export const recordFeedback = feedback.execute.bind(feedback);
-
-export async function knownOrder(root: string, name: string) {
-  try {
-    return await assess(root, name);
-  } catch (failure) {
-    if (failure instanceof NotValidatable) return null;
-
-    throw failure;
-  }
-}
-
-export async function findings(name: string) {
-  try {
-    return (await assess(PROJECT_ROOT, name)).findings;
-  } catch (failure) {
-    if (failure instanceof NotValidatable) return [{ rule: "not-validatable", message: failure.message }];
-
-    throw failure;
-  }
-}
-
-const workOrders = new WorkOrderRepositoryImplementation(documents);
-const building = new ListBuildingWorkOrdersUseCase(workOrders);
-const listBuilding = building.execute.bind(building);
-
-export function buildingWorkOrders(root: string) {
-  return listBuilding(
-    root, (name) => knownOrder(root, name),
-    async (name) => (await schema.loadSchema(name)).definition.workstreams.length > 0,
-  );
-}
-
-const archive = new ArchiveWorkOrderUseCase(workOrders);
-export const archiveOrder = archive.execute.bind(archive);
-
-/** Archives a change in GitHub under the name `origin` and gives its issues and the address of its plan; null in a folder project. With `moving`, it is already in the archive of the folder. */
-export async function publishArchived(root: string, name: string, origin: string, moving = false): Promise<{ issues: number[]; url: string } | null> {
-  const request = { command: "artifact publish", args: [name, origin], input: {}, workingDirectory: root };
-  const { data } = moving ? await PlanningController.moveArchived(request) : await PlanningController.publishArchived(request);
-
-  return data ?? null;
+/** Nothing is being built where no change is open, so the floor is not even loaded. */
+export async function buildingWorkOrders(root: string): ReturnType<Floor["buildingWorkOrders"]> {
+  return documents.activeChanges(root).length ? (await floor()).buildingWorkOrders(root) : [];
 }
 
 export const inImplementation = async (root: string, name: string) => (await buildingWorkOrders(root)).some((order) => order.name === name);
@@ -263,10 +173,15 @@ export const sdkExpectations = expectations;
 export const sdkRuleIds = rules.ruleIds;
 
 /** The rubric evidence of one layer's examples, as `factory expect` and the layers' rubric tests measure it. */
-export function judgements(layer: string, dir: string) {
+export async function judgements(layer: string, dir: string) {
   const config = project.config.review;
   const key = environment.loadEnv(PROJECT_ROOT, runtime.environment())[config.keyVariable];
   const client = key ? new DecisionModelAdapter({ key, model: config.model }) : undefined;
+
+  const [{ RubricEntity }, { AuditAdapter }] = await Promise.all([
+    import("./audit/domain/entities/rubric.entity.ts"), import("./audit/infrastructure/adapters/audit.adapter.ts"),
+  ]);
+
   const adapter = new AuditAdapter(async () => new Map(), () => null);
 
   const rows = RubricEntity.fromDocuments(
@@ -292,7 +207,7 @@ BaseController.register({
   projectDrawings, readEvidence, digestOf, writeEvidence, certificateFiles, gaugeLayout, inImplementation,
   exampleFile, examples, expectFile, rules, test, judgementCases,
   sdkArchitecture, sdkExampleArchitecture, sdkExamples, sdkExpectations, sdkRuleIds,
-  doctor, installed, suspects, assess, recordFeedback, judgements,
+  assess, recordFeedback, judgements,
 });
 
 export const sdkValidateChange = assess;

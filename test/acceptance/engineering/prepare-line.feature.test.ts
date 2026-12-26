@@ -152,4 +152,70 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
       await steps.modulePackagesOutcome('fails naming apps/api/src/billing/package.json')
     })
   })
+
+  describe('Rule: A module\'s tests are repeated only when a file they use changes', () => {
+    // Line 76
+    test('after `nothing`, the rules of billing are `kept` and its tests are `kept`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders, neither using the other
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `nothing`
+      await steps.moduleCheckedAfter('nothing')
+      // Then the rules of billing are `kept`
+      await steps.moduleRulesAre('kept')
+      // And the tests of billing are `kept`
+      await steps.moduleTestsAre('kept')
+    })
+
+    // Line 76
+    test('after `a run of the check of orders`, the rules of billing are `kept` and its tests are `kept`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders, neither using the other
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `a run of the check of orders`
+      await steps.moduleCheckedAfter('a run of the check of orders')
+      // Then the rules of billing are `kept`
+      await steps.moduleRulesAre('kept')
+      // And the tests of billing are `kept`
+      await steps.moduleTestsAre('kept')
+    })
+
+    // Line 76
+    test('after `an edit of a source of orders`, the rules of billing are `repeated` and its tests are `kept`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders, neither using the other
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `an edit of a source of orders`
+      await steps.moduleCheckedAfter('an edit of a source of orders')
+      // Then the rules of billing are `repeated`
+      await steps.moduleRulesAre('repeated')
+      // And the tests of billing are `kept`
+      await steps.moduleTestsAre('kept')
+    })
+
+    // Line 76
+    test('after `an edit of a source of billing`, the rules of billing are `repeated` and its tests are `repeated`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders, neither using the other
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `an edit of a source of billing`
+      await steps.moduleCheckedAfter('an edit of a source of billing')
+      // Then the rules of billing are `repeated`
+      await steps.moduleRulesAre('repeated')
+      // And the tests of billing are `repeated`
+      await steps.moduleTestsAre('repeated')
+    })
+  })
 })

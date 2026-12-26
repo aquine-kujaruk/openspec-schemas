@@ -45,6 +45,9 @@ export function createSteps() {
   const vouched: string[] = [];
   const whole: LineRunParams[] = [];
   const stale: LineRunParams[] = [];
+  const moduleRuns: LineRunParams[] = [];
+  let modulePackages = false;
+  let workspaceTool = false;
   const workstreamOwners = new Map<string, string>();
   let e2e: E2eResultParams[] = [];
   let failedE2e: string | undefined;
@@ -265,6 +268,21 @@ export function createSteps() {
         return { slug: slug!, ...(outcome === "passed" || outcome === "failed" ? { outcome } : {}) };
       });
     },
+    builtChangeWithModulePackages(packages: string): void {
+      expect(["on", "off"]).toContain(packages);
+      modulePackages = packages === "on";
+    },
+    workspaceToolIs(tool: string): void {
+      expect(["installed", "missing"]).toContain(tool);
+      workspaceTool = tool === "installed";
+    },
+    moduleCheckEnds(outcome: string): void {
+      if (outcome === "passes") return;
+      const [, named] = /^fails naming (.+)$/.exec(outcome)!;
+      const file = named === "no file" ? undefined : named!;
+      moduleRuns.push({ status: 1, output: file ? `${file}: the invoice has no total` : "the check of billing ended without a word" });
+      if (file) workstreamOwners.set(file, file.includes("/domain/") ? "app-domain" : "infrastructure");
+    },
 
     // Action
     async verifyChange(): Promise<void> {
@@ -276,11 +294,13 @@ export function createSteps() {
           procedures: crossing ? (walkRuns ?? [{ slug: "local-walk" }]).map(({ slug }) => ({ slug, environments: ["local"], declined: false })) : tagged ? [{ slug: PROCEDURE, environments: [tagged], declined: probedAs === "declined" }] : [],
           review: { hasRubric: true, configured: auditConfigured, keyVariable: "OPENAI_API_KEY" },
           tickedTasks: ticked ? [{ text: ticked }] : [],
+          checkedByModule: modulePackages && workspaceTool ? [""] : [],
         },
         gauges,
         checkFailures,
         whole,
         stale,
+        modules: moduleRuns,
         workstreamOwners,
         endToEnd: failedE2e ? [{ test: failedE2e, result: "failed" }] : e2e,
         warnings: auditWarnings,
@@ -351,6 +371,12 @@ export function createSteps() {
     },
     filesWrittenIntoChange(files: string): void {
       expect([...records.evidenceFiles.keys()].filter((file) => file.startsWith("openspec/changes/"))).toHaveLength(Number(files));
+    },
+    testsProvedBy(proof: string): void {
+      const byModule = proof === "the check of each module";
+      if (!byModule) expect(proof).toBe("a run of every test");
+      expect(records.checkedModules).toEqual(byModule ? [""] : []);
+      expect(records.wholeTests).toEqual(byModule ? [] : ["unit", "integration"]);
     },
   };
 

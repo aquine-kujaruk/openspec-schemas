@@ -1,9 +1,7 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
 import { expect } from "vitest";
-import { modulePackageProject } from "../../module-packages.ts";
-
-const domainFile = "domain/entities/invoice.entity.ts";
+import { addTwoModules, INVOICE_ENTITY as domainFile, modulePackageProject } from "../../module-packages.ts";
 
 export function createSteps() {
   let project: ReturnType<typeof modulePackageProject>;
@@ -16,31 +14,7 @@ export function createSteps() {
   return {
     productWithTwoModules() {
       project = modulePackageProject();
-      for (const module of ["billing", "orders", "shared"]) project.add(module);
-
-      project.write(project.modulePath + "/shared/domain/schemas/validation.schema.ts", [
-        "export const validateSchema = (target: object, schema: { parse: (props: unknown) => object }, props: unknown) =>",
-        "  Object.assign(target, schema.parse(props));",
-      ].join("\n"));
-
-      for (const module of ["billing", "orders"]) {
-        const root = project.modulePath + "/" + module + "/";
-        project.write(root + "domain/schemas/invoice.schema.ts", [
-          'import { z } from "zod";',
-          'export const InvoiceSchema = z.object({ amount: z.number() });',
-          'export type InvoiceParams = z.input<typeof InvoiceSchema>;',
-        ].join("\n"));
-        project.write(root + domainFile, [
-          'import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";',
-          'import { InvoiceSchema, type InvoiceParams } from "../schemas/invoice.schema.ts";',
-          '',
-          'export class InvoiceEntity {',
-          '  constructor(props: InvoiceParams) {',
-          '    validateSchema(this, InvoiceSchema, props);',
-          '  }',
-          '}',
-        ].join("\n"));
-      }
+      addTwoModules(project);
     },
     somethingBroken(broken: string) {
       if (broken === "nothing is broken") return;

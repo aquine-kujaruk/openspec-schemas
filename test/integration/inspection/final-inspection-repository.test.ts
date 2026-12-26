@@ -66,6 +66,7 @@ describe("the final inspection repository", () => {
         },
         async run() { return { status: 0, output: "" }; },
         async runEach() { return []; },
+        async moduleChecks() { return []; },
         async endToEnd() { return []; },
         async findWorkstream() { return undefined; },
         async audit() { return []; },
@@ -219,4 +220,16 @@ it("looks for the owner of a file only in the product whose output names it", as
 
   expect(await inspections.findWorkstream("src/orders/order.ts", "web")).toBe("web/app-domain");
   expect(await inspections.findWorkstream("src/orders/order.ts", "admin")).toBe("admin/app-domain");
+});
+
+it("asks for the module checks of the products it is given, and gives back one run of each", async () => {
+  const adapter = new FinalInspectionAdapter("/plant", RESOURCES, new QualityCertificateFileAdapter("/plant", ORDERS, async () => []));
+  const asked = vi.spyOn(adapter, "moduleChecks").mockImplementation(async (products) =>
+    products.map((line) => ({ line, status: line === "web" ? 1 : 0, output: "" })));
+  const inspections = new FinalInspectionRepositoryImplementation(adapter);
+
+  expect(await inspections.runModuleChecks(["api", "web"])).toEqual([
+    { line: "api", status: 0, output: "" }, { line: "web", status: 1, output: "" },
+  ]);
+  expect(asked).toHaveBeenCalledWith(["api", "web"]);
 });

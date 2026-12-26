@@ -118,7 +118,7 @@ export const expect = async (args: string[]): Promise<number> => {
       console.log(`wrote ${shown}`);
     }
     if (!parsed.rubric.size) continue;
-    const samples = judgements(layer, dirname(path));
+    const samples = await judgements(layer, dirname(path));
     for (const [row, cases] of parsed.rubric) {
       for (const name of cases.keys()) {
         if (selected && selected !== row + "/" + name) continue;

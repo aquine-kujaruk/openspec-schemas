@@ -14,6 +14,8 @@ type Seed = {
   /** The products, or the project, whose whole check or generated tests fail. */
   whole: LineRunParams[];
   stale?: LineRunParams[];
+  /** What the checks of the modules answer when one fails. */
+  modules?: LineRunParams[];
   /** The workstream of each file, after its product and a colon in a change of several. */
   workstreamOwners: Map<string, string>;
   endToEnd: E2eResultParams[];
@@ -30,6 +32,9 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
   readonly certificates = new Map<string, QualityCertificateAggregate>();
   readonly findings: FindingParams[] = [];
   requested: string[] = [];
+  /** The products whose module checks ran, and the kinds of test run over a whole product. */
+  readonly checkedModules: string[] = [];
+  readonly wholeTests: string[] = [];
   auditUnavailable = false;
 
   seed(data: Seed): void {
@@ -50,8 +55,14 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
     return output ? { status: 1, output } : pass;
   }
 
-  async runTests(): Promise<ResourceRunParams> {
+  async runTests(kind: "unit" | "integration"): Promise<ResourceRunParams> {
+    this.wholeTests.push(kind);
     return pass;
+  }
+
+  async runModuleChecks(products: string[]): Promise<LineRunParams[]> {
+    this.checkedModules.push(...products);
+    return [pass, ...this.data.modules ?? []];
   }
 
   async checkFreshness(): Promise<LineRunParams[]> {

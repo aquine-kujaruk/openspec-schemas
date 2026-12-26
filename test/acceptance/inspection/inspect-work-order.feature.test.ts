@@ -1236,4 +1236,126 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('walk-web')
     })
   })
+
+  describe('Rule: Verify repeats only the module checks whose files changed', () => {
+    // Line 337
+    test('with module packages `on` and the workspace tool `installed`, the tests are proved by `the check of each module`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a product with module packages `on`
+      await steps.builtChangeWithModulePackages('on')
+      // And the workspace tool is `installed`
+      await steps.workspaceToolIs('installed')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then its unit and integration tests are proved by `the check of each module`
+      await steps.testsProvedBy('the check of each module')
+      // And the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 337
+    test('with module packages `on` and the workspace tool `missing`, the tests are proved by `a run of every test`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a product with module packages `on`
+      await steps.builtChangeWithModulePackages('on')
+      // And the workspace tool is `missing`
+      await steps.workspaceToolIs('missing')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then its unit and integration tests are proved by `a run of every test`
+      await steps.testsProvedBy('a run of every test')
+      // And the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 337
+    test('with module packages `off` and the workspace tool `installed`, the tests are proved by `a run of every test`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a product with module packages `off`
+      await steps.builtChangeWithModulePackages('off')
+      // And the workspace tool is `installed`
+      await steps.workspaceToolIs('installed')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then its unit and integration tests are proved by `a run of every test`
+      await steps.testsProvedBy('a run of every test')
+      // And the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 350
+    test('a module check that `passes` makes the change `verified`, feedback on `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a product with module packages `on`
+      await steps.builtChangeWithModulePackages('on')
+      // And the workspace tool is `installed`
+      await steps.workspaceToolIs('installed')
+      // And the check of the module billing `passes`
+      await steps.moduleCheckEnds('passes')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And feedback is raised on `nothing`
+      await steps.feedbackRaisedOn('nothing')
+    })
+
+    // Line 350
+    test('a module check that `fails naming src/billing/domain/entities/invoice.entity.ts` makes the change `not verified`, feedback on `app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a product with module packages `on`
+      await steps.builtChangeWithModulePackages('on')
+      // And the workspace tool is `installed`
+      await steps.workspaceToolIs('installed')
+      // And the check of the module billing `fails naming src/billing/domain/entities/invoice.entity.ts`
+      await steps.moduleCheckEnds('fails naming src/billing/domain/entities/invoice.entity.ts')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `app-domain`
+      await steps.feedbackRaisedOn('app-domain')
+    })
+
+    // Line 350
+    test('a module check that `fails naming src/billing/infrastructure/adapters/invoice.adapter.ts` makes the change `not verified`, feedback on `infrastructure`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a product with module packages `on`
+      await steps.builtChangeWithModulePackages('on')
+      // And the workspace tool is `installed`
+      await steps.workspaceToolIs('installed')
+      // And the check of the module billing `fails naming src/billing/infrastructure/adapters/invoice.adapter.ts`
+      await steps.moduleCheckEnds('fails naming src/billing/infrastructure/adapters/invoice.adapter.ts')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `infrastructure`
+      await steps.feedbackRaisedOn('infrastructure')
+    })
+
+    // Line 350
+    test('a module check that `fails naming no file` makes the change `not verified`, feedback on `the change`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a product with module packages `on`
+      await steps.builtChangeWithModulePackages('on')
+      // And the workspace tool is `installed`
+      await steps.workspaceToolIs('installed')
+      // And the check of the module billing `fails naming no file`
+      await steps.moduleCheckEnds('fails naming no file')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `the change`
+      await steps.feedbackRaisedOn('the change')
+    })
+  })
 })

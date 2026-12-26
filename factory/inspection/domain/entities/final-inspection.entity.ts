@@ -45,6 +45,7 @@ export class FinalInspectionEntity {
   readonly procedures!: FinalInspectionParams["procedures"];
   readonly review!: FinalInspectionParams["review"];
   readonly tickedTasks!: { text: string; workstream?: string; root?: string }[];
+  readonly checkedByModule!: string[];
 
   constructor(props: FinalInspectionParams) {
     validateSchema(this, FinalInspectionSchema, props);
@@ -174,7 +175,12 @@ export class FinalInspectionEntity {
     return workstream.upstream.some((dependency) => failed.has(dependency));
   }
 
+  /** The kinds of test a workstream runs over its whole product: none when the modules of the product prove them. */
   testKinds(workstream: WorkstreamParams): Array<Exclude<WorkstreamParams["tests"][number], "acceptance">> {
+    const { line } = WorkCenterValueObject.named(workstream.id);
+    const byModule = line === undefined ? this.checkedByModule.length > 0 : this.checkedByModule.includes(line);
+    if (byModule) return [];
+
     return workstream.tests.filter((kind) => kind !== "acceptance");
   }
 
@@ -192,7 +198,7 @@ export class FinalInspectionEntity {
     }));
   }
 
-  /** The failure of a whole check on each workstream that owns a file it names, or on the product when none does. */
+  /** The failure of a check of the product or of its modules on each workstream that owns a file it names, or on the product when none does. */
   wholeFailures(owners: string[], { line, output }: LineRunParams): CheckFailureParams[] {
     const product = this.crosses ? line : undefined;
 

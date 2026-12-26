@@ -18,6 +18,7 @@ const execution = new ProcessAdapter();
 terminal.cleanTestEnvironment();
 
 const loadPlant = () => import("./plant.ts");
+const loadMaintenance = () => import("./plant-maintenance.ts");
 // Loaded by the commands that take one, so the command says what it offers before the project installs anything.
 const loadTurns = () => Promise.all([import("./shared/framework/router/turns.ts"), import("./shared/infrastructure/adapters/turn.adapter.ts")]);
 
@@ -32,21 +33,23 @@ const host = terminal.createHost(
 
 type HandlerModule = {
   sources: Record<string, CliSource>;
+  /** The part of another context its orders use, besides what every order loads. */
+  needs?(): Promise<unknown>;
   load(): Promise<{ handler(request: CliRequest): Promise<ControllerResult> }>;
 };
 
 const modules: readonly HandlerModule[] = [
   { sources: audit, load: () => import("./audit/framework/handlers/audit.handler.ts") },
   { sources: changeControl, load: () => import("./change-control/framework/handlers/change-control.handler.ts") },
-  { sources: engineering, load: () => import("./engineering/framework/handlers/engineering.handler.ts") },
+  { sources: engineering, needs: loadMaintenance, load: () => import("./engineering/framework/handlers/engineering.handler.ts") },
   { sources: floor, load: () => import("./floor/framework/handlers/floor.handler.ts") },
-  { sources: inspection, load: () => import("./inspection/framework/handlers/inspection.handler.ts") },
-  { sources: maintenance, load: () => import("./maintenance/framework/handlers/maintenance.handler.ts") },
+  { sources: inspection, needs: loadMaintenance, load: () => import("./inspection/framework/handlers/inspection.handler.ts") },
+  { sources: maintenance, needs: loadMaintenance, load: () => import("./maintenance/framework/handlers/maintenance.handler.ts") },
   { sources: planning, load: () => import("./planning/framework/handlers/planning.handler.ts") },
   { sources: standardization, load: () => import("./standardization/framework/handlers/standardization.handler.ts") },
 ];
 
-const commands: Commands = Object.fromEntries(modules.flatMap(({ sources, load }) =>
+const commands: Commands = Object.fromEntries(modules.flatMap(({ sources, needs, load }) =>
   Object.values(sources).map(({ command, usage, product, input, uses }) => [command, {
     usage,
     product,
@@ -54,6 +57,7 @@ const commands: Commands = Object.fromEntries(modules.flatMap(({ sources, load }
     async handle(request: CliRequest) {
       const operation = async () => {
         await loadPlant();
+        await needs?.();
 
         return (await load()).handler(request);
       };
