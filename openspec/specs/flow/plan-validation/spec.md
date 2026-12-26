@@ -797,3 +797,66 @@ A product of a change runs unless its settings leave its `entry` empty, whatever
   | api, web        | api + web             | ready     | api, web |
   | api, web, admin | api, web + admin      | ready     | admin    |
   | api, web, admin | api, web + api, admin | ready     | none     |
+
+### Requirement: A change too large for one slice is split or says what makes it one
+
+`@by:person` [`@origin:2026-12-26-slices-are-counted`](https://github.com/aquine-kujaruk/openspec-schemas/issues/456)
+
+Validation SHALL report a change as not ready when, in one product it builds, its plan has 85 tasks or more or the change holds 9 delta specs or more, unless a sentence of the plan above its phases ends with `@one-slice`. A change that names fewer than two products SHALL be counted whole. In a change of several products, the tasks of a product SHALL be those of the phases that name it and its delta specs those under its folder, and the phases that name no product SHALL be counted together. The finding SHALL name what it counted. Before the approval it SHALL say to split the change or to say what makes it one, and after it only to say what makes it one, because the approval fixed the number of changes.
+
+#### Scenario Outline: a change of `<tasks>` task(s) and `<specs>` delta spec(s) whose plan `<declares>` is reported `<readiness>`
+
+- **GIVEN** a ready change made with `<schema>` whose plan has `<tasks>` task(s) and which holds `<specs>` delta spec(s) <!-- changeOfSize -->
+- **AND** its plan `<declares>` <!-- planDeclaresOneSlice -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+- **AND** `<findings>` finding(s) of the rule `change-is-one-slice` are listed <!-- oneSliceFindings -->
+
+##### Examples:
+
+  | schema        | tasks | specs | declares                                         | readiness | findings |
+  | ------------- | ----- | ----- | ------------------------------------------------ | --------- | -------- |
+  | spec-plan     | 17    | 2     | says nothing                                     | ready     | 0        |
+  | spec-plan     | 84    | 8     | says nothing                                     | ready     | 0        |
+  | spec-plan     | 85    | 2     | says nothing                                     | not ready | 1        |
+  | spec-plan     | 17    | 9     | says nothing                                     | not ready | 1        |
+  | spec-plan     | 85    | 0     | says nothing                                     | not ready | 1        |
+  | clean-backend | 201   | 14    | says nothing                                     | not ready | 1        |
+  | clean-react   | 201   | 14    | says nothing                                     | not ready | 1        |
+  | clean-backend | 201   | 14    | ends a sentence above its phases with @one-slice | ready     | 0        |
+  | clean-backend | 201   | 14    | writes @one-slice only inside a phase            | not ready | 1        |
+  | clean-backend | 201   | 14    | writes @one-slice only in a code span            | not ready | 1        |
+
+#### Scenario Outline: in a change that names `<named>`, `<tasks>` task(s) and `<specs>` delta spec(s) make it `<readiness>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **AND** a ready change that names the products `<named>` <!-- changeNamesProducts -->
+- **AND** its phases hold `<tasks>` task(s) and it holds `<specs>` delta spec(s) <!-- sizesByProduct -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+- **AND** the rule `change-is-one-slice` names `<group>` <!-- oneSliceNames -->
+
+##### Examples:
+
+  | products                                                               | named            | tasks                                     | specs                              | readiness | group      |
+  | ---------------------------------------------------------------------- | ---------------- | ----------------------------------------- | ---------------------------------- | --------- | ---------- |
+  | api with clean-backend, web with clean-react                           | api              | 90 of api                                 | 2 of api                           | not ready | api        |
+  | api with clean-backend, web with clean-react                           | api, web         | 60 of api and 60 of web                   | 5 of api and 5 of web              | ready     | nothing    |
+  | api with clean-backend, web with clean-react                           | api, web         | 90 of api and 20 of web                   | 2 of api and 2 of web              | not ready | api        |
+  | api with clean-backend, web with clean-react                           | api, web         | 20 of api and 20 of web                   | 3 of api and 9 of web              | not ready | web        |
+  | api with clean-backend, web with clean-react                           | api, web         | 40 of api, 40 of web and 90 of no product | 2 of api and 2 of web              | not ready | no product |
+  | api with clean-backend, web with clean-react, worker with clean-backend | api, web, worker | 60 of api, 60 of web and 60 of worker     | 5 of api, 5 of web and 5 of worker | ready     | nothing    |
+
+#### Scenario Outline: a change too large for one slice in a plan approved `<approved>` is told to `<advice>`
+
+- **GIVEN** a ready change made with `<schema>` whose plan has `<tasks>` task(s) and which holds `<specs>` delta spec(s) <!-- changeOfSize -->
+- **AND** the plan records its approval as `<approved>` <!-- planApproved -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the finding of the rule `change-is-one-slice` says to `<advice>` <!-- oneSliceAdvises -->
+
+##### Examples:
+
+  | schema        | tasks | specs | approved   | advice                                    |
+  | ------------- | ----- | ----- | ---------- | ----------------------------------------- |
+  | clean-backend | 201   | 14    | none       | split the change or say what makes it one |
+  | clean-backend | 201   | 14    | 2026-11-12 | say what makes it one                     |

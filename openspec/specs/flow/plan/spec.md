@@ -370,9 +370,9 @@ For each procedure setup reports as `suspect`, the plan phase SHALL find out whe
 
 ### Requirement: The person's approval is the plan's last question and shows the artifacts themselves
 
-`@by:person` [`@origin:2026-11-17-approve-then-implement`](https://github.com/aquine-kujaruk/openspec-schemas/issues/119)
+`@by:person` [`@origin:2026-12-26-approval-links-the-pieces`](https://github.com/aquine-kujaruk/openspec-schemas/issues/453)
 
-From the first proposal on, the last open question of a plan SHALL ask the person to approve it, and SHALL link the change's plan, each of its delta specs and each of its spikes, so that the person reads the artifacts and not a summary of them. An approval SHALL be recorded in the plan with its date. When an answer given with the approval picks another option than the plan proposed, the plan phase SHALL update the artifacts, SHALL NOT record the approval, and SHALL ask it again.
+From the first proposal on, the last open question of a plan SHALL ask the person to approve it, and SHALL link the change's plan, each of its delta specs and each of its spikes, so that the person reads the artifacts and not a summary of them. Where the plan is read in copies, it SHALL link the plan's copy first, then the copy of each phase and of each delta spec, and each spike, one link each. An approval SHALL be recorded in the plan with its date. When an answer given with the approval picks another option than the plan proposed, the plan phase SHALL update the artifacts, SHALL NOT record the approval, and SHALL ask it again.
 
 #### Scenario Outline: approving with `<otherAnswers>` leaves the plan `<approval>` and `<open>` open question(s)
 
@@ -402,6 +402,22 @@ From the first proposal on, the last open question of a plan SHALL ask the perso
   | 0     | 0      | 1     |
   | 2     | 0      | 3     |
   | 1     | 2      | 4     |
+
+#### Scenario Outline: read in `<language>`, the approval of a plan with `<phases>` phase(s), `<specs>` delta spec(s) and `<spikes>` spike(s) links `<pieces>` piece(s), `<first>` first
+
+- **GIVEN** a person who reads in `<language>` <!-- personReadsIn -->
+- **AND** a change whose plan has `<phases>` phase(s), with `<specs>` delta spec(s) and `<spikes>` spike(s) <!-- changeWithPhasesSpecsAndSpikes -->
+- **WHEN** the plan phase asks for the approval <!-- askApproval -->
+- **THEN** the question links `<pieces>` piece(s), `<first>` first <!-- approvalLinksPieces -->
+
+##### Examples:
+
+  | language | phases | specs | spikes | pieces | first           |
+  | -------- | ------ | ----- | ------ | ------ | --------------- |
+  | Spanish  | 0      | 0     | 0      | 1      | the plan's copy |
+  | Spanish  | 2      | 2     | 0      | 5      | the plan's copy |
+  | Spanish  | 3      | 1     | 2      | 7      | the plan's copy |
+  | English  | 2      | 2     | 0      | 3      | the plan        |
 
 ### Requirement: An approved plan goes on to the implementation in the same turn
 
@@ -514,9 +530,9 @@ When a decision of any schema's change is better seen or heard than read (a scre
 
 ### Requirement: A change that creates or renames modules discovers the domain with the person first
 
-`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+`@by:person` [`@origin:2026-12-26-module-is-a-bounded-context`](https://github.com/aquine-kujaruk/openspec-schemas/issues/466)
 
-When a change of a product that is not web creates the product's modules, adds a module or renames one, the plan phase SHALL first run a light domain discovery with the person, before it writes any module into the plan: the events of the process the product serves, the commands that cause them, the concepts that change together, and the bounded contexts they group into, each asked as a question. Each module the plan then names SHALL be one of those contexts, recorded in the plan tagged `@by:person`. The plan SHALL NOT name a module after a layer, nor carry a module the agent chose alone. A change that only works inside modules that already stand runs no discovery.
+When a change of a product that is not web creates the product's modules, adds a module or renames one, the plan phase SHALL first run a light domain discovery with the person, before it writes any module into the plan: the events of the process the product serves, the commands that cause them, the concepts that change together, and the bounded contexts they group into, each asked as a question. Each module the plan then names SHALL be one of those contexts, a part of the domain with its own words, recorded in the plan tagged `@by:person`. The plan SHALL NOT name a module after a layer, after who acts in it, after a page or a screen of a client, or after how a part runs, nor carry a module the agent chose alone. A page of a client SHALL NOT be, by that alone, a module of a server. A change that only works inside modules that already stand runs no discovery.
 
 #### Scenario Outline: a change that `<intention>` runs `<discovery>` and records its modules `<recorded>`
 
@@ -532,6 +548,39 @@ When a change of a product that is not web creates the product's modules, adds a
   | starts a product with no module yet               | the events, the commands, the concepts and the contexts | each one tagged @by:person |
   | splits the module framework into its contexts     | the events, the commands, the concepts and the contexts | each one tagged @by:person |
   | adds a use case to the standing module desk       | nothing                                              | not at all                   |
+
+#### Scenario Outline: a module proposed for `<reason>` is `<outcome>`
+
+- **GIVEN** an intention that starts a server with no module yet <!-- intentionStartingServer -->
+- **WHEN** a module is proposed for `<reason>` <!-- moduleProposedFor -->
+- **THEN** the plan's instruction and the plan skill have it `<outcome>` <!-- guidanceHasModule -->
+
+##### Examples:
+
+  | reason                                              | outcome                                      |
+  | --------------------------------------------------- | -------------------------------------------- |
+  | a context the discovery found with the person       | recorded as a module                         |
+  | who acts in it: a person, a role, an agent, a model | refused: an actor sits behind a port         |
+  | a page of the client that shows it                  | refused: a page alone is no module           |
+  | how a part runs: slowly, or with a model            | refused: how a part runs is no context       |
+  | a layer                                             | refused: every module holds the layers       |
+
+#### Scenario Outline: in a change of `<products>`, the server is cut by `<server>` and the client by `<client>`
+
+- **GIVEN** an intention whose change names `<products>` and creates their modules <!-- intentionCreatingModulesOf -->
+- **WHEN** the plan phase writes the plan <!-- planWritten -->
+- **THEN** each server is cut by `<server>` <!-- serverCutBy -->
+- **AND** each web client is cut by `<client>` <!-- clientCutBy -->
+
+##### Examples:
+
+  | products                                   | server                        | client                |
+  | ------------------------------------------ | ----------------------------- | --------------------- |
+  | a server alone                             | its bounded contexts          | nothing               |
+  | a server and a web client                  | its bounded contexts          | its families of views |
+  | several servers                            | the bounded contexts of each  | nothing               |
+  | a server and an app the package has no schema for | its bounded contexts   | nothing               |
+  | a web client alone                         | nothing                       | its families of views |
 
 ### Requirement: Each session works its change in a worktree of its own
 
@@ -862,3 +911,183 @@ When two or more of the products a change names run, its plan SHALL carry proced
   | ------------------------------ | --------------------------------------------------------------- |
   | a call                         | from what starts it to what it leaves in the last product       |
   | an event, a queue, a schedule  | waiting for its effect, with where it is seen and how long to wait |
+
+### Requirement: The flow instruction says that a plan is read in its pieces
+
+`@by:person` [`@origin:2026-12-26-approval-links-the-pieces`](https://github.com/aquine-kujaruk/openspec-schemas/issues/453)
+
+The flow instruction the package installs SHALL tell the agent that each line of `factory artifact read` names a text and the copy that translates it, and that the plan of a change comes as one copy for what the plan says, one for each phase and one for each delta spec. It SHALL tell the agent to leave the links between the copies of one plan as they are written, and to show the person the plan's copy first with one link to each other piece, never one file that holds them all.
+
+#### Scenario: the flow instruction hands a plan over by piece
+
+- **GIVEN** the flow instruction the package installs <!-- installedFlowInstruction -->
+- **WHEN** the instruction is read <!-- readFlowInstruction -->
+- **THEN** it says that each line names a text and the copy that translates it <!-- instructionSaysLineNamesTextAndCopy -->
+- **AND** it says that a plan comes as a copy for the plan, one for each phase and one for each delta spec <!-- instructionSaysPlanInPieces -->
+- **AND** it says to leave the links between the copies of one plan as written <!-- instructionSaysKeepPieceLinks -->
+- **AND** it says to link the plan's copy first and never one file that holds them all <!-- instructionSaysPlanFirst -->
+
+### Requirement: A question is written in the words of what the person will see
+
+`@by:person` [`@origin:2026-12-26-ask-and-close-plainly`](https://github.com/aquine-kujaruk/openspec-schemas/issues/463)
+
+The schema's question policy SHALL tell the agent to write each open question in the words of what the person will see or get, so that someone who has not followed the work understands it, and never to name in it a change, a slug, a folder or the order of the build. It SHALL say that what is built first, what a change or a file is called and where a refactor lives are the agent's to decide and record. It SHALL say that an answer the person gave only to go on is not an answer, and that the question is written again.
+
+#### Scenario Outline: under `<schema>`, a decision about `<about>` is `<outcome>`
+
+- **GIVEN** a schema `<schema>`, whose question policy is `ask-on-commitment` <!-- schemaWithPolicy -->
+- **WHEN** the plan phase meets a decision about `<about>` <!-- planPhaseMeetsDecision -->
+- **THEN** the policy has it `<outcome>` <!-- policyHasIt -->
+
+##### Examples:
+
+  | schema        | about                                     | outcome                                      |
+  | ------------- | ----------------------------------------- | -------------------------------------------- |
+  | spec-plan     | a behaviour the person will see           | asked in the words of what they will see     |
+  | clean-backend | a behaviour the person will see           | asked in the words of what they will see     |
+  | clean-react   | a behaviour the person will see           | asked in the words of what they will see     |
+  | spec-plan     | which change is built first               | decided by the agent and recorded            |
+  | spec-plan     | what a change, a folder or a file is called | decided by the agent and recorded          |
+  | spec-plan     | where a refactor lives                    | decided by the agent and recorded            |
+
+#### Scenario Outline: a question that `<fault>` is `<remedy>`
+
+- **GIVEN** a schema `<schema>`, whose question policy is `ask-on-commitment` <!-- schemaWithPolicy -->
+- **WHEN** a question for the person `<fault>` <!-- questionHasFault -->
+- **THEN** the policy has it `<remedy>` <!-- policyRemedies -->
+
+##### Examples:
+
+  | schema    | fault                                        | remedy        |
+  | --------- | -------------------------------------------- | ------------- |
+  | spec-plan | names a change by its name or its number     | written again |
+  | spec-plan | names a slug or a folder                     | written again |
+  | spec-plan | was answered by the person only to go on     | written again |
+
+### Requirement: Deciding with the person, the agent resolves their doubts and closes what it proposes
+
+`@by:person` [`@origin:2026-12-26-ask-and-close-plainly`](https://github.com/aquine-kujaruk/openspec-schemas/issues/463)
+
+The plan skill SHALL tell the agent, whenever it decides something with the person, to list back each doubt they raise with how it is resolved before it asks anything new, and never to use an earlier agreement of theirs as a premise against what they want now, but to say what was agreed and ask whether it still stands. It SHALL tell the agent, when the person asks to close a design, to state each rule as a fact with its evidence and the prior art it comes from, to measure a doubtful rule before stating it, and to say where the person's idea fails. It SHALL tell the agent to give, for each way its own proposal can fail, the rule that prevents it or says what happens then, and to leave open only what it could not verify.
+
+#### Scenario Outline: when the person `<does>`, the plan skill has the agent `<respond>`
+
+- **GIVEN** the plan skill the package installs <!-- planSkill -->
+- **WHEN** the person `<does>` while deciding with the agent <!-- personDoes -->
+- **THEN** the skill has the agent `<respond>` <!-- skillHasAgent -->
+
+##### Examples:
+
+  | does                                                  | respond                                                                    |
+  | ----------------------------------------------------- | -------------------------------------------------------------------------- |
+  | answers with several doubts                           | list each doubt with how it is resolved before asking anything new         |
+  | wants now what an earlier agreement of theirs excludes | say what was agreed and ask whether it still stands                       |
+  | asks to close a design                                | state each rule as a fact, with its evidence and its prior art             |
+  | proposes an idea the evidence does not support        | say where the idea fails and by how much                                   |
+
+#### Scenario Outline: a point of the agent's own proposal that `<state>` is written as `<written>`
+
+- **GIVEN** the plan skill the package installs <!-- planSkill -->
+- **WHEN** a point of the agent's own proposal `<state>` <!-- proposalPoint -->
+- **THEN** the skill has it written as `<written>` <!-- pointWrittenAs -->
+
+##### Examples:
+
+  | state                              | written                                              |
+  | ---------------------------------- | ---------------------------------------------------- |
+  | can fail and a rule prevents it    | the rule that prevents it                            |
+  | can fail and no rule prevents it   | the rule that says what happens then                 |
+  | could not be verified              | an open point that says what would verify it         |
+  | rests on a doubtful rule           | the rule, measured before it is stated               |
+
+### Requirement: An approved change goes on to its result without a question between phases
+
+`@by:person` [`@origin:2026-12-26-ask-and-close-plainly`](https://github.com/aquine-kujaruk/openspec-schemas/issues/463)
+
+The flow instruction the package installs SHALL tell the agent that, once the person approves a plan, the change is carried through implementation, verification, archive and the delivery the project's own rules give it without asking between phases, and that the agent goes back to the person only with what a skill sends to them. The archive skill SHALL describe itself as used when a change is verified, and not only when the person asks.
+
+#### Scenario Outline: after `<phase>` of an approved change, the agent goes on to `<next>` and asks `<asked>` question(s)
+
+- **GIVEN** the flow instruction the package installs <!-- installedFlowInstruction -->
+- **WHEN** an approved change ends `<phase>` <!-- approvedChangeEnds -->
+- **THEN** the agent goes on to `<next>` <!-- agentGoesOnTo -->
+- **AND** it asks the person `<asked>` question(s) about going on <!-- questionsAboutGoingOn -->
+
+##### Examples:
+
+  | phase              | next                                       | asked |
+  | ------------------ | ------------------------------------------ | ----- |
+  | its approval       | the implementation                         | 0     |
+  | its implementation | the verification                           | 0     |
+  | its verification   | the archive                                | 0     |
+  | its archive        | the delivery the project's own rules give  | 0     |
+
+### Requirement: A correction changes its origin, never a private memory
+
+`@by:person` [`@origin:2026-12-26-corrections-change-the-origin`](https://github.com/aquine-kujaruk/openspec-schemas/issues/460)
+
+The flow instruction the package installs SHALL tell the agent to keep nothing about the project, or about how to work in it, in a private memory of its own. It SHALL tell the agent that a correction from the person changes its origin: the package when the correction would hold in any project, as a line in the project's list of requests for the package or, in the package's own repository, as a change; and the project's decisions, procedures or own instructions when it is a fact of that project. It SHALL say that the project's rules win where a private note disagrees with them.
+
+#### Scenario Outline: a correction that holds in `<holds>`, given in `<where>`, goes to `<origin>`
+
+- **GIVEN** the flow instruction the package installs <!-- installedFlowInstruction -->
+- **WHEN** the person corrects the agent in `<where>` on something that holds in `<holds>` <!-- personCorrectsAgent -->
+- **THEN** the instruction sends the correction to `<origin>` <!-- correctionGoesTo -->
+- **AND** it keeps it out of a private memory <!-- correctionKeptOutOfMemory -->
+
+##### Examples:
+
+  | holds        | where                               | origin                                                           |
+  | ------------ | ----------------------------------- | ---------------------------------------------------------------- |
+  | any project  | a project that installs the package | a line in the project's list of requests for the package         |
+  | any project  | the package's own repository        | a change of the package                                          |
+  | this project | a project that installs the package | the project's decisions, procedures or instructions, by a change |
+  | this project | the package's own repository        | the project's decisions, procedures or instructions, by a change |
+
+#### Scenario Outline: a private note that `<relation>` the project's rules leaves the agent following `<followed>`
+
+- **GIVEN** the flow instruction the package installs <!-- installedFlowInstruction -->
+- **WHEN** an agent holds a private note that `<relation>` the project's rules <!-- agentHoldsPrivateNote -->
+- **THEN** the instruction has it follow `<followed>` <!-- agentFollows -->
+
+##### Examples:
+
+  | relation        | followed            |
+  | --------------- | ------------------- |
+  | disagrees with  | the project's rules |
+  | agrees with     | the project's rules |
+
+### Requirement: The slices of an intention are counted before anything is written
+
+`@by:person` [`@origin:2026-12-26-slices-are-counted`](https://github.com/aquine-kujaruk/openspec-schemas/issues/456)
+
+Before it opens a change or writes an artifact, the plan phase SHALL count the slices of the intention and SHALL tell the person the count, naming each slice by what it delivers. A slice SHALL be a functionality that can be delivered and used by itself, across the products it needs. One slice SHALL be one change, and several slices SHALL be several linked changes, whatever number of plans the person asked for. When validation reports a change too large for one slice, the plan phase SHALL split it, or SHALL say in its plan what it delivers by itself.
+
+#### Scenario Outline: asked for `<asked>` over an intention of `<slices>` slice(s), the plan phase tells the person `<told>` and opens `<opened>` change(s)
+
+- **GIVEN** an intention of `<slices>` slice(s), for which the person asks `<asked>` <!-- intentionOfSlices -->
+- **WHEN** the plan phase takes it to the person <!-- planPhaseTakesIntention -->
+- **THEN** the person is told `<told>` before any artifact is written <!-- personIsToldCount -->
+- **AND** `<opened>` change(s) are opened for it <!-- changesOpenedFor -->
+
+##### Examples:
+
+  | asked                                   | slices | told                                    | opened |
+  | --------------------------------------- | ------ | --------------------------------------- | ------ |
+  | a plan                                  | 1      | one change                              | 1      |
+  | a plan                                  | 3      | three changes, each by what it delivers | 3      |
+  | three plans                             | 1      | one change                              | 1      |
+  | a plan that crosses a server and a client | 1    | one change                              | 1      |
+
+#### Scenario Outline: a change that validation finds too large, `<approved>`, is answered by `<answer>`
+
+- **GIVEN** a change that validation reports under the rule `change-is-one-slice`, `<approved>` <!-- changeFoundTooLarge -->
+- **WHEN** the plan phase fixes the finding <!-- planPhaseFixesFinding -->
+- **THEN** it answers by `<answer>` <!-- findingAnsweredBy -->
+
+##### Examples:
+
+  | approved         | answer                                                                     |
+  | ---------------- | -------------------------------------------------------------------------- |
+  | not yet approved | splitting it into linked changes, or saying in the plan what makes it one  |
+  | already approved | saying in the plan what makes it one                                       |

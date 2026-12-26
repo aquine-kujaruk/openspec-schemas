@@ -110,6 +110,15 @@ export function createSteps() {
   const walkFindings = (findings: VerdictParams["findings"], said: RegExp) =>
     findings.filter(({ rule }) => rule === "crossing-walked").map(({ message }) => said.exec(message)?.[1]);
 
+  /** What validation found under the rule that a change is one slice. */
+  const oneSlice = () => verdict!.findings.filter(({ rule }) => rule === "change-is-one-slice").map(({ message }) => message);
+
+  /** A phase of `count` tasks, the last one its verifying command, each of the others naming `workstream` when one is given. */
+  const phaseOf = (count: number, workstream?: string) => [
+    ...Array.from({ length: count - 1 }, (_, n) => `${workstream ? `${workstream}: ` : ""}write \`Step${n + 1}UseCase\``),
+    verify,
+  ];
+
   /** What the plan and its first phase tell in prose. */
   const prose = { plan: "", phase: "" };
 
@@ -446,6 +455,37 @@ export function createSteps() {
       if (walks !== "none")
         for (const [index, proved] of walks.split(" + ").entries()) procedures.push(walkOf(`local-walk-${index + 1}`, list(proved).join(",")));
     },
+    // A change of one group: one phase of that many tasks, and that many delta specs or, with none, the mark that it changes no behaviour.
+    async changeOfSize(schema: string, tasks: string, specs: string): Promise<void> {
+      made = schema;
+      const named = (await loadSchema(made)).definition.workstreams.length ? "app-domain" : undefined;
+      phaseTasks = phaseOf(Number(tasks), named);
+      laterPhases = [];
+      specCount = Number(specs);
+      noBehaviour = specCount === 0;
+    },
+    planDeclaresOneSlice(declares: string): void {
+      const sentence = "It renames the orders across the product, which is delivered and used by itself. @one-slice";
+      const places: Record<string, () => void> = {
+        "says nothing": () => {},
+        "ends a sentence above its phases with @one-slice": () => void (prose.plan = sentence),
+        "writes @one-slice only inside a phase": () => void (prose.phase = sentence),
+        "writes @one-slice only in a code span": () => void (prose.plan = "A change that is one thing ends that sentence with `@one-slice`."),
+      };
+      expect(places[declares], declares).toBeDefined();
+      places[declares]!();
+    },
+    // The sizes of a change by product: `90 of api and 20 of web`, and `of no product` for the phases that name none.
+    sizesByProduct(tasks: string, specs: string): void {
+      const sizes = (text: string) => [...text.matchAll(/(\d+) of (no product|[a-z][a-z0-9-]*)/g)].map((m) => [m[2]!, Number(m[1])] as const);
+      const several = products.length > 1;
+      const phases = sizes(tasks).map(([of, count]) => phaseOf(count, of === "no product" ? undefined : `${several ? `${of}/` : ""}app-domain`));
+      phaseTasks = phases[0]!;
+      laterPhases = phases.slice(1);
+      specCount = 0;
+      for (const [of, count] of sizes(specs))
+        for (let n = 0; n < count; n++) extraSpecs[`${several ? `${of}/` : ""}orders/use-case-${n}/spec.md`] = "## ADDED Requirements\n";
+    },
 
     // Action
     async validateChange(): Promise<void> {
@@ -496,6 +536,25 @@ export function createSteps() {
     },
     productsProvedAlone(alone: string): void {
       expect(walkFindings(verdict!.advice, /every walk of (\S+) names it alone/)).toEqual(list(alone));
+    },
+    oneSliceFindings(findings: string): void {
+      const found = oneSlice();
+      expect(found, found.join("\n")).toHaveLength(Number(findings));
+      for (const message of found) expect(message).toMatch(/ha(?:s|ve) \d+ task\(s\) and (?:\d+ delta spec\(s\)|no delta spec)/);
+    },
+    oneSliceNames(group: string): void {
+      const said = group === "nothing" ? [] : [expect.stringContaining(group === "no product" ? "name no product" : `in the product ${group}:`)];
+      expect(oneSlice()).toEqual(said);
+    },
+    oneSliceAdvises(advice: string): void {
+      const [message, ...more] = oneSlice();
+      expect(more).toEqual([]);
+      expect(message).toContain("with `@one-slice`");
+      if (advice === "split the change or say what makes it one") expect(message).toContain("split the change into linked changes");
+      else if (advice === "say what makes it one") {
+        expect(message).toContain("the approval fixed how many changes there are");
+        expect(message).not.toContain("split");
+      } else throw new Error(`unknown advice: ${advice}`);
     },
   };
 }

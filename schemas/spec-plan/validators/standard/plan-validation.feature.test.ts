@@ -2974,4 +2974,302 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.productsProvedAlone('none')
     })
   })
+
+  describe('Rule: A change too large for one slice is split or says what makes it one', () => {
+    // Line 692
+    test('a change of `17` task(s) and `2` delta spec(s) whose plan `says nothing` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `spec-plan` whose plan has `17` task(s) and which holds `2` delta spec(s)
+      await steps.changeOfSize('spec-plan', '17', '2')
+      // And its plan `says nothing`
+      await steps.planDeclaresOneSlice('says nothing')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `0` finding(s) of the rule `change-is-one-slice` are listed
+      await steps.oneSliceFindings('0')
+    })
+
+    // Line 692
+    test('a change of `84` task(s) and `8` delta spec(s) whose plan `says nothing` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `spec-plan` whose plan has `84` task(s) and which holds `8` delta spec(s)
+      await steps.changeOfSize('spec-plan', '84', '8')
+      // And its plan `says nothing`
+      await steps.planDeclaresOneSlice('says nothing')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `0` finding(s) of the rule `change-is-one-slice` are listed
+      await steps.oneSliceFindings('0')
+    })
+
+    // Line 692
+    test('a change of `85` task(s) and `2` delta spec(s) whose plan `says nothing` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `spec-plan` whose plan has `85` task(s) and which holds `2` delta spec(s)
+      await steps.changeOfSize('spec-plan', '85', '2')
+      // And its plan `says nothing`
+      await steps.planDeclaresOneSlice('says nothing')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `change-is-one-slice` are listed
+      await steps.oneSliceFindings('1')
+    })
+
+    // Line 692
+    test('a change of `17` task(s) and `9` delta spec(s) whose plan `says nothing` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `spec-plan` whose plan has `17` task(s) and which holds `9` delta spec(s)
+      await steps.changeOfSize('spec-plan', '17', '9')
+      // And its plan `says nothing`
+      await steps.planDeclaresOneSlice('says nothing')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `change-is-one-slice` are listed
+      await steps.oneSliceFindings('1')
+    })
+
+    // Line 692
+    test('a change of `85` task(s) and `0` delta spec(s) whose plan `says nothing` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `spec-plan` whose plan has `85` task(s) and which holds `0` delta spec(s)
+      await steps.changeOfSize('spec-plan', '85', '0')
+      // And its plan `says nothing`
+      await steps.planDeclaresOneSlice('says nothing')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `change-is-one-slice` are listed
+      await steps.oneSliceFindings('1')
+    })
+
+    // Line 692
+    test('a change of `201` task(s) and `14` delta spec(s) whose plan `says nothing` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `clean-backend` whose plan has `201` task(s) and which holds `14` delta spec(s)
+      await steps.changeOfSize('clean-backend', '201', '14')
+      // And its plan `says nothing`
+      await steps.planDeclaresOneSlice('says nothing')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `change-is-one-slice` are listed
+      await steps.oneSliceFindings('1')
+    })
+
+    // Line 692
+    test('a change of `201` task(s) and `14` delta spec(s) whose plan `says nothing` is reported `not ready` #2', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `clean-react` whose plan has `201` task(s) and which holds `14` delta spec(s)
+      await steps.changeOfSize('clean-react', '201', '14')
+      // And its plan `says nothing`
+      await steps.planDeclaresOneSlice('says nothing')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `change-is-one-slice` are listed
+      await steps.oneSliceFindings('1')
+    })
+
+    // Line 692
+    test('a change of `201` task(s) and `14` delta spec(s) whose plan `ends a sentence above its phases with @one-slice` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `clean-backend` whose plan has `201` task(s) and which holds `14` delta spec(s)
+      await steps.changeOfSize('clean-backend', '201', '14')
+      // And its plan `ends a sentence above its phases with @one-slice`
+      await steps.planDeclaresOneSlice('ends a sentence above its phases with @one-slice')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `0` finding(s) of the rule `change-is-one-slice` are listed
+      await steps.oneSliceFindings('0')
+    })
+
+    // Line 692
+    test('a change of `201` task(s) and `14` delta spec(s) whose plan `writes @one-slice only inside a phase` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `clean-backend` whose plan has `201` task(s) and which holds `14` delta spec(s)
+      await steps.changeOfSize('clean-backend', '201', '14')
+      // And its plan `writes @one-slice only inside a phase`
+      await steps.planDeclaresOneSlice('writes @one-slice only inside a phase')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `change-is-one-slice` are listed
+      await steps.oneSliceFindings('1')
+    })
+
+    // Line 692
+    test('a change of `201` task(s) and `14` delta spec(s) whose plan `writes @one-slice only in a code span` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `clean-backend` whose plan has `201` task(s) and which holds `14` delta spec(s)
+      await steps.changeOfSize('clean-backend', '201', '14')
+      // And its plan `writes @one-slice only in a code span`
+      await steps.planDeclaresOneSlice('writes @one-slice only in a code span')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `change-is-one-slice` are listed
+      await steps.oneSliceFindings('1')
+    })
+
+    // Line 712
+    test('in a change that names `api`, `90 of api` task(s) and `2 of api` delta spec(s) make it `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api`
+      await steps.changeNamesProducts('api')
+      // And its phases hold `90 of api` task(s) and it holds `2 of api` delta spec(s)
+      await steps.sizesByProduct('90 of api', '2 of api')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And the rule `change-is-one-slice` names `api`
+      await steps.oneSliceNames('api')
+    })
+
+    // Line 712
+    test('in a change that names `api, web`, `60 of api and 60 of web` task(s) and `5 of api and 5 of web` delta spec(s) make it `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its phases hold `60 of api and 60 of web` task(s) and it holds `5 of api and 5 of web` delta spec(s)
+      await steps.sizesByProduct('60 of api and 60 of web', '5 of api and 5 of web')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And the rule `change-is-one-slice` names `nothing`
+      await steps.oneSliceNames('nothing')
+    })
+
+    // Line 712
+    test('in a change that names `api, web`, `90 of api and 20 of web` task(s) and `2 of api and 2 of web` delta spec(s) make it `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its phases hold `90 of api and 20 of web` task(s) and it holds `2 of api and 2 of web` delta spec(s)
+      await steps.sizesByProduct('90 of api and 20 of web', '2 of api and 2 of web')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And the rule `change-is-one-slice` names `api`
+      await steps.oneSliceNames('api')
+    })
+
+    // Line 712
+    test('in a change that names `api, web`, `20 of api and 20 of web` task(s) and `3 of api and 9 of web` delta spec(s) make it `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its phases hold `20 of api and 20 of web` task(s) and it holds `3 of api and 9 of web` delta spec(s)
+      await steps.sizesByProduct('20 of api and 20 of web', '3 of api and 9 of web')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And the rule `change-is-one-slice` names `web`
+      await steps.oneSliceNames('web')
+    })
+
+    // Line 712
+    test('in a change that names `api, web`, `40 of api, 40 of web and 90 of no product` task(s) and `2 of api and 2 of web` delta spec(s) make it `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react')
+      // And a ready change that names the products `api, web`
+      await steps.changeNamesProducts('api, web')
+      // And its phases hold `40 of api, 40 of web and 90 of no product` task(s) and it holds `2 of api and 2 of web` delta spec(s)
+      await steps.sizesByProduct('40 of api, 40 of web and 90 of no product', '2 of api and 2 of web')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And the rule `change-is-one-slice` names `no product`
+      await steps.oneSliceNames('no product')
+    })
+
+    // Line 712
+    test('in a change that names `api, web, worker`, `60 of api, 60 of web and 60 of worker` task(s) and `5 of api, 5 of web and 5 of worker` delta spec(s) make it `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the project declares the products `api with clean-backend, web with clean-react, worker with clean-backend`
+      await steps.projectDeclaresProducts('api with clean-backend, web with clean-react, worker with clean-backend')
+      // And a ready change that names the products `api, web, worker`
+      await steps.changeNamesProducts('api, web, worker')
+      // And its phases hold `60 of api, 60 of web and 60 of worker` task(s) and it holds `5 of api, 5 of web and 5 of worker` delta spec(s)
+      await steps.sizesByProduct('60 of api, 60 of web and 60 of worker', '5 of api, 5 of web and 5 of worker')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And the rule `change-is-one-slice` names `nothing`
+      await steps.oneSliceNames('nothing')
+    })
+
+    // Line 729
+    test('a change too large for one slice in a plan approved `none` is told to `split the change or say what makes it one`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `clean-backend` whose plan has `201` task(s) and which holds `14` delta spec(s)
+      await steps.changeOfSize('clean-backend', '201', '14')
+      // And the plan records its approval as `none`
+      await steps.planApproved('none')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the finding of the rule `change-is-one-slice` says to `split the change or say what makes it one`
+      await steps.oneSliceAdvises('split the change or say what makes it one')
+    })
+
+    // Line 729
+    test('a change too large for one slice in a plan approved `2026-11-12` is told to `say what makes it one`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change made with `clean-backend` whose plan has `201` task(s) and which holds `14` delta spec(s)
+      await steps.changeOfSize('clean-backend', '201', '14')
+      // And the plan records its approval as `2026-11-12`
+      await steps.planApproved('2026-11-12')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the finding of the rule `change-is-one-slice` says to `say what makes it one`
+      await steps.oneSliceAdvises('say what makes it one')
+    })
+  })
 })

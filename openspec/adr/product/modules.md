@@ -23,3 +23,11 @@ In a product whose configuration turns `modulePackages` on, every module SHALL b
 A plan of a web product that creates, adds or renames modules SHALL first ask the person for the page map: the pages, what each one shows and lets the person do, and which pages show the same data. Each module SHALL be one family of views over the same data, named after what those views show. The shell, the router and the notices SHALL live in `shared`. The plan SHALL NOT cut one module for the whole app.
 
 **Why** One module for the whole app grew into a single overview call and one controller that every page shared, so a failure in one section broke every page. A frontend's natural seam is the data its views share, not the events of a backend process.
+
+### Decision: module-is-a-bounded-context · A module of a server is a bounded context of the domain
+
+[@origin:2026-12-26-module-is-a-bounded-context](https://github.com/aquine-kujaruk/openspec-schemas/issues/466) @applies:schemas,phases @enforced:plan-instruction,plan-skill @by:person
+
+A module of a product that is not web SHALL be a bounded context of the domain, agreed with the person in the discovery. It SHALL NOT be named after who acts in it, after a page or a screen of a client, or after how a part runs. A page of a client SHALL NOT be, by that alone, a module of a server.
+
+**Why** The person, 2026-12-26: a module is something of the domain. A product cut by actors and pages has no place for what two pages share, and every new page asks for a new module. A bounded context is where a model applies and its language holds (Evans, *Domain-Driven Design*, ch. 14).

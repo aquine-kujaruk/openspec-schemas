@@ -376,7 +376,7 @@ describe("Rule: Each answer updates the artifacts at once", () => {
 // Spec flow/plan: Requirement "An intention with several parts is decided in one session before any change opens".
 describe("Rule: An intention with several parts is decided in one session before any change opens", () => {
   const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
-  const chooseSchema = skill.split("\n").find((line) => line.startsWith("3. Choose the schema.")) ?? "";
+  const chooseSchema = skill.split("\n").find((line) => line.startsWith("3. Count the slices")) ?? "";
   const severalParts = skill.slice(skill.indexOf("When the intention has several parts to resolve"), skill.indexOf("4. Open the change"));
 
   it("an intention with the parts `a bug, a redesign, tests and telemetry` is decided in `1` session(s) and opens `4` change(s) linked to `the same synthesis`", () => {
@@ -403,7 +403,7 @@ describe("Rule: An intention with several parts is decided in one session before
 // Spec flow/plan: Requirement "A change is opened with the schema its intention calls for".
 describe("Rule: A change is opened with the schema its intention calls for", () => {
   const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
-  const choice = skill.slice(skill.indexOf("3. Choose the schema."), skill.indexOf("4. Open the change"));
+  const choice = skill.slice(skill.indexOf("3. Count the slices"), skill.indexOf("4. Open the change"));
 
   it.each([
     ["add a behaviour to the service", "clean-cli", "Pick the one whose use covers the intention."],
@@ -442,6 +442,42 @@ describe("Rule: The approval fixes the scenarios and the number of changes", () 
   ])("the approval fixes `%s`", (_fixed, sentences) => {
     for (const sentence of sentences) expect(skill).toContain(sentence);
     expect(planInstruction()).toContain("It fixes the scenarios, which are what done means, and how many changes there are.");
+  });
+});
+
+// Spec flow/plan: Requirement "The slices of an intention are counted before anything is written".
+describe("Rule: The slices of an intention are counted before anything is written", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const step = (n: number) => skill.split("\n").find((line) => line.startsWith(`${n}. `)) ?? "";
+  const counted = step(3);
+  const instruction = planInstruction();
+
+  it("the count opens the step that decides how many changes there are", () => {
+    expect(counted).toMatch(/^3\. Count the slices of the intention before you open a change or write an artifact, and tell the person the count, naming each slice by what it delivers\./);
+    expect(instruction).toContain("Count them before you write anything and tell the person the count, naming each by what it delivers");
+  });
+
+  it.each([
+    ["a plan", "1", "one change", "1", ["One slice is one change"]],
+    ["a plan", "3", "three changes, each by what it delivers", "3", ["naming each slice by what it delivers", "several slices are several linked changes, also when the person asked for one plan"]],
+    ["three plans", "1", "one change", "1", ["one slice is one change also when they asked for several"]],
+    ["a plan that crosses a server and a client", "1", "one change", "1", [
+      "A slice is a functionality that can be delivered and used by itself, across the products it needs",
+      "Cut by functionality, never by product",
+    ]],
+  ])("asked for `%s` over an intention of `%s` slice(s), the plan phase tells the person `%s` and opens `%s` change(s)", (_asked, _slices, _told, _opened, sentences) => {
+    for (const sentence of sentences) expect(counted).toContain(sentence);
+    expect(counted).toContain("it is what this skill calls a part");
+    expect(instruction).toContain("each is a slice, a functionality that can be delivered and used by itself, across the products it needs, and one slice is one change, whatever number of plans the person asked for");
+  });
+
+  it.each([
+    ["not yet approved", "splitting it into linked changes, or saying in the plan what makes it one", "While the plan is not approved, split the change into linked changes, each a slice, or end the sentence of the plan, above its phases, that says what the change delivers by itself with `@one-slice`."],
+    ["already approved", "saying in the plan what makes it one", "Once the plan is approved the number of changes no longer moves, so only that sentence answers it."],
+  ])("a change that validation finds too large, `%s`, is answered by `%s`", (_approved, _answer, sentence) => {
+    expect(step(13)).toContain("A finding of the rule `change-is-one-slice` says the change is too large for one slice: in one product, its plan has 85 tasks or more or the change holds 9 delta specs or more.");
+    expect(step(13)).toContain(sentence);
+    expect(instruction).toContain("Validation reports a change not ready when, in one product, its plan has 85 tasks or more or the change holds 9 delta specs or more: split it into linked changes, or end the sentence of the plan, above its phases, that says what it delivers by itself with `@one-slice`. Once the plan is approved, only that sentence answers it.");
   });
 });
 
@@ -577,5 +613,297 @@ describe("Rule: What the probes observed is handed to the implementation", () =>
     // no list waits to be filled: a plan with nothing observed has no place that says so
     expect(planInstruction()).not.toContain("under Findings");
     expect(planInstruction()).toContain("no list of decisions or findings");
+  });
+});
+
+// Spec flow/plan: Requirement "The flow instruction says that a plan is read in its pieces".
+describe("Rule: The flow instruction says that a plan is read in its pieces", () => {
+  const instruction = readFileSync(new URL("../../../schemas/shared/instructions/flow.md", import.meta.url), "utf8");
+  const shown = instruction.split("\n\n").find((paragraph) => paragraph.startsWith("Before you show the person an artifact of `openspec/`")) ?? "";
+
+  it("the flow instruction hands a plan over by piece", () => {
+    expect(shown).toContain("Each line it prints names a text and, after `->`, the copy that translates it.");
+    expect(shown).toContain("For the plan of a change it prints several: one for what the plan says, one for each phase and one for each delta spec, with the links between them already written.");
+    expect(shown).toContain("it writes each copy in the language of its path from the text its line names");
+    expect(shown).toContain("a link between the copies of one plan stays as written.");
+    expect(shown).toContain("link the copies instead of the artifacts: of a plan, its own copy first, then each phase, each delta spec and each spike, one link each, never one file that holds them all.");
+  });
+});
+
+// Spec flow/plan: Requirement "A correction changes its origin, never a private memory".
+describe("Rule: A correction changes its origin, never a private memory", () => {
+  const instruction = readFileSync(new URL("../../../schemas/shared/instructions/flow.md", import.meta.url), "utf8");
+  const paragraphs = instruction.split("\n\n");
+  const corrected = paragraphs.find((paragraph) => paragraph.startsWith("Keep nothing about this project")) ?? "";
+  const outOfMemory = "Keep nothing about this project, or about how to work in it, in a private memory of your own: a note only you read leaves the next agent and the next project to make the same mistake.";
+  const package_ = "What would hold in any project belongs to the package:";
+  const project = "What is a fact of this project belongs to its decisions, its procedures or its own instructions, through a change.";
+
+  it("the paragraph follows the one on what the schema gives no place", () => {
+    expect(paragraphs[paragraphs.indexOf(corrected) - 1]).toMatch(/^A change holds only the artifacts and records its schema declares\./);
+    expect(corrected).toContain("When the person corrects you, change where the mistake came from.");
+    // A correction of a change that is open keeps the way the instruction already gives it.
+    expect(instruction).toContain("- `feedback` when the person corrects a change that is open");
+  });
+
+  it.each([
+    ["any project", "a project that installs the package", "a line in the project's list of requests for the package", [
+      package_,
+      "in a project that installs it, add a line to the project's list of requests for the package, under a heading of its own in `AGENTS.md`, outside the part the package writes, saying what happened and what the package should do;",
+    ]],
+    ["any project", "the package's own repository", "a change of the package", [package_, "in the package's own repository, plan a change."]],
+    ["this project", "a project that installs the package", "the project's decisions, procedures or instructions, by a change", [project]],
+    ["this project", "the package's own repository", "the project's decisions, procedures or instructions, by a change", [project]],
+  ])("a correction that holds in `%s`, given in `%s`, goes to `%s`", (_holds, _where, _origin, sentences) => {
+    for (const sentence of sentences) expect(corrected).toContain(sentence);
+    expect(corrected).toContain(outOfMemory);
+  });
+
+  it.each([
+    ["disagrees with", "the project's rules"],
+    ["agrees with", "the project's rules"],
+  ])("a private note that `%s` the project's rules leaves the agent following `%s`", () => {
+    expect(corrected).toContain("Where a private note and the project's rules disagree, the rules win.");
+    expect(corrected).toContain(outOfMemory);
+    // The paragraph is the same in every project: it names no product, no schema and no place where changes live.
+    expect(corrected).not.toMatch(/product|schema|GitHub/);
+  });
+});
+
+// Spec flow/plan: Requirement "The person's approval is the plan's last question and shows the artifacts themselves".
+describe("Rule: The person's approval is the plan's last question and shows the artifacts themselves", () => {
+  const text = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
+  const step = text("schemas/shared/phases/plan/SKILL.md").split("\n").find((line) => line.startsWith("14. ")) ?? "";
+  const flow = text("schemas/shared/instructions/flow.md");
+  const approval = planInstruction().split("\n\n").find((paragraph) => paragraph.startsWith("The last open question is always the person's approval")) ?? "";
+
+  const asksLast = () => {
+    expect(step).toContain("Ask the person the open questions, the way you ask the person anything, the approval always last.");
+    expect(approval).toContain("The last open question is always the person's approval of the plan");
+  };
+
+  for (const [openBefore, otherAnswers] of [[1, "none"], [3, "as the plan proposed"]] as const) {
+    it(`approving with \`${otherAnswers}\` leaves the plan \`approved\` and \`0\` open question(s)`, () => {
+      asksLast();
+      expect(step).toContain("When they approve, record `approved_at: <today>` in the plan's front matter and remove the approval");
+      expect(approval).toContain("When the person approves, record `approved_at: <YYYY-MM-DD>` in the plan's front matter and remove the question");
+      if (openBefore > 1) expect(step).toContain("record each answered decision in its artifact, tagged `@by:person`, and remove its question in that same update");
+    });
+  }
+
+  it("approving with `one against the proposal` leaves the plan `not approved` and `1` open question(s)", () => {
+    asksLast();
+    expect(step).toContain("unless another answer given with it picked an option other than the one the plan proposed: then update the artifacts and ask for the approval again");
+    expect(approval).toContain("unless an answer given with the approval picked another option than the plan proposed: then update the artifacts and ask for the approval again");
+  });
+
+  const artifacts = "The approval links the artifacts themselves, not a summary: `plan.md`, each delta spec and each spike, as Markdown links to their paths.";
+
+  for (const [specs, spikes, links] of [[0, 0, 1], [2, 0, 3], [1, 2, 4]]) {
+    it(`the approval of a change with \`${specs}\` delta spec(s) and \`${spikes}\` spike(s) links \`${links}\` artifact(s)`, () => {
+      // one link for the plan, one for each delta spec and one for each spike
+      expect(1 + specs! + spikes!).toBe(links);
+      expect(step).toContain(artifacts);
+      expect(approval).toContain("with a link to `plan.md`, to each delta spec and to each spike, so the person reads the artifacts and not a summary");
+    });
+  }
+
+  const pieces = "When `pnpm exec factory artifact read` names copies, it links those instead, as the flow instruction says: the plan's copy first, then the copy of each phase and of each delta spec, and each spike, one link each, never one file that holds them all.";
+
+  const rows = [
+    { language: "Spanish", phases: 0, specs: 0, spikes: 0, linked: 1, first: "the plan's copy" },
+    { language: "Spanish", phases: 2, specs: 2, spikes: 0, linked: 5, first: "the plan's copy" },
+    { language: "Spanish", phases: 3, specs: 1, spikes: 2, linked: 7, first: "the plan's copy" },
+    { language: "English", phases: 2, specs: 2, spikes: 0, linked: 3, first: "the plan" },
+  ];
+
+  for (const { language, phases, specs, spikes, linked, first } of rows) {
+    it(`read in \`${language}\`, the approval of a plan with \`${phases}\` phase(s), \`${specs}\` delta spec(s) and \`${spikes}\` spike(s) links \`${linked}\` piece(s), \`${first}\` first`, () => {
+      expect(step).toContain(`${artifacts} ${pieces}`);
+
+      if (language === "English") {
+        // no copy is named, so the plan is one link whatever its phases
+        expect(1 + specs + spikes).toBe(linked);
+        expect(flow).toContain("When it names none, show the artifacts as they are.");
+
+        return;
+      }
+
+      // the plan's copy, then one link for each phase, each delta spec and each spike
+      expect(1 + phases + specs + spikes).toBe(linked);
+      expect(approval).toContain("Where the plan is read in copies, it links the plan's copy first, then the copy of each phase and of each delta spec, and each spike, one link each.");
+      expect(flow).toContain("of a plan, its own copy first, then each phase, each delta spec and each spike, one link each, never one file that holds them all");
+    });
+  }
+
+  // The sentences hold in any project: wherever its changes live, whatever its spikes are and wherever a delta spec's path puts it.
+  it.each([
+    ["a project whose changes live in GitHub also gets the plan's issue", step, "In a GitHub project it also links the plan's issue, whose address `artifact publish` prints."],
+    ["a spike that is an HTML page is linked at its copy", flow, "The copy of an HTML spike translates only the text the page shows and keeps its markup, styles and scripts."],
+    ["a spike that is an image, an audio or a video is linked as it is", flow, "A spike it reports `as is` (an image, an audio or a video) is linked as it is."],
+    ["a delta spec is one link, with products or without", flow, "one for each delta spec"],
+    ["no translation is written in the project", flow, "Never write a translation in the project."],
+  ])("%s", (_case, said, sentence) => {
+    expect(said).toContain(sentence);
+  });
+});
+
+// Spec flow/plan: Requirement "A question is written in the words of what the person will see".
+describe("Rule: A question is written in the words of what the person will see", () => {
+  /** The policy as a schema hands it over: every schema of the package names `ask-on-commitment`. */
+  const policyOf = async (name: string) => {
+    const loaded = await schema.loadSchema(name);
+
+    expect(loaded.definition.questions, name).toBe("ask-on-commitment");
+    return loaded.questions;
+  };
+  const stated = "An open question states the decision in one line, the options, and the option you would pick with its reason.";
+  const worded = "Write it in the words of what the person will see or get, so that someone who has not followed the work understands every word: never the name or the number of a change, a slug, a folder or the order of the build.";
+  const yours = "What is built first, what a change or a file is called and where a refactor lives are yours: decide them and record the decision.";
+  const again = "An answer the person gave only to go on is no answer: write the question again.";
+
+  it.each([
+    ["spec-plan", "a behaviour the person will see", "asked in the words of what they will see", worded],
+    ["clean-backend", "a behaviour the person will see", "asked in the words of what they will see", worded],
+    ["clean-react", "a behaviour the person will see", "asked in the words of what they will see", worded],
+    ["spec-plan", "which change is built first", "decided by the agent and recorded", yours],
+    ["spec-plan", "what a change, a folder or a file is called", "decided by the agent and recorded", yours],
+    ["spec-plan", "where a refactor lives", "decided by the agent and recorded", yours],
+  ])("under `%s`, a decision about `%s` is `%s`", async (name, _about, _outcome, sentence) => {
+    const policy = await policyOf(name);
+
+    // The wording follows the sentence that says how an open question is written, each rule once.
+    expect(policy).toContain(`${stated} ${worded} ${yours} ${again}`);
+    expect(policy.split(sentence)).toHaveLength(2);
+  });
+
+  it.each([
+    ["names a change by its name or its number", "written again", "never the name or the number of a change"],
+    ["names a slug or a folder", "written again", "a slug, a folder or the order of the build"],
+    ["was answered by the person only to go on", "written again", again],
+  ])("a question that `%s` is `%s`", async (_fault, _remedy, sentence) => {
+    const policy = await policyOf("spec-plan");
+
+    expect(policy).toContain(sentence);
+    expect(policy).toContain("Write it in the words of what the person will see or get");
+    expect(policy).toContain("write the question again");
+  });
+});
+
+// Spec flow/plan: Requirement "Deciding with the person, the agent resolves their doubts and closes what it proposes".
+describe("Rule: Deciding with the person, the agent resolves their doubts and closes what it proposes", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const deciding = skill.split("\n\n").find((paragraph) => paragraph.startsWith("When you decide something with the person")) ?? "";
+
+  it("the paragraph stands before the steps, for a design session as for the open questions", () => {
+    expect(deciding).toMatch(/^When you decide something with the person, in a design session or over the open questions:/);
+    expect(skill.indexOf(deciding)).toBeGreaterThan(0);
+    expect(skill.indexOf(deciding)).toBeLessThan(skill.indexOf("\n1. `pnpm exec factory equipment inspect`"));
+  });
+
+  it.each([
+    ["answers with several doubts", "list each doubt with how it is resolved before asking anything new", "list back each doubt they raise and say how it is resolved, before you ask anything new."],
+    ["wants now what an earlier agreement of theirs excludes", "say what was agreed and ask whether it still stands", "Never use an earlier agreement of theirs as a premise against what they want now: say what was agreed and ask whether it still stands."],
+    ["asks to close a design", "state each rule as a fact, with its evidence and its prior art", "When they ask to close a design, state each rule as a fact, with its evidence and the prior art it comes from;"],
+    ["proposes an idea the evidence does not support", "say where the idea fails and by how much", "say where their idea fails and by how much."],
+  ])("when the person `%s`, the plan skill has the agent `%s`", (_does, _respond, sentence) => {
+    expect(deciding).toContain(sentence);
+  });
+
+  it.each([
+    ["can fail and a rule prevents it", "the rule that prevents it", "For each way your own proposal can fail, give the rule that prevents it"],
+    ["can fail and no rule prevents it", "the rule that says what happens then", "give the rule that prevents it or says what happens then;"],
+    ["could not be verified", "an open point that says what would verify it", "leave open only what you could not verify, and say what would verify it."],
+    ["rests on a doubtful rule", "the rule, measured before it is stated", "measure a doubtful rule before you state it"],
+  ])("a point of the agent's own proposal that `%s` is written as `%s`", (_state, _written, sentence) => {
+    expect(deciding).toContain(sentence);
+  });
+});
+
+// Spec flow/plan: Requirement "An approved change goes on to its result without a question between phases".
+describe("Rule: An approved change goes on to its result without a question between phases", () => {
+  const text = (path: string) => readFileSync(new URL(`../../../schemas/shared/${path}`, import.meta.url), "utf8");
+  const flow = text("instructions/flow.md");
+  const carried = "Once the person approves a plan, carry the change to its result without asking between phases: implementation, verification, archive, and the delivery the project's own rules give it. Go back to them only with what a skill sends to the person.";
+
+  it.each([
+    ["its approval", "the implementation", "0", "instructions/flow.md", "an approved plan goes straight on to the implementation the project configures"],
+    ["its implementation", "the verification", "0", "phases/implement/SKILL.md", "then verifies the change, without asking the person between phases"],
+    ["its verification", "the archive", "0", "phases/verify/SKILL.md", "`verified`: the `archive` skill is next."],
+    ["its archive", "the delivery the project's own rules give", "0", "instructions/flow.md", "and the delivery the project's own rules give it"],
+  ])("after `%s` of an approved change, the agent goes on to `%s` and asks `%s` question(s)", (_phase, _next, _asked, path, sentence) => {
+    expect(text(path)).toContain(sentence);
+    // The sentence that joins them follows the list of the five skills.
+    expect(flow).toContain(`sends one back.\n\n${carried}\n\n`);
+  });
+
+  it("the archive skill is used when a change is verified, and not only when the person asks", () => {
+    const description = text("phases/archive/SKILL.md").split("\n").find((line) => line.startsWith("description: ")) ?? "";
+
+    expect(description).toContain("Use when a change is verified, or when the person asks to archive, close or finish one.");
+    expect(description).not.toContain("Use when the person asks to archive");
+  });
+});
+
+// Spec flow/plan: Requirement "A change that creates or renames modules discovers the domain with the person first".
+// Its first outline, on when the discovery runs, is proved beside the plan's instruction, in `plan-instruction.ts`.
+describe("Rule: A change that creates or renames modules discovers the domain with the person first", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const step = (n: number) => skill.split("\n").find((line) => line.startsWith(`${n}. `)) ?? "";
+  /** The schemas whose products are not web: a server, or a product the package gives no workstreams. */
+  const SERVERS = ["clean-backend", "spec-plan"];
+  const instructionOf = async (name: string) =>
+    (await schema.loadSchema(name)).definition.artifacts.find(({ id }) => id === "plan")?.instruction ?? "";
+  const discoveryOf = async (name: string) =>
+    (await instructionOf(name)).split("\n").find((paragraph) => paragraph.startsWith("When a change creates a product's modules")) ?? "";
+  const context = "A module is a bounded context of the domain: a part of the business with its own words, where the same concepts change together.";
+  const pageAlone = "A page of a client is not, by that alone, a module of a server.";
+  const crossing = "In a change that crosses a server and a client, the page map cuts the client only: the server gets a module only for a context its own discovery finds.";
+
+  it("the discovery says what a module is before it says what a module is not", async () => {
+    for (const name of SERVERS) {
+      const discovery = await discoveryOf(name);
+
+      expect(discovery, name).toContain(`tagged \`@by:person\`. ${context} Never name one after who acts in it`);
+      expect(discovery, name).toContain(`${pageAlone} Never name a module after a layer`);
+    }
+  });
+
+  it.each([
+    ["a context the discovery found with the person", "recorded as a module", "Record each module in the plan as one of the contexts agreed with the person, tagged `@by:person`.", "Use the agreed contexts as the modules and record each in the plan tagged `@by:person`."],
+    ["who acts in it: a person, a role, an agent, a model", "refused: an actor sits behind a port", "Never name one after who acts in it (a person, a role, an agent, a model: an actor sits behind a port of the context it serves)", "never who acts in it (a person, a role, an agent, a model)"],
+    ["a page of the client that shows it", "refused: a page alone is no module", `after a page or a screen of a client, or after how a part runs (slow or fast, in the background, with or without a model). ${pageAlone}`, "a page or a screen of a client"],
+    ["how a part runs: slowly, or with a model", "refused: how a part runs is no context", "or after how a part runs (slow or fast, in the background, with or without a model).", "or how a part runs."],
+    ["a layer", "refused: every module holds the layers", "Never name a module after a layer (`framework`, `domain`, `application`, `infrastructure`).", "A module is a bounded context of the domain"],
+  ])("a module proposed for `%s` is `%s`", async (_reason, _outcome, instructed, skilled) => {
+    for (const name of SERVERS) expect(await discoveryOf(name), name).toContain(instructed);
+    expect(step(9)).toContain(skilled);
+  });
+
+  it.each([
+    ["a server alone", "its bounded contexts", "nothing", ["clean-backend"], []],
+    ["a server and a web client", "its bounded contexts", "its families of views", ["clean-backend"], ["clean-react"]],
+    ["several servers", "the bounded contexts of each", "nothing", ["clean-backend", "clean-backend"], []],
+    ["a server and an app the package has no schema for", "its bounded contexts", "nothing", ["clean-backend", "spec-plan"], []],
+    ["a web client alone", "nothing", "its families of views", [], ["clean-react"]],
+  ])("in a change of `%s`, the server is cut by `%s` and the client by `%s`", async (_products, _server, _client, servers, clients) => {
+    // Each product of a change is planned with what its own schema asks of a plan, so each is cut by its own rule.
+    expect(step(8)).toContain("In a change of several products, read them for each product, and also what its schema asks of a plan");
+    for (const name of servers) {
+      const discovery = await discoveryOf(name);
+
+      expect(discovery, name).toContain(context);
+      expect(discovery, name).toContain(pageAlone);
+      expect(discovery, name).not.toContain("family of views");
+    }
+    for (const name of clients) {
+      const pages = await discoveryOf(name);
+
+      expect(pages, name).toContain("Cut one module per family of views over the same data");
+      expect(pages, name).not.toContain("bounded context");
+    }
+    // The page map is asked of a web product alone, and where a client meets a server it cuts the client only.
+    expect(step(9)).toContain("In a web product, ask the page map instead");
+    expect(step(9)).toContain(crossing);
   });
 });

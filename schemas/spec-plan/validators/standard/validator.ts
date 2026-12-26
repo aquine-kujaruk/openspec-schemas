@@ -732,9 +732,67 @@ const onePhasePerWorkstream: Rule = ({ plan }) => {
   ];
 };
 
+/** A change is one slice: past these, in one product, it is asked to split or to say what makes it one. */
+const ONE_SLICE = { tasks: 85, deltaSpecs: 9 };
+
+/** Whether a line of the plan above its phases ends a sentence with `@one-slice`, outside a code span, a code block or a comment. */
+const saysItIsOneSlice = (plan: string): boolean => {
+  const lines = plan.replace(/<!--[\s\S]*?-->/g, "").split("\n");
+  const fenced = fencedLines(lines);
+  const phases = lines.findIndex((line, i) => !fenced[i] && /^## Phases\s*$/.test(line));
+  return lines
+    .slice(0, phases < 0 ? lines.length : phases)
+    .some((line, i) => !fenced[i] && /\w.*\s@one-slice(?![\w:-])/.test(line.replace(/`[^`]*`/g, "")));
+};
+
+/** What a change is counted in: whole when it names fewer than two products, otherwise each product and the phases that name none. */
+const sliceGroups = (c: Candidate): Array<{ holding: (counted: string) => string; tasks: number; deltaSpecs: number }> => {
+  const { products, deltaSpecs } = c.change;
+  const { phases } = c.plan;
+  const tasksOf = (counted: typeof phases) => counted.reduce((sum, { tasks }) => sum + tasks.length, 0);
+  const inProduct = (product: string) => (counted: string) => `the change has ${counted} in the product ${product}`;
+  if (products.length < 2)
+    return [{ holding: products.length ? inProduct(products[0]!) : (counted) => `the change has ${counted}`, tasks: tasksOf(phases), deltaSpecs: deltaSpecs.length }];
+  const named = (phase: (typeof phases)[number]) =>
+    products.filter((product) => phase.tasks.some(({ workstream }) => workstream?.startsWith(`${product}/`)));
+  return [
+    ...[...new Set(products)].map((product) => ({
+      holding: inProduct(product),
+      tasks: tasksOf(phases.filter((phase) => named(phase).includes(product))),
+      deltaSpecs: deltaSpecs.filter((spec) => spec.startsWith(`specs/${product}/`)).length,
+    })),
+    {
+      holding: (counted) => `the phases of the change that name no product have ${counted}`,
+      tasks: tasksOf(phases.filter((phase) => !named(phase).length)),
+      deltaSpecs: 0,
+    },
+  ];
+};
+
+/**
+ * A change is one slice, a functionality delivered and used by itself. One that is too large for it,
+ * counted in one product, is asked to split or to say what makes it one, until the approval fixes how
+ * many changes there are: from then on it is asked only for the sentence.
+ */
+const changeIsOneSlice: Rule = (c) => {
+  if (saysItIsOneSlice(c.change.plan ?? "")) return [];
+  const sentence = "end the sentence of the plan, above its phases, that says what the change delivers by itself with `@one-slice`";
+  const advice = c.plan.approvedAt
+    ? `the approval fixed how many changes there are, so ${sentence}`
+    : `split the change into linked changes, each a functionality delivered and used by itself, or ${sentence}`;
+  return sliceGroups(c)
+    .filter(({ tasks, deltaSpecs }) => tasks >= ONE_SLICE.tasks || deltaSpecs >= ONE_SLICE.deltaSpecs)
+    .map(({ holding, tasks, deltaSpecs }) => ({
+      rule: "change-is-one-slice",
+      tag: "@one-slice",
+      message: `${holding(`${tasks} task(s) and ${deltaSpecs ? `${deltaSpecs} delta spec(s)` : "no delta spec"}`)}: a change is one slice, and one of ${ONE_SLICE.tasks} tasks or more, or ${ONE_SLICE.deltaSpecs} delta specs or more, in one product is asked what makes it one; ${advice}`,
+    }));
+};
+
 const RULES: Rule[] = [
   changeHoldsDeclaredFiles,
   onePhasePerWorkstream,
+  changeIsOneSlice,
   noOpenQuestions,
   oneOperationTag,
   operationTagHolds,

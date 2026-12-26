@@ -2,6 +2,36 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## A module is a bounded context
+
+The domain discovery of the plan phase now says what a module of a server is: a bounded context of the domain, a part of the business with its own words. It names three cuts that are not one: by who acts (a person, a role, an agent, a model), by a page or a screen of a client, and by how a part runs. A web product is cut by its families of views, as before. A project only updates the package: nothing is checked and nothing breaks.
+
+1. A server already cut by actors, by pages or by how its parts run is not reported. Rename those modules when a change next touches them, after the discovery agrees their contexts with the person.
+2. In a change that crosses a server and a client, the page map cuts the client only. The server gains a module only for a context its own discovery finds.
+
+## Corrections change their origin
+
+The flow instruction now tells an agent to keep nothing about the project, or about how to work in it, in a private memory of its own, and to take each correction to where the mistake came from (see [the flow guide](flow.md)). A project only updates the package: the instruction arrives with it, and nothing is checked.
+
+1. Read what your agents keep privately about the project: their memory files and notes.
+2. Take each note to its origin. What would hold in any project is a line in the project's list of requests for the package, under a heading of its own in `AGENTS.md`, outside the part the package writes. What is a fact of the project goes to its decisions, its procedures or its own instructions, through a change. What is about a change that is open goes to that change, through the `feedback` skill.
+3. Delete the notes. Ask the person before deleting one that exists nowhere else.
+
+## A change is one slice
+
+The plan phase now counts the slices of an intention before it writes anything, and validation reports a change not ready when, in one product, its plan has 85 tasks or more or the change holds 9 delta specs or more (see [An intention with several parts](flow.md#an-intention-with-several-parts)). A project only updates the package: the rule and the `plan` skill arrive with it, and a change under both numbers is validated as before.
+
+1. Validate each open change after the update: `factory work-order validate <change>`. One that the rule `change-is-one-slice` names is too large for one slice.
+2. When its plan is not approved yet, split it into linked changes, each a functionality delivered and used by itself.
+3. When its plan is approved, or the change really is one thing, such as a rename across a product, end the sentence of its plan that says what it delivers by itself, above its phases, with `@one-slice`. Nothing else changes in it.
+
+## Plans are read by piece
+
+A person who reads the artifacts in another language now gets the plan of a change in the pieces its issues have: a short copy for what the plan says, one for each phase and one for each delta spec, each linked from the plan's (see [Reading the artifacts in your language](flow.md#reading-the-artifacts-in-your-language)). Before, the whole plan was one translated file. A project only updates the package: the command, the flow instruction and the `plan` skill arrive with it, and a project that reads in English sees no change.
+
+1. `factory artifact read <plan>` prints one line per piece where it printed one, and names the delta specs of the change too. Its first line is still the plan's copy, at the place it had.
+2. The first time a plan is shown after the update, its copy is reported stale once: it now translates only what the plan says outside its phases.
+
 ## Runs at the same time
 
 Any runs of `factory` at once in one checkout now answer as they would alone. Before, two of them could write the same configuration file, and the tests of one product could pass in the name of another. A project only updates the package.
