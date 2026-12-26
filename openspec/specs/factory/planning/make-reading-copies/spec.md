@@ -7,9 +7,9 @@ Reading a change's artifacts and the consolidated trees in the person's language
 
 ### Requirement: An artifact to show gets a reading copy outside the repository
 
-`@by:person`
+`@by:person` [`@origin:2026-12-26-plan-copies-by-piece`](https://github.com/aquine-kujaruk/openspec-schemas/issues/447)
 
-Asked where to read artifacts of `openspec/` while a language is configured, the command SHALL name, for each one, a copy in that language under the system's temporary folder, and SHALL report it stale when it is missing or the artifact changed since the copy was written, and fresh otherwise. It SHALL never name a copy inside the repository.
+Asked where to read artifacts of `openspec/` while a language is configured, the command SHALL name, for each one, a copy in that language under the system's temporary folder, and SHALL report it stale when it is missing or the artifact changed since the copy was written, and fresh otherwise. It SHALL never name a copy inside the repository. The plan of a change is the one artifact it names in several copies, one per piece.
 
 #### Scenario Outline: the reading copy of `<artifact>`, `<state>`, is reported `<freshness>`
 
@@ -97,3 +97,108 @@ Asked where to read a spike while a language is configured, the command SHALL na
   | openspec/changes/add-orders/spikes/success.mp3  | the artifact as it is               | es      | none   | missing |
   | openspec/changes/add-orders/spikes/orders.png   | the artifact as it is               | es      | none   | missing |
   | openspec/changes/add-orders/spikes/walkthrough.mp4 | the artifact as it is            | es      | none   | missing |
+
+### Requirement: The plan of a change is read in the pieces its issues have
+
+`@by:person` [`@origin:2026-12-26-plan-copies-by-piece`](https://github.com/aquine-kujaruk/openspec-schemas/issues/447)
+
+Asked where to read the plan of a change while a language is configured, the command SHALL name one copy for what the plan says outside its phases, one for each of its phases and one for each delta spec the change holds, each once. It SHALL write what each piece of the plan says, in English and outside the repository, and SHALL name that text as what its copy translates. The text of the plan's own piece SHALL link each phase and each delta spec at its copy, where the phases stood. The plan of a change SHALL be the file `plan.md` of an open change or of one archived in the folder, and the cut SHALL be the one publishing makes, so that a line that looks like a phase inside a code block starts none.
+
+#### Scenario Outline: the plan of a change with `<phases>` phase(s) and `<specs>` delta spec(s) is read in `<copies>` copy(ies)
+
+- **GIVEN** a project whose configured language is `<project>` <!-- projectLanguage -->
+- **AND** a person whose environment names the language `<person>` <!-- personLanguage -->
+- **AND** a change `<place>` whose plan has `<phases>` phase(s) and which holds `<specs>` delta spec(s) <!-- changeWithPlan -->
+- **WHEN** the reading copies of its plan are asked for <!-- askPlanCopies -->
+- **THEN** the command names `<copies>` copy(ies), every one outside the repository <!-- commandNamesCopies -->
+- **AND** the plan's own piece links `<links>` of them <!-- planPieceLinks -->
+
+##### Examples:
+
+  | place                  | phases | specs | copies | links | project | person |
+  | ---------------------- | ------ | ----- | ------ | ----- | ------- | ------ |
+  | open                   | 0      | 0     | 1      | 0     | es      | none   |
+  | open                   | 1      | 0     | 2      | 1     | es      | none   |
+  | open                   | 3      | 2     | 6      | 5     | es      | none   |
+  | open                   | 10     | 14    | 25     | 24    | es      | none   |
+  | archived in the folder | 2      | 1     | 4      | 3     | es      | none   |
+  | open                   | 3      | 2     | 6      | 5     | es      | pt     |
+  | open                   | 3      | 2     | 0      | 0     | none    | none   |
+  | open                   | 3      | 2     | 0      | 0     | en      | none   |
+
+#### Scenario Outline: a plan whose text holds `<text>` is cut into `<copies>` copy(ies)
+
+- **GIVEN** a project whose configured language is `<project>` <!-- projectLanguage -->
+- **AND** a person whose environment names the language `<person>` <!-- personLanguage -->
+- **AND** a change whose plan holds `<text>` <!-- changeWithPlanText -->
+- **WHEN** the reading copies of its plan are asked for <!-- askPlanCopies -->
+- **THEN** the command names `<copies>` copy(ies), every one outside the repository <!-- commandNamesCopies -->
+
+##### Examples:
+
+  | text                                                      | copies | project | person |
+  | --------------------------------------------------------- | ------ | ------- | ------ |
+  | two phases, the first with a phase heading in a code block | 3      | es      | none   |
+  | two phases and a Feedback section after them               | 3      | es      | none   |
+  | no Phases section                                          | 1      | es      | none   |
+
+#### Scenario Outline: asking for `<asked>` names `<copies>` copy(ies)
+
+- **GIVEN** a project whose configured language is `<project>` <!-- projectLanguage -->
+- **AND** a person whose environment names the language `<person>` <!-- personLanguage -->
+- **AND** a change `<place>` whose plan has `<phases>` phase(s) and which holds `<specs>` delta spec(s) <!-- changeWithPlan -->
+- **WHEN** the reading copies of `<asked>` are asked for <!-- askCopiesOf -->
+- **THEN** the command names `<copies>` copy(ies), every one outside the repository <!-- commandNamesCopies -->
+
+##### Examples:
+
+  | asked                                | copies | place | phases | specs | project | person |
+  | ------------------------------------ | ------ | ----- | ------ | ----- | ------- | ------ |
+  | the plan                             | 5      | open  | 2      | 2     | es      | none   |
+  | the plan and each of its delta specs | 5      | open  | 2      | 2     | es      | none   |
+  | the plan, twice                      | 5      | open  | 2      | 2     | es      | none   |
+  | one of its delta specs               | 1      | open  | 2      | 2     | es      | none   |
+
+### Requirement: Each piece of a plan is stale or fresh on its own
+
+`@by:person` [`@origin:2026-12-26-plan-copies-by-piece`](https://github.com/aquine-kujaruk/openspec-schemas/issues/447)
+
+The command SHALL report a piece of a plan stale when its copy is missing or what the piece says changed since the copy was written, and fresh otherwise, whatever happened to the other pieces. Told that the copies are written, it SHALL record every piece whose copy is in place, and SHALL exit with status 1, naming the copy, when one is missing.
+
+#### Scenario Outline: after `<edit>`, `<stale>` of the copies of a plan are stale
+
+- **GIVEN** a project whose configured language is `<project>` <!-- projectLanguage -->
+- **AND** a person whose environment names the language `<person>` <!-- personLanguage -->
+- **AND** a change `<place>` whose plan has `<phases>` phase(s) and which holds `<specs>` delta spec(s) <!-- changeWithPlan -->
+- **AND** every copy of its plan is written <!-- everyPlanCopyWritten -->
+- **AND** `<edit>` <!-- planEdited -->
+- **WHEN** the reading copies of its plan are asked for <!-- askPlanCopies -->
+- **THEN** `<stale>` copy(ies) are reported stale <!-- staleCopies -->
+
+##### Examples:
+
+  | edit                                | stale | place | phases | specs | project | person |
+  | ----------------------------------- | ----- | ----- | ------ | ----- | ------- | ------ |
+  | nothing changes                     | 0     | open  | 3      | 2     | es      | none   |
+  | the second phase gains a task       | 1     | open  | 3      | 2     | es      | none   |
+  | the plan's first paragraph changes  | 1     | open  | 3      | 2     | es      | none   |
+  | one delta spec gains a scenario     | 1     | open  | 3      | 2     | es      | none   |
+  | the first phase takes another title | 2     | open  | 3      | 2     | es      | none   |
+  | a fourth phase is added             | 2     | open  | 3      | 2     | es      | none   |
+
+#### Scenario Outline: marking the copies written with `<inPlace>` of them in place exits with `<status>`
+
+- **GIVEN** a project whose configured language is `<project>` <!-- projectLanguage -->
+- **AND** a person whose environment names the language `<person>` <!-- personLanguage -->
+- **AND** a change `<place>` whose plan has `<phases>` phase(s) and which holds `<specs>` delta spec(s) <!-- changeWithPlan -->
+- **AND** `<inPlace>` of the copies of its plan are in place <!-- planCopiesInPlace -->
+- **WHEN** the copies of its plan are told written <!-- tellPlanCopiesWritten -->
+- **THEN** the command exits with status `<status>` <!-- readingExitStatus -->
+
+##### Examples:
+
+  | inPlace | status | place | phases | specs | project | person |
+  | ------- | ------ | ----- | ------ | ----- | ------- | ------ |
+  | 4       | 0      | open  | 2      | 1     | es      | none   |
+  | 3       | 1      | open  | 2      | 1     | es      | none   |
+  | 0       | 1      | open  | 2      | 1     | es      | none   |

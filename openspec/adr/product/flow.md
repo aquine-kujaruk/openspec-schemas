@@ -159,3 +159,27 @@ The person's approval SHALL fix the scenarios, which are what done means, and th
 When two or more of the products a change names run, each of them SHALL be proved by a procedure of topic `local-walk` that runs in `local` and names it in `@product`. One walk or several MAY do it. Whether a product runs SHALL NOT depend on its schema or its platform: it runs unless its `entry` is empty. The steps SHALL carry out every approved scenario that crosses, from what starts it to what it leaves in the last product, over what really joins the products, with each one served by its `local-run` in development mode and none replaced by a double. When an effect does not come at once, the walk SHALL wait for it and SHALL say where it is seen. The change SHALL NOT be verified while one of its walks was not carried out or failed. The checks of each product alone SHALL NOT stand for them.
 
 **Why** The person, 2026-12-25: done means the scenarios pass from start to end, and the package has to work however many products a project has and of whatever kind. A walk that does not say what it proves lets a product through that nobody tried.
+
+### Decision: asks-in-the-persons-words · The agent asks in the person's words and closes what it opens
+
+[@origin:2026-12-26-ask-and-close-plainly](https://github.com/aquine-kujaruk/openspec-schemas/issues/463) @applies:phases,schemas @enforced:question-policy,plan-skill,flow-instruction @by:person
+
+A question for the person SHALL read as what they will see or get, and SHALL NOT name a change, a slug, a folder or the order of the build; sequencing and naming SHALL be the agent's. The agent SHALL list the person's doubts and resolve each, and SHALL NOT use an earlier agreement as a premise against what they want now. Closing a design, it SHALL state each rule as a fact with its evidence and prior art, SHALL measure a doubtful rule first, and SHALL say where the person's idea fails. For each failure of its own proposal it SHALL give the rule that closes it, and SHALL leave open only what is unverified. An approved change SHALL go on to its result without a question between phases.
+
+**Why** The person, between 2026-11-27 and 2026-12-25: a question in the agent's own words forces a pick that is not an answer, an agreement quoted back hides what they mean, agreement by reflex leaves a design open, and a list of risks hands the design back to them.
+
+### Decision: corrections-change-their-origin · A correction changes where the mistake came from
+
+[@origin:2026-12-26-corrections-change-the-origin](https://github.com/aquine-kujaruk/openspec-schemas/issues/460) @applies:phases @enforced:flow-instruction @by:person
+
+An agent SHALL keep nothing about a project, or about how to work in it, in a private memory of its own. A correction from the person SHALL change its origin: the package, when it would hold in any project, as a line in the project's list of requests for the package or, in the package's repository, as a change; and the project's decisions, procedures or instructions, when it is a fact of that project. Where a private note and the project's rules disagree, the rules SHALL win.
+
+**Why** The person, 2026-12-26: a correction kept in one agent's memory leaves every other project to go through the same pain, and that day two such notes overrode what the skills say.
+
+### Decision: change-is-one-slice · A change is one slice, counted before it is planned
+
+[@origin:2026-12-26-slices-are-counted](https://github.com/aquine-kujaruk/openspec-schemas/issues/456) @applies:phases,schemas @enforced:plan-skill,change-is-one-slice @by:person
+
+A change SHALL be one slice: a functionality that can be delivered and used by itself, across the products it needs. The plan phase SHALL count the slices of an intention before it writes anything and SHALL tell the person the count. Several slices SHALL be several linked changes, also when the person asked for one plan. Validation SHALL report a change not ready when, in one product, it has 85 tasks or more or 9 delta specs or more, unless its plan says what it delivers by itself in a sentence that ends with `@one-slice`.
+
+**Why** The person, 2026-12-26: asked for a plan, the agent must see that it is several. A plan of 201 tasks cannot be read by who approves it nor built in one run. The thresholds are the upper fences of 221 archived plans (38 + 1.5 × 31 tasks, 4 + 1.5 × 3 delta specs).
