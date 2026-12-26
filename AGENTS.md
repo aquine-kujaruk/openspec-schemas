@@ -7,6 +7,7 @@ Use Conventional Commits for changes that merge to `main`. CI sets the version a
 Plan each one as a change through the delivery runbook; remove its line once it is delivered.
 
 - Turn this repository's own modules into workspace packages. `factory.config.ts` keeps `modulePackages: false` (decision of `modules-are-packages`), so the nine modules of `factory/` are folders and every change runs the whole suite. Make each module a package of the root workspace with its tests inside and a Vite Plus `check` task, so a change reruns only the modules it touches. On 2026-12-01 the last full run added up to ≈1,230 s of test time (≈3–4 min wall on 8 cores). The modules of `factory/` hold ≈350 s of it, from `floor` ≈135 s down to `planning` and `shared` at under 1 s. The tests of `schemas/`, `test/schemas` and `tools` hold ≈870 s; they belong to no module and need their own packages (one per schema holder, for example) to gain as much.
+- Run the same end-to-end files against the real product in the verification phase. Today they prove each framework seam at development time, over in-memory infrastructure. The direction the person gave on 2026-12-24: later, in the verification phase and in a sandbox in the cloud, which need not be the CI of the repository, the same files run against the real product, the client's for the app and the server's for what the app does not reach, such as background work, and the change goes up with that proof. Wait for the person to ask before planning it.
 
 # Pending from consumer projects
 
