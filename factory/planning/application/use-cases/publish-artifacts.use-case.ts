@@ -1,8 +1,10 @@
-import type { PublishedIssueParams } from "../../domain/schemas/change-issues.schema.ts";
+import type { ChangeFileParams, PublishedIssueParams } from "../../domain/schemas/change-issues.schema.ts";
 import { ChangeIssuesValueObject } from "../../domain/value-objects/change-issues.value-object.ts";
-import type { PlanIssuesRepositoryInterface } from "../repository-interfaces/plan-issues.repository-interface.ts";
+import { ChangeLinksValueObject } from "../../domain/value-objects/change-links.value-object.ts";
+import type { Addresses, PlanIssuesRepositoryInterface } from "../repository-interfaces/plan-issues.repository-interface.ts";
 
-type Publication = { plan: number; issues: number[]; written: number[]; closed: number[] };
+/** `missing` names the files of the change that GitHub does not have yet, which its issues name without a link. */
+type Publication = { plan: number; issues: number[]; written: number[]; closed: number[]; missing: string[] };
 
 /** What every publication shares: writing the issues of a change over the published ones, the plan's, each phase's and each delta spec's, and closing the ones left over. */
 export abstract class ChangePublicationUseCase {
@@ -16,7 +18,7 @@ export abstract class ChangePublicationUseCase {
   protected async readOpen(change: string): Promise<{ issues: ChangeIssuesValueObject; published: PublishedIssueParams[] }> {
     const files = await this.plans.listFiles(change);
     const others = await this.plans.listOthers(change);
-    const issues = ChangeIssuesValueObject.fromFiles(change, files, { standing: await this.plans.getStandingUrl(), others });
+    const issues = ChangeIssuesValueObject.fromFiles(change, files, { addresses: await this.addressesOf(change, files), others });
 
     return { issues, published: await this.plans.listIssues(change) };
   }
@@ -26,7 +28,11 @@ export abstract class ChangePublicationUseCase {
     const files = await this.plans.listFiles(folder);
     const others = await this.plans.listOthers(folder);
 
-    return ChangeIssuesValueObject.fromArchived(change, files, { standing: await this.plans.getStandingUrl(), others, origin });
+    return ChangeIssuesValueObject.fromArchived(change, files, { addresses: await this.addressesOf(change, files), others, origin });
+  }
+
+  private async addressesOf(change: string, files: ChangeFileParams[]): Promise<Addresses> {
+    return this.plans.getAddresses(ChangeLinksValueObject.changesIn(change, files));
   }
 
   /** Writes the issues of a change this checkout holds, and records what it wrote. */
@@ -38,37 +44,30 @@ export abstract class ChangePublicationUseCase {
   }
 
   /**
-   * Writes the sub-issues before the plan, which links them by number. `linked` is the change as it was written, and `open` names
-   * its issues that were not closed then, the plan's first.
+   * Creates the issues that are missing, so that every link has a number to lead to, and then writes the ones whose text differs, the
+   * plan's last. `linked` is the change as it was written, and `open` names its issues that were not closed then, the plan's first.
    */
   protected async write(
     change: ChangeIssuesValueObject, published: PublishedIssueParams[],
   ): Promise<{ publication: Publication; linked: ChangeIssuesValueObject; open: number[] }> {
+    const existing = (issue: (typeof change.issues)[number]) => published.find((candidate) => ChangeIssuesValueObject.holdsSame(candidate, issue));
     const [parent, ...children] = change.issues;
-    const changed = change.changedSince(published);
-    const before = published.find((issue) => ChangeIssuesValueObject.holdsSame(issue, parent!));
-    const plan = before ?? await this.plans.createIssue(parent!);
+    const plan = existing(parent!) ?? await this.plans.createIssue(parent!);
     const holders = [plan];
-    const written: number[] = [];
     const closed: number[] = [];
 
-    for (const issue of children) {
-      const existing = published.find((candidate) => ChangeIssuesValueObject.holdsSame(candidate, issue));
-      const holder = existing ?? await this.plans.createIssue(issue, plan);
-
-      if (existing && changed.includes(issue)) await this.plans.updateIssue(existing.number, issue, existing.labels);
-      if (!existing || changed.includes(issue)) written.push(holder.number);
-
-      holders.push(holder);
-    }
+    for (const issue of children) holders.push(existing(issue) ?? await this.plans.createIssue(issue, plan));
 
     const linked = change.linkedTo(holders);
+    const changed = linked.changedSince(holders);
     const labels = change.labels(plan.labels);
-    const [linkedPlan] = linked.issues;
-    const differs = linked.changedSince([plan]).includes(linkedPlan!) || labels.toSorted().join() !== plan.labels.toSorted().join();
+    const relabelled = labels.toSorted().join() !== plan.labels.toSorted().join();
+    const differs = (index: number) => changed.includes(linked.issues[index]!) || (index === 0 && relabelled);
 
-    if (differs) await this.plans.updateIssue(plan.number, linkedPlan!, labels);
-    if (differs || !before) written.unshift(plan.number);
+    for (const [index, holder] of [...holders.entries()].reverse())
+      if (differs(index)) await this.plans.updateIssue(holder.number, linked.issues[index]!, index === 0 ? labels : holder.labels);
+
+    const written = holders.filter((holder, index) => differs(index) || !published.includes(holder)).map(({ number }) => number);
 
     for (const { number, open } of change.leftIn(published)) {
       if (!open) continue;
@@ -78,7 +77,7 @@ export abstract class ChangePublicationUseCase {
     }
 
     return {
-      publication: { plan: plan.number, issues: holders.map(({ number }) => number), written, closed },
+      publication: { plan: plan.number, issues: holders.map(({ number }) => number), written, closed, missing: change.missing },
       linked,
       open: holders.filter(({ open }) => open).map(({ number }) => number),
     };

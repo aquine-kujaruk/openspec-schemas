@@ -1,8 +1,8 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { PlanPiecesSchema, type PieceLinkParams, type PlanPiecesParams } from "../schemas/plan-pieces.schema.ts";
 
-// What GitHub shows as written: fenced blocks, code spans, comments and link targets.
-const LITERAL = /^[ \t>]*(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$[\s\S]*?(?:^[ \t>]*(?:\1|\2)[`~]*[ \t\r]*$|(?![\s\S]))|(?<!`)(`+)(?!`)(?:(?!\n[ \t\r]*\n)[\s\S])*?(?<!`)\3(?!`)|`+|<!--[\s\S]*?-->|\]\([^()\s]*\)|https?:\/\/[^\s<>()`]+/gm;
+// What GitHub shows as written: fenced blocks, code spans, comments and link targets, with what a published link keeps of the one written.
+const LITERAL = /^[ \t>]*(?:(`{3,})[^`\n]*|(~{3,})[^\n]*)$[\s\S]*?(?:^[ \t>]*(?:\1|\2)[`~]*[ \t\r]*$|(?![\s\S]))|(?<!`)(`+)(?!`)(?:(?!\n[ \t\r]*\n)[\s\S])*?(?<!`)\3(?!`)|`+|<!--[\s\S]*?-->|\]\([^()\s]*(?: "factory:[^"\n]*")?\)|\]<span><\/span>\([^()\s]*, not in GitHub yet\)|https?:\/\/[^\s<>()`]+/gm;
 
 /** A plan cut where its phases start: publishing puts each piece in an issue, and reading gives each a copy. Joined in order, the pieces give the plan back byte for byte. */
 export class PlanPiecesValueObject {
@@ -18,7 +18,7 @@ export class PlanPiecesValueObject {
   static from(plan: string): PlanPiecesValueObject {
     const front = /^---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/.exec(plan)?.[0];
     const text = plan.slice(front?.length ?? 0);
-    const visible = text.replace(LITERAL, (literal) => literal.replace(/[^\n]/g, " "));
+    const visible = PlanPiecesValueObject.masked(text);
     const starts: number[] = [];
     let end = text.length;
     let inPhases = false;
@@ -47,12 +47,35 @@ export class PlanPiecesValueObject {
     return [...text.matchAll(LITERAL)];
   }
 
+  /** The headings of a text, as they are written. */
+  static headingsOf(text: string): string[] {
+    return [...PlanPiecesValueObject.masked(text).matchAll(/^(#{1,6} )[^\n]*$/gm)]
+      .map((heading) => text.slice(heading.index + heading[1]!.length, heading.index + heading[0].length).trim());
+  }
+
+  /** The text with everything shown as written blanked out, each character in its place. */
+  private static masked(text: string): string {
+    return text.replace(LITERAL, (literal) => literal.replace(/[^\n]/g, " "));
+  }
+
+  /** What the plan says before its first section, where whoever opens it learns what it is about. */
+  get opening(): string {
+    const section = /^## /m.exec(PlanPiecesValueObject.masked(this.head))?.index;
+
+    return this.head.slice(0, section);
+  }
+
+  /** What the plan says from its first section to its phases. */
+  get sections(): string {
+    return this.head.slice(this.opening.length);
+  }
+
   /** The heading of each phase, which is what its issue and the link to its copy are called. */
   get titles(): string[] {
     return this.phases.map((phase, index) => /^### (.+)$/m.exec(phase)?.[1]?.trim() || `Phase ${index + 1}`);
   }
 
-  /** What the plan says outside its phases, with a list of links where the phases stood. */
+  /** What the plan says outside its phases, with the links to its phases and delta specs right after its opening. */
   own({ phases, specs }: { phases: PieceLinkParams[]; specs: PieceLinkParams[] }): string {
     const listed = (links: PieceLinkParams[]) =>
       links.map(({ title, path }) => `- [${title.replace(/[\\[\]]/g, "\\$&")}](${encodeURI(path)})`).join("\n");
@@ -62,8 +85,10 @@ export class PlanPiecesValueObject {
       ...(specs.length ? [`**Delta specs**\n\n${listed(specs)}`] : []),
     ];
 
+    const rest = `${this.sections}${this.tail}`;
+
     const said = lists.length
-      ? `${this.head.trimEnd()}\n\n${lists.join("\n\n")}\n${this.tail && `\n${this.tail}`}`
+      ? `${this.opening.trimEnd()}\n\n${lists.join("\n\n")}\n${rest && `\n${rest}`}`
       : `${this.head}${this.tail}`;
 
     return `${this.front ?? ""}${said}`;

@@ -32,8 +32,9 @@ class InMemoryGithubIssuesAdapter implements GithubIssuesAdapterInterface {
   async addSubIssue(parent: number, id: number) { this.calls.push(["attach", parent, id]); }
   async updateIssue(number: number, changes: object) { this.calls.push(["update", number, changes]); }
   async issueUrl(number: number) { return `https://example.test/issues/${number}`; }
-  async fileAt(path: string) { return { url: `https://example.test/${path}`, committed: true }; }
-  async standingUrl(path: string) { return `https://example.test/main/${path}`; }
+  async issuesUrl() { return "https://example.test/issues"; }
+  async fileAt(path: string) { return { url: `https://example.test/${path}`, committed: true, pushed: true }; }
+  async standingUrl(path: string) { return ["https://example.test/main", path].filter(Boolean).join("/"); }
 }
 
 const FOLDER = "openspec/changes/add-orders";
@@ -66,9 +67,30 @@ describe("the plan issues repository", () => {
     expect((await repository().listFiles("add-orders")).map(({ path }) => path))
       .toEqual(["plan.md", ".openspec.yaml", "specs/orders/list-orders/spec.md"]);
     expect(await repository().listOthers("add-orders")).toEqual(["evidence.md", "spikes/orders.html"]
-      .map((path) => ({ path, url: `https://example.test/${FOLDER}/${path}`, committed: true })));
-    expect(await repository().getStandingUrl()).toBe("https://example.test/main/openspec/specs");
+      .map((path) => ({ path, url: `https://example.test/${FOLDER}/${path}`, committed: true, pushed: true })));
     expect(await repository().listFiles("add-refunds")).toEqual([]);
+  });
+
+  it("gives where links lead, with the open plan of each change or else its newest closed one that was not dropped", async () => {
+    const planned = (number: number, change: string, extra: Partial<IssueResponse> = {}) => issue(number, { labels: ["plan"], change, ...extra });
+    const closed = { open: false };
+
+    const github = new InMemoryGithubIssuesAdapter([
+      planned(10, "pay-orders", closed), planned(11, "pay-orders"),
+      planned(12, "ship-orders", closed), planned(13, "ship-orders", closed), planned(14, "ship-orders", { ...closed, dropped: true }),
+      planned(15, "drop-orders", { ...closed, dropped: true }), issue(16, { change: "talk-orders" }),
+    ]);
+
+    expect(await repository(github).getAddresses(["pay-orders", "ship-orders", "drop-orders", "talk-orders"])).toEqual({
+      files: "https://example.test/main", issues: "https://example.test/issues", plans: { "pay-orders": 11, "ship-orders": 13 },
+    });
+  });
+
+  it("asks GitHub for no plan when a change links no other", async () => {
+    const github = new InMemoryGithubIssuesAdapter();
+    github.listIssues = async () => { throw new Error("asked"); };
+
+    expect((await repository(github).getAddresses([])).plans).toEqual({});
   });
 
   it("replaces the files of a change, removing the ones it no longer has and keeping its spikes", async () => {
@@ -121,7 +143,7 @@ describe("the plan issues repository", () => {
     const { issues } = ChangeIssuesValueObject.fromFiles("add-orders", [
       { path: "plan.md", text: "# Add orders\n\n## Phases\n\n### Phase 1: One\n" },
       { path: "specs/orders/list-orders/spec.md", text: "## ADDED Requirements\n" },
-    ], { standing: "https://example.test" });
+    ], { addresses: { files: "https://example.test/main", issues: "https://example.test/issues", plans: {} } });
 
     const answered = (body: string) => IssueResponseSchema.parse({
       number: 1, id: 10, title: "x", body, state: "open", labels: [], created_at: "2026-12-07T10:00:00Z",

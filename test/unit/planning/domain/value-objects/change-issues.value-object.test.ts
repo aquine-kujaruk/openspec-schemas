@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PlanningException } from "../../../../../factory/planning/domain/exceptions/planning.exceptions.ts";
+import { ChangeLinksValueObject } from "../../../../../factory/planning/domain/value-objects/change-links.value-object.ts";
 import { ChangeIssuesValueObject } from "../../../../../factory/planning/domain/value-objects/change-issues.value-object.ts";
 
 type File = { path: string; text: string };
@@ -23,10 +24,10 @@ const files = (text: string, specs: string[] = []): File[] => [
 
 const sorted = (list: File[]) => [...list].sort((left, right) => left.path.localeCompare(right.path));
 
-const STANDING = "https://example.test/blob/main/openspec/specs";
+const ADDRESSES = { files: "https://example.test/blob/main", issues: "https://example.test/issues", plans: { "pay-orders": 12 } };
 
-const roundTrip = (change: string, given: File[], others: { path: string; url: string }[] = [], origin?: string) => {
-  const published = ChangeIssuesValueObject.fromFiles(change, given, { standing: STANDING, others, origin });
+const roundTrip = (change: string, given: File[], others: { path: string; url: string; committed: boolean; pushed: boolean }[] = [], origin?: string) => {
+  const published = ChangeIssuesValueObject.fromFiles(change, given, { addresses: ADDRESSES, others, origin });
   const fetched = ChangeIssuesValueObject.fromIssues(published.issues);
   expect(fetched.change).toBe(change);
   expect(sorted(fetched.files)).toEqual(sorted(given));
@@ -52,7 +53,7 @@ describe("the issues of a change", () => {
   });
 
   it("holds a plan without phases in one issue, with the spikes linked", () => {
-    const spike = { path: "spikes/orders.html", url: "https://example.test/blob/add-orders/spikes/orders.html" };
+    const spike = { path: "spikes/orders.html", url: "https://example.test/blob/add-orders/spikes/orders.html", committed: true, pushed: true };
     const { issues } = roundTrip("add-orders", files(plan([]), ["orders/list-orders"]), [spike]);
 
     expect(issues).toHaveLength(2);
@@ -68,6 +69,56 @@ describe("the issues of a change", () => {
     expect(linked.issues[0]!.body).toContain("**Phases, in order**\n\n- #47\n- Phase 2: Step 2\n\n**Specs**\n\n- #49\n");
     expect(linked.files).toEqual(published.files);
     expect(sorted(ChangeIssuesValueObject.fromIssues(linked.issues).files)).toEqual(sorted(published.files));
+  });
+
+  const PICTURE = { path: "spikes/orders.png", url: "https://example.test/blob/abc/spikes/orders.png", committed: true, pushed: true };
+  const DRAFT = { path: "spikes/draft.html", url: "https://example.test/blob/x/spikes/draft.html", committed: true, pushed: false };
+
+  // The plan is #46, its phases #47 and #48 and its delta spec #49.
+  const linkedText = (text: string, place: "plan" | "phase" | "spec") => {
+    const given = files(plan([phase(1), `${phase(2)}\n${place === "phase" ? text : ""}\n`], place === "plan" ? text : "A goal."), ["orders/list-orders"])
+      .map((file) => place === "spec" && file.path.startsWith("specs/") ? { ...file, text: `${file.text}\n${text}\n` } : file);
+
+    const published = roundTrip("add-orders", given, [PICTURE, DRAFT]);
+    const linked = published.linkedTo(published.issues.map((issue, index) => ({ ...issue, number: 46 + index, id: index, open: true, labels: [] })));
+    expect(sorted(ChangeIssuesValueObject.fromIssues(linked.issues).files)).toEqual(sorted(given));
+
+    return linked.issues[{ plan: 0, phase: 2, spec: 3 }[place]]!.body;
+  };
+
+  const kept = (address: string, written: string) => `](${address} "factory:${written}")`;
+
+  it.each([
+    ["a delta spec", "plan", "[a](specs/orders/list-orders/spec.md)", `[a${kept("https://example.test/issues/49", "specs/orders/list-orders/spec.md")}`],
+    ["a delta spec from its own folder", "spec", "[a](../../../plan.md)", `[a${kept("https://example.test/issues/46", "../../../plan.md")}`],
+    ["the heading of a phase", "spec", "[a](../../../plan.md#phase-2-step-2)", `[a${kept("https://example.test/issues/48", "../../../plan.md#phase-2-step-2")}`],
+    ["a heading of the plan", "phase", "[a](#goal)", `[a${kept("https://example.test/issues/46", "#goal")}`],
+    ["a heading no text has", "plan", "[a](#phase-9)", "[a](#phase-9)"],
+    ["the plan of a published change", "plan", "[a](../pay-orders/plan.md)", `[a${kept("https://example.test/issues/12", "../pay-orders/plan.md")}`],
+    ["the plan of one that is not", "plan", "[a](../ship-orders/plan.md)", "[a](../ship-orders/plan.md)"],
+    ["a file of the repository", "plan", "[a](../../../docs/flow.md#plan)", `[a${kept("https://example.test/blob/main/docs/flow.md#plan", "../../../docs/flow.md#plan")}`],
+    ["a change archived in the folder", "plan", "[a](../archive/2026-11-01-x/plan.md)", `[a${kept("https://example.test/blob/main/openspec/changes/archive/2026-11-01-x/plan.md", "../archive/2026-11-01-x/plan.md")}`],
+    ["a file outside the repository", "plan", "[a](../../../../x.md)", "[a](../../../../x.md)"],
+    ["a file the change does not have", "plan", "[a](specs/orders/other/spec.md)", "[a](specs/orders/other/spec.md)"],
+    ["an address", "plan", "[a](https://example.com/x)", "[a](https://example.com/x)"],
+    ["a picture", "plan", "![a](spikes/orders.png)", `![a${kept(`${PICTURE.url}?raw=true`, "spikes/orders.png")}`],
+    ["a link to a picture", "plan", "[a](spikes/orders.png)", `[a${kept(PICTURE.url, "spikes/orders.png")}`],
+    ["a file not in GitHub", "phase", "[a](spikes/draft.html)", "[a]<span></span>(spikes/draft.html, not in GitHub yet)"],
+    ["a link in code", "plan", "`[a](plan.md)`", "`[a](plan.md)`"],
+    ["a link in a table", "plan", "| a |\n| --- |\n| [a](#phase-1-step-1) |", `| [a${kept("https://example.test/issues/47", "#phase-1-step-1")} |`],
+  ] as const)("leads a link to %s where it is, and gives it back", (_, place, written, published) => {
+    expect(linkedText(written, place)).toContain(published);
+  });
+
+  it("names the files that GitHub does not have, and none once the change is archived", () => {
+    const given = files(plan([phase(1)]));
+    expect(roundTrip("add-orders", given, [PICTURE, DRAFT]).missing).toEqual([DRAFT.path]);
+    expect(ChangeIssuesValueObject.fromArchived("add-orders", given, { addresses: ADDRESSES, others: [DRAFT], origin: "2026-12-08-add-orders" }).missing).toEqual([]);
+  });
+
+  it("knows the other changes its files link", () => {
+    const given = files(plan([phase(1)], "[a](../pay-orders/plan.md) [b](../pay-orders/plan.md#x) [c](../archive/x/plan.md) [d](plan.md) [e](https://example.com) `[f](../code/plan.md)`"));
+    expect(ChangeLinksValueObject.changesIn("add-orders", given)).toEqual(["pay-orders"]);
   });
 
   it("takes for its own the plan a publication cut short left without links", () => {
@@ -122,7 +173,7 @@ describe("the issues of a change", () => {
 
   it("reads a body the web editor saved with carriage returns", () => {
     const given = files(plan([phase(1)]));
-    const { issues } = ChangeIssuesValueObject.fromFiles("add-orders", given, { standing: STANDING });
+    const { issues } = ChangeIssuesValueObject.fromFiles("add-orders", given, { addresses: ADDRESSES });
     const edited = issues.map((issue) => ({ ...issue, body: issue.body.replaceAll("\n", "\r\n") }));
 
     expect(sorted(ChangeIssuesValueObject.fromIssues(edited).files)).toEqual(sorted(given));
@@ -131,12 +182,12 @@ describe("the issues of a change", () => {
   it("refuses a text longer than an issue holds, naming its phase", () => {
     const long = `${phase(2)}\n${"x".repeat(66_000)}\n`;
 
-    expect(() => ChangeIssuesValueObject.fromFiles("add-orders", files(plan([phase(1), long])), { standing: STANDING }))
+    expect(() => ChangeIssuesValueObject.fromFiles("add-orders", files(plan([phase(1), long])), { addresses: ADDRESSES }))
       .toThrow(/phase 2 of add-orders/);
 
     const spec = { path: "specs/orders/list-orders/spec.md", text: "x".repeat(66_000) };
 
-    expect(() => ChangeIssuesValueObject.fromFiles("add-orders", [...files(plan([phase(1)])), spec], { standing: STANDING }))
+    expect(() => ChangeIssuesValueObject.fromFiles("add-orders", [...files(plan([phase(1)])), spec], { addresses: ADDRESSES }))
       .toThrow(/specs\/orders\/list-orders\/spec\.md of add-orders/);
   });
 

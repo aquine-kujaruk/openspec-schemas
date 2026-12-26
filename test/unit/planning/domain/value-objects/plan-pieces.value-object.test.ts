@@ -52,7 +52,23 @@ describe("the pieces of a plan", () => {
     expect(joined(pieces)).toBe(plan);
   });
 
-  it("writes what the plan says outside its phases, with the links where they stood", () => {
+  it.each([
+    ["before its first section", "# Add orders\n\nA goal.\n\n", "## Why\n\nIt was asked.\n\n"],
+    ["whole when it has no section", "# Add orders\n\nA goal.\n", ""],
+    ["past a heading in a block of code", "# Add orders\n\n```\n## not one\n```\n\n", "## Why\n"],
+    ["empty when it starts with a section", "", "## Why\n\nIt was asked.\n"],
+  ])("ends the opening of a plan %s", (_, opening, rest) => {
+    const pieces = PlanPiecesValueObject.from(`${FRONT}${opening}${rest}`);
+
+    expect(pieces.opening).toBe(opening);
+    expect(pieces.sections).toBe(rest);
+  });
+
+  it("names the headings of a text as they are written, and none inside a block of code", () => {
+    expect(PlanPiecesValueObject.headingsOf("# Orders\n\n```\n## no\n```\n\n#### Decision: `a` · B\n")).toEqual(["Orders", "Decision: `a` · B"]);
+  });
+
+  it("writes what the plan says outside its phases, with the links after its opening", () => {
     const pieces = PlanPiecesValueObject.from(`${FRONT}${HEAD}${phase(1)}${phase(2)}## Feedback\n\n- a correction\n`);
 
     const own = pieces.own({
@@ -62,10 +78,10 @@ describe("the pieces of a plan", () => {
 
     expect(own).toBe([
       FRONT,
-      "\n# Add orders\n\nA goal.\n\n## Phases\n\n",
+      "\n# Add orders\n\nA goal.\n\n",
       "- [Phase 1: Step 1](plan.phase-1.md)\n- [Phase 2: Step 2](plan.phase-2.md)\n\n",
       "**Delta specs**\n\n- [orders/list orders](specs/orders/list%20orders/spec.md)\n\n",
-      "## Feedback\n\n- a correction\n",
+      "## Phases\n\n## Feedback\n\n- a correction\n",
     ].join(""));
   });
 

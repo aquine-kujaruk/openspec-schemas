@@ -116,6 +116,7 @@ describe("the GitHub issues adapter", () => {
     answers({ "GET repos/{owner}/{repo}": { stdout: REPOSITORY } });
 
     expect(await new GithubIssuesAdapter(home).issueUrl(46)).toBe("https://example.test/acme/shop/issues/46");
+    expect(await new GithubIssuesAdapter(home).issuesUrl()).toBe("https://example.test/acme/shop/issues");
   });
 
   it("links a file at the commit that holds it, in the repository of the checkout, and on the branch until one does", async () => {
@@ -124,19 +125,24 @@ describe("the GitHub issues adapter", () => {
     git("init", "-q", "-b", "add-orders");
     writeFileSync(join(home, "orders.html"), "<p>1</p>");
 
-    expect(await github().fileAt("orders.html")).toEqual({ url: "https://example.test/acme/shop/blob/add-orders/orders.html", committed: false });
+    expect(await github().fileAt("orders.html")).toEqual({ url: "https://example.test/acme/shop/blob/add-orders/orders.html", committed: false, pushed: false });
 
     git("add", "orders.html");
     git("commit", "-q", "-m", "one");
     const commit = git("rev-parse", "HEAD");
     git("commit", "-q", "--allow-empty", "-m", "two");
 
-    expect(await github().fileAt("orders.html")).toEqual({ url: `https://example.test/acme/shop/blob/${commit}/orders.html`, committed: true });
+    expect(await github().fileAt("orders.html")).toEqual({ url: `https://example.test/acme/shop/blob/${commit}/orders.html`, committed: true, pushed: false });
+
+    git("update-ref", "refs/remotes/origin/add-orders", "HEAD");
+
+    expect(await github().fileAt("orders.html")).toMatchObject({ committed: true, pushed: true });
 
     writeFileSync(join(home, "orders.html"), "<p>2</p>");
 
-    expect((await github().fileAt("orders.html")).committed).toBe(false);
+    expect(await github().fileAt("orders.html")).toMatchObject({ committed: false, pushed: false });
     expect(await github().standingUrl("openspec/specs")).toBe("https://example.test/acme/shop/blob/trunk/openspec/specs");
+    expect(await github().standingUrl("")).toBe("https://example.test/acme/shop/blob/trunk");
   });
 
   it("waits and tries again when GitHub answers a rate limit, and gives up after five times", async () => {

@@ -620,4 +620,54 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.changeAndFilesAre('archived', 'in the repository\'s archive')
     })
   })
+
+  describe('Rule: A block written inside a phase is consolidated like any other', () => {
+    // Line 291
+    test('a `decision` written in `a section of its own` is consolidated in `openspec/adr/product/money.md`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` whose plan writes a `decision` in `a section of its own`
+      await steps.verifiedChangeBlockIn('add-orders', 'decision', 'a section of its own')
+      // When the change `add-orders` is archived on `2026-11-20`
+      await steps.archiveChange('add-orders', '2026-11-20')
+      // Then the `decision` stands in `openspec/adr/product/money.md`
+      await steps.blockStandsIn('decision', 'openspec/adr/product/money.md')
+    })
+
+    // Line 291
+    test('a `decision` written in `a phase` is consolidated in `openspec/adr/product/money.md`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` whose plan writes a `decision` in `a phase`
+      await steps.verifiedChangeBlockIn('add-orders', 'decision', 'a phase')
+      // When the change `add-orders` is archived on `2026-11-20`
+      await steps.archiveChange('add-orders', '2026-11-20')
+      // Then the `decision` stands in `openspec/adr/product/money.md`
+      await steps.blockStandsIn('decision', 'openspec/adr/product/money.md')
+    })
+
+    // Line 291
+    test('a `procedure` written in `a section of its own` is consolidated in `openspec/runbooks/diagnose/logs.md`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` whose plan writes a `procedure` in `a section of its own`
+      await steps.verifiedChangeBlockIn('add-orders', 'procedure', 'a section of its own')
+      // When the change `add-orders` is archived on `2026-11-20`
+      await steps.archiveChange('add-orders', '2026-11-20')
+      // Then the `procedure` stands in `openspec/runbooks/diagnose/logs.md`
+      await steps.blockStandsIn('procedure', 'openspec/runbooks/diagnose/logs.md')
+    })
+
+    // Line 291
+    test('a `procedure` written in `a phase` is consolidated in `openspec/runbooks/diagnose/logs.md`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` whose plan writes a `procedure` in `a phase`
+      await steps.verifiedChangeBlockIn('add-orders', 'procedure', 'a phase')
+      // When the change `add-orders` is archived on `2026-11-20`
+      await steps.archiveChange('add-orders', '2026-11-20')
+      // Then the `procedure` stands in `openspec/runbooks/diagnose/logs.md`
+      await steps.blockStandsIn('procedure', 'openspec/runbooks/diagnose/logs.md')
+    })
+  })
 })

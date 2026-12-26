@@ -222,7 +222,7 @@ export class PlanningController extends BaseController {
 
   private static publishing(
     { args, workingDirectory: root }: CliRequest,
-    operation: (plans: PlanIssuesRepositoryImplementation, name: string) => Promise<{ plan: number; written: number[]; closed: number[] }>,
+    operation: (plans: PlanIssuesRepositoryImplementation, name: string) => Promise<{ plan: number; written: number[]; closed: number[]; missing: string[] }>,
   ): Promise<ControllerResult> | ControllerResult {
     const order = this.activeOrder(root, args.find((arg) => !arg.startsWith("--")), "Name the change to publish.");
     if ("failure" in order) return order;
@@ -231,7 +231,10 @@ export class PlanningController extends BaseController {
       const data = await operation(plans, order.name);
       const numbers = (list: number[]) => list.map((number) => `#${number}`).join(", ") || "none";
 
-      return { data, lines: [`published: ${order.name} as ${await github.issueUrl(data.plan)}`, `written: ${numbers(data.written)}; closed: ${numbers(data.closed)}`] };
+      const lines = [`published: ${order.name} as ${await github.issueUrl(data.plan)}`, `written: ${numbers(data.written)}; closed: ${numbers(data.closed)}`];
+      if (data.missing.length) lines.push(`not in GitHub, so named without a link: ${data.missing.join(", ")}; commit and push them, then publish again`);
+
+      return { data, lines };
     });
   }
 

@@ -1,6 +1,6 @@
 import type { PublishedStateParams } from "../../../shared/domain/schemas/change-files.schema.ts";
-import { CHANGES, SPECIFICATIONS, type PlanFilesAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
-import type { OtherFile, PlanIssuesRepositoryInterface } from "../../application/repository-interfaces/plan-issues.repository-interface.ts";
+import { CHANGES, type PlanFilesAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import type { Addresses, OtherFile, PlanIssuesRepositoryInterface } from "../../application/repository-interfaces/plan-issues.repository-interface.ts";
 import type { ChangeFileParams, IssueTextParams, PublishedIssueParams } from "../../domain/schemas/change-issues.schema.ts";
 import type { GithubIssuesAdapterInterface, IssueResponse } from "../adapter-interfaces/github-issues.adapter-interface.ts";
 
@@ -27,8 +27,25 @@ export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryI
       .map(async (path) => ({ path, ...await this.github.fileAt(`${CHANGES}/${change}/${path}`) })));
   }
 
-  async getStandingUrl(): Promise<string> {
-    return this.github.standingUrl(SPECIFICATIONS);
+  async getAddresses(changes: string[]): Promise<Addresses> {
+    return {
+      files: await this.github.standingUrl(""),
+      issues: await this.github.issuesUrl(),
+      plans: changes.length ? await this.plansOf(changes) : {},
+    };
+  }
+
+  /** The plan of each change: the open one, or the newest closed one that was not dropped. */
+  private async plansOf(changes: string[]): Promise<Record<string, number>> {
+    const newestFirst = (issues: IssueResponse[]) => issues.filter((issue) => !issue.dropped && this.isPlan(issue)).sort((left, right) => right.number - left.number);
+    const open = newestFirst(await this.github.listIssues(PLAN_LABEL, "open"));
+    const closed = changes.every((change) => open.some((issue) => issue.change === change)) ? [] : newestFirst(await this.github.listIssues(PLAN_LABEL, "closed"));
+
+    return Object.fromEntries(changes.flatMap((change) => {
+      const plan = [...open, ...closed].find((issue) => issue.change === change);
+
+      return plan ? [[change, plan.number]] : [];
+    }));
   }
 
   async saveFiles(change: string, files: ChangeFileParams[]): Promise<void> {
