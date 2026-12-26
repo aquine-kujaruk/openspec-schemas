@@ -747,3 +747,100 @@ describe("Rule: The person's approval is the plan's last question and shows the 
     expect(said).toContain(sentence);
   });
 });
+
+// Spec flow/plan: Requirement "A question is written in the words of what the person will see".
+describe("Rule: A question is written in the words of what the person will see", () => {
+  /** The policy as a schema hands it over: every schema of the package names `ask-on-commitment`. */
+  const policyOf = async (name: string) => {
+    const loaded = await schema.loadSchema(name);
+
+    expect(loaded.definition.questions, name).toBe("ask-on-commitment");
+    return loaded.questions;
+  };
+  const stated = "An open question states the decision in one line, the options, and the option you would pick with its reason.";
+  const worded = "Write it in the words of what the person will see or get, so that someone who has not followed the work understands every word: never the name or the number of a change, a slug, a folder or the order of the build.";
+  const yours = "What is built first, what a change or a file is called and where a refactor lives are yours: decide them and record the decision.";
+  const again = "An answer the person gave only to go on is no answer: write the question again.";
+
+  it.each([
+    ["spec-plan", "a behaviour the person will see", "asked in the words of what they will see", worded],
+    ["clean-backend", "a behaviour the person will see", "asked in the words of what they will see", worded],
+    ["clean-react", "a behaviour the person will see", "asked in the words of what they will see", worded],
+    ["spec-plan", "which change is built first", "decided by the agent and recorded", yours],
+    ["spec-plan", "what a change, a folder or a file is called", "decided by the agent and recorded", yours],
+    ["spec-plan", "where a refactor lives", "decided by the agent and recorded", yours],
+  ])("under `%s`, a decision about `%s` is `%s`", async (name, _about, _outcome, sentence) => {
+    const policy = await policyOf(name);
+
+    // The wording follows the sentence that says how an open question is written, each rule once.
+    expect(policy).toContain(`${stated} ${worded} ${yours} ${again}`);
+    expect(policy.split(sentence)).toHaveLength(2);
+  });
+
+  it.each([
+    ["names a change by its name or its number", "written again", "never the name or the number of a change"],
+    ["names a slug or a folder", "written again", "a slug, a folder or the order of the build"],
+    ["was answered by the person only to go on", "written again", again],
+  ])("a question that `%s` is `%s`", async (_fault, _remedy, sentence) => {
+    const policy = await policyOf("spec-plan");
+
+    expect(policy).toContain(sentence);
+    expect(policy).toContain("Write it in the words of what the person will see or get");
+    expect(policy).toContain("write the question again");
+  });
+});
+
+// Spec flow/plan: Requirement "Deciding with the person, the agent resolves their doubts and closes what it proposes".
+describe("Rule: Deciding with the person, the agent resolves their doubts and closes what it proposes", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const deciding = skill.split("\n\n").find((paragraph) => paragraph.startsWith("When you decide something with the person")) ?? "";
+
+  it("the paragraph stands before the steps, for a design session as for the open questions", () => {
+    expect(deciding).toMatch(/^When you decide something with the person, in a design session or over the open questions:/);
+    expect(skill.indexOf(deciding)).toBeGreaterThan(0);
+    expect(skill.indexOf(deciding)).toBeLessThan(skill.indexOf("\n1. `pnpm exec factory equipment inspect`"));
+  });
+
+  it.each([
+    ["answers with several doubts", "list each doubt with how it is resolved before asking anything new", "list back each doubt they raise and say how it is resolved, before you ask anything new."],
+    ["wants now what an earlier agreement of theirs excludes", "say what was agreed and ask whether it still stands", "Never use an earlier agreement of theirs as a premise against what they want now: say what was agreed and ask whether it still stands."],
+    ["asks to close a design", "state each rule as a fact, with its evidence and its prior art", "When they ask to close a design, state each rule as a fact, with its evidence and the prior art it comes from;"],
+    ["proposes an idea the evidence does not support", "say where the idea fails and by how much", "say where their idea fails and by how much."],
+  ])("when the person `%s`, the plan skill has the agent `%s`", (_does, _respond, sentence) => {
+    expect(deciding).toContain(sentence);
+  });
+
+  it.each([
+    ["can fail and a rule prevents it", "the rule that prevents it", "For each way your own proposal can fail, give the rule that prevents it"],
+    ["can fail and no rule prevents it", "the rule that says what happens then", "give the rule that prevents it or says what happens then;"],
+    ["could not be verified", "an open point that says what would verify it", "leave open only what you could not verify, and say what would verify it."],
+    ["rests on a doubtful rule", "the rule, measured before it is stated", "measure a doubtful rule before you state it"],
+  ])("a point of the agent's own proposal that `%s` is written as `%s`", (_state, _written, sentence) => {
+    expect(deciding).toContain(sentence);
+  });
+});
+
+// Spec flow/plan: Requirement "An approved change goes on to its result without a question between phases".
+describe("Rule: An approved change goes on to its result without a question between phases", () => {
+  const text = (path: string) => readFileSync(new URL(`../../../schemas/shared/${path}`, import.meta.url), "utf8");
+  const flow = text("instructions/flow.md");
+  const carried = "Once the person approves a plan, carry the change to its result without asking between phases: implementation, verification, archive, and the delivery the project's own rules give it. Go back to them only with what a skill sends to the person.";
+
+  it.each([
+    ["its approval", "the implementation", "0", "instructions/flow.md", "an approved plan goes straight on to the implementation the project configures"],
+    ["its implementation", "the verification", "0", "phases/implement/SKILL.md", "then verifies the change, without asking the person between phases"],
+    ["its verification", "the archive", "0", "phases/verify/SKILL.md", "`verified`: the `archive` skill is next."],
+    ["its archive", "the delivery the project's own rules give", "0", "instructions/flow.md", "and the delivery the project's own rules give it"],
+  ])("after `%s` of an approved change, the agent goes on to `%s` and asks `%s` question(s)", (_phase, _next, _asked, path, sentence) => {
+    expect(text(path)).toContain(sentence);
+    // The sentence that joins them follows the list of the five skills.
+    expect(flow).toContain(`sends one back.\n\n${carried}\n\n`);
+  });
+
+  it("the archive skill is used when a change is verified, and not only when the person asks", () => {
+    const description = text("phases/archive/SKILL.md").split("\n").find((line) => line.startsWith("description: ")) ?? "";
+
+    expect(description).toContain("Use when a change is verified, or when the person asks to archive, close or finish one.");
+    expect(description).not.toContain("Use when the person asks to archive");
+  });
+});
