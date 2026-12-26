@@ -2,6 +2,19 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## The form of a plan is checked
+
+Validation now refuses a plan that is not told in the agreed form: the plan says what changes, and each phase holds the decisions, the procedures and the screens it uses, with its tests first (see [How a change is told](flow.md#how-a-change-is-told), with each rule and what it refuses). Archived plans are not judged. A plan that is open when the project updates may be reported, also one the person already approved: rewriting its form keeps what they approved, as long as no scenario changes.
+
+1. Run `pnpm exec factory work-order validate <change>` on each open change and repair what it names.
+2. Move each block under `## Architecture decisions`, `## Procedures` and `## Screens` into the phase that uses it, one heading level down (`#### Decision: …`), with what several phases need in the first of them and the walk in the last. A block ends at the next heading, so give the text after it one of its own.
+3. Put the task of each test before the task of what it proves. In a web product, move the contract test of an adapter to the last phase when the same change alters the API it calls.
+4. Draw each phase with an arrow to the last one of its product only.
+5. Take a picture of each screen's spike, embed it in its block, and commit and push both.
+6. In a project whose changes live in GitHub, publish the change again.
+
+With the key of the decision model, the first validation of an open plan asks it two questions for each text of a phase. Its answers are kept, so only what changes is asked again.
+
 ## Links of a published change open
 
 A project that keeps its changes in GitHub sees two things change the next time it publishes one. The links to the phases and the delta specs move near the top of the plan. A link written for the files leads to the issue, the file or the plan it names, and a picture a plan embeds is shown in the issue (see `flow.md`, "Where changes live"). A plan may also write a decision, a procedure or a screen inside the phase that uses it, as `#### Decision: <slug> · <title>`: it is read, checked and archived like one written in a section. It ends at the next heading, so give the text after it one of its own.

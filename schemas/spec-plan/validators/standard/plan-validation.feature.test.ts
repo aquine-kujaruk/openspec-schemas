@@ -3272,4 +3272,614 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.oneSliceAdvises('say what makes it one')
     })
   })
+
+  describe('Rule: A decision, a procedure or a screen stands in the phase that uses it', () => {
+    // Line 746
+    test('a `decision` in `a phase` of a plan `with phases` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan is `with phases` and holds a `decision` in `a phase`
+      await steps.blockStandsIn('with phases', 'decision', 'a phase')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 746
+    test('a `decision` in `a section of its own` of a plan `with phases` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan is `with phases` and holds a `decision` in `a section of its own`
+      await steps.blockStandsIn('with phases', 'decision', 'a section of its own')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 746
+    test('a `procedure` in `a section of its own` of a plan `with phases` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan is `with phases` and holds a `procedure` in `a section of its own`
+      await steps.blockStandsIn('with phases', 'procedure', 'a section of its own')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 746
+    test('a `screen` in `a section of its own` of a plan `with phases` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan is `with phases` and holds a `screen` in `a section of its own`
+      await steps.blockStandsIn('with phases', 'screen', 'a section of its own')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 746
+    test('a `decision` in `a section of its own` of a plan `with no phases` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan is `with no phases` and holds a `decision` in `a section of its own`
+      await steps.blockStandsIn('with no phases', 'decision', 'a section of its own')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
+
+  describe('Rule: What stands before the phases is short and says no how', () => {
+    // Line 765
+    test('a plan whose text holds `800 words` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `800 words` before its phases
+      await steps.planTextHolding('800 words')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 765
+    test('a plan whose text holds `801 words` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `801 words` before its phases
+      await steps.planTextHolding('801 words')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 765
+    test('a plan whose text holds `a drawing in Mermaid` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `a drawing in Mermaid` before its phases
+      await steps.planTextHolding('a drawing in Mermaid')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 765
+    test('a plan whose text holds `a signature` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `a signature` before its phases
+      await steps.planTextHolding('a signature')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 765
+    test('a plan whose text holds `the name of a file` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `the name of a file` before its phases
+      await steps.planTextHolding('the name of a file')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 765
+    test('a plan whose text holds `a link to a file` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `a link to a file` before its phases
+      await steps.planTextHolding('a link to a file')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
+
+  describe('Rule: A test comes before what it proves', () => {
+    // Line 785
+    test('`order.entity.test.ts` before `order.entity.ts` in a phase of `app-domain` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change with a phase of `app-domain` that writes `order.entity.test.ts` and then `order.entity.ts`
+      await steps.phaseWritesInOrder('app-domain', 'order.entity.test.ts', 'order.entity.ts')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 785
+    test('`order.entity.ts` before `order.entity.test.ts` in a phase of `app-domain` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change with a phase of `app-domain` that writes `order.entity.ts` and then `order.entity.test.ts`
+      await steps.phaseWritesInOrder('app-domain', 'order.entity.ts', 'order.entity.test.ts')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 785
+    test('`list-orders.use-case.ts` before `list-orders.feature.steps.ts` in a phase of `app-domain` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change with a phase of `app-domain` that writes `list-orders.use-case.ts` and then `list-orders.feature.steps.ts`
+      await steps.phaseWritesInOrder('app-domain', 'list-orders.use-case.ts', 'list-orders.feature.steps.ts')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 785
+    test('`order.repository-interface.ts` before `list-orders.feature.steps.ts` in a phase of `app-domain` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change with a phase of `app-domain` that writes `order.repository-interface.ts` and then `list-orders.feature.steps.ts`
+      await steps.phaseWritesInOrder('app-domain', 'order.repository-interface.ts', 'list-orders.feature.steps.ts')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 785
+    test('`order.repository-implementation.ts` before `order-repository.test.ts` in a phase of `infrastructure` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change with a phase of `infrastructure` that writes `order.repository-implementation.ts` and then `order-repository.test.ts`
+      await steps.phaseWritesInOrder('infrastructure', 'order.repository-implementation.ts', 'order-repository.test.ts')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 785
+    test('`order.adapter.ts` before `order-adapter.test.ts` in a phase of `adapters` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change with a phase of `adapters` that writes `order.adapter.ts` and then `order-adapter.test.ts`
+      await steps.phaseWritesInOrder('adapters', 'order.adapter.ts', 'order-adapter.test.ts')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 785
+    test('`orders.e2e.ts` before `orders.controller.ts` in a phase of `backend-framework` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change with a phase of `backend-framework` that writes `orders.e2e.ts` and then `orders.controller.ts`
+      await steps.phaseWritesInOrder('backend-framework', 'orders.e2e.ts', 'orders.controller.ts')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 785
+    test('`orders.controller.ts` before `orders.e2e.ts` in a phase of `backend-framework` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change with a phase of `backend-framework` that writes `orders.controller.ts` and then `orders.e2e.ts`
+      await steps.phaseWritesInOrder('backend-framework', 'orders.controller.ts', 'orders.e2e.ts')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+  })
+
+  describe('Rule: Every task follows its context', () => {
+    // Line 807
+    test('a phase with `4` task(s) in a row after `a paragraph` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change with a phase of `4` task(s) in a row after `a paragraph`
+      await steps.tasksInRow('4', 'a paragraph')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 807
+    test('a phase with `5` task(s) in a row after `a paragraph` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change with a phase of `5` task(s) in a row after `a paragraph`
+      await steps.tasksInRow('5', 'a paragraph')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 807
+    test('a phase with `1` task(s) in a row after `no text` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change with a phase of `1` task(s) in a row after `no text`
+      await steps.tasksInRow('1', 'no text')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+  })
+
+  describe('Rule: The drawing of a plan chains no phase but the last', () => {
+    // Line 824
+    test('a drawing with the arrow `P1 --> P3` between three phases is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of three phases whose plan draws `P1 --> P3`
+      await steps.planDraws('P1 --> P3')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 824
+    test('a drawing with the arrow `P1 --> P2` between three phases is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of three phases whose plan draws `P1 --> P2`
+      await steps.planDraws('P1 --> P2')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 824
+    test('a drawing with the arrow `P1 -.-> P2` between three phases is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of three phases whose plan draws `P1 -.-> P2`
+      await steps.planDraws('P1 -.-> P2')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
+
+  describe('Rule: A link of a change leads somewhere', () => {
+    // Line 841
+    test('a plan that links `a delta spec it holds` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan links `a delta spec it holds`
+      await steps.planLinksTarget('a delta spec it holds')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 841
+    test('a plan that links `a delta spec it does not hold` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan links `a delta spec it does not hold`
+      await steps.planLinksTarget('a delta spec it does not hold')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 841
+    test('a plan that links `the heading of a phase` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan links `the heading of a phase`
+      await steps.planLinksTarget('the heading of a phase')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 841
+    test('a plan that links `a heading it does not have` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan links `a heading it does not have`
+      await steps.planLinksTarget('a heading it does not have')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 841
+    test('a plan that links `an address of the web` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan links `an address of the web`
+      await steps.planLinksTarget('an address of the web')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
+
+  describe('Rule: A screen is seen without opening its spike', () => {
+    // Line 860
+    test('a screen approved `2026-11-16` with `a picture the change holds` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready web change whose screen is approved `2026-11-16` and embeds `a picture the change holds`
+      await steps.screenEmbeds('2026-11-16', 'a picture the change holds')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 860
+    test('a screen approved `2026-11-16` with `a picture that does not exist` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready web change whose screen is approved `2026-11-16` and embeds `a picture that does not exist`
+      await steps.screenEmbeds('2026-11-16', 'a picture that does not exist')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 860
+    test('a screen approved `2026-11-16` with `no picture` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready web change whose screen is approved `2026-11-16` and embeds `no picture`
+      await steps.screenEmbeds('2026-11-16', 'no picture')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 860
+    test('a screen approved `declined` with `no picture` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready web change whose screen is approved `declined` and embeds `no picture`
+      await steps.screenEmbeds('declined', 'no picture')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
+
+  describe('Rule: The decision model refuses only a fault it is sure of', () => {
+    // Line 878
+    test('with the key `configured`, `does the text explain` answered `1.00` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `configured`
+      await steps.decisionModelKey('configured')
+      // And a ready change whose text is asked `does the text explain` and the model answers `1.00`
+      await steps.textJudged('does the text explain', '1.00')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `0` advice about its form is listed
+      await steps.formAdvice('0')
+    })
+
+    // Line 878
+    test('with the key `configured`, `does the text explain` answered `0.40` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `configured`
+      await steps.decisionModelKey('configured')
+      // And a ready change whose text is asked `does the text explain` and the model answers `0.40`
+      await steps.textJudged('does the text explain', '0.40')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `1` advice about its form is listed
+      await steps.formAdvice('1')
+    })
+
+    // Line 878
+    test('with the key `configured`, `does the text explain` answered `0.20` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `configured`
+      await steps.decisionModelKey('configured')
+      // And a ready change whose text is asked `does the text explain` and the model answers `0.20`
+      await steps.textJudged('does the text explain', '0.20')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `0` advice about its form is listed
+      await steps.formAdvice('0')
+    })
+
+    // Line 878
+    test('with the key `configured`, `does a task wait for a phase` answered `0.10` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `configured`
+      await steps.decisionModelKey('configured')
+      // And a ready change whose text is asked `does a task wait for a phase` and the model answers `0.10`
+      await steps.textJudged('does a task wait for a phase', '0.10')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `0` advice about its form is listed
+      await steps.formAdvice('0')
+    })
+
+    // Line 878
+    test('with the key `configured`, `does a task wait for a phase` answered `0.80` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `configured`
+      await steps.decisionModelKey('configured')
+      // And a ready change whose text is asked `does a task wait for a phase` and the model answers `0.80`
+      await steps.textJudged('does a task wait for a phase', '0.80')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `1` advice about its form is listed
+      await steps.formAdvice('1')
+    })
+
+    // Line 878
+    test('with the key `configured`, `does a task wait for a phase` answered `0.90` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `configured`
+      await steps.decisionModelKey('configured')
+      // And a ready change whose text is asked `does a task wait for a phase` and the model answers `0.90`
+      await steps.textJudged('does a task wait for a phase', '0.90')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `0` advice about its form is listed
+      await steps.formAdvice('0')
+    })
+
+    // Line 878
+    test('with the key `configured`, `does the text explain` answered `none` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `configured`
+      await steps.decisionModelKey('configured')
+      // And a ready change whose text is asked `does the text explain` and the model answers `none`
+      await steps.textJudged('does the text explain', 'none')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `1` advice about its form is listed
+      await steps.formAdvice('1')
+    })
+
+    // Line 878
+    test('with the key `missing`, `does the text explain` answered `none` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `missing`
+      await steps.decisionModelKey('missing')
+      // And a ready change whose text is asked `does the text explain` and the model answers `none`
+      await steps.textJudged('does the text explain', 'none')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `0` advice about its form is listed
+      await steps.formAdvice('0')
+    })
+  })
+
+  describe('Rule: The decision model is not asked where the form allows it', () => {
+    // Line 902
+    test('`a task of the first phase` is asked `does the text explain, does a task wait for a phase`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `configured`
+      await steps.decisionModelKey('configured')
+      // And a ready change of two phases that holds `a task of the first phase`
+      await steps.phasePart('a task of the first phase')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the questions asked about that part are `does the text explain, does a task wait for a phase`
+      await steps.questionsAsked('does the text explain, does a task wait for a phase')
+    })
+
+    // Line 902
+    test('`a task of the last phase` is asked `does the text explain`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `configured`
+      await steps.decisionModelKey('configured')
+      // And a ready change of two phases that holds `a task of the last phase`
+      await steps.phasePart('a task of the last phase')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the questions asked about that part are `does the text explain`
+      await steps.questionsAsked('does the text explain')
+    })
+
+    // Line 902
+    test('`the closing task of a phase` is asked `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `configured`
+      await steps.decisionModelKey('configured')
+      // And a ready change of two phases that holds `the closing task of a phase`
+      await steps.phasePart('the closing task of a phase')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the questions asked about that part are `nothing`
+      await steps.questionsAsked('nothing')
+    })
+
+    // Line 902
+    test('`a task marked @unchanged` is asked `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given the key of the decision model is `configured`
+      await steps.decisionModelKey('configured')
+      // And a ready change of two phases that holds `a task marked @unchanged`
+      await steps.phasePart('a task marked @unchanged')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the questions asked about that part are `nothing`
+      await steps.questionsAsked('nothing')
+    })
+  })
 })

@@ -4,6 +4,7 @@ import { type BlockParams, deltaRequirementsOf, operationsOf, type TagParams, ta
 import { ChangeContentsValueObject } from "factory/sdk";
 import type { StandingParams } from "factory/sdk";
 import type { Candidate, FindingParams, JudgementRequestParams, Validator } from "factory/sdk";
+import { FORM, formJudgements, judgedForm } from "./plan-form.ts";
 
 type Rule = (candidate: Candidate) => FindingParams[];
 type Kind = "decision" | "procedure";
@@ -207,12 +208,12 @@ const missingScreens = (c: Candidate): FindingParams[] => {
       if (c.change.products.length < 2)
         return c.plan.screens.length ? [] : [{
           rule,
-          message: `the plan has tasks of ${spike}, the spike workstream, and lists no screen: list each screen under ## Screens, spiked under spikes/ and approved while planning; ${only}`,
+          message: `the plan has tasks of ${spike}, the spike workstream, and lists no screen: write each screen inside the phase that builds it, spiked under spikes/ and approved while planning; ${only}`,
         }];
       const product = spike.split("/")[0]!;
       return drawn.has(product) ? [] : [{
         rule,
-        message: `the plan has tasks of ${spike}, the spike workstream of ${product}, and lists no screen of ${product}: list each one under ## Screens with its @page under ${c.products[product]?.root}, spiked under spikes/ and approved while planning; ${only}`,
+        message: `the plan has tasks of ${spike}, the spike workstream of ${product}, and lists no screen of ${product}: write each one inside the phase that builds it with its @page under ${c.products[product]?.root}, spiked under spikes/ and approved while planning; ${only}`,
       }];
     });
 };
@@ -817,7 +818,9 @@ const RULES: Rule[] = [
   decisionBasis,
   decisionBasisHolds,
   planApproved,
+  ...FORM,
+  judgedForm,
 ];
 
 /** Spec: `flow/plan-validation`. A change is ready when no rule finds anything. */
-export default { ready: (c) => RULES.flatMap((rule) => rule(c)), judgements } satisfies Validator;
+export default { ready: (c) => RULES.flatMap((rule) => rule(c)), judgements: (c) => [...judgements(c), ...formJudgements(c)] } satisfies Validator;

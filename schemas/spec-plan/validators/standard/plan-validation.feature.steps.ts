@@ -10,8 +10,8 @@ import { declareProducts } from "factory/sdk";
 
 /**
  * Each scenario validates one change of a temp project. The change starts ready: a plan the person
- * approved, with one phase per workstream, one delta spec, no durable block and no open question, and every
- * decision it writes says who took it; every Given bends one thing.
+ * approved, told in the agreed form, with one phase per workstream, one delta spec, no durable block and no
+ * open question, and every decision it writes says who took it; every Given bends one thing.
  */
 const CHANGE = "add-orders";
 const ORIGIN = "2026-11-01-add-money";
@@ -32,18 +32,27 @@ const standing = (slug: string, origin: string) =>
 /** Where nothing answers: a decision model that cannot be reached. */
 const UNREACHABLE = "http://127.0.0.1:9/";
 
-/** A local decision model that scores the scenario's subject and accepts the other requests. */
-const decisionModelAt = async (confidence: number, subjects: (state: string) => boolean) => {
-  const model = { requests: 0, endpoint: "" };
+/** What each question of the decision model asks, told by its words. */
+const askedIn = (instructions: string) =>
+  instructions.includes("need to understand first") ? "does the text explain" : instructions.includes("another phase has written its real code") ? "does a task wait for a phase" : "another";
+
+type Question = ReturnType<typeof askedIn>;
+
+/** A local decision model that scores the scenario's subject, or gives no answer about it, and accepts the other requests. */
+const decisionModelAt = async (confidence: number | undefined, subjects: (state: string, question: Question) => boolean) => {
+  const model = { requests: 0, endpoint: "", asked: [] as { question: Question; state: string }[] };
   const server = createServer((request, response) => {
     let body = "";
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
-      const { input, questions } = JSON.parse(body) as { input: string; questions: { name: string }[] };
-      const subject = subjects(input);
-      const probability = subject ? confidence : 0.95;
+      const { input, questions } = JSON.parse(body) as { input: string; questions: { name: string; instructions: string }[] };
+      const question = askedIn(questions[0]!.instructions);
+      const subject = subjects(input, question);
+      const probability = subject ? confidence : question === "does a task wait for a phase" ? 0.05 : 0.95;
       if (subject) model.requests++;
+      model.asked.push({ question, state: input });
       response.setHeader("Content-Type", "application/json");
+      if (probability === undefined) response.statusCode = 400;
       response.end(JSON.stringify({ answers: questions.map((q) => ({ type: "predicate", name: q.name, probability })) }));
     });
   });
@@ -59,7 +68,7 @@ export function createSteps() {
   let openQuestions = 0;
   const decisions: string[] = [];
   const procedures: string[] = [];
-  const screenBlocks: Array<{ name: string; tags: string[] }> = [];
+  const screenBlocks: Array<{ name: string; tags: string[]; picture?: string }> = [];
   let made = "clean-backend";
   const verify = "verify the phase: `pnpm run test`";
   const useCase = "write `ListOrdersUseCase`";
@@ -81,7 +90,7 @@ export function createSteps() {
   const declaredSchemas = new Map<string, string>();
   let links: string[] = [];
   let keyConfigured = false;
-  let decisionModel: { requests: number; endpoint: string } | undefined;
+  let decisionModel: Awaited<ReturnType<typeof decisionModelAt>> | undefined;
   /** Validates with the scenario's decision model only, whatever the shell exports. */
   const validate = async () => {
     write();
@@ -121,26 +130,52 @@ export function createSteps() {
 
   /** What the plan and its first phase tell in prose. */
   const prose = { plan: "", phase: "" };
+  /** Where the plan writes its decisions, procedures and screens, and whether it has phases. */
+  let blocksStand: "in a phase" | "in sections" = "in a phase";
+  let hasPhases = true;
+  /** The text a phase writes before its tasks, and how many of them stand together before the next one. */
+  let told = { text: "The orders come from a store that answers in pages.", together: 4 };
+  /** The questions about the part of a phase a scenario names. */
+  let asksAbout = "";
 
-  const plan = () =>
-    [
+  /** The tasks of a phase, each run of them after its text. */
+  const tasksTold = (tasks: string[], ticked = false) =>
+    Array.from({ length: Math.ceil(tasks.length / told.together) }, (_, run) => [
+      told.text,
+      tasks.slice(run * told.together, (run + 1) * told.together).map((task, i) => `- [${ticked && run + i === 0 ? "x" : " "}] ${task}`).join("\n"),
+    ].filter(Boolean).join("\n\n")).join("\n\n");
+
+  const PICTURE = "spikes/orders-list.png";
+  const screenBlock = ({ name, tags, picture = PICTURE }: (typeof screenBlocks)[number]) =>
+    `### Screen: ${name} · The orders list\n\n${tags.join(" ")}\n\nThe orders, newest first.\n${picture ? `\n![The orders, newest first](${picture})\n` : ""}`;
+
+  /** The words the plan says before its phases when no scenario adds any. */
+  const SAID = ["# Add orders", "Orders can be listed.", "## Decisions"];
+
+  const plan = () => {
+    const blocks = { "Architecture decisions": decisions, Procedures: procedures, Screens: screenBlocks.map(screenBlock) };
+    const inPhase = Object.values(blocks).flat().map((block) => `#${block}`);
+
+    return [
       `---\nname: ${CHANGE}\ndescription: Orders can be listed\nschema: ${made}\n${approvedAt ? `approved_at: ${approvedAt}\n` : ""}---`,
-      "# Add orders",
-      "Orders can be listed.",
+      SAID[0],
+      SAID[1],
       prose.plan,
-      ["## Decisions", ...changeDecisions.map((d) => `- ${d}`)].join("\n\n"),
+      [SAID[2], ...changeDecisions.map((d) => `- ${d}`)].join("\n\n"),
       ["## Open questions", ...Array.from({ length: openQuestions }, (_, i) => `- Question ${i + 1}?`)].join("\n\n"),
-      ["## Architecture decisions", ...decisions].join("\n\n"),
-      ["## Procedures", ...procedures].join("\n\n"),
-      ["## Screens", ...screenBlocks.map((s) => `### Screen: ${s.name} · The orders list\n\n${s.tags.join(" ")}\n\nThe orders, newest first.\n`)].join("\n\n"),
-      "## Phases",
-      "### Phase 1: Orders are listed",
-      prose.phase,
-      "**Seams**\n\n```ts\nexport interface OrderRepositoryInterface {}\n```",
-      ["**Tests**", phaseTasks.map((t, i) => `- [${i === 0 && firstTaskTicked ? "x" : " "}] ${t}`).join("\n")].join("\n\n"),
-      ...laterPhases.flatMap((tasks, i) => [`### Phase ${i + 2}: Part ${i + 2} works`, tasks.map((task) => `- [ ] ${task}`).join("\n")]),
+      ...(blocksStand === "in sections" ? Object.entries(blocks).map(([section, written]) => [`## ${section}`, ...written].join("\n\n")) : []),
+      ...(hasPhases ? [
+        "## Phases",
+        "### Phase 1: Orders are listed",
+        prose.phase,
+        ...(told.text ? ["**Seams**\n\n```ts\nexport interface OrderRepositoryInterface {}\n```"] : []),
+        ...(blocksStand === "in a phase" && inPhase.length ? [...inPhase, "#### What the tasks do"] : []),
+        tasksTold(phaseTasks, firstTaskTicked),
+        ...laterPhases.flatMap((tasks, i) => [`### Phase ${i + 2}: Part ${i + 2} works`, tasksTold(tasks)]),
+      ] : []),
       ["## Feedback", strayTasks.map((t) => `- [ ] ${t}`).join("\n")].join("\n\n"),
     ].join("\n\n");
+  };
 
   const write = () => {
     const change = `openspec/changes/${name}`;
@@ -148,6 +183,7 @@ export function createSteps() {
       `schema: ${made}\ncreated: 2026-11-13\n${noBehaviour ? "skip_specs: true\n" : ""}` +
       `${product ? `x-product: ${product}\n` : ""}${products.length ? `x-product: [${products.join(", ")}]\n` : ""}${links.length ? `x-linked: [${links.join(", ")}]\n` : ""}`;
     files[`${change}/plan.md`] = plan();
+    if (screenBlocks.length) files[`${change}/${PICTURE}`] = "a picture\n";
     for (const path of specs()) files[`${change}/specs/${path}`] = extraSpecs[path] ?? "## ADDED Requirements\n";
     if (!files["factory.config.ts"]) files["factory.config.ts"] = 'export default { schema: "clean-backend", transports: ["cli"] };\n';
     for (const [path, text] of Object.entries(files)) {
@@ -374,7 +410,7 @@ export function createSteps() {
     async taskJudgedAt(confidence: string): Promise<void> {
       // The five sagas stay one broad task; the folder in backticks only satisfies task-names-target, so the model's judgement decides.
       phaseTasks[0] = "app-domain: write the five sagas in `factory/floor/sagas`";
-      decisionModel = confidence === "unreachable" ? undefined : await decisionModelAt(Number(confidence), (state) => state.includes("write the five sagas"));
+      decisionModel = confidence === "unreachable" ? undefined : await decisionModelAt(Number(confidence), (state, question) => question === "another" && state.includes("write the five sagas"));
     },
     // A decision told in the plan's text or in a phase's with its spike: the file exists under the
     // change's spikes/ folder, is named and absent, lies outside the change, or no spike is named.
@@ -486,6 +522,77 @@ export function createSteps() {
       for (const [of, count] of sizes(specs))
         for (let n = 0; n < count; n++) extraSpecs[`${several ? `${of}/` : ""}orders/use-case-${n}/spec.md`] = "## ADDED Requirements\n";
     },
+    blockStandsIn(phases: string, kind: string, place: string): void {
+      expect(["with phases", "with no phases"]).toContain(phases);
+      hasPhases = phases === "with phases";
+      blocksStand = place === "a phase" ? "in a phase" : "in sections";
+      if (kind === "decision") decisions.push(decision("money-in-cents", ["@adds", ...DECISION_TAGS]));
+      else if (kind === "procedure") procedures.push(procedure("read-logs", ["@adds", ...PROCEDURE_TAGS]));
+      else if (kind === "screen") screenBlocks.push({ name: "orders-list", tags: ["@approved:2026-11-16", "@page:src/orders/framework/ui/orders/orders.page.tsx", "@by:person"] });
+      else throw new Error(`unknown kind: ${kind}`);
+    },
+    planTextHolding(content: string): void {
+      const words = /^(\d+) words$/.exec(content)?.[1];
+      const said = SAID.join(" ").split(" ").length;
+      const text = words ? Array.from({ length: Number(words) - said }, () => "orders").join(" ") : {
+        "a drawing in Mermaid": "```mermaid\nflowchart LR\n  store --> page\n```",
+        "a signature": "```ts\nlistOrders(): Promise<Order[]>;\n```",
+        "the name of a file": "The orders are read in `src/orders/list-orders.use-case.ts`.",
+        "a link to a file": "The orders are read as [the list says](specs/orders/use-case-0/spec.md).",
+      }[content];
+      if (text === undefined) throw new Error(`unknown content: ${content}`);
+      prose.plan = text;
+    },
+    phaseWritesInOrder(workstream: string, first: string, second: string): void {
+      phaseTasks = [...[first, second].map((file) => `${workstream}: write \`src/orders/${file}\``), verify];
+    },
+    tasksInRow(tasks: string, text: string): void {
+      const count = Number(tasks);
+      told = { text: text === "no text" ? "" : told.text, together: count };
+      phaseTasks = phaseOf(count, "app-domain");
+    },
+    planDraws(arrow: string): void {
+      const [first, ...rest] = ["app-domain", "infrastructure", "adapters"].map((workstream) => [`${workstream}: ${useCase}`, verify]);
+      phaseTasks = first!;
+      laterPhases = rest;
+      prose.plan = `\`\`\`mermaid\nflowchart LR\n  P1[1 the core]\n  P2[2 the repository]\n  P3[3 the adapter]\n  ${arrow}\n\`\`\``;
+    },
+    planLinksTarget(target: string): void {
+      const address = {
+        "a delta spec it holds": "specs/orders/use-case-0/spec.md",
+        "a delta spec it does not hold": "specs/orders/another/spec.md",
+        "the heading of a phase": "#phase-1-orders-are-listed",
+        "a heading it does not have": "#phase-9-orders-are-sold",
+        "an address of the web": "https://example.test/orders",
+      }[target];
+      if (!address) throw new Error(`unknown target: ${target}`);
+      prose.plan = `The orders are listed as [this says](${address}).`;
+    },
+    screenEmbeds(approved: string, picture: string): void {
+      made = "clean-react";
+      this.planScreens("1");
+      this.planWalkProcedure("tagged @topic:local-walk @env:local");
+      const screen = screenBlocks[0]!;
+      screen.tags[0] = `@approved:${approved}`;
+      screen.picture = { "a picture the change holds": PICTURE, "a picture that does not exist": "spikes/another.png", "no picture": "" }[picture];
+      expect(screen.picture, picture).toBeDefined();
+    },
+    async textJudged(question: string, answer: string): Promise<void> {
+      laterPhases = [["infrastructure: write `OrderRepositoryImplementation`", verify]];
+      decisionModel = await decisionModelAt(answer === "none" ? undefined : Number(answer), (state, asked) => asked === question && state.includes(useCase));
+    },
+    async phasePart(part: string): Promise<void> {
+      phaseTasks = [`app-domain: ${useCase}`, "app-domain: run `pnpm run lint` @unchanged", verify];
+      laterPhases = [["infrastructure: write `OrderRepositoryImplementation`", verify]];
+      asksAbout = {
+        "a task of the first phase": useCase,
+        "a task of the last phase": "write `OrderRepositoryImplementation`",
+        "the closing task of a phase": verify,
+        "a task marked @unchanged": "@unchanged",
+      }[part]!;
+      expect(asksAbout, part).toBeDefined();
+      decisionModel = await decisionModelAt(0.95, () => false);
+    },
 
     // Action
     async validateChange(): Promise<void> {
@@ -555,6 +662,14 @@ export function createSteps() {
         expect(message).toContain("the approval fixed how many changes there are");
         expect(message).not.toContain("split");
       } else throw new Error(`unknown advice: ${advice}`);
+    },
+    formAdvice(advice: string): void {
+      const about = verdict!.advice.filter(({ rule }) => ["text-explains-its-tasks", "phase-waits-for-no-other"].includes(rule));
+      expect(about, about.map(({ message }) => message).join("\n")).toHaveLength(Number(advice));
+    },
+    questionsAsked(asked: string): void {
+      const about = decisionModel!.asked.filter(({ question, state }) => question !== "another" && state.includes(asksAbout));
+      expect(about.map(({ question }) => question).sort()).toEqual(asked === "nothing" ? [] : asked.split(", ").sort());
     },
   };
 }

@@ -127,7 +127,7 @@ const planText = (name: string, parts: PlanParts = {}): string =>
       const box = `- [${done ? "x" : " "}] ${workstream}`;
       const proves = i === (parts.phases?.length ?? 1) - 1 && parts.proves?.length ? `**Proves** ${parts.proves.join(", ")}\n\n` : "";
 
-      return `### Phase ${i + 1}: Step ${i + 1} works\n\n${proves}${box}build \`step${i + 1}.ts\`\n${box}verify the phase: \`pnpm run test\``;
+      return `### Phase ${i + 1}: Step ${i + 1} works\n\nThe orders are kept, so step ${i + 1} reads them.\n\n${proves}${box}build \`step${i + 1}.ts\`\n${box}verify the phase: \`pnpm run test\``;
     }),
     [
       "## Feedback",

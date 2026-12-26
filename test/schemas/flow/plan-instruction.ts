@@ -145,6 +145,8 @@ describe("Rule: The plan says what changes and each phase says how it is built",
     ["what each phase does and how they join", "the plan", "What each phase does and how they join: the plan, in one or two sentences per phase."],
     ["a decision that changes the scope, the result or the delivery", "the plan", "A decision that changes the scope, the result or the delivery: the plan"],
     ["a decision or a finding that matters to one part", "the phase that uses it, beside the task", "A decision or a finding that matters to one part: the phase that uses it, beside the task that applies it."],
+    ["an architecture decision, a procedure or a screen", "the phase that uses it", "An architecture decision, a procedure or a screen: the phase that uses it."],
+    ["the walk that proves the parts joined", "the last phase", "The walk that proves the parts joined: the last phase."],
     ["a behaviour a user notices", "its delta spec", "A behaviour a user of the product notices: its delta spec."],
   ])("the plan instruction sends `%s` to `%s`", async (_content, _place, sentence) => {
     for (const name of SCHEMAS) expect(await planInstructionOf(name), name).toContain(sentence);
@@ -160,6 +162,12 @@ describe("Rule: The plan says what changes and each phase says how it is built",
       expect(instruction, name).toContain("Write nothing twice");
       expect(instruction, name).not.toContain("**Proves**");
       expect(instruction, name).not.toContain("under Decisions");
+      // a block stands in the phase that uses it, and a section of the plan holds it only when there is no phase
+      expect(instruction, name).toContain("is a block one heading level down, `#### Decision: <slug> · <title>`");
+      expect(instruction, name).toContain("In a plan with no phase each stands in its section");
+      expect(instruction, name).not.toContain("a block under Screens");
+      // what stands before the phases has a length and three headings
+      expect(instruction, name).toContain("at most 800 words before its phases, open questions aside, under three headings");
     }
   });
 });
@@ -184,14 +192,27 @@ describe("Rule: A change has one phase per workstream and a last one that joins 
     it.each([
       ["one phase per workstream, and two of one workstream are two changes", ["Write one phase per workstream the change touches", "When a workstream would need two phases, they are two different things: split the change in two"]],
       ["the phases are built in parallel, in memory, over shared signatures", ["The phases are built in parallel, each in memory", "every seam is written before any phase starts"]],
-      ["each phase starts from its tests", ["Each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework."]],
+      ["each phase starts from its tests", ["Each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework.", "the task of a test comes before the task of the code it proves"]],
       ["the last phase joins the parts", ["The last phase joins the parts", "a test that needs two workstreams goes there"]],
       ["a change of several products has one phase per workstream of each", ["A change of several products has one phase per workstream of each product, every task written `<product>/<workstream>: <task>`", "the phases of each product link the seams of the others they reach: the call, the message or the record they share"]],
       ["once approved, what a workstream still needs joins its phase", ["Once the plan is approved the number of changes no longer moves: what a workstream still needs joins its phase."]],
+      ...(name === "clean-react" ? [["the test against an API the change alters goes in the last phase", ["When the same change alters that API, the contract test needs the server built, so its task goes in the last phase of the product"]] as [string, string[]]] : []),
     ])(`the plan instruction of \`${name}\` says \`%s\``, async (_teaching, sentences) => {
       for (const sentence of sentences) expect(await planInstructionOf(name)).toContain(sentence);
     });
   }
+});
+
+// Spec flow/plan: Requirement "A web change's screens are spiked while planning".
+describe("Rule: A web change's screens are spiked while planning", () => {
+  it("each screen carries a picture of its spike, pushed before the person is asked", async () => {
+    const skill = readFileSync("schemas/shared/phases/plan/SKILL.md", "utf8");
+    const reference = readFileSync("schemas/shared/phases/plan/references/spike.md", "utf8");
+
+    for (const name of SCHEMAS) expect(await planInstructionOf(name), name).toContain("with a picture of its spike embedded, `![<what it shows>](spikes/<name>.png)`");
+    expect(skill).toContain("commit and push the spikes and their pictures before you publish the plan and ask");
+    expect(reference).toContain("## Picture");
+  });
 });
 
 describe("Rule: The plan instruction says how verify proves a task", () => {
