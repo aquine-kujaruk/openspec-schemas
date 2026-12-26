@@ -1,6 +1,6 @@
 ---
 name: archive
-description: Archive a change. Consolidates a verified change's specs, decisions and procedures and moves it to the archive, by rule and without asking. Use when the person asks to archive, close or finish a verified change.
+description: Archive a change. Consolidates a verified change's specs, decisions and procedures and moves it to the archive, by rule and without asking. Use when a change is verified, or when the person asks to archive, close or finish one.
 ---
 
 # archive
