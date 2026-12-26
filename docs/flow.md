@@ -70,6 +70,10 @@ The approval fixes two things: the scenarios of the delta specs, which are what 
 
 ## An intention with several parts
 
+Before it opens a change or writes an artifact, the plan phase counts the slices of the intention and tells the person the count, naming each slice by what it delivers. A slice is a functionality that can be delivered and used by itself, across the products it needs, and it is what this guide calls a part. One slice is one change and several are several linked changes, also when the person asked for "the plan" of something that holds three.
+
+Validation holds the same line (`change-is-one-slice`). It reports a change not ready when, in one product, its plan has 85 tasks or more or the change holds 9 delta specs or more. A change that names fewer than two products is counted whole. In a change of several, each product is counted by the phases that name it and the delta specs under its folder, and the phases that name no product are counted together. The plan answers in one of two ways: it is split into linked changes, or the sentence that says what the change delivers by itself, above its phases, ends with `@one-slice`. Once the plan is approved the number of changes no longer moves, so only the sentence answers it. The two numbers are the upper fences of 221 archived plans, where the median plan had 17 tasks and 2 delta specs.
+
 When an intention has several parts to resolve, so that it would open more than one change (a bug, a redesign, tests and telemetry), the plan phase opens no change yet. The person takes every decision of every part in one `hash-it-out` session, never one part now and the others in another session, and each decision is written in that session's synthesis as it is taken. Once the person approves the synthesis, the plan phase opens the changes from it, each citing the synthesis in its text, approved with its date and listing the others under `x-linked`, and they are built one after another in the background as `factory work-order dispatch` says. An intention with one part keeps the flow above, and no runner is turned on.
 
 ## Where a change is built

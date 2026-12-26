@@ -2,6 +2,14 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## A change is one slice
+
+The plan phase now counts the slices of an intention before it writes anything, and validation reports a change not ready when, in one product, its plan has 85 tasks or more or the change holds 9 delta specs or more (see [An intention with several parts](flow.md#an-intention-with-several-parts)). A project only updates the package: the rule and the `plan` skill arrive with it, and a change under both numbers is validated as before.
+
+1. Validate each open change after the update: `factory work-order validate <change>`. One that the rule `change-is-one-slice` names is too large for one slice.
+2. When its plan is not approved yet, split it into linked changes, each a functionality delivered and used by itself.
+3. When its plan is approved, or the change really is one thing, such as a rename across a product, end the sentence of its plan that says what it delivers by itself, above its phases, with `@one-slice`. Nothing else changes in it.
+
 ## Plans are read by piece
 
 A person who reads the artifacts in another language now gets the plan of a change in the pieces its issues have: a short copy for what the plan says, one for each phase and one for each delta spec, each linked from the plan's (see [Reading the artifacts in your language](flow.md#reading-the-artifacts-in-your-language)). Before, the whole plan was one translated file. A project only updates the package: the command, the flow instruction and the `plan` skill arrive with it, and a project that reads in English sees no change.

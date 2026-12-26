@@ -376,7 +376,7 @@ describe("Rule: Each answer updates the artifacts at once", () => {
 // Spec flow/plan: Requirement "An intention with several parts is decided in one session before any change opens".
 describe("Rule: An intention with several parts is decided in one session before any change opens", () => {
   const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
-  const chooseSchema = skill.split("\n").find((line) => line.startsWith("3. Choose the schema.")) ?? "";
+  const chooseSchema = skill.split("\n").find((line) => line.startsWith("3. Count the slices")) ?? "";
   const severalParts = skill.slice(skill.indexOf("When the intention has several parts to resolve"), skill.indexOf("4. Open the change"));
 
   it("an intention with the parts `a bug, a redesign, tests and telemetry` is decided in `1` session(s) and opens `4` change(s) linked to `the same synthesis`", () => {
@@ -403,7 +403,7 @@ describe("Rule: An intention with several parts is decided in one session before
 // Spec flow/plan: Requirement "A change is opened with the schema its intention calls for".
 describe("Rule: A change is opened with the schema its intention calls for", () => {
   const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
-  const choice = skill.slice(skill.indexOf("3. Choose the schema."), skill.indexOf("4. Open the change"));
+  const choice = skill.slice(skill.indexOf("3. Count the slices"), skill.indexOf("4. Open the change"));
 
   it.each([
     ["add a behaviour to the service", "clean-cli", "Pick the one whose use covers the intention."],
@@ -442,6 +442,42 @@ describe("Rule: The approval fixes the scenarios and the number of changes", () 
   ])("the approval fixes `%s`", (_fixed, sentences) => {
     for (const sentence of sentences) expect(skill).toContain(sentence);
     expect(planInstruction()).toContain("It fixes the scenarios, which are what done means, and how many changes there are.");
+  });
+});
+
+// Spec flow/plan: Requirement "The slices of an intention are counted before anything is written".
+describe("Rule: The slices of an intention are counted before anything is written", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const step = (n: number) => skill.split("\n").find((line) => line.startsWith(`${n}. `)) ?? "";
+  const counted = step(3);
+  const instruction = planInstruction();
+
+  it("the count opens the step that decides how many changes there are", () => {
+    expect(counted).toMatch(/^3\. Count the slices of the intention before you open a change or write an artifact, and tell the person the count, naming each slice by what it delivers\./);
+    expect(instruction).toContain("Count them before you write anything and tell the person the count, naming each by what it delivers");
+  });
+
+  it.each([
+    ["a plan", "1", "one change", "1", ["One slice is one change"]],
+    ["a plan", "3", "three changes, each by what it delivers", "3", ["naming each slice by what it delivers", "several slices are several linked changes, also when the person asked for one plan"]],
+    ["three plans", "1", "one change", "1", ["one slice is one change also when they asked for several"]],
+    ["a plan that crosses a server and a client", "1", "one change", "1", [
+      "A slice is a functionality that can be delivered and used by itself, across the products it needs",
+      "Cut by functionality, never by product",
+    ]],
+  ])("asked for `%s` over an intention of `%s` slice(s), the plan phase tells the person `%s` and opens `%s` change(s)", (_asked, _slices, _told, _opened, sentences) => {
+    for (const sentence of sentences) expect(counted).toContain(sentence);
+    expect(counted).toContain("it is what this skill calls a part");
+    expect(instruction).toContain("each is a slice, a functionality that can be delivered and used by itself, across the products it needs, and one slice is one change, whatever number of plans the person asked for");
+  });
+
+  it.each([
+    ["not yet approved", "splitting it into linked changes, or saying in the plan what makes it one", "While the plan is not approved, split the change into linked changes, each a slice, or end the sentence of the plan, above its phases, that says what the change delivers by itself with `@one-slice`."],
+    ["already approved", "saying in the plan what makes it one", "Once the plan is approved the number of changes no longer moves, so only that sentence answers it."],
+  ])("a change that validation finds too large, `%s`, is answered by `%s`", (_approved, _answer, sentence) => {
+    expect(step(13)).toContain("A finding of the rule `change-is-one-slice` says the change is too large for one slice: in one product, its plan has 85 tasks or more or the change holds 9 delta specs or more.");
+    expect(step(13)).toContain(sentence);
+    expect(instruction).toContain("Validation reports a change not ready when, in one product, its plan has 85 tasks or more or the change holds 9 delta specs or more: split it into linked changes, or end the sentence of the plan, above its phases, that says what it delivers by itself with `@one-slice`. Once the plan is approved, only that sentence answers it.");
   });
 });
 
