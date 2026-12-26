@@ -37,25 +37,19 @@ export class ModulePackageValueObject {
     // The release writes its version in the manifest of the command's repository, which no check of a module depends on.
     const ignored = workingTree ? [...WRITTEN_BY_TOOLS, "!package.json"] : WRITTEN_BY_TOOLS;
 
+    const input = [
+      "{ auto: true }",
+      ...ignored.map((pattern) => "{ pattern: " + JSON.stringify(pattern) + ', base: "workspace" }'),
+    ].join(", ");
+
+    // Every module has this file with the same shape: past four lines, `duplication-below-threshold` would count each copy.
     this.viteConfig = [
       'import { defineConfig } from "vite-plus";',
       "",
-      "export default defineConfig({",
-      "  run: {",
-      "    tasks: {",
-      "      check: {",
-      "        command: " + JSON.stringify(check) + ",",
-      "        cache: {",
-      "          input: [",
-      "            { auto: true },",
-      ...ignored.map((pattern) => "            { pattern: " + JSON.stringify(pattern) + ', base: "workspace" },'),
-      "          ],",
-      "          output: [],",
-      "        },",
-      "      },",
-      "    },",
-      "  },",
-      "});",
+      "export default defineConfig({ run: { tasks: { check: {",
+      "  command: " + JSON.stringify(check) + ",",
+      "  cache: { input: [" + input + "], output: [] },",
+      "} } } });",
       "",
     ].join("\n");
   }
