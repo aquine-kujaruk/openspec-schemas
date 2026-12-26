@@ -844,3 +844,66 @@ describe("Rule: An approved change goes on to its result without a question betw
     expect(description).not.toContain("Use when the person asks to archive");
   });
 });
+
+// Spec flow/plan: Requirement "A change that creates or renames modules discovers the domain with the person first".
+// Its first outline, on when the discovery runs, is proved beside the plan's instruction, in `plan-instruction.ts`.
+describe("Rule: A change that creates or renames modules discovers the domain with the person first", () => {
+  const skill = readFileSync(new URL("../../../schemas/shared/phases/plan/SKILL.md", import.meta.url), "utf8");
+  const step = (n: number) => skill.split("\n").find((line) => line.startsWith(`${n}. `)) ?? "";
+  /** The schemas whose products are not web: a server, or a product the package gives no workstreams. */
+  const SERVERS = ["clean-backend", "spec-plan"];
+  const instructionOf = async (name: string) =>
+    (await schema.loadSchema(name)).definition.artifacts.find(({ id }) => id === "plan")?.instruction ?? "";
+  const discoveryOf = async (name: string) =>
+    (await instructionOf(name)).split("\n").find((paragraph) => paragraph.startsWith("When a change creates a product's modules")) ?? "";
+  const context = "A module is a bounded context of the domain: a part of the business with its own words, where the same concepts change together.";
+  const pageAlone = "A page of a client is not, by that alone, a module of a server.";
+  const crossing = "In a change that crosses a server and a client, the page map cuts the client only: the server gets a module only for a context its own discovery finds.";
+
+  it("the discovery says what a module is before it says what a module is not", async () => {
+    for (const name of SERVERS) {
+      const discovery = await discoveryOf(name);
+
+      expect(discovery, name).toContain(`tagged \`@by:person\`. ${context} Never name one after who acts in it`);
+      expect(discovery, name).toContain(`${pageAlone} Never name a module after a layer`);
+    }
+  });
+
+  it.each([
+    ["a context the discovery found with the person", "recorded as a module", "Record each module in the plan as one of the contexts agreed with the person, tagged `@by:person`.", "Use the agreed contexts as the modules and record each in the plan tagged `@by:person`."],
+    ["who acts in it: a person, a role, an agent, a model", "refused: an actor sits behind a port", "Never name one after who acts in it (a person, a role, an agent, a model: an actor sits behind a port of the context it serves)", "never who acts in it (a person, a role, an agent, a model)"],
+    ["a page of the client that shows it", "refused: a page alone is no module", `after a page or a screen of a client, or after how a part runs (slow or fast, in the background, with or without a model). ${pageAlone}`, "a page or a screen of a client"],
+    ["how a part runs: slowly, or with a model", "refused: how a part runs is no context", "or after how a part runs (slow or fast, in the background, with or without a model).", "or how a part runs."],
+    ["a layer", "refused: every module holds the layers", "Never name a module after a layer (`framework`, `domain`, `application`, `infrastructure`).", "A module is a bounded context of the domain"],
+  ])("a module proposed for `%s` is `%s`", async (_reason, _outcome, instructed, skilled) => {
+    for (const name of SERVERS) expect(await discoveryOf(name), name).toContain(instructed);
+    expect(step(9)).toContain(skilled);
+  });
+
+  it.each([
+    ["a server alone", "its bounded contexts", "nothing", ["clean-backend"], []],
+    ["a server and a web client", "its bounded contexts", "its families of views", ["clean-backend"], ["clean-react"]],
+    ["several servers", "the bounded contexts of each", "nothing", ["clean-backend", "clean-backend"], []],
+    ["a server and an app the package has no schema for", "its bounded contexts", "nothing", ["clean-backend", "spec-plan"], []],
+    ["a web client alone", "nothing", "its families of views", [], ["clean-react"]],
+  ])("in a change of `%s`, the server is cut by `%s` and the client by `%s`", async (_products, _server, _client, servers, clients) => {
+    // Each product of a change is planned with what its own schema asks of a plan, so each is cut by its own rule.
+    expect(step(8)).toContain("In a change of several products, read them for each product, and also what its schema asks of a plan");
+    for (const name of servers) {
+      const discovery = await discoveryOf(name);
+
+      expect(discovery, name).toContain(context);
+      expect(discovery, name).toContain(pageAlone);
+      expect(discovery, name).not.toContain("family of views");
+    }
+    for (const name of clients) {
+      const pages = await discoveryOf(name);
+
+      expect(pages, name).toContain("Cut one module per family of views over the same data");
+      expect(pages, name).not.toContain("bounded context");
+    }
+    // The page map is asked of a web product alone, and where a client meets a server it cuts the client only.
+    expect(step(9)).toContain("In a web product, ask the page map instead");
+    expect(step(9)).toContain(crossing);
+  });
+});

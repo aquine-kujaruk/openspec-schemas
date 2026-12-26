@@ -2,6 +2,13 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## A module is a bounded context
+
+The domain discovery of the plan phase now says what a module of a server is: a bounded context of the domain, a part of the business with its own words. It names three cuts that are not one: by who acts (a person, a role, an agent, a model), by a page or a screen of a client, and by how a part runs. A web product is cut by its families of views, as before. A project only updates the package: nothing is checked and nothing breaks.
+
+1. A server already cut by actors, by pages or by how its parts run is not reported. Rename those modules when a change next touches them, after the discovery agrees their contexts with the person.
+2. In a change that crosses a server and a client, the page map cuts the client only. The server gains a module only for a context its own discovery finds.
+
 ## Corrections change their origin
 
 The flow instruction now tells an agent to keep nothing about the project, or about how to work in it, in a private memory of its own, and to take each correction to where the mistake came from (see [the flow guide](flow.md)). A project only updates the package: the instruction arrives with it, and nothing is checked.
