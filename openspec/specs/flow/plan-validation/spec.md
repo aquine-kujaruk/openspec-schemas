@@ -860,3 +860,205 @@ Validation SHALL report a change as not ready when, in one product it builds, it
   | ------------- | ----- | ----- | ---------- | ----------------------------------------- |
   | clean-backend | 201   | 14    | none       | split the change or say what makes it one |
   | clean-backend | 201   | 14    | 2026-11-12 | say what makes it one                     |
+
+### Requirement: A decision, a procedure or a screen stands in the phase that uses it
+
+`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+
+Validation SHALL report a change as not ready when its plan has phases and a decision, a procedure or a screen stands outside them. In a plan with no phase, they SHALL stand in sections of their own.
+
+#### Scenario Outline: a `<kind>` in `<place>` of a plan `<phases>` is reported `<readiness>`
+
+- **GIVEN** a ready change whose plan is `<phases>` and holds a `<kind>` in `<place>` <!-- blockStandsIn -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | kind      | place                | phases         | readiness |
+  | --------- | -------------------- | -------------- | --------- |
+  | decision  | a phase              | with phases    | ready     |
+  | decision  | a section of its own | with phases    | not ready |
+  | procedure | a section of its own | with phases    | not ready |
+  | screen    | a section of its own | with phases    | not ready |
+  | decision  | a section of its own | with no phases | ready     |
+
+### Requirement: What stands before the phases is short and says no how
+
+`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+
+Validation SHALL report a change as not ready when the text of its plan before the phases, open questions aside, has more than 800 words, a block of code that is not a drawing, or the name of a file outside a link.
+
+#### Scenario Outline: a plan whose text holds `<content>` is reported `<readiness>`
+
+- **GIVEN** a ready change whose plan holds `<content>` before its phases <!-- planTextHolding -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | content              | readiness |
+  | -------------------- | --------- |
+  | 800 words            | ready     |
+  | 801 words            | not ready |
+  | a drawing in Mermaid | ready     |
+  | a signature          | not ready |
+  | the name of a file   | not ready |
+  | a link to a file     | ready     |
+
+### Requirement: A test comes before what it proves
+
+`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+
+Validation SHALL report a change as not ready when a task of a phase writes product code and the task that writes its test comes after it in that phase. In a phase that holds end-to-end tests, the first one SHALL come before the first product code. A task whose object has no test of its own SHALL NOT be asked for one.
+
+#### Scenario Outline: `<first>` before `<second>` in a phase of `<workstream>` is reported `<readiness>`
+
+- **GIVEN** a ready change with a phase of `<workstream>` that writes `<first>` and then `<second>` <!-- phaseWritesInOrder -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | workstream        | first                            | second                       | readiness |
+  | ----------------- | -------------------------------- | ---------------------------- | --------- |
+  | app-domain        | order.entity.test.ts             | order.entity.ts              | ready     |
+  | app-domain        | order.entity.ts                  | order.entity.test.ts         | not ready |
+  | app-domain        | list-orders.use-case.ts          | list-orders.feature.steps.ts | not ready |
+  | app-domain        | order.repository-interface.ts    | list-orders.feature.steps.ts | ready     |
+  | infrastructure    | order.repository-implementation.ts | order-repository.test.ts   | not ready |
+  | adapters          | order.adapter.ts                 | order-adapter.test.ts        | not ready |
+  | backend-framework | orders.e2e.ts                    | orders.controller.ts         | ready     |
+  | backend-framework | orders.controller.ts             | orders.e2e.ts                | not ready |
+
+### Requirement: Every task follows its context
+
+`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+
+Validation SHALL report a change as not ready when a task has no text before it in its phase, or stands after more than three others with no text between them.
+
+#### Scenario Outline: a phase with `<tasks>` task(s) in a row after `<text>` is reported `<readiness>`
+
+- **GIVEN** a ready change with a phase of `<tasks>` task(s) in a row after `<text>` <!-- tasksInRow -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | tasks | text        | readiness |
+  | ----- | ----------- | --------- |
+  | 4     | a paragraph | ready     |
+  | 5     | a paragraph | not ready |
+  | 1     | no text     | not ready |
+
+### Requirement: The drawing of a plan chains no phase but the last
+
+`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+
+In a change whose phases name workstreams, validation SHALL report it as not ready when a drawing of its plan has a solid arrow from one phase to another that is not the last of its product.
+
+#### Scenario Outline: a drawing with the arrow `<arrow>` between three phases is reported `<readiness>`
+
+- **GIVEN** a ready change of three phases whose plan draws `<arrow>` <!-- planDraws -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | arrow      | readiness |
+  | ---------- | --------- |
+  | P1 --> P3  | ready     |
+  | P1 --> P2  | not ready |
+  | P1 -.-> P2 | ready     |
+
+### Requirement: A link of a change leads somewhere
+
+`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+
+Validation SHALL report a change as not ready when its plan or a delta spec links a file that does not exist or a heading its plan does not have.
+
+#### Scenario Outline: a plan that links `<target>` is reported `<readiness>`
+
+- **GIVEN** a ready change whose plan links `<target>` <!-- planLinksTarget -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | target                       | readiness |
+  | ---------------------------- | --------- |
+  | a delta spec it holds        | ready     |
+  | a delta spec it does not hold | not ready |
+  | the heading of a phase       | ready     |
+  | a heading it does not have   | not ready |
+  | an address of the web        | ready     |
+
+### Requirement: A screen is seen without opening its spike
+
+`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+
+Validation SHALL report a change as not ready when a screen of its plan embeds no picture the change holds, unless the person declined to see that screen.
+
+#### Scenario Outline: a screen approved `<approved>` with `<picture>` is reported `<readiness>`
+
+- **GIVEN** a ready web change whose screen is approved `<approved>` and embeds `<picture>` <!-- screenEmbeds -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | approved   | picture                       | readiness |
+  | ---------- | ----------------------------- | --------- |
+  | 2026-11-16 | a picture the change holds    | ready     |
+  | 2026-11-16 | a picture that does not exist | not ready |
+  | 2026-11-16 | no picture                    | not ready |
+  | declined   | no picture                    | ready     |
+
+### Requirement: The decision model refuses only a fault it is sure of
+
+`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+
+With a key for the decision model, validation SHALL ask it, for each text of a phase and the tasks right after it, whether the text gives something to understand first and whether a task needs the real code of another phase. It SHALL refuse only when the model is sure of the fault, SHALL advise when it is not sure, and SHALL NOT refuse for an answer that did not come.
+
+#### Scenario Outline: with the key `<key>`, `<question>` answered `<answer>` is reported `<readiness>`
+
+- **GIVEN** the key of the decision model is `<key>` <!-- decisionModelKey -->
+- **AND** a ready change whose text is asked `<question>` and the model answers `<answer>` <!-- textJudged -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+- **AND** `<advice>` advice about its form is listed <!-- formAdvice -->
+
+##### Examples:
+
+  | key        | question                     | answer | readiness | advice |
+  | ---------- | ---------------------------- | ------ | --------- | ------ |
+  | configured | does the text explain        | 1.00   | ready     | 0      |
+  | configured | does the text explain        | 0.40   | ready     | 1      |
+  | configured | does the text explain        | 0.20   | not ready | 0      |
+  | configured | does a task wait for a phase | 0.10   | ready     | 0      |
+  | configured | does a task wait for a phase | 0.80   | ready     | 1      |
+  | configured | does a task wait for a phase | 0.90   | not ready | 0      |
+  | configured | does the text explain        | none   | ready     | 1      |
+  | missing    | does the text explain        | none   | ready     | 0      |
+
+### Requirement: The decision model is not asked where the form allows it
+
+`@by:agent` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+
+Validation SHALL NOT ask the decision model about the task that closes a phase, about a task marked `@unchanged`, or whether the last phase of a product waits for another.
+
+#### Scenario Outline: `<part>` is asked `<asked>`
+
+- **GIVEN** the key of the decision model is `<key>` <!-- decisionModelKey -->
+- **AND** a ready change of two phases that holds `<part>` <!-- phasePart -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the questions asked about that part are `<asked>` <!-- questionsAsked -->
+
+##### Examples:
+
+  | key        | part                           | asked                                                |
+  | ---------- | ------------------------------ | ---------------------------------------------------- |
+  | configured | a task of the first phase      | does the text explain, does a task wait for a phase |
+  | configured | a task of the last phase       | does the text explain                                |
+  | configured | the closing task of a phase    | nothing                                              |
+  | configured | a task marked @unchanged       | nothing                                              |

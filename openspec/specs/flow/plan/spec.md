@@ -282,9 +282,9 @@ The plan phase SHALL write each fact its probes observed in the text of the phas
 
 ### Requirement: A web change's screens are spiked while planning
 
-`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
 
-When the change's schema declares a spike workstream and the change touches what a user sees, the plan phase SHALL spike its screens as throwaway HTML files under the change's `spikes/` folder: each one self-contained, opened without a build, a server or the product, painting the literal data the screens show in the product's own words, and walking through each journey. The plan phase SHALL list each screen under `## Screens`, naming its spike and the page the implementation will build, with every journey through it written in plain words and, after the journeys, what the page shows when each operation it calls fails; its spike SHALL paint those failure states. The plan phase SHALL NOT write the product's code: a product with no source yet is spiked like any other. A screen is a visual decision: when a convention or a standing screen settles it, the agent SHALL approve it from a spike with one variant and say so in the screen's text; when it is the person's, its spike SHALL offer several structurally different variants and it SHALL be an open question; the person picks one or asks for changes, which the plan phase applies before asking again, and once approved the spike keeps only the variant the person approved. The person MAY decline to see it; the screen is then tagged `@approved:declined`. The data a spike paints SHALL be the data the in-memory adapters of the end-to-end environment are seeded with.
+When the change's schema declares a spike workstream and the change touches what a user sees, the plan phase SHALL spike its screens as throwaway HTML files under the change's `spikes/` folder: each one self-contained, opened without a build, a server or the product, painting the literal data the screens show in the product's own words, and walking through each journey. The plan phase SHALL write each screen inside the phase that builds it, with a picture of its spike embedded, naming its spike and the page the implementation will build, with every journey through it written in plain words and, after the journeys, what the page shows when each operation it calls fails; its spike SHALL paint those failure states. The plan phase SHALL NOT write the product's code: a product with no source yet is spiked like any other. A screen is a visual decision: when a convention or a standing screen settles it, the agent SHALL approve it from a spike with one variant and say so in the screen's text; when it is the person's, its spike SHALL offer several structurally different variants and it SHALL be an open question; the person picks one or asks for changes, which the plan phase applies before asking again, and once approved the spike keeps only the variant the person approved. The person MAY decline to see it; the screen is then tagged `@approved:declined`. The data a spike paints SHALL be the data the in-memory adapters of the end-to-end environment are seeded with.
 
 #### Scenario Outline: a screen `<settledBy>` is approved by `<approver>` and leaves `<open>` open question(s)
 
@@ -790,9 +790,9 @@ The texts a project's agent reads SHALL name the upgrade guide by the place a pr
 
 ### Requirement: The plan says what changes and each phase says how it is built
 
-`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
 
-The plan instruction SHALL tell the agent to write three kinds of text and to keep them apart. The plan says what changes, why, what each phase does, how the phases join and when the change is done, and is read in two minutes: no task, signature or path. Each phase says how one part is built, as it would be explained to whoever builds it: the context, the decisions and what was found, each beside the task that uses it, and never in a list. Each delta spec says what the product guarantees in one use case, and no phase holds it or says that it proves it. Nothing SHALL be written twice: what several phases need goes in the first one that needs it.
+The plan instruction SHALL tell the agent to write three kinds of text and to keep them apart. The plan says what changes, why, what each phase does, how the phases join and when the change is done, and is read in two minutes: no task, signature or path. Each phase says how one part is built, as it would be explained to whoever builds it: the context, the decisions and what was found, each beside the task that uses it, and never in a list. Each delta spec says what the product guarantees in one use case, and no phase holds it or says that it proves it. An architecture decision, a procedure and a screen SHALL stand inside the phase that uses them, and in a section of the plan only when it has no phase. Nothing SHALL be written twice: what several phases need goes in the first one that needs it.
 
 #### Scenario Outline: the plan instruction sends `<content>` to `<place>`
 
@@ -808,13 +808,15 @@ The plan instruction SHALL tell the agent to write three kinds of text and to ke
   | what each phase does and how they join                     | the plan                             |
   | a decision that changes the scope, the result or the delivery | the plan                          |
   | a decision or a finding that matters to one part           | the phase that uses it, beside the task |
+  | an architecture decision, a procedure or a screen          | the phase that uses it               |
+  | the walk that proves the parts joined                      | the last phase                       |
   | a behaviour a user notices                                 | its delta spec                       |
 
 ### Requirement: A change has one phase per workstream and a last one that joins them
 
-`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
 
-The plan instruction of a schema with workstreams SHALL tell the agent to write one phase per workstream the change touches, one per workstream of each product in a change of several, and, while planning, to split the change in two when a workstream would need two phases, because they are two different things. Once the plan is approved, it SHALL tell the agent that what a workstream still needs joins its phase, because the number of changes no longer moves. It SHALL say that the phases are built in parallel, each in memory, once the signatures they share are written; that each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework; and that the last phase joins the parts and holds every test that needs two workstreams.
+The plan instruction of a schema with workstreams SHALL tell the agent to write one phase per workstream the change touches, one per workstream of each product in a change of several, and, while planning, to split the change in two when a workstream would need two phases, because they are two different things. Once the plan is approved, it SHALL tell the agent that what a workstream still needs joins its phase, because the number of changes no longer moves. It SHALL say that the phases are built in parallel, each in memory, once the signatures they share are written; that each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework; and that the last phase joins the parts and holds every test that needs two workstreams, the test of a web product's adapter against an API the same change alters included.
 
 #### Scenario Outline: the plan instruction of `<schema>` says `<teaching>`
 
@@ -838,6 +840,7 @@ The plan instruction of a schema with workstreams SHALL tell the agent to write 
   | clean-backend | once approved, what a workstream still needs joins its phase |
   | clean-react | a change of several products has one phase per workstream of each |
   | clean-react | once approved, what a workstream still needs joins its phase |
+  | clean-react | the test against an API the change alters goes in the last phase |
 
 ### Requirement: Nothing waits for the person with a machine on
 
