@@ -335,3 +335,24 @@ Archiving a change that lives in GitHub SHALL mark its issue as archived, with t
   | GitHub           | add-orders | a spike in no commit                | 2026-12-08 | still active | where they were               |
   | GitHub           | add-orders | issues that give back another text  | 2026-12-08 | still active | where they were               |
   | the local folder | add-orders | every spike in a commit             | 2026-12-08 | archived     | in the repository's archive   |
+
+### Requirement: A block written inside a phase is consolidated like any other
+
+`@by:person` [`@origin:2026-12-26-phases-hold-what-they-use`](https://github.com/aquine-kujaruk/openspec-schemas/issues/471)
+
+Archiving SHALL consolidate a decision or a procedure written inside a phase of the plan as it does one written in a section of its own: the same operation of its tag, the same file and the same origin.
+
+#### Scenario Outline: a `<kind>` written in `<place>` is consolidated in `<path>`
+
+- **GIVEN** a verified change `<change>` whose plan writes a `<kind>` in `<place>` <!-- verifiedChangeBlockIn -->
+- **WHEN** the change `<change>` is archived on `<date>` <!-- archiveChange -->
+- **THEN** the `<kind>` stands in `<path>` <!-- blockStandsIn -->
+
+##### Examples:
+
+  | change     | kind      | place                | date       | path                               |
+  | ---------- | --------- | -------------------- | ---------- | ---------------------------------- |
+  | add-orders | decision  | a section of its own | 2026-11-20 | openspec/adr/product/money.md      |
+  | add-orders | decision  | a phase              | 2026-11-20 | openspec/adr/product/money.md      |
+  | add-orders | procedure | a section of its own | 2026-11-20 | openspec/runbooks/diagnose/logs.md |
+  | add-orders | procedure | a phase              | 2026-11-20 | openspec/runbooks/diagnose/logs.md |

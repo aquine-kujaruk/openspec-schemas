@@ -100,9 +100,9 @@ Asked where to read a spike while a language is configured, the command SHALL na
 
 ### Requirement: The plan of a change is read in the pieces its issues have
 
-`@by:person` [`@origin:2026-12-26-plan-copies-by-piece`](https://github.com/aquine-kujaruk/openspec-schemas/issues/447)
+`@by:person` [`@origin:2026-12-26-phases-hold-what-they-use`](https://github.com/aquine-kujaruk/openspec-schemas/issues/471)
 
-Asked where to read the plan of a change while a language is configured, the command SHALL name one copy for what the plan says outside its phases, one for each of its phases and one for each delta spec the change holds, each once. It SHALL write what each piece of the plan says, in English and outside the repository, and SHALL name that text as what its copy translates. The text of the plan's own piece SHALL link each phase and each delta spec at its copy, where the phases stood. The plan of a change SHALL be the file `plan.md` of an open change or of one archived in the folder, and the cut SHALL be the one publishing makes, so that a line that looks like a phase inside a code block starts none.
+Asked where to read the plan of a change while a language is configured, the command SHALL name one copy for what the plan says outside its phases, one for each of its phases and one for each delta spec the change holds, each once. It SHALL write what each piece of the plan says, in English and outside the repository, and SHALL name that text as what its copy translates. The text of the plan's own piece SHALL link each phase and each delta spec at its copy, right after what the plan says before its first section. The plan of a change SHALL be the file `plan.md` of an open change or of one archived in the folder, and the cut SHALL be the one publishing makes, so that a line that looks like a phase inside a code block starts none.
 
 #### Scenario Outline: the plan of a change with `<phases>` phase(s) and `<specs>` delta spec(s) is read in `<copies>` copy(ies)
 

@@ -158,19 +158,68 @@ In a project whose artifacts live in GitHub, publishing a change SHALL write its
 
 ### Requirement: The plan's issue links its phases and its specs
 
-`@by:person` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
+`@by:person` [`@origin:2026-12-26-phases-hold-what-they-use`](https://github.com/aquine-kujaruk/openspec-schemas/issues/471)
 
-The issue of a plan SHALL list its phases, in order, and its delta specs, each with a link to the sub-issue that holds it, so that whoever reads the plan reaches every part from it. The list SHALL NOT be part of any file of the change.
+The issue of a plan SHALL list its phases, in order, and its delta specs, each with a link to the sub-issue that holds it, so that whoever reads the plan reaches every part from it. The list SHALL stand right after the opening of the plan, before its first section. The list SHALL NOT be part of any file of the change.
 
 #### Scenario Outline: the plan of a change with `<phases>` phase(s) and `<specs>` links `<links>`
 
 - **GIVEN** the change `<change>` has `<phases>` phase(s) and the delta specs `<specs>` <!-- changeWithPhasesAndSpecs -->
 - **WHEN** the change `<change>` is published <!-- publishChange -->
 - **THEN** its plan issue links the sub-issues `<links>` <!-- planLinks -->
+- **AND** the list stands before the section `<section>` <!-- listStandsBefore -->
 
 ##### Examples:
 
-  | change     | phases | specs              | links                                                         |
-  | ---------- | ------ | ------------------ | ------------------------------------------------------------- |
-  | add-orders | 2      | orders/list-orders | Phase 1: Step 1, Phase 2: Step 2, Spec: orders/list-orders     |
-  | add-orders | 0      | orders/list-orders | Spec: orders/list-orders                                      |
+  | change     | phases | specs              | links                                                      | section   |
+  | ---------- | ------ | ------------------ | ---------------------------------------------------------- | --------- |
+  | add-orders | 2      | orders/list-orders | Phase 1: Step 1, Phase 2: Step 2, Spec: orders/list-orders | Decisions |
+  | add-orders | 0      | orders/list-orders | Spec: orders/list-orders                                   | Decisions |
+
+### Requirement: A link of a published change leads to what it names
+
+`@by:person` [`@origin:2026-12-26-phases-hold-what-they-use`](https://github.com/aquine-kujaruk/openspec-schemas/issues/471)
+
+In the issues of a change, a link written for its files SHALL lead to the issue that holds what it names: a delta spec, the plan, a heading of a phase, or the plan of another change that is published. A link to a file of the repository SHALL lead to that file on the default branch. A link whose target cannot be found SHALL stay as it was written. Fetching the change SHALL give back every link as it was written.
+
+#### Scenario Outline: the link `<link>` in `<place>` leads to `<target>`
+
+- **GIVEN** the change `<change>`, with two phases and a delta spec, links `<link>` in `<place>` <!-- changeLinking -->
+- **AND** another change `<published>` is published and `<unpublished>` is not <!-- otherChanges -->
+- **WHEN** the change `<change>` is published <!-- publishChange -->
+- **THEN** in GitHub that link leads to `<target>` <!-- linkLeadsTo -->
+- **AND** its issues give the link `<link>` back as it was written <!-- linkGivenBack -->
+
+##### Examples:
+
+  | change     | link                             | place    | published  | unpublished | target                           |
+  | ---------- | -------------------------------- | -------- | ---------- | ----------- | -------------------------------- |
+  | add-orders | specs/orders/list-orders/spec.md | the plan | pay-orders | ship-orders | the issue of the delta spec      |
+  | add-orders | #phase-2-step-2                  | the plan | pay-orders | ship-orders | the issue of phase 2             |
+  | add-orders | #phase-1-step-1                  | phase 2  | pay-orders | ship-orders | the issue of phase 1             |
+  | add-orders | plan.md                          | phase 2  | pay-orders | ship-orders | the issue of the plan            |
+  | add-orders | ../pay-orders/plan.md            | the plan | pay-orders | ship-orders | the issue of the plan pay-orders |
+  | add-orders | ../ship-orders/plan.md           | the plan | pay-orders | ship-orders | nowhere new                      |
+  | add-orders | ../../../docs/orders.md          | the plan | pay-orders | ship-orders | docs/orders.md on main           |
+  | add-orders | https://example.com/orders       | the plan | pay-orders | ship-orders | nowhere new                      |
+  | add-orders | #nowhere                         | the plan | pay-orders | ship-orders | nowhere new                      |
+
+### Requirement: A file that is not in GitHub is named and not linked
+
+`@by:person` [`@origin:2026-12-26-phases-hold-what-they-use`](https://github.com/aquine-kujaruk/openspec-schemas/issues/471)
+
+The issue of an open plan SHALL link each file it cannot hold, such as a spike, only when GitHub holds it, and SHALL show a picture the text embeds. A file that is not in GitHub yet SHALL be named without a link, and publishing SHALL name it, so that it is pushed before anybody has to open it.
+
+#### Scenario Outline: the picture `<file>`, which is `<state>`, is shown as `<shown>`
+
+- **GIVEN** the plan of the change `<change>` embeds the picture `<file>`, which is `<state>` <!-- changeEmbedding -->
+- **WHEN** the change `<change>` is published <!-- publishChange -->
+- **THEN** its plan issue shows the picture as `<shown>` <!-- pictureShown -->
+- **AND** publishing names `<missing>` as missing from GitHub <!-- missingFromGithub -->
+
+##### Examples:
+
+  | change     | file              | state     | shown    | missing           |
+  | ---------- | ----------------- | --------- | -------- | ----------------- |
+  | add-orders | spikes/orders.png | pushed    | an image | nothing           |
+  | add-orders | spikes/orders.png | only here | its name | spikes/orders.png |
