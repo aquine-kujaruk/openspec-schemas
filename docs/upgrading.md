@@ -2,6 +2,13 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Plans are read by piece
+
+A person who reads the artifacts in another language now gets the plan of a change in the pieces its issues have: a short copy for what the plan says, one for each phase and one for each delta spec, each linked from the plan's (see [Reading the artifacts in your language](flow.md#reading-the-artifacts-in-your-language)). Before, the whole plan was one translated file. A project only updates the package: the command, the flow instruction and the `plan` skill arrive with it, and a project that reads in English sees no change.
+
+1. `factory artifact read <plan>` prints one line per piece where it printed one, and names the delta specs of the change too. Its first line is still the plan's copy, at the place it had.
+2. The first time a plan is shown after the update, its copy is reported stale once: it now translates only what the plan says outside its phases.
+
 ## Runs at the same time
 
 Any runs of `factory` at once in one checkout now answer as they would alone. Before, two of them could write the same configuration file, and the tests of one product could pass in the name of another. A project only updates the package.

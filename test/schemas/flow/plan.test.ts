@@ -579,3 +579,95 @@ describe("Rule: What the probes observed is handed to the implementation", () =>
     expect(planInstruction()).toContain("no list of decisions or findings");
   });
 });
+
+// Spec flow/plan: Requirement "The flow instruction says that a plan is read in its pieces".
+describe("Rule: The flow instruction says that a plan is read in its pieces", () => {
+  const instruction = readFileSync(new URL("../../../schemas/shared/instructions/flow.md", import.meta.url), "utf8");
+  const shown = instruction.split("\n\n").find((paragraph) => paragraph.startsWith("Before you show the person an artifact of `openspec/`")) ?? "";
+
+  it("the flow instruction hands a plan over by piece", () => {
+    expect(shown).toContain("Each line it prints names a text and, after `->`, the copy that translates it.");
+    expect(shown).toContain("For the plan of a change it prints several: one for what the plan says, one for each phase and one for each delta spec, with the links between them already written.");
+    expect(shown).toContain("it writes each copy in the language of its path from the text its line names");
+    expect(shown).toContain("a link between the copies of one plan stays as written.");
+    expect(shown).toContain("link the copies instead of the artifacts: of a plan, its own copy first, then each phase, each delta spec and each spike, one link each, never one file that holds them all.");
+  });
+});
+
+// Spec flow/plan: Requirement "The person's approval is the plan's last question and shows the artifacts themselves".
+describe("Rule: The person's approval is the plan's last question and shows the artifacts themselves", () => {
+  const text = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
+  const step = text("schemas/shared/phases/plan/SKILL.md").split("\n").find((line) => line.startsWith("14. ")) ?? "";
+  const flow = text("schemas/shared/instructions/flow.md");
+  const approval = planInstruction().split("\n\n").find((paragraph) => paragraph.startsWith("The last open question is always the person's approval")) ?? "";
+
+  const asksLast = () => {
+    expect(step).toContain("Ask the person the open questions, the way you ask the person anything, the approval always last.");
+    expect(approval).toContain("The last open question is always the person's approval of the plan");
+  };
+
+  for (const [openBefore, otherAnswers] of [[1, "none"], [3, "as the plan proposed"]] as const) {
+    it(`approving with \`${otherAnswers}\` leaves the plan \`approved\` and \`0\` open question(s)`, () => {
+      asksLast();
+      expect(step).toContain("When they approve, record `approved_at: <today>` in the plan's front matter and remove the approval");
+      expect(approval).toContain("When the person approves, record `approved_at: <YYYY-MM-DD>` in the plan's front matter and remove the question");
+      if (openBefore > 1) expect(step).toContain("record each answered decision in its artifact, tagged `@by:person`, and remove its question in that same update");
+    });
+  }
+
+  it("approving with `one against the proposal` leaves the plan `not approved` and `1` open question(s)", () => {
+    asksLast();
+    expect(step).toContain("unless another answer given with it picked an option other than the one the plan proposed: then update the artifacts and ask for the approval again");
+    expect(approval).toContain("unless an answer given with the approval picked another option than the plan proposed: then update the artifacts and ask for the approval again");
+  });
+
+  const artifacts = "The approval links the artifacts themselves, not a summary: `plan.md`, each delta spec and each spike, as Markdown links to their paths.";
+
+  for (const [specs, spikes, links] of [[0, 0, 1], [2, 0, 3], [1, 2, 4]]) {
+    it(`the approval of a change with \`${specs}\` delta spec(s) and \`${spikes}\` spike(s) links \`${links}\` artifact(s)`, () => {
+      // one link for the plan, one for each delta spec and one for each spike
+      expect(1 + specs! + spikes!).toBe(links);
+      expect(step).toContain(artifacts);
+      expect(approval).toContain("with a link to `plan.md`, to each delta spec and to each spike, so the person reads the artifacts and not a summary");
+    });
+  }
+
+  const pieces = "When `pnpm exec factory artifact read` names copies, it links those instead, as the flow instruction says: the plan's copy first, then the copy of each phase and of each delta spec, and each spike, one link each, never one file that holds them all.";
+
+  const rows = [
+    { language: "Spanish", phases: 0, specs: 0, spikes: 0, linked: 1, first: "the plan's copy" },
+    { language: "Spanish", phases: 2, specs: 2, spikes: 0, linked: 5, first: "the plan's copy" },
+    { language: "Spanish", phases: 3, specs: 1, spikes: 2, linked: 7, first: "the plan's copy" },
+    { language: "English", phases: 2, specs: 2, spikes: 0, linked: 3, first: "the plan" },
+  ];
+
+  for (const { language, phases, specs, spikes, linked, first } of rows) {
+    it(`read in \`${language}\`, the approval of a plan with \`${phases}\` phase(s), \`${specs}\` delta spec(s) and \`${spikes}\` spike(s) links \`${linked}\` piece(s), \`${first}\` first`, () => {
+      expect(step).toContain(`${artifacts} ${pieces}`);
+
+      if (language === "English") {
+        // no copy is named, so the plan is one link whatever its phases
+        expect(1 + specs + spikes).toBe(linked);
+        expect(flow).toContain("When it names none, show the artifacts as they are.");
+
+        return;
+      }
+
+      // the plan's copy, then one link for each phase, each delta spec and each spike
+      expect(1 + phases + specs + spikes).toBe(linked);
+      expect(approval).toContain("Where the plan is read in copies, it links the plan's copy first, then the copy of each phase and of each delta spec, and each spike, one link each.");
+      expect(flow).toContain("of a plan, its own copy first, then each phase, each delta spec and each spike, one link each, never one file that holds them all");
+    });
+  }
+
+  // The sentences hold in any project: wherever its changes live, whatever its spikes are and wherever a delta spec's path puts it.
+  it.each([
+    ["a project whose changes live in GitHub also gets the plan's issue", step, "In a GitHub project it also links the plan's issue, whose address `artifact publish` prints."],
+    ["a spike that is an HTML page is linked at its copy", flow, "The copy of an HTML spike translates only the text the page shows and keeps its markup, styles and scripts."],
+    ["a spike that is an image, an audio or a video is linked as it is", flow, "A spike it reports `as is` (an image, an audio or a video) is linked as it is."],
+    ["a delta spec is one link, with products or without", flow, "one for each delta spec"],
+    ["no translation is written in the project", flow, "Never write a translation in the project."],
+  ])("%s", (_case, said, sentence) => {
+    expect(said).toContain(sentence);
+  });
+});
