@@ -1,6 +1,6 @@
 {
   "package": "frontend",
-  "version": "5.8.4",
+  "version": "5.8.5",
   "agents": [
     "claude",
     "codex"
@@ -44,7 +44,7 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-5.8.4.tgz",
+  "command": "factory-5.8.5.tgz",
   "resources": {
     "docs/upgrading.md": "5730406ee1428602793612274120afa55ea7ca3f5c1457573f11bd298c158802",
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "ac432c4481051e8965bf61ad7451517a942d85bdd473d45e983c138ff368934f",
@@ -116,7 +116,7 @@
     "factory/engineering/domain/schemas/process.schema.ts": "a9a65fc8a2576fe55d95120af3e7d9ca6995823715b67dc7a290fd03c56a00ee",
     "factory/engineering/domain/schemas/standard.schema.ts": "e9a26b18dc3a7b476430b1adfdf7a9be3362c90c453a5d7fa635e63fea9a35ce",
     "factory/engineering/domain/schemas/work-center.schema.ts": "30e451373c030cd107925453c14a15e6f0cec31f6625544bc29079792823340d",
-    "factory/engineering/domain/value-objects/module-package.value-object.ts": "8078e2d64bebfa41368e27a359246b9f7a1f20453c730784b092c0936b94c35b",
+    "factory/engineering/domain/value-objects/module-package.value-object.ts": "678386fe6c037177cbba71aa36c283083d12a6f02738e9d93cb8e7539946d27c",
     "factory/engineering/domain/value-objects/part.value-object.ts": "0713b5b6312be238de5376b2f7ab272bcda5d9f473ee037656307b5f304b7a86",
     "factory/engineering/domain/value-objects/standard.value-object.ts": "c62254152e4caba60c05cd41b8677425dabc78b9db6b9f25da530dd06c9c6d63",
     "factory/engineering/domain/value-objects/work-center.value-object.ts": "e17bd429046c6ce661576585a3c25db816dc3baf76a35fb4a08a44a7bed24051",
@@ -382,7 +382,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "574e82f9f1361734f6b02bc72e0305fd956ac24785c38280f5f3a09369954da5",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "6a0a7e61a7d79548d2e186c6ccad9c8a2b1f9b698914681aeb3d59d78f02085d",
+    "package.json": "03602e7fedc847a9ab3e16538a90b6aee3ff03dc9b658e61b26fae22862d047d",
     "packages/frontend.ts": "3158b6f79c18e2f2f61525221997e0c02cf5fddbb4681c93db0e487fe6ccc5c6",
     "schemas/clean-react/review/RUBRIC.md": "b9d067ab783496cbabb33f5703b5695671358a0f10830a2360ca7c4c7a58f14f",
     "schemas/clean-react/schema.ts": "909a6d18f059b86dd2930d0bf981725f310e84a3de862089afcb250f94440a5f",
