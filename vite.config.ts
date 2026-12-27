@@ -6,9 +6,10 @@ const WRITTEN_BY_TOOLS = [
   "!node_modules/.vite/**",
   "!node_modules/.vite-temp/**",
   "!node_modules/.vitest-cache/**",
-  "!node_modules/.cache/factory/**",
+  "!node_modules/.cache/**",
   "!**/.factory-*",
   "!node_modules/.bin/**",
+  "!.fallow/**",
   "!**/.fallow-verified",
 ];
 
@@ -25,6 +26,7 @@ const WRITTEN_BY_A_RELEASE = [
   "!.claude/**",
   "!.agents/**",
   "!.codex/**",
+  "!openspec/schemas/**",
   "!node_modules/factory/**",
   "!node_modules/.pnpm/factory@*/**",
   "!node_modules/.pnpm/lock.yaml",

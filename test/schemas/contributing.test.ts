@@ -99,6 +99,10 @@ describe("working on the factory repository", () => {
     const { checks: _all, "check:repository": repository, ...groups } = tasks;
     const kept = { ...groups, "the check of a context": contextConfig.run.tasks.check! };
 
+    // The root has a list of its own. The contexts and the check of the schemas also leave out the open changes, which the other ones read.
+    const ofContexts = patternsOf(contextConfig.run.tasks.check!).filter((pattern) => !/^!openspec(?:\/changes\/\*\*)?$/.test(pattern));
+    for (const [name, task] of Object.entries(groups)) expect(patternsOf(task), name).toEqual(expect.arrayContaining(ofContexts));
+
     expect(committed.length).toBeGreaterThan(5);
     for (const [name, task] of Object.entries(kept)) expect(committed.filter((path) => counts(patternsOf(task), path)), name).toEqual([]);
     expect(committed.filter((path) => !counts(patternsOf(repository!), path))).toEqual([]);

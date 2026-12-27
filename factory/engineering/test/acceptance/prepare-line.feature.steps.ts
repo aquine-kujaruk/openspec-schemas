@@ -4,10 +4,11 @@ import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "vitest";
 import { parse } from "yaml";
-import { addTwoModules, copyToAnotherFolder, installWorkspaceTool, INVOICE_ENTITY, modulePackageProject, runModuleCheck } from "../../../shared/test/integration/module-packages.fixture.ts";
+import { addTwoModules, copyToAnotherFolder, installWorkspaceTool, INVOICE_ENTITY, modulePackageProject, runModuleCheck, takeKeptChecks } from "../../../shared/test/integration/module-packages.fixture.ts";
 
 export function createSteps() {
   let project: ReturnType<typeof modulePackageProject>;
+  let anotherFolder: string;
   let result: { status: number; output: string };
   let repeated: ReturnType<typeof runModuleCheck>;
 
@@ -60,6 +61,9 @@ export function createSteps() {
       expect(project.cli("line", "prepare").status).toBe(0);
     },
     moduleCheckPassed(): void {
+      anotherFolder = copyToAnotherFolder(project.root);
+      // What the rules of the whole product leave behind when they run before.
+      project.write(".fallow/cache.bin", "");
       const first = runModuleCheck(project.root, "billing");
       expect(first.status, first.output).toBe(0);
       expect(first.steps.map(({ outcome }) => outcome)).toEqual(["repeated", "repeated", "repeated", "repeated"]);
@@ -80,8 +84,9 @@ export function createSteps() {
         "an edit of a source of orders": () => appendFileSync(pathOf("orders", INVOICE_ENTITY), "\n// edited\n"),
         "an edit of a source of billing": () => appendFileSync(pathOf("billing", INVOICE_ENTITY), "\n// edited\n"),
         "the opening of a change": () => project.write("openspec/changes/new-items/specs/api/orders/list-items/spec.md", "# List items\n"),
-        "a copy to another folder": () => {
-          project = { ...project, root: copyToAnotherFolder(project.root) };
+        "a start in another folder": () => {
+          takeKeptChecks(project.root, anotherFolder);
+          project = { ...project, root: anotherFolder };
         },
       };
 

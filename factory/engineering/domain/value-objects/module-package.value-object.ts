@@ -4,7 +4,7 @@ import { ModulePackageSchema, type ModulePackageParams } from "../schemas/module
 /** What the test runner, the installer and the command write for themselves, some with the path of the project: reading it proves nothing about the module. */
 const WRITTEN_BY_TOOLS = [
   "!node_modules/.vite/**", "!node_modules/.vite-temp/**", "!node_modules/.vitest-cache/**",
-  "!node_modules/.cache/factory/**", "!**/.factory-*", "!node_modules/.bin/**", "!**/.fallow-verified",
+  "!node_modules/.cache/**", "!**/.factory-*", "!node_modules/.bin/**", "!.fallow/**", "!**/.fallow-verified",
 ];
 
 /** The open changes: the rules and the tests of a module walk past their folder and take nothing from it. */
@@ -12,7 +12,7 @@ const OPEN_CHANGES = ["!openspec", "!openspec/changes/**"];
 
 /** What a release writes in the command's own repository when it is installed there: copies of what the working tree already holds. */
 const WRITTEN_BY_A_RELEASE = [
-  "!package.json", "!pnpm-lock.yaml", "!apm.yml", "!apm.lock.yaml", "!AGENTS.md", "!.claude/**", "!.agents/**", "!.codex/**",
+  "!package.json", "!pnpm-lock.yaml", "!apm.yml", "!apm.lock.yaml", "!AGENTS.md", "!.claude/**", "!.agents/**", "!.codex/**", "!openspec/schemas/**",
   "!node_modules/factory/**", "!node_modules/.pnpm/factory@*/**", "!node_modules/.pnpm/lock.yaml",
 ];
 

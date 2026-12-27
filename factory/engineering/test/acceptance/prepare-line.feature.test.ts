@@ -219,15 +219,15 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
     })
 
     // Line 76
-    test('after `a copy to another folder`, the rules of billing are `kept` and its tests are `kept`', async () => {
+    test('after `a start in another folder`, the rules of billing are `kept` and its tests are `kept`', async () => {
       const steps = createSteps()
 
       // Given a product with module packages whose modules are billing and orders, neither using the other
       await steps.productWithTwoModules()
       // And the check of billing has passed
       await steps.moduleCheckPassed()
-      // When the check of billing is asked for again after `a copy to another folder`
-      await steps.moduleCheckedAfter('a copy to another folder')
+      // When the check of billing is asked for again after `a start in another folder`
+      await steps.moduleCheckedAfter('a start in another folder')
       // Then the rules of billing are `kept`
       await steps.moduleRulesAre('kept')
       // And the tests of billing are `kept`

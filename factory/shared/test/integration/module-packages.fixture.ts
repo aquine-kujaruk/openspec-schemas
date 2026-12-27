@@ -69,14 +69,21 @@ export function installWorkspaceTool(root: string) {
   chmodSync(command, 0o755);
 }
 
-/** Copies a project to another folder with what it keeps, as a fresh installation leaves it there: with launchers that name the new folder. */
+/** The same project in another folder, as a fresh installation leaves it there: with launchers that name the new folder. Copied before any check runs, it holds nothing a tool wrote. */
 export function copyToAnotherFolder(root: string): string {
   const copy = mkdtempSync(join(tmpdir(), "factory-module-packages-"));
   onTestFinished(() => rmSync(copy, { force: true, recursive: true }));
   cpSync(root, copy, { recursive: true, verbatimSymlinks: true });
+  rmSync(join(copy, "node_modules/.cache"), { force: true, recursive: true });
   appendFileSync(join(copy, "node_modules/.bin/factory"), `# cmd-shim-target=${copy}\n`);
 
   return copy;
+}
+
+/** Takes to another folder the results Vite Plus keeps, and nothing else. */
+export function takeKeptChecks(origin: string, folder: string) {
+  const kept = "node_modules/.vite/task-cache";
+  cpSync(join(origin, kept), join(folder, kept), { recursive: true });
 }
 
 /** Runs the generated check of a module, and says of each of its steps whether it was kept or repeated. */
