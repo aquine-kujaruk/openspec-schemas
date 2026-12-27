@@ -80,9 +80,9 @@ The `package.json` that factory writes for a module SHALL declare as a `workspac
 
 ### Requirement: A module's tests are repeated only when a file they use changes
 
-`@by:person` [`@origin:2026-12-27-tests-by-context`](https://github.com/aquine-kujaruk/openspec-schemas/issues/497)
+`@by:person` [`@origin:2026-12-27-kept-checks-travel`](https://github.com/aquine-kujaruk/openspec-schemas/issues/514)
 
-When the check of a module has passed, asking for it again SHALL repeat its tests only if a file those tests used has changed, and its architecture rules only if a file of the product has changed. What the test runner and the command write for themselves between runs SHALL NOT count as a change.
+When the check of a module has passed, asking for it again SHALL repeat its tests only if a file those tests used has changed, and its architecture rules only if a file of the product has changed. What the test runner, the installer and the command write for themselves SHALL NOT count as a change, and neither SHALL an open change that is not built yet nor the folder the project is in: a result kept in one checkout SHALL answer in another one that holds the same files.
 
 #### Scenario Outline: after `<change>`, the rules of billing are `<rules>` and its tests are `<tests>`
 
@@ -99,3 +99,5 @@ When the check of a module has passed, asking for it again SHALL repeat its test
   | a run of the check of orders    | kept     | kept     |
   | an edit of a source of orders   | repeated | kept     |
   | an edit of a source of billing  | repeated | repeated |
+  | a copy to another folder        | kept     | kept     |
+  | the opening of a change         | kept     | kept     |
