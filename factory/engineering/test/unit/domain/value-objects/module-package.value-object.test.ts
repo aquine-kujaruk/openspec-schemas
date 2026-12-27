@@ -29,8 +29,8 @@ it("leaves out of what the check reads the files the tools write for themselves,
   const { viteConfig } = ModulePackageValueObject.of(billing);
 
   for (const pattern of [
-    "!node_modules/.vite/**", "!node_modules/.vite-temp/**", "!node_modules/.vitest-cache/**", "!node_modules/.cache/factory/**", "!**/.factory-*",
-    "!node_modules/.bin/**", "!**/.fallow-verified", "!openspec", "!openspec/changes/**",
+    "!node_modules/.vite/**", "!node_modules/.vite-temp/**", "!node_modules/.vitest-cache/**", "!node_modules/.cache/**", "!**/.factory-*",
+    "!node_modules/.bin/**", "!.fallow/**", "!**/.fallow-verified", "!openspec", "!openspec/changes/**",
   ])
     expect(viteConfig).toContain('{ pattern: "' + pattern + '", base: "workspace" }');
 
@@ -44,7 +44,7 @@ it("checks a module of the command's own repository with the working tree, whate
 
   expect(viteConfig).toContain('command: "cd ../.. && node factory/main.ts line check --module planning && vitest run --project factory factory/planning/test"');
 
-  for (const pattern of ["!package.json", "!pnpm-lock.yaml", "!.claude/**", "!node_modules/factory/**"])
+  for (const pattern of ["!package.json", "!pnpm-lock.yaml", "!.claude/**", "!openspec/schemas/**", "!node_modules/factory/**"])
     expect(viteConfig).toContain('{ pattern: "' + pattern + '", base: "workspace" }');
 });
 
