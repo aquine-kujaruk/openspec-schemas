@@ -12,7 +12,7 @@ export type Commands = Record<string, Command>;
 const EXIT_CODES: Record<FailureKind, number> = { refused: 2, invalid: 2, broken: 1 };
 
 /** The request a controller receives: what the command line gives, with the piped input parsed when the command reads it. */
-export const requestOf = async (command: string, args: string[], host: CliHost, reads = false): Promise<CliRequest> => {
+const requestOf = async (command: string, args: string[], host: CliHost, reads = false): Promise<CliRequest> => {
   const text = reads ? host.readInput().trim() : "";
 
   return {
@@ -25,7 +25,7 @@ export const requestOf = async (command: string, args: string[], host: CliHost, 
 };
 
 /** Turns a controller's result into output and an exit code: the only place a failure kind becomes a number. */
-export const answer = (result: ControllerResult, host: CliHost): number => {
+const answer = (result: ControllerResult, host: CliHost): number => {
   for (const line of result.lines ?? []) host.say(line);
   for (const warning of result.warnings ?? []) host.warn(warning);
   if (result.failure?.message) host.warn(result.failure.message);

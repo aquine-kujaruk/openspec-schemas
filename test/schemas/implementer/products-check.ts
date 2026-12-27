@@ -11,8 +11,9 @@ import { sources as planning } from "../../../factory/planning/framework/handler
 import type { CliSource } from "../../../factory/shared/framework/router/index.ts";
 import { inTurn } from "../../../factory/shared/framework/router/turns.ts";
 import { TurnAdapter } from "../../../factory/shared/infrastructure/adapters/turn.adapter.ts";
-import { crossingProject, EVERY_KIND, startCommand, TWO_SERVERS } from "../../module-packages.ts";
-import { writeCrossingChange } from "../../ready-change.ts";
+import { crossingProject } from "../../../factory/shared/test/integration/module-packages.fixture.ts";
+import { writeCrossingChange } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
+import { EVERY_KIND, startCommand, TWO_SERVERS } from "../support/every-kind-of-product.ts";
 import { write } from "../support/factory-fixtures.ts";
 
 /** Spec: `implementer`, "Checks run over each product alone" and "Each product's specs and acceptance tests live under that product". */

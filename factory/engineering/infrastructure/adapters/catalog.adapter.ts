@@ -776,6 +776,7 @@ function createActiveProject<Validator>(
           acceptance: defaults.acceptance,
           integration: defaults.integration,
           unit: defaults.unit,
+          e2e: defaults.e2e,
           productSpecs: defaults.productSpecs,
           entry: defaults.entry,
         },

@@ -1,0 +1,8 @@
+{
+  "name": "@factory/audit",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@factory/shared": "workspace:*"
+  }
+}

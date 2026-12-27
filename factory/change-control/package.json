@@ -1,0 +1,8 @@
+{
+  "name": "@factory/change-control",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@factory/shared": "workspace:*"
+  }
+}

@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { modulePackageProject } from "../module-packages.ts";
+import { modulePackageProject } from "../../factory/shared/test/integration/module-packages.fixture.ts";
 
 const ENTRY = globSync("factory/*.ts").filter((file) => !file.endsWith("/sdk.ts"));
 const TRANSPORT = /\bconsole\.(?:log|error|warn|info)\b|\bprocess\.(?:argv|exit|stdin)\b|readFileSync\(0\b/;
@@ -44,6 +44,10 @@ describe("an order loads only the contexts it uses", () => {
     { order: ["process", "list"], contexts: ["engineering", "inspection", "maintenance"] },
     { order: ["stage", "start", "none"], contexts: ["engineering", "floor", "inspection"] },
     { order: ["module", "check", "none"], contexts: ["engineering", "inspection", "maintenance"] },
+    // `check:vite-plus` names the contexts of the next three in `vite.config.ts`.
+    { order: ["line", "prepare"], contexts: ["engineering", "inspection", "maintenance"] },
+    { order: ["line", "check"], contexts: ["engineering", "inspection", "maintenance"] },
+    { order: ["gauge", "run", "unit"], contexts: ["engineering", "inspection", "maintenance"] },
     { order: ["equipment", "inspect"], contexts: ["engineering", "inspection", "maintenance"] },
     { order: ["work-order", "validate", "none"], contexts: ["engineering", "inspection", "planning"] },
     { order: ["artifact", "move", "none"], contexts: ["engineering", "inspection", "standardization"] },

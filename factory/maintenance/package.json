@@ -1,0 +1,8 @@
+{
+  "name": "@factory/maintenance",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@factory/shared": "workspace:*"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "@factory/standardization",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@factory/shared": "workspace:*"
+  }
+}

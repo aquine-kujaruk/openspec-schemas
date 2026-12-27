@@ -40,6 +40,8 @@ export function createSteps() {
         GITHUB_ACTIONS: "",
         GH_TOKEN: "",
         GITHUB_TOKEN: "",
+        // The copy links the modules of this repository, so pnpm must not install in it.
+        pnpm_config_verify_deps_before_run: "false",
       },
     });
   const checked = (cwd: string, command: string, args: string[]): string => {

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { runCli } from "../../factory/shared/framework/router/cli.ts";
 import type { FailureKind } from "../../factory/shared/framework/router/controller-result.ts";
-import { memoryHost } from "../cli-transport.ts";
+import { memoryHost } from "./support/cli-transport.ts";
 
 const CLI = fileURLToPath(new URL("../../factory/main.ts", import.meta.url));
 
@@ -24,11 +24,11 @@ describe("the CLI result", () => {
     ["broken", 1],
   ];
 
-  it.each(cases)("answers %s with exit code %i", (kind, code) => {
+  it.each(cases)("answers %s with exit code %i", async (kind, code) => {
     const { answer, output, errors } = memoryHost();
     const failure = kind && { kind, message: "failure detail" };
 
-    expect(answer({ lines: ["result"], warnings: ["warning"], failure })).toBe(code);
+    expect(await answer({ lines: ["result"], warnings: ["warning"], failure })).toBe(code);
     expect(output).toEqual(["result"]);
     expect(errors).toEqual(failure ? ["warning", failure.message] : ["warning"]);
   });

@@ -62,7 +62,8 @@ it("keeps factory modules generic over the shipped catalogues", () => {
   const findings: string[] = [];
 
   for (const file of globSync("factory/**/*.ts", { cwd: PACKAGE_ROOT }).sort()) {
-    if (seams.has(file)) continue;
+    // A test names what it builds with; only the code of a context stays generic.
+    if (seams.has(file) || /^factory\/[^/]+\/(?:test|node_modules)\//.test(file)) continue;
 
     const source = ts.createSourceFile(file, readFileSync(join(PACKAGE_ROOT, file), "utf8"), ts.ScriptTarget.Latest, true);
 

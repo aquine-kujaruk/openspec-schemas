@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { runFilesIn } from "../module-packages.ts";
+import { runFilesIn } from "../../factory/shared/test/integration/module-packages.fixture.ts";
 import { LintAdapter } from "../../factory/inspection/infrastructure/adapters/lint.adapter.ts";
 import { defaults } from "../../schemas/spec-plan/schema.ts";
 import { wholeProduct } from "../../schemas/shared/cores/clean-core/checks.ts";

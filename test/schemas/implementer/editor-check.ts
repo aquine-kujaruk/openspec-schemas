@@ -65,7 +65,9 @@ describe("Rule: The check sees every error the editor shows", () => {
 
       await expectEditorDiagnostic(root, settings["typescript.tsdk"], 2322);
 
-      const result = spawnSync("pnpm", ["run", "check"], { cwd: root, encoding: "utf8", timeout: 30_000 });
+      const result = spawnSync("pnpm", ["run", "check"], {
+        cwd: root, encoding: "utf8", timeout: 30_000, env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: "0" },
+      });
       const output = result.stdout + result.stderr;
       expect(result.status, output).toBe(2);
       expect(output).toContain(source);

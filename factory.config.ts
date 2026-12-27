@@ -10,7 +10,12 @@ export default defineFactory({
   transports: ['cli'],
   artifacts: { place: 'github' },
   modules: 'factory/*',
-  modulePackages: false,
+  modulePackages: true,
+  // Written out because `test/schemas` keeps the suites of the specs that have no generated test.
+  acceptance: 'factory/{module}/test/acceptance',
+  unit: 'factory/{module}/test/unit',
+  integration: 'factory/{module}/test/integration',
+  e2e: 'factory/{module}/test/e2e',
   entry: ['factory/*.ts'],
   productSpecs: 'openspec/specs/factory/*/*/spec.md',
   ignore: [
@@ -48,5 +53,6 @@ export default defineFactory({
   committableAreas: [
     { name: 'documentation', paths: ['docs', 'CONTRIBUTING.md'] },
     { name: 'tests', paths: ['test'] },
+    { name: 'root checks', paths: ['vite.config.ts'] },
   ],
 });
