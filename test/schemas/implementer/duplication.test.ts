@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { checkStructuralClones } from "../support/structural-clone-fixture.ts";
-import { fileWithClones, projectWithNodeAndWebProducts, wholeProductChecksRun } from "./e2e-attribution.ts";
+import {
+  checkStructuralClones,
+  fileWithClones,
+  projectWithNodeAndWebProducts,
+  wholeProductChecksRun,
+} from "../support/structural-clone-fixture.ts";
 
 describe("Rule: Duplication counts code with the same shape", () => {
   const examples = [

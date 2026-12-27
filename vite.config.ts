@@ -53,7 +53,8 @@ const groups = {
   "check:clean-backend": holder("clean-backend", "schemas/clean-backend"),
   "check:clean-react": holder("clean-react", "schemas/clean-react"),
   "check:tools": kept("tools"),
-  "check:schemas": kept("schemas", [{ auto: true }, ...OPEN_CHANGES, ...WRITTEN_BY_A_RELEASE]),
+  // Half the cores: its tests start the command as processes, and up to three other checks run beside it.
+  "check:schemas": kept("schemas", [{ auto: true }, ...OPEN_CHANGES, ...WRITTEN_BY_A_RELEASE], "vitest run --project schemas --maxWorkers=50%"),
   "check:repository": kept("repository", [{ auto: true }]),
   "check:vite-plus": kept("vite-plus", [
     // The contexts that the orders of a module's check load, as `entry-files-only-wire` holds.

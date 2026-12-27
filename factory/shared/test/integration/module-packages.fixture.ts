@@ -81,9 +81,9 @@ export function copyToAnotherFolder(root: string): string {
 }
 
 /** Takes to another folder the results Vite Plus keeps, and nothing else. */
-export function takeKeptChecks(from: string, to: string) {
+export function takeKeptChecks(origin: string, folder: string) {
   const kept = "node_modules/.vite/task-cache";
-  cpSync(join(from, kept), join(to, kept), { recursive: true });
+  cpSync(join(origin, kept), join(folder, kept), { recursive: true });
 }
 
 /** Runs the generated check of a module, and says of each of its steps whether it was kept or repeated. */
