@@ -39,7 +39,7 @@ export class ChangeLinksValueObject {
 
   /** A text as an issue says it: each link of the file `path` leads to what it names, or stays when nothing holds it. */
   linked(path: string, text: string): string {
-    return ChangeLinksValueObject.edited(text, (literal, before) => {
+    return PlanPiecesValueObject.edited(text, (literal, before) => {
       const target = WRITTEN.exec(literal)?.[1];
       if (target === undefined || SCHEME.test(target)) return literal;
 
@@ -54,7 +54,7 @@ export class ChangeLinksValueObject {
 
   /** The text as its file has it. */
   static written(text: string): string {
-    return ChangeLinksValueObject.edited(text, (literal) => {
+    return PlanPiecesValueObject.edited(text, (literal) => {
       const target = LINKED.exec(literal)?.[1] ?? LOOSE.exec(literal)?.[1];
 
       return target === undefined ? literal : `](${target})`;
@@ -98,19 +98,6 @@ export class ChangeLinksValueObject {
 
   private static targetsIn(text: string): string[] {
     return PlanPiecesValueObject.literalsOf(text).flatMap(([literal]) => WRITTEN.exec(literal)?.[1] ?? []);
-  }
-
-  private static edited(text: string, edit: (literal: string, before: string) => string): string {
-    let result = "";
-    let read = 0;
-
-    for (const literal of PlanPiecesValueObject.literalsOf(text)) {
-      const before = text.slice(read, literal.index);
-      result += before + edit(literal[0], before);
-      read = literal.index + literal[0].length;
-    }
-
-    return result + text.slice(read);
   }
 
   /** A path with its escapes read, or as it is when they cannot be. */

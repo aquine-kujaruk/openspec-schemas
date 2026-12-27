@@ -202,3 +202,55 @@ The command SHALL report a piece of a plan stale when its copy is missing or wha
   | 4       | 0      | open  | 2      | 1     | es      | none   |
   | 3       | 1      | open  | 2      | 1     | es      | none   |
   | 0       | 1      | open  | 2      | 1     | es      | none   |
+
+### Requirement: A link between the pieces of a plan opens the copy it names
+
+`@by:person` [`@origin:2026-12-27-links-open-before-archive`](https://github.com/aquine-kujaruk/openspec-schemas/issues/489)
+
+In the text the command writes for a piece of a plan, a link to a heading that another piece holds SHALL lead to the copy of that piece. A link to a heading the piece itself holds, a link that names nothing in the plan and what stands in a block of code SHALL stay as they were written.
+
+#### Scenario Outline: `<link>` in `<place>` of a plan reads `<written>`
+
+- **GIVEN** a project whose configured language is `<project>` <!-- projectLanguage -->
+- **AND** a person whose environment names the language `<person>` <!-- personLanguage -->
+- **AND** a change whose plan has three phases and links `<link>` in `<place>` <!-- changeWithPlanLink -->
+- **WHEN** the reading copies of its plan are asked for <!-- askPlanCopies -->
+- **THEN** in the text that copy translates, the link reads `<written>` <!-- pieceLinkReads -->
+
+##### Examples:
+
+  | link                       | place                      | written                    | project | person |
+  | -------------------------- | -------------------------- | -------------------------- | ------- | ------ |
+  | #phase-1-step-1            | phase 2                    | plan.phase-1.md            | es      | none   |
+  | #phase-3-step-3            | the plan                   | plan.phase-3.md            | es      | none   |
+  | #add-orders                | phase 2                    | plan.md                    | es      | none   |
+  | plan.md#phase-1-step-1     | phase 2                    | plan.phase-1.md            | es      | none   |
+  | #phase-2-step-2            | phase 2                    | #phase-2-step-2            | es      | none   |
+  | #nowhere                   | phase 2                    | #nowhere                   | es      | none   |
+  | https://example.com/orders | phase 2                    | https://example.com/orders | es      | none   |
+  | #phase-1-step-1            | a block of code of phase 2 | #phase-1-step-1            | es      | none   |
+  | #phase-1-step-1            | phase 2                    | plan.phase-1.md            | none    | pt     |
+
+### Requirement: A picture of a plan is seen in its copies
+
+`@by:agent` [`@origin:2026-12-27-links-open-before-archive`](https://github.com/aquine-kujaruk/openspec-schemas/issues/489)
+
+Asked for the plan of a change while a language is configured, the command SHALL put each picture the plan embeds beside its copies, at the place the text looks for it, as the change has it at that moment. It SHALL name the copies all the same when a picture does not exist.
+
+#### Scenario Outline: with the picture `<file>` `<state>`, reading its plan in `<project>` leaves `<placed>` beside the copies
+
+- **GIVEN** a project whose configured language is `<project>` <!-- projectLanguage -->
+- **AND** a person whose environment names the language `<person>` <!-- personLanguage -->
+- **AND** a change whose plan embeds the picture `<file>`, which is `<state>` <!-- changeWithPicture -->
+- **WHEN** the reading copies of its plan are asked for <!-- askPlanCopies -->
+- **THEN** beside the copies there is `<placed>` <!-- pictureBesideCopies -->
+- **AND** the command exits with `0` <!-- pictureReadExit -->
+
+##### Examples:
+
+  | file              | state                       | placed                   | project | person |
+  | ----------------- | --------------------------- | ------------------------ | ------- | ------ |
+  | spikes/orders.png | in the change               | the picture              | es      | none   |
+  | spikes/orders.png | taken again since last read | the picture as it is now | es      | none   |
+  | spikes/orders.png | missing                     | nothing                  | es      | none   |
+  | spikes/orders.png | in the change               | nothing                  | none    | none   |

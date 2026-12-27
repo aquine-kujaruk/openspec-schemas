@@ -17,6 +17,8 @@ export class InMemoryPlanIssuesRepository implements PlanIssuesRepositoryInterfa
   refusal: (issue: IssueTextParams) => string | undefined = () => undefined;
   /** What GitHub answers for a body, when it is not what was written. */
   answered: (body: string) => string = (body) => body;
+  /** The standing specs the default branch has in GitHub, by their path under openspec/specs/. */
+  standing: string[] = [];
   readonly created: number[] = [];
   readonly updated: number[] = [];
   readonly closed: number[] = [];
@@ -56,6 +58,7 @@ export class InMemoryPlanIssuesRepository implements PlanIssuesRepositoryInterfa
       files: "https://example.test/blob/main",
       issues: "https://example.test/issues",
       plans: Object.fromEntries(plans.flatMap(([change, number]) => number === undefined ? [] : [[change, number]])),
+      standing: [...this.standing],
     };
   }
 

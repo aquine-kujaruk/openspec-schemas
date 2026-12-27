@@ -708,4 +708,224 @@ describe('Feature: factory/planning/make-reading-copies Specification', () => {
       await steps.readingExitStatus('1')
     })
   })
+
+  describe('Rule: A link between the pieces of a plan opens the copy it names', () => {
+    // Line 182
+    test('`#phase-1-step-1` in `phase 2` of a plan reads `plan.phase-1.md`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan has three phases and links `#phase-1-step-1` in `phase 2`
+      await steps.changeWithPlanLink('#phase-1-step-1', 'phase 2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then in the text that copy translates, the link reads `plan.phase-1.md`
+      await steps.pieceLinkReads('plan.phase-1.md')
+    })
+
+    // Line 182
+    test('`#phase-3-step-3` in `the plan` of a plan reads `plan.phase-3.md`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan has three phases and links `#phase-3-step-3` in `the plan`
+      await steps.changeWithPlanLink('#phase-3-step-3', 'the plan')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then in the text that copy translates, the link reads `plan.phase-3.md`
+      await steps.pieceLinkReads('plan.phase-3.md')
+    })
+
+    // Line 182
+    test('`#add-orders` in `phase 2` of a plan reads `plan.md`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan has three phases and links `#add-orders` in `phase 2`
+      await steps.changeWithPlanLink('#add-orders', 'phase 2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then in the text that copy translates, the link reads `plan.md`
+      await steps.pieceLinkReads('plan.md')
+    })
+
+    // Line 182
+    test('`plan.md#phase-1-step-1` in `phase 2` of a plan reads `plan.phase-1.md`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan has three phases and links `plan.md#phase-1-step-1` in `phase 2`
+      await steps.changeWithPlanLink('plan.md#phase-1-step-1', 'phase 2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then in the text that copy translates, the link reads `plan.phase-1.md`
+      await steps.pieceLinkReads('plan.phase-1.md')
+    })
+
+    // Line 182
+    test('`#phase-2-step-2` in `phase 2` of a plan reads `#phase-2-step-2`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan has three phases and links `#phase-2-step-2` in `phase 2`
+      await steps.changeWithPlanLink('#phase-2-step-2', 'phase 2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then in the text that copy translates, the link reads `#phase-2-step-2`
+      await steps.pieceLinkReads('#phase-2-step-2')
+    })
+
+    // Line 182
+    test('`#nowhere` in `phase 2` of a plan reads `#nowhere`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan has three phases and links `#nowhere` in `phase 2`
+      await steps.changeWithPlanLink('#nowhere', 'phase 2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then in the text that copy translates, the link reads `#nowhere`
+      await steps.pieceLinkReads('#nowhere')
+    })
+
+    // Line 182
+    test('`https://example.com/orders` in `phase 2` of a plan reads `https://example.com/orders`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan has three phases and links `https://example.com/orders` in `phase 2`
+      await steps.changeWithPlanLink('https://example.com/orders', 'phase 2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then in the text that copy translates, the link reads `https://example.com/orders`
+      await steps.pieceLinkReads('https://example.com/orders')
+    })
+
+    // Line 182
+    test('`#phase-1-step-1` in `a block of code of phase 2` of a plan reads `#phase-1-step-1`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan has three phases and links `#phase-1-step-1` in `a block of code of phase 2`
+      await steps.changeWithPlanLink('#phase-1-step-1', 'a block of code of phase 2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then in the text that copy translates, the link reads `#phase-1-step-1`
+      await steps.pieceLinkReads('#phase-1-step-1')
+    })
+
+    // Line 182
+    test('`#phase-1-step-1` in `phase 2` of a plan reads `plan.phase-1.md` #2', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `none`
+      await steps.projectLanguage('none')
+      // And a person whose environment names the language `pt`
+      await steps.personLanguage('pt')
+      // And a change whose plan has three phases and links `#phase-1-step-1` in `phase 2`
+      await steps.changeWithPlanLink('#phase-1-step-1', 'phase 2')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then in the text that copy translates, the link reads `plan.phase-1.md`
+      await steps.pieceLinkReads('plan.phase-1.md')
+    })
+  })
+
+  describe('Rule: A picture of a plan is seen in its copies', () => {
+    // Line 207
+    test('with the picture `spikes/orders.png` `in the change`, reading its plan in `es` leaves `the picture` beside the copies', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan embeds the picture `spikes/orders.png`, which is `in the change`
+      await steps.changeWithPicture('spikes/orders.png', 'in the change')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then beside the copies there is `the picture`
+      await steps.pictureBesideCopies('the picture')
+      // And the command exits with `0`
+      await steps.pictureReadExit()
+    })
+
+    // Line 207
+    test('with the picture `spikes/orders.png` `taken again since last read`, reading its plan in `es` leaves `the picture as it is now` beside the copies', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan embeds the picture `spikes/orders.png`, which is `taken again since last read`
+      await steps.changeWithPicture('spikes/orders.png', 'taken again since last read')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then beside the copies there is `the picture as it is now`
+      await steps.pictureBesideCopies('the picture as it is now')
+      // And the command exits with `0`
+      await steps.pictureReadExit()
+    })
+
+    // Line 207
+    test('with the picture `spikes/orders.png` `missing`, reading its plan in `es` leaves `nothing` beside the copies', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `es`
+      await steps.projectLanguage('es')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan embeds the picture `spikes/orders.png`, which is `missing`
+      await steps.changeWithPicture('spikes/orders.png', 'missing')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then beside the copies there is `nothing`
+      await steps.pictureBesideCopies('nothing')
+      // And the command exits with `0`
+      await steps.pictureReadExit()
+    })
+
+    // Line 207
+    test('with the picture `spikes/orders.png` `in the change`, reading its plan in `none` leaves `nothing` beside the copies', async () => {
+      const steps = createSteps()
+
+      // Given a project whose configured language is `none`
+      await steps.projectLanguage('none')
+      // And a person whose environment names the language `none`
+      await steps.personLanguage('none')
+      // And a change whose plan embeds the picture `spikes/orders.png`, which is `in the change`
+      await steps.changeWithPicture('spikes/orders.png', 'in the change')
+      // When the reading copies of its plan are asked for
+      await steps.askPlanCopies()
+      // Then beside the copies there is `nothing`
+      await steps.pictureBesideCopies('nothing')
+      // And the command exits with `0`
+      await steps.pictureReadExit()
+    })
+  })
 })

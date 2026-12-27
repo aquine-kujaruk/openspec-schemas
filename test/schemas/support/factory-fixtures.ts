@@ -222,9 +222,11 @@ const asked = new URLSearchParams(query);
 const missing = () => { process.stderr.write("gh: Not Found (HTTP 404)"); process.exit(1); };
 const find = (number) => github.issues.find((issue) => issue.number === Number(number)) ?? missing();
 const named = (labels) => labels.map((name) => ({ name }));
-const [, kind, id, sub] = /^(?:\\/(issues|labels))?(?:\\/([^/]+))?(\\/sub_issues)?$/.exec(route);
+const [, kind, id, sub] = /^(?:\\/(issues|labels))?(?:\\/([^/]+))?(\\/sub_issues)?$/.exec(route) ?? [];
 const page = (issues) => issues.slice((asked.get("page") - 1) * asked.get("per_page"), asked.get("page") * asked.get("per_page"));
+const tree = () => github.standing.length ? { tree: github.standing.map((path) => ({ path, type: "blob" })) } : missing();
 const answer = () => {
+  if (decodeURIComponent(route) === "/git/trees/main:openspec/specs") return tree();
   if (!kind) return { html_url: "https://example.test/acme/shop", default_branch: "main" };
   if (kind === "labels") {
     if (method === "POST") github.labels.push(body.name);
@@ -247,12 +249,12 @@ fs.writeFileSync(file, JSON.stringify(github));
 
 type Issue = { number: number; title: string; body: string; state: string; state_reason?: string; labels: { name: string }[] };
 
-/** A GitHub of the test's own: the folder to remove after it, the environment that puts its `gh` first and the issues it holds. */
-export const fakeGithub = () => {
+/** A GitHub of the test's own, whose default branch has the `standing` specs: the folder to remove after it, the environment that puts its `gh` first and the issues it holds. */
+export const fakeGithub = (standing: string[] = []) => {
   const home = mkdtempSync(join(tmpdir(), "fake-github-"));
   writeFileSync(join(home, "gh"), GH);
   chmodSync(join(home, "gh"), 0o755);
-  writeFileSync(join(home, "github.json"), JSON.stringify({ issues: [], labels: [] }));
+  writeFileSync(join(home, "github.json"), JSON.stringify({ issues: [], labels: [], standing }));
 
   return {
     home,

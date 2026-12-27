@@ -6,6 +6,8 @@ import { InMemoryReadingArtifactRepository } from "./repositories/in-memory-read
 
 type PlanText = { goal?: string; titles?: Record<number, string>; tasks?: Record<number, string> };
 
+const PICTURES = { first: "the picture", again: "the picture as it is now" } as const;
+
 const PLANS = {
   open: "openspec/changes/add-orders/plan.md",
   "archived in the folder": "openspec/changes/archive/2026-12-01-add-orders/plan.md",
@@ -27,6 +29,8 @@ export function createSteps() {
   let readings: Awaited<ReturnType<MakeReadingCopiesUseCase["readingsOf"]>> = [];
   let response: Awaited<ReturnType<MakeReadingCopiesUseCase["execute"]>>;
   let plan: string = PLANS.open;
+  let linkedFrom = 0;
+  let picture = "";
 
   const specPath = (spec: number) => `${plan.slice(0, plan.lastIndexOf("/"))}/specs/orders/use-case-${spec}/spec.md`;
 
@@ -102,6 +106,29 @@ export function createSteps() {
       expect(copies.length).toBeGreaterThanOrEqual(Number(inPlace));
 
       for (const copy of copies.slice(0, Number(inPlace))) repository.writeCopy(copy);
+    },
+    changeWithPlanLink(link: string, place: string): void {
+      const places: Record<string, () => void> = {
+        "the plan": () => seedPlan(3, { goal: `See [it](${link}).` }),
+        "phase 2": () => seedPlan(3, { tasks: { 2: `\nSee [it](${link}).\n` } }),
+        "a block of code of phase 2": () => seedPlan(3, { tasks: { 2: `\n\`\`\`md\nSee [it](${link}).\n\`\`\`\n` } }),
+      };
+
+      expect(Object.keys(places)).toContain(place);
+      places[place]?.();
+      linkedFrom = place === "the plan" ? 0 : 2;
+    },
+    async changeWithPicture(file: string, state: string): Promise<void> {
+      expect(["in the change", "taken again since last read", "missing"]).toContain(state);
+      picture = `${plan.slice(0, plan.lastIndexOf("/"))}/${file}`;
+      seedPlan(2, { tasks: { 2: `\n![the orders](${file})\n` } });
+      if (state === "missing") return;
+
+      repository.seed(picture, PICTURES.first);
+      if (state === "in the change") return;
+
+      await reading.readingsOf([plan]);
+      repository.seed(picture, PICTURES.again);
     },
 
     // Action
@@ -194,6 +221,20 @@ export function createSteps() {
       expect(readings.filter((piece) => "fresh" in piece && !piece.fresh)).toHaveLength(Number(stale));
       expect(response.lines.filter((line) => line.endsWith(" stale"))).toHaveLength(Number(stale));
       expect(response.lines.filter((line) => line.endsWith(" fresh"))).toHaveLength(readings.length - Number(stale));
+    },
+    pieceLinkReads(written: string): void {
+      const text = repository.writtenPiece(readings[linkedFrom]?.source ?? "");
+      expect(/See \[it\]\((.+)\)\./.exec(text ?? "")?.[1]).toBe(written);
+    },
+    pictureBesideCopies(placed: string): void {
+      const [own] = readings;
+      const beside = own && "copy" in own ? own.copy.replace(plan, picture) : repository.readingPath("es", picture);
+
+      expect(repository.placedPicture(beside) ?? "nothing").toBe(placed);
+    },
+    pictureReadExit(): void {
+      expect(response.status).toBe(0);
+      expect(readings).toHaveLength(projectSetting ? 3 : 0);
     },
   };
 }

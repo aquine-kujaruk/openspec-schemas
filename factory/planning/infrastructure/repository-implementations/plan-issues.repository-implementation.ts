@@ -32,6 +32,7 @@ export class PlanIssuesRepositoryImplementation implements PlanIssuesRepositoryI
       files: await this.github.standingUrl(""),
       issues: await this.github.issuesUrl(),
       plans: changes.length ? await this.plansOf(changes) : {},
+      standing: await this.github.listStanding(),
     };
   }
 

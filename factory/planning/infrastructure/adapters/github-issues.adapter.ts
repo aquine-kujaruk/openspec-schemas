@@ -1,12 +1,14 @@
 import type { z } from "zod";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { PlanningException } from "../../domain/exceptions/planning.exceptions.ts";
-import { IssuePageResponseSchema, IssueResponseSchema, RepositoryResponseSchema, type GithubIssuesAdapterInterface, type IssueResponse, type RepositoryResponse } from "../adapter-interfaces/github-issues.adapter-interface.ts";
+import { IssuePageResponseSchema, IssueResponseSchema, RepositoryResponseSchema, TreeResponseSchema, type GithubIssuesAdapterInterface, type IssueResponse, type RepositoryResponse } from "../adapter-interfaces/github-issues.adapter-interface.ts";
 
 const { capture } = new ProcessAdapter();
 
 const PAGE = 100;
 const MISSING = /HTTP (?:404|410)/;
+// A folder the branch does not have, or a repository with no commit yet.
+const NOTHING_YET = /HTTP (?:404|409)/;
 const LABEL_COLOR = "ededed";
 
 const CHECKOUT = "{owner}/{repo}";
@@ -89,6 +91,14 @@ export class GithubIssuesAdapter implements GithubIssuesAdapterInterface {
     const { html_url: url, default_branch: branch } = this.checkout();
 
     return [url, "blob", encodeURI(branch), encodeURI(path)].filter(Boolean).join("/");
+  }
+
+  async listStanding(): Promise<string[]> {
+    const place = encodeURIComponent(`${this.checkout().default_branch}:openspec/specs`);
+    const found = this.run(`/git/trees/${place}?recursive=1`, {}, CHECKOUT);
+    if (found.status !== 0 && NOTHING_YET.test(found.output)) return [];
+
+    return this.read(TreeResponseSchema, this.answer(found)).tree.filter(({ type }) => type === "blob").map(({ path }) => path);
   }
 
   /** The repository of the code, which is the checkout's own wherever the issues live. */

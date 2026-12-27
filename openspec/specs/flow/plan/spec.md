@@ -917,9 +917,9 @@ When two or more of the products a change names run, its plan SHALL carry proced
 
 ### Requirement: The flow instruction says that a plan is read in its pieces
 
-`@by:person` [`@origin:2026-12-26-approval-links-the-pieces`](https://github.com/aquine-kujaruk/openspec-schemas/issues/453)
+`@by:agent` [`@origin:2026-12-27-links-open-before-archive`](https://github.com/aquine-kujaruk/openspec-schemas/issues/489)
 
-The flow instruction the package installs SHALL tell the agent that each line of `factory artifact read` names a text and the copy that translates it, and that the plan of a change comes as one copy for what the plan says, one for each phase and one for each delta spec. It SHALL tell the agent to leave the links between the copies of one plan as they are written, and to show the person the plan's copy first with one link to each other piece, never one file that holds them all.
+The flow instruction the package installs SHALL tell the agent that each line of `factory artifact read` names a text and the copy that translates it, and that the plan of a change comes as one copy for what the plan says, one for each phase and one for each delta spec. It SHALL tell the agent to leave the links between the copies of one plan as they are written, to point a link to a heading of the same text at the translated heading, and to show the person the plan's copy first with one link to each other piece, never one file that holds them all.
 
 #### Scenario: the flow instruction hands a plan over by piece
 
@@ -928,6 +928,7 @@ The flow instruction the package installs SHALL tell the agent that each line of
 - **THEN** it says that each line names a text and the copy that translates it <!-- instructionSaysLineNamesTextAndCopy -->
 - **AND** it says that a plan comes as a copy for the plan, one for each phase and one for each delta spec <!-- instructionSaysPlanInPieces -->
 - **AND** it says to leave the links between the copies of one plan as written <!-- instructionSaysKeepPieceLinks -->
+- **AND** it says to point a link to a heading of the same text at the translated heading <!-- instructionSaysOwnHeading -->
 - **AND** it says to link the plan's copy first and never one file that holds them all <!-- instructionSaysPlanFirst -->
 
 ### Requirement: A question is written in the words of what the person will see

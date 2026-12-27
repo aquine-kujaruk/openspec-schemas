@@ -1,3 +1,4 @@
+import { posix } from "node:path";
 import { PlanningException } from "../../domain/exceptions/planning.exceptions.ts";
 import type { PieceLinkParams } from "../schemas/plan-pieces.schema.ts";
 
@@ -39,6 +40,11 @@ export class ReadingCopyService {
     const path = piece.slice(plan.lastIndexOf("/") + 1);
 
     return { title: title ?? path.replace(/^specs\/|\/spec\.md$/g, ""), path };
+  }
+
+  /** The path in the project of what the plan names by its path from there. */
+  besidePlan(plan: string, path: string): string {
+    return posix.join(posix.dirname(plan), path);
   }
 
   fresh(written: boolean, saved: { fingerprint?: string } | null, fingerprint: string): boolean {

@@ -47,7 +47,7 @@ it("finds the links of a change in the folder, in its archive and then in GitHub
 
   const planOf = (name: string, metadata: string): IssueResponse => {
     const { issues: [plan] } = ChangeIssuesValueObject.fromFiles(
-      name, [{ path: "plan.md", text: `# ${name}\n` }, { path: ".openspec.yaml", text: metadata }], { addresses: { files: "https://example.test/main", issues: "https://example.test/issues", plans: {} } },
+      name, [{ path: "plan.md", text: `# ${name}\n` }, { path: ".openspec.yaml", text: metadata }], { addresses: { files: "https://example.test/main", issues: "https://example.test/issues", plans: {}, standing: [] } },
     );
 
     return {

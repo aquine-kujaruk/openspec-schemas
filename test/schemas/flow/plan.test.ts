@@ -625,7 +625,8 @@ describe("Rule: The flow instruction says that a plan is read in its pieces", ()
     expect(shown).toContain("Each line it prints names a text and, after `->`, the copy that translates it.");
     expect(shown).toContain("For the plan of a change it prints several: one for what the plan says, one for each phase and one for each delta spec, with the links between them already written.");
     expect(shown).toContain("it writes each copy in the language of its path from the text its line names");
-    expect(shown).toContain("a link between the copies of one plan stays as written.");
+    expect(shown).toContain("a link between the copies of one plan stays as written");
+    expect(shown).toContain("a link to a heading of the same text (`#…`) goes to that heading as the copy translates it.");
     expect(shown).toContain("link the copies instead of the artifacts: of a plan, its own copy first, then each phase, each delta spec and each spike, one link each, never one file that holds them all.");
   });
 });

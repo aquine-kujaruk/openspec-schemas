@@ -214,6 +214,31 @@ describe.concurrent("factory artifact read, asked for the plan of a change", { t
     expect(await stale()).toEqual(["plan.md", "plan.phase-4.md", "spec.md"]);
   });
 
+  it("puts the pictures of a plan beside its copies as they are now, and links each phase from another one", async () => {
+    const change = base({ phases: 2, specs: [] });
+    const { project, temporary, read, write } = projectOf({ changes: [change], asked: [], lines: 3 });
+    const outside = "../../../../outside.png";
+    const pictures = ["spikes/orders.png", "spikes/gone.png", outside].map((picture) => `![it](${picture})`).join("\n");
+
+    writeFileSync(join(dirname(project), "outside.png"), "a secret");
+    write(planOf(change), plan(change).replace("### Phase 2: Step 2\n\n", `### Phase 2: Step 2\n\nSee [it](#phase-1-step-1).\n\n${pictures}\n\n`));
+    write(`${OPEN}/spikes/orders.png`, "one");
+
+    const asked = await read(planOf(change));
+    const pieces = named(asked.lines);
+    const beside = join(dirname(pieces[0]!.copy), "spikes/orders.png");
+
+    expect(asked.status, asked.said).toBe(0);
+    expect(readFileSync(pieces[2]!.source, "utf8")).toContain("See [it](plan.phase-1.md).");
+    expect(readFileSync(beside, "utf8")).toBe("one");
+
+    write(`${OPEN}/spikes/orders.png`, "two");
+    await read(planOf(change));
+
+    expect(readFileSync(beside, "utf8")).toBe("two");
+    expect(globSync("**/*.{png,part}", { cwd: temporary })).toHaveLength(1);
+  });
+
   it("told written with a copy missing, names it, exits with 1 and records the ones in place", async () => {
     const change = base({ phases: 2, specs: specs(1) });
     const { read } = projectOf({ changes: [change], asked: [], lines: 4 });

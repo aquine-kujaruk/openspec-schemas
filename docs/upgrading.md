@@ -2,6 +2,13 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Links of a new spec and of a copy open
+
+Two kinds of link led nowhere, and neither does now. In a project that keeps its changes in GitHub, the issue of a new spec linked the place the spec has once the change is archived: until then it names that place and says it is not in GitHub yet. In a project read in another language, the copy of a phase linked a heading of another phase that was in another file, and the pictures of the plan were not beside the copies: each link now names the file of that copy, and `factory artifact read` puts the pictures there. The files of a change stay as they are.
+
+1. Publish each open change again with `pnpm exec factory artifact publish <change>`. It asks GitHub one more thing, which standing specs the default branch has, with the access it already uses.
+2. Read an open plan again with `pnpm exec factory artifact read <plan>`. A copy whose text links another phase is stale once: translate it as always. Pictures copied beside the copies by hand are written over.
+
 ## Hidden files are read on every version of Node
 
 `one-test-runner`, `tests-are-of-a-declared-kind` and `fixture-declares-no-test` read the hidden files of a product too. On some versions of Node, 24.13 among them, they found none, so a `.mocharc.json` passed without a look. They now answer the same on every version. A folder whose name starts with a dot is still not read.

@@ -8,4 +8,6 @@ export interface ReadingArtifactRepositoryInterface {
   listDeltaSpecs(plan: string): Promise<string[]>;
   piecePath(source: string, phase?: number): string;
   writePiece(path: string, text: string): Promise<void>;
+  /** Puts a picture of the project at the place of its copy, as it is; nothing when there is none. */
+  placePicture(source: string, copy: string): Promise<void>;
 }

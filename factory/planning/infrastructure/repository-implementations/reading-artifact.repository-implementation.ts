@@ -39,7 +39,11 @@ export class ReadingArtifactRepositoryImplementation implements ReadingArtifactR
     return this.resource.writePiece(path, text);
   }
 
-    readingPath(language: string, source: string): string {
+  placePicture(source: string, copy: string): Promise<void> {
+    return this.resource.copyFile(source, copy);
+  }
+
+  readingPath(language: string, source: string): string {
     return this.resource.readingPath(language, source);
   }
 
