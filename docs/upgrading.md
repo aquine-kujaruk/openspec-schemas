@@ -2,6 +2,13 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Hidden files are read on every version of Node
+
+`one-test-runner`, `tests-are-of-a-declared-kind` and `fixture-declares-no-test` read the hidden files of a product too. On some versions of Node, 24.13 among them, they found none, so a `.mocharc.json` passed without a look. They now answer the same on every version. A folder whose name starts with a dot is still not read.
+
+1. Run `pnpm exec factory line check`. A project on one of those versions may see a report on a hidden file it did not see before.
+2. Do what the report says: remove the configuration of the other test runner, or take the test to the place of its kind.
+
 ## The form of a plan is checked
 
 Validation now refuses a plan that is not told in the agreed form: the plan says what changes, and each phase holds the decisions, the procedures and the screens it uses, with its tests first (see [How a change is told](flow.md#how-a-change-is-told), with each rule and what it refuses). Archived plans are not judged. A plan that is open when the project updates may be reported, also one the person already approved: rewriting its form keeps what they approved, as long as no scenario changes.

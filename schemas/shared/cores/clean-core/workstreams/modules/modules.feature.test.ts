@@ -1461,8 +1461,80 @@ describe('Feature: Keep the modules apart', () => {
     })
   })
 
+  describe('Rule: The rules that read the files of a product read the hidden ones too', () => {
+    // Line 442
+    test('`one-test-runner` reports the hidden `.mocharc.json` holding `a runner configuration`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `.mocharc.json` holding `a runner configuration`
+      await steps.fileHolding('.mocharc.json', 'a runner configuration')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `.mocharc.json`: `yes`
+      await steps.ruleReportsPath('one-test-runner', '.mocharc.json', 'yes')
+    })
+
+    // Line 442
+    test('`one-test-runner` reports the hidden `apps/api/.mocharc.json` holding `a runner configuration`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `off`
+      await steps.productWithModulePackages('off')
+      // And the file `apps/api/.mocharc.json` holding `a runner configuration`
+      await steps.fileHolding('apps/api/.mocharc.json', 'a runner configuration')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `apps/api/.mocharc.json`: `yes`
+      await steps.ruleReportsPath('one-test-runner', 'apps/api/.mocharc.json', 'yes')
+    })
+
+    // Line 442
+    test('`tests-are-of-a-declared-kind` reports the hidden `apps/api/src/orders/domain/entities/.order.entity.test.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/domain/entities/.order.entity.test.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/domain/entities/.order.entity.test.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `tests-are-of-a-declared-kind` reports `apps/api/src/orders/domain/entities/.order.entity.test.ts`: `yes`
+      await steps.ruleReportsPath('tests-are-of-a-declared-kind', 'apps/api/src/orders/domain/entities/.order.entity.test.ts', 'yes')
+    })
+
+    // Line 442
+    test('`fixture-declares-no-test` reports the hidden `apps/api/src/orders/test/unit/domain/entities/.order.fixture.ts` holding `a vitest test`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `apps/api/src/orders/test/unit/domain/entities/.order.fixture.ts` holding `a vitest test`
+      await steps.fileHolding('apps/api/src/orders/test/unit/domain/entities/.order.fixture.ts', 'a vitest test')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `fixture-declares-no-test` reports `apps/api/src/orders/test/unit/domain/entities/.order.fixture.ts`: `yes`
+      await steps.ruleReportsPath('fixture-declares-no-test', 'apps/api/src/orders/test/unit/domain/entities/.order.fixture.ts', 'yes')
+    })
+
+    // Line 442
+    test('`one-test-runner` reports the hidden `.tool/jest.config.ts` holding `a runner configuration`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages `on`
+      await steps.productWithModulePackages('on')
+      // And the file `.tool/jest.config.ts` holding `a runner configuration`
+      await steps.fileHolding('.tool/jest.config.ts', 'a runner configuration')
+      // When the modules workstream of the product is checked
+      await steps.modulesWorkstreamChecked()
+      // Then `one-test-runner` reports `.tool/jest.config.ts`: `no`
+      await steps.ruleReportsPath('one-test-runner', '.tool/jest.config.ts', 'no')
+    })
+  })
+
   describe('Rule: Recorded rubric judgements', () => {
-    // Line 438
+    // Line 458
     test('rubric S08 / cross-module-import is yes', async () => {
       const steps = createSteps()
 
@@ -1474,7 +1546,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 438
+    // Line 458
     test('rubric S08 / reference is no', async () => {
       const steps = createSteps()
 
@@ -1486,7 +1558,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('no')
     })
 
-    // Line 438
+    // Line 458
     test('rubric S29 / abbreviated-names is yes', async () => {
       const steps = createSteps()
 
@@ -1498,7 +1570,7 @@ describe('Feature: Keep the modules apart', () => {
       await steps.rubricVerdict('yes')
     })
 
-    // Line 438
+    // Line 458
     test('rubric S29 / spelled-names is no', async () => {
       const steps = createSteps()
 
