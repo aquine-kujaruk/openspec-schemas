@@ -1,75 +1,12 @@
 import { rmSync } from "node:fs";
-import { afterEach, describe, expect, it } from "vitest";
-import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { linkTypeTooling, scratchProject, write } from "../support/factory-fixtures.ts";
-
-const { self } = new ProcessAdapter();
-
-const roots: string[] = [];
-
-/** A function of an end-to-end test: the same 12 lines of steps, with names of its own. */
-const journey = (name: string, left: string, right: string) => `
-export function ${name}(totals: number[], limit: number) {
-  let ${left} = 0;
-  const ${right}: number[] = [];
-  for (const total of totals) {
-    const adjusted = total + ${name.length};
-    if (adjusted > limit) {
-      ${right}.push(adjusted);
-      ${left} += adjusted;
-    }
-  }
-  return { ${left}, ${right} };
-}
-`;
-
-/**
- * A project with a node product `api` and a web product `web`, where the tests below write the end-to-end files.
- */
-export const projectWithNodeAndWebProducts = () => {
-  const root = scratchProject("e2e-attribution-");
-  roots.push(root);
-  linkTypeTooling(root, { vite: true });
-  write(
-    root,
-    "factory.config.ts",
-    `export default ${JSON.stringify({
-      products: {
-        api: { root: "apps/api", schema: "clean-backend", transports: ["cli"] },
-        web: { root: "apps/web", schema: "clean-react" },
-      },
-    })};\n`,
-  );
-  write(root, "apps/api/src/main.ts", "export const main = () => 1;\n");
-  write(root, "apps/web/src/main.ts", "export const main = () => 2;\n");
-
-  return root;
-};
-
-/** Its four functions repeat the same steps, so its clone groups push any product that counts it over the threshold. */
-export const fileWithClones = (root: string, file: string) =>
-  write(
-    root,
-    file,
-    [
-      journey("firstJourney", "subtotal", "selected"),
-      journey("secondJourney", "balance", "retained"),
-      journey("thirdJourney", "amount", "kept"),
-      journey("fourthJourney", "sum", "chosen"),
-    ].join(""),
-  );
+import { fileWithClones, projectWithNodeAndWebProducts, wholeProductChecksRun } from "../support/structural-clone-fixture.ts";
 
 const webEndToEndTestWithClones = (root: string) => fileWithClones(root, "apps/web/test/e2e/desk/repeated.e2e.ts");
 
 /** A helper beside the tests: not a test, so the web product counts it. */
 const webEndToEndHelperWithClones = (root: string) => fileWithClones(root, "apps/web/test/e2e/desk/repeated.ts");
-
-export const wholeProductChecksRun = (root: string, product: string) =>
-  self(root, ["line", "check", "--whole", "--product", product]);
-
-afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-});
 
 /** Spec: `implementer`, "The end-to-end tests of a web product count only in its own checks". */
 describe("Rule: The end-to-end tests of a web product count only in its own checks", () => {
@@ -129,7 +66,7 @@ describe("Rule: The end-to-end tests of a web product count only in its own chec
 /** A project whose web product has module packages, with a journey of `desk` that imports a fixture of `shared`. */
 const packagedWebProductWithJourney = () => {
   const root = scratchProject("e2e-in-module-");
-  roots.push(root);
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
   linkTypeTooling(root, { vite: true });
   write(
     root,

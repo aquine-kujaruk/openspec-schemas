@@ -37,6 +37,14 @@ export const linkTypeTooling = (root: string, options: { vite?: boolean } = {}):
   }
 };
 
+/** What `line check` prints of the types of a project, up to its next check. */
+export const typeSection = (report: string): string => {
+  const heading = "▶ no-type-errors (whole product)";
+  if (!report.includes(heading)) throw new Error(`The check printed no types:\n${report}`);
+
+  return report.split(heading)[1]!.split("▶ ")[0]!;
+};
+
 export const ONE_SCHEMA = 'export default { schema: "clean-backend", transports: ["cli"] };\n';
 
 /** What the stand-in factory prints when it refuses. */
