@@ -55,8 +55,8 @@ importers:
         specifier: 7.0.2
         version: 7.0.2
       factory:
-        specifier: file:.claude/skills/setup/assets/factory-5.8.5.tgz
-        version: file:.claude/skills/setup/assets/factory-5.8.5.tgz(@types/node@26.6.5)(vite-plus@1.8.0(@types/node@26.6.5)(typescript@6.0.3)(yaml@2.9.1))
+        specifier: file:.claude/skills/setup/assets/factory-5.8.6.tgz
+        version: file:.claude/skills/setup/assets/factory-5.8.6.tgz(@types/node@26.6.5)(vite-plus@1.8.0(@types/node@26.6.5)(typescript@6.0.3)(yaml@2.9.1))
       hono:
         specifier: 4.13.19
         version: 4.13.19
@@ -1831,9 +1831,9 @@ packages:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
 
-  factory@file:.claude/skills/setup/assets/factory-5.8.5.tgz:
-    resolution: {integrity: sha512-D9LSRESeQsReKfl+1wHFyCx9hfd8mmxdgjt1OI4f+jToQX0hHeueEdTnxwULny2+BrMow2Szu+z3TfijvF6d6Q==, tarball: file:.claude/skills/setup/assets/factory-5.8.5.tgz}
-    version: 5.8.5
+  factory@file:.claude/skills/setup/assets/factory-5.8.6.tgz:
+    resolution: {integrity: sha512-K8erfqWjlZcfkZ0emj7ZEh6pRKN8PU7nltpZJgS0SN+Lh3mygkLQE6whstcKdBDilKMfhhWOq2h9JCyAjwYCMQ==, tarball: file:.claude/skills/setup/assets/factory-5.8.6.tgz}
+    version: 5.8.6
     engines: {node: '>=22.18'}
     hasBin: true
 
@@ -4707,7 +4707,7 @@ snapshots:
 
   expect-type@1.4.0: {}
 
-  factory@file:.claude/skills/setup/assets/factory-5.8.5.tgz(@types/node@26.6.5)(vite-plus@1.8.0(@types/node@26.6.5)(typescript@6.0.3)(yaml@2.9.1)):
+  factory@file:.claude/skills/setup/assets/factory-5.8.6.tgz(@types/node@26.6.5)(vite-plus@1.8.0(@types/node@26.6.5)(typescript@6.0.3)(yaml@2.9.1)):
     dependencies:
       '@cucumber/gherkin': 42.0.1
       '@fission-ai/openspec': 2.0.0(@types/node@26.6.5)
