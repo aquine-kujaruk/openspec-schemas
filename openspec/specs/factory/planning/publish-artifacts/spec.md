@@ -114,25 +114,6 @@ The issue of a plan SHALL be marked with the module of each delta spec it holds,
   | add-orders | api/orders/get-order | api/refunds/ask-refund                      | spec:api/refunds            |
   | add-orders | api/orders/get-order | glossary                                    | none                        |
 
-### Requirement: A published delta spec links the standing spec it goes to
-
-`@by:person` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
-
-The sub-issue of each delta spec SHALL be titled with its path, which names its product, its module and its use case, and SHALL link the standing spec of that path.
-
-#### Scenario Outline: the delta spec `<spec>` links `<standing>`
-
-- **GIVEN** the change `<change>` has `<phases>` phase(s) and its only delta spec is `<spec>` <!-- changeWithPhases -->
-- **WHEN** the change `<change>` is published <!-- publishChange -->
-- **THEN** the delta spec `<spec>` is titled with its path and links `<standing>` <!-- specLinksStanding -->
-
-##### Examples:
-
-  | change     | phases | spec                   | standing                                      |
-  | ---------- | ------ | ---------------------- | --------------------------------------------- |
-  | add-orders | 2      | api/orders/list-orders | openspec/specs/api/orders/list-orders/spec.md |
-  | add-orders | 0      | orders/list-orders     | openspec/specs/orders/list-orders/spec.md     |
-
 ### Requirement: A change is published as one issue whose sub-issues are its phases and its specs
 
 `@by:person` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
@@ -223,3 +204,27 @@ The issue of an open plan SHALL link each file it cannot hold, such as a spike, 
   | ---------- | ----------------- | --------- | -------- | ----------------- |
   | add-orders | spikes/orders.png | pushed    | an image | nothing           |
   | add-orders | spikes/orders.png | only here | its name | spikes/orders.png |
+
+### Requirement: A published delta spec names the standing spec it goes to
+
+`@by:person` [`@origin:2026-12-27-links-open-before-archive`](https://github.com/aquine-kujaruk/openspec-schemas/issues/489)
+
+The sub-issue of each delta spec SHALL be titled with its path, which names its product, its module and its use case, and SHALL name the standing spec of that path. That name SHALL be a link when the default branch in GitHub has the standing spec, and when the change is published as it is archived, because its merge takes the spec there. Otherwise it SHALL be no link and SHALL say that the standing spec is not in GitHub yet.
+
+#### Scenario Outline: the delta spec `<spec>`, published `<moment>` with `<held>` on the default branch, says `<said>`
+
+- **GIVEN** the change `<change>` has `<phases>` phase(s) and its only delta spec is `<spec>` <!-- changeWithPhases -->
+- **AND** the default branch in GitHub has the standing spec `<held>` <!-- standingHeld -->
+- **WHEN** the change `<change>` is published `<moment>` <!-- publishChangeAt -->
+- **THEN** the delta spec `<spec>` is titled with its path and names `<standing>` <!-- specNamesStanding -->
+- **AND** that name is `<said>` <!-- standingSaid -->
+
+##### Examples:
+
+  | change     | phases | spec                   | held                   | moment           | standing                                      | said                    |
+  | ---------- | ------ | ---------------------- | ---------------------- | ---------------- | --------------------------------------------- | ----------------------- |
+  | add-orders | 2      | api/orders/list-orders | api/orders/list-orders | while open       | openspec/specs/api/orders/list-orders/spec.md | a link                  |
+  | add-orders | 0      | orders/list-orders     | orders/list-orders     | while open       | openspec/specs/orders/list-orders/spec.md     | a link                  |
+  | add-orders | 2      | api/orders/list-orders | none                   | while open       | openspec/specs/api/orders/list-orders/spec.md | text, not in GitHub yet |
+  | add-orders | 2      | api/orders/list-orders | web/orders/list-orders | while open       | openspec/specs/api/orders/list-orders/spec.md | text, not in GitHub yet |
+  | add-orders | 2      | api/orders/list-orders | none                   | as it is archived | openspec/specs/api/orders/list-orders/spec.md | a link                  |
