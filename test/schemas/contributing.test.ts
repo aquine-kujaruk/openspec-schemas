@@ -8,7 +8,11 @@ import vitestConfig from "../../vitest.config.ts";
 type Project = { test: { name: string; include: string[]; exclude?: string[]; env?: { FACTORY_HOLDER: string } } };
 
 const projects = (vitestConfig as { test: { projects: Project[] } }).test.projects.map(({ test }) => test);
-const tasks = (viteConfig as { run: { tasks: Record<string, { command: string; dependsOn?: string[] }> } }).run.tasks;
+
+type Input = string | { auto: true } | { pattern: string };
+type Tasks = { run: { tasks: Record<string, { command: string; dependsOn?: string[]; cache?: { input: Input[] } }> } };
+
+const { tasks } = (viteConfig as Tasks).run;
 
 describe("working on the factory repository", () => {
   it("sets up the installed release after cloning and uses the schema that fits the change", () => {
@@ -70,5 +74,33 @@ describe("working on the factory repository", () => {
 
     expect(contexts.length).toBeGreaterThan(1);
     expect(checks!.dependsOn).toEqual([...Object.keys(groups), ...contexts.map((name) => `${name}#check`)]);
+  });
+
+  it("runs its checks at once without the notes the test runner shares between them, which it empties after an installation", () => {
+    expect((vitestConfig as { test: { fsModuleCache?: boolean } }).test.fsModuleCache).toBe(false);
+  });
+
+  // Decision an-installed-release-voids-no-check.
+  it("leaves what installing a release commits out of every kept check, except the one of the whole repository", async () => {
+    const script = readFileSync(join(PACKAGE_ROOT, ".github/scripts/install-release.sh"), "utf8");
+    const committed = /^git add (.+)$/m.exec(script)![1]!.split(" ").map((path) => (path.includes(".", 1) ? path : `${path}/any/file`));
+    const { default: contextConfig } = await import("../../factory/planning/vite.config.ts") as { default: Tasks };
+
+    const patternsOf = ({ cache }: Tasks["run"]["tasks"][string]) =>
+      cache!.input.flatMap((input) => (typeof input === "string" ? [input] : "pattern" in input ? [input.pattern] : []));
+
+    const counts = (patterns: string[], path: string) => {
+      const read = patterns.filter((pattern) => !pattern.startsWith("!"));
+
+      return (!read.length || read.some((pattern) => matchesGlob(path, pattern)))
+        && !patterns.some((pattern) => pattern.startsWith("!") && matchesGlob(path, pattern.slice(1)));
+    };
+
+    const { checks: _all, "check:repository": repository, ...groups } = tasks;
+    const kept = { ...groups, "the check of a context": contextConfig.run.tasks.check! };
+
+    expect(committed.length).toBeGreaterThan(5);
+    for (const [name, task] of Object.entries(kept)) expect(committed.filter((path) => counts(patternsOf(task), path)), name).toEqual([]);
+    expect(committed.filter((path) => !counts(patternsOf(repository!), path))).toEqual([]);
   });
 });

@@ -54,7 +54,8 @@ const RUN_VITE_PLUS = [
 /** Every test that is of no holder, in exactly one group: `vite.config.ts` and the packages under `factory/` give each its check. */
 const groups = [
   { name: "factory", include: ["factory/*/test/**/*.test.ts"], exclude: RUN_VITE_PLUS },
-  { name: "vite-plus", include: RUN_VITE_PLUS },
+  // Each test runs a check two or three times, and a loaded computer takes a minute for it.
+  { name: "vite-plus", include: RUN_VITE_PLUS, testTimeout: 300_000 },
   { name: "tools", include: ["tools/**/*.test.ts"], exclude: WHOLE_REPOSITORY },
   {
     name: "schemas",
@@ -77,6 +78,8 @@ export default defineConfig({
     globalSetup: ["tools/temporary-folder.ts"],
     setupFiles: ["tools/test-setup.ts"],
     environment: "node",
+    // Runs share these notes and the first one empties them after an installation, while the other checks use them.
+    fsModuleCache: false,
     testTimeout: 120_000,
     hookTimeout: 120_000,
     projects: [

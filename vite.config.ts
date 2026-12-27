@@ -1,22 +1,42 @@
 import { globSync, readFileSync } from "node:fs";
 import { defineConfig } from "vite-plus";
 
-/** The files a run writes by itself, which change nothing it proves. */
+/** The files the tools write by themselves, some with the path of the checkout, which change nothing a check proves. */
 const WRITTEN_BY_TOOLS = [
   "!node_modules/.vite/**",
-  "!node_modules/.vite-temp",
-  "!node_modules/.vitest-cache",
+  "!node_modules/.vite-temp/**",
+  "!node_modules/.vitest-cache/**",
   "!node_modules/.cache/factory/**",
   "!**/.factory-*",
+  "!node_modules/.bin/**",
+  "!**/.fallow-verified",
+];
+
+/** The open changes, for the tests that walk past their folder. The tests over the loaded workstreams do read them. */
+const OPEN_CHANGES = ["!openspec", "!openspec/changes/**"];
+
+/** What installing a release here writes: copies of what the working tree already holds and its checks proved. */
+const WRITTEN_BY_A_RELEASE = [
+  "!package.json",
+  "!pnpm-lock.yaml",
+  "!apm.yml",
+  "!apm.lock.yaml",
+  "!AGENTS.md",
+  "!.claude/**",
+  "!.agents/**",
+  "!.codex/**",
+  "!node_modules/factory/**",
+  "!node_modules/.pnpm/factory@*/**",
+  "!node_modules/.pnpm/lock.yaml",
 ];
 
 type Files = (string | { auto: true })[];
 
 /**
  * The check of a project of `vitest.config.ts`, whose result is kept until one of its files changes: the ones it read, unless it
- * declares them. The root manifest is not one of them, because each release changes its version.
+ * declares them.
  */
-const kept = (project: string, files: Files = [{ auto: true }, "!package.json"], command = `vitest run --project ${project}`) => ({
+const kept = (project: string, files: Files = [{ auto: true }, ...WRITTEN_BY_A_RELEASE], command = `vitest run --project ${project}`) => ({
   command,
   cache: { input: [...files, ...WRITTEN_BY_TOOLS], output: [] },
 });
@@ -32,12 +52,14 @@ const groups = {
   "check:clean-react": holder("clean-react", "schemas/clean-react"),
   "check:tools": kept("tools"),
   // Half the cores: its tests start the command as processes, and up to three other checks run beside it.
-  "check:schemas": kept("schemas", undefined, "vitest run --project schemas --maxWorkers=50%"),
+  "check:schemas": kept("schemas", [{ auto: true }, ...OPEN_CHANGES, ...WRITTEN_BY_A_RELEASE], "vitest run --project schemas --maxWorkers=50%"),
   "check:repository": kept("repository", [{ auto: true }]),
   "check:vite-plus": kept("vite-plus", [
     // The contexts that the orders of a module's check load, as `entry-files-only-wire` holds.
     "factory/*.ts", "factory/{engineering,inspection,maintenance,shared}/**",
-    "schemas/**", "tools/**", "*.{ts,yaml}", "!**/node_modules/**",
+    "schemas/**", "tools/**", "*.{ts,yaml}", "!{factory,schemas,tools}/**/node_modules/**",
+    // The version of each dependency, which the other checks see by reading it. A pattern does not follow the links of `node_modules`.
+    "node_modules/.pnpm/*/node_modules/{*,@*/*}/package.json", ...WRITTEN_BY_A_RELEASE,
   ]),
 };
 

@@ -1,10 +1,19 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { ModulePackageSchema, type ModulePackageParams } from "../schemas/module-package.schema.ts";
 
-/** What the test runner and the command write for themselves: reading it proves nothing about the module. */
+/** What the test runner, the installer and the command write for themselves, some with the path of the project: reading it proves nothing about the module. */
 const WRITTEN_BY_TOOLS = [
-  "!node_modules/.vite/**", "!node_modules/.vite-temp", "!node_modules/.vitest-cache",
-  "!node_modules/.cache/factory/**", "!**/.factory-*",
+  "!node_modules/.vite/**", "!node_modules/.vite-temp/**", "!node_modules/.vitest-cache/**",
+  "!node_modules/.cache/factory/**", "!**/.factory-*", "!node_modules/.bin/**", "!**/.fallow-verified",
+];
+
+/** The open changes: the rules and the tests of a module walk past their folder and take nothing from it. */
+const OPEN_CHANGES = ["!openspec", "!openspec/changes/**"];
+
+/** What a release writes in the command's own repository when it is installed there: copies of what the working tree already holds. */
+const WRITTEN_BY_A_RELEASE = [
+  "!package.json", "!pnpm-lock.yaml", "!apm.yml", "!apm.lock.yaml", "!AGENTS.md", "!.claude/**", "!.agents/**", "!.codex/**",
+  "!node_modules/factory/**", "!node_modules/.pnpm/factory@*/**", "!node_modules/.pnpm/lock.yaml",
 ];
 
 const TEST_KINDS = ["unit", "integration", "acceptance"];
@@ -34,8 +43,7 @@ export class ModulePackageValueObject {
       : ["factory line check " + scoped, ...TEST_KINDS.map((kind) => "factory gauge run " + kind + " " + scoped)];
 
     const check = ["cd " + this.shellWord(toProjectRoot), ...steps].join(" && ");
-    // The release writes its version in the manifest of the command's repository, which no check of a module depends on.
-    const ignored = workingTree ? [...WRITTEN_BY_TOOLS, "!package.json"] : WRITTEN_BY_TOOLS;
+    const ignored = [...WRITTEN_BY_TOOLS, ...OPEN_CHANGES, ...(workingTree ? WRITTEN_BY_A_RELEASE : [])];
 
     const input = [
       "{ auto: true }",
