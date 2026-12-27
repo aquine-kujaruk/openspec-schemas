@@ -198,6 +198,7 @@ export const ProjectConfigModuleResponseSchema = z.object({
     implement: z.object({ runner: z.union([z.literal("session"), z.object({ command: z.string() })]).optional() }).optional(),
     protectedAreas: z.array(guidance).optional(),
     restrictedAreas: z.array(guidance).optional(),
+    committableAreas: z.array(guidance.omit({ guidance: true })).optional(),
     language: z.string().optional(),
     artifacts: z.discriminatedUnion("place", [
       z.strictObject({ place: z.literal("folder") }),
