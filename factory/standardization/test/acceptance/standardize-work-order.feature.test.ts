@@ -670,4 +670,76 @@ describe('Feature: factory/standardization/standardize-work-order Specification'
       await steps.consolidatedKindTagged('requirement', 'Orders are listed', '@by:person')
     })
   })
+
+  describe('Rule: What is consolidated shows no tag', () => {
+    // Line 309
+    test('a `decision` the change `adds` in `GitHub` shows `the link to its plan`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `GitHub` and `adds` a `decision`
+      await steps.verifiedChangeOperatesOn('add-orders', 'GitHub', 'adds', 'decision')
+      // When the change `add-orders` is archived on `2026-12-28`
+      await steps.archiveChange('add-orders', '2026-12-28')
+      // Then the line of tags of that `decision` shows `the link to its plan`
+      await steps.tagLineShows('decision', 'the link to its plan')
+      // And its source has the origin `2026-12-28-add-orders`
+      await steps.tagLineHolds('2026-12-28-add-orders')
+    })
+
+    // Line 309
+    test('a `procedure` the change `adds` in `GitHub` shows `the link to its plan`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `GitHub` and `adds` a `procedure`
+      await steps.verifiedChangeOperatesOn('add-orders', 'GitHub', 'adds', 'procedure')
+      // When the change `add-orders` is archived on `2026-12-28`
+      await steps.archiveChange('add-orders', '2026-12-28')
+      // Then the line of tags of that `procedure` shows `the link to its plan`
+      await steps.tagLineShows('procedure', 'the link to its plan')
+      // And its source has the origin `2026-12-28-add-orders`
+      await steps.tagLineHolds('2026-12-28-add-orders')
+    })
+
+    // Line 309
+    test('a `requirement` the change `adds` in `GitHub` shows `the link to its plan`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `GitHub` and `adds` a `requirement`
+      await steps.verifiedChangeOperatesOn('add-orders', 'GitHub', 'adds', 'requirement')
+      // When the change `add-orders` is archived on `2026-12-28`
+      await steps.archiveChange('add-orders', '2026-12-28')
+      // Then the line of tags of that `requirement` shows `the link to its plan`
+      await steps.tagLineShows('requirement', 'the link to its plan')
+      // And its source has the origin `2026-12-28-add-orders`
+      await steps.tagLineHolds('2026-12-28-add-orders')
+    })
+
+    // Line 309
+    test('a `decision` the change `adds` in `the local folder` shows `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `the local folder` and `adds` a `decision`
+      await steps.verifiedChangeOperatesOn('add-orders', 'the local folder', 'adds', 'decision')
+      // When the change `add-orders` is archived on `2026-12-28`
+      await steps.archiveChange('add-orders', '2026-12-28')
+      // Then the line of tags of that `decision` shows `nothing`
+      await steps.tagLineShows('decision', 'nothing')
+      // And its source has the origin `2026-12-28-add-orders`
+      await steps.tagLineHolds('2026-12-28-add-orders')
+    })
+
+    // Line 309
+    test('a `requirement` the change `adds` in `the local folder` shows `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a verified change `add-orders` that lives in `the local folder` and `adds` a `requirement`
+      await steps.verifiedChangeOperatesOn('add-orders', 'the local folder', 'adds', 'requirement')
+      // When the change `add-orders` is archived on `2026-12-28`
+      await steps.archiveChange('add-orders', '2026-12-28')
+      // Then the line of tags of that `requirement` shows `nothing`
+      await steps.tagLineShows('requirement', 'nothing')
+      // And its source has the origin `2026-12-28-add-orders`
+      await steps.tagLineHolds('2026-12-28-add-orders')
+    })
+  })
 })

@@ -96,6 +96,7 @@ export function createSteps() {
   let declared: string[] = [];
   let report: Awaited<ReturnType<StandardizeSaga["execute"]>> = [];
   let last = "";
+  let tagLine = "";
 
   const planned = (name: string, verdict: Verdict = "verified"): Planned => {
     last = name;
@@ -338,6 +339,10 @@ export function createSteps() {
           `### Requirement: ${name}\n\n\`${author}\`\n\nThe system SHALL list the orders of a customer.\n`;
       }
     },
+    verifiedChangeOperatesOn(change: string, place: string, operation: string, kind: string): void {
+      expect(operation).toBe("adds");
+      this.verifiedChangeLivingInAdds(change, place, kind);
+    },
 
     // Action
     async archiveChange(change: string, date: string): Promise<void> {
@@ -369,13 +374,13 @@ export function createSteps() {
     },
     async originLinks(kind: string, origin: string, link: string): Promise<void> {
       const address = link === "nothing" ? undefined : `https://example.test/issues/${link.replace("the issue ", "")}`;
-      const tag = kind === "requirement" ? `\`@origin:${origin}\`` : `@origin:${origin}`;
       const text = kind === "requirement" ? requirementTags() : await (kind === "decision" ? decision("money-in-cents") : procedure("prod-logs"));
-      expect(text).toContain(address ? `[${tag}](${address})` : tag);
+      expect(text).toContain(`@origin:${origin}`);
+      if (address) expect(text).toContain(`[${origin}](${address})`);
       if (!address) expect(text).not.toContain("](");
     },
     requirementOrigin(origin: string): void {
-      expect(requirementTags()).toBe(`\`@by:agent\` \`@origin:${origin}\``);
+      expect(requirementTags()).toBe(origin === MONEY ? `\`@by:agent\` \`@origin:${origin}\`` : `<!-- @origin:${origin} @by:agent -->`);
     },
     async consolidatedDecisionAlternatives(slug: string, consolidatedAlternatives: string): Promise<void> {
       const text = await decision(slug);
@@ -448,13 +453,25 @@ export function createSteps() {
     async consolidatedKindTagged(kind: string, name: string, consolidated: string): Promise<void> {
       if (kind === "requirement") {
         const text = blockAt(repository.readDrawing("orders/list-orders") ?? "", "Requirement", name);
-        expect(text.split("\n").filter((line) => line.trim())[1]).toBe(`\`${consolidated}\` \`@origin:${report[0]!.archivedAs}\``);
+        expect(text.split("\n").filter((line) => line.trim())[1]).toBe(`<!-- @origin:${report[0]!.archivedAs} ${consolidated} -->`);
 
         return;
       }
 
       const text = kind === "decision" ? await decision(name) : await procedure(name);
       expect(text.split("\n").filter((line) => line.trim())[1]?.split(" ")).toContain(consolidated);
+    },
+    async tagLineShows(kind: string, shown: string): Promise<void> {
+      const text = kind === "requirement" ? requirementTags() : await (kind === "decision" ? decision("money-in-cents") : procedure("prod-logs"));
+      tagLine = text.split("\n").find((line) => line.includes("@origin:")) ?? "";
+      const seen = tagLine.replace(/<!--[\s\S]*?-->/g, "").trim();
+      const name = report[0]!.archivedAs;
+      const address = /\((\S+)\)\.$/.exec(seen)?.[1];
+      expect(seen).toBe(shown === "nothing" ? "" : `From the plan [${name}](${address}).`);
+      if (shown !== "nothing") expect(address).toMatch(/^https:\/\/example\.test\/issues\/\d+$/);
+    },
+    tagLineHolds(origin: string): void {
+      expect(tagLine).toMatch(new RegExp(`(?:^|\\. )<!-- @origin:${origin}[^>]* -->$`));
     },
   };
 }

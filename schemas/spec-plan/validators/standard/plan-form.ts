@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
-import { anchorOf, type BlockParams, tagOf } from "factory/sdk";
+import { anchorOf, type BlockParams, isRequirementTagLine, tagOf } from "factory/sdk";
 import type { Candidate, FindingParams, JudgementRequestParams } from "factory/sdk";
 
 /** The form of a plan: the plan says what changes, each phase says how one part is built, and what a rule can read of it is held here. */
@@ -289,6 +289,98 @@ const screenIsPictured: Rule = ({ change, plan }) => plan.screens.flatMap((scree
   }];
 });
 
+/** The day the form for the eye was agreed: a plan created before it stays as it was written. */
+const LAID_OUT_SINCE = "2026-12-28";
+
+const isLaidOut = ({ change }: Candidate): boolean => {
+  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(change.plan ?? "")?.[1] ?? "";
+  const created = /^created_at:[ \t]*["']?(\d{4}-\d{2}-\d{2})/m.exec(front)?.[1];
+
+  return created !== undefined && created >= LAID_OUT_SINCE;
+};
+
+/** A tag a tool reads, written in a line of prose: one that says nothing after its name, or one with its value. */
+const TAG = /(?<![\w`/@.])@(?:(?:adds|unchanged|one-slice)(?![\w:/-])|(?:modifies|replaces|renames|removes|base|area|topic|applies|enforced|purpose|env|probed|keys|product|approved|page|spike|by|basis|origin):[^\s`]+)/g;
+
+const tagsSeen = (line: string): string[] => line.replace(/`[^`]*`/g, "").match(TAG) ?? [];
+
+/** The lines of tags in sight of a delta spec. A tag above a removed requirement stays there: the converter takes a comment for text. */
+const requirementTagsSeen = (spec: string): string[] => {
+  let removed = false;
+
+  return cut(spec).prose.flatMap((line) => {
+    if (/^##\s/.test(line)) removed = /^##\s+REMOVED\s/i.test(line);
+
+    return !removed && (isRequirementTagLine(line) || /^\s*@/.test(line)) ? tagsSeen(line.replaceAll("`", "")) : [];
+  });
+};
+
+const tagsAreHidden: Rule = (c) => {
+  if (!isLaidOut(c)) return [];
+  const seen = [
+    { path: PLAN, tags: cut(c.change.plan ?? "").prose.flatMap(tagsSeen) },
+    ...c.change.deltaSpecs.map((path) => ({ path, tags: requirementTagsSeen(readFileSync(join(c.change.dir, path), "utf8")) })),
+  ];
+
+  return seen.filter(({ tags }) => tags.length).map(({ path, tags }) => ({
+    rule: "tags-are-hidden",
+    message: `\`${path}\` shows ${tags.length} tag(s) to whoever reads it, from ${tags[0]}: write the tags of each place in a comment that holds only tags, \`<!-- ${tags[0]} -->\``,
+  }));
+};
+
+const LONGEST_PARAGRAPH = 80;
+const LONGEST_ITEM = 50;
+
+type Piece = { kind: "paragraph" | "task" | "item"; text: string };
+
+/** What a phase says, piece by piece: each paragraph, each task and each item of a list. Headings, tables and code are none. */
+const piecesOf = (phase: Phase): Piece[] => {
+  const pieces: Piece[] = [];
+  let open = false;
+  let fence: string | undefined;
+
+  for (const line of phase.text.split("\n")) {
+    const mark = FENCE.exec(line)?.[1];
+
+    if (fence || mark) {
+      if (!fence) fence = mark;
+      else if (mark?.startsWith(fence)) fence = undefined;
+      open = false;
+    } else if (!line.trim() || /^\s*(?:#{1,6} |\||@)/.test(line)) open = false;
+    else if (/^\s*(?:[-*+]|\d+[.)])\s/.test(line)) {
+      pieces.push({ kind: TASK.test(line) ? "task" : "item", text: line.replace(/^\s*(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s)?/, "") });
+      open = true;
+    } else if (open) pieces.at(-1)!.text += ` ${line.trim()}`;
+    else {
+      pieces.push({ kind: "paragraph", text: line.trim() });
+      open = true;
+    }
+  }
+
+  return pieces;
+};
+
+/** The words a piece makes a person read: no address of a link and no tag. */
+const wordsIn = (text: string): number =>
+  text.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(TAG, "").match(/\S+/g)?.length ?? 0;
+
+const REPAIR = {
+  paragraph: "give each idea a paragraph of its own, put a command with its answer in a block of code, and several measures in a table",
+  task: "write above it what explains it, and leave in it the one thing it changes",
+  item: "write one action or one fact in each, and put a long command in a block of code",
+};
+
+const phaseIsInShortPieces: Rule = (c) => isLaidOut(c)
+  ? c.plan.phases.flatMap((phase) => piecesOf(phase).flatMap(({ kind, text }) => {
+      const words = wordsIn(text);
+      const most = kind === "paragraph" ? LONGEST_PARAGRAPH : LONGEST_ITEM;
+
+      return words > most
+        ? [{ rule: "phase-is-in-short-pieces", message: `${phase.title} has ${kind === "item" ? "an item of a list" : `a ${kind}`} of ${words} words, from "${text.slice(0, 60)}", and ${most} is the most: ${REPAIR[kind]}` }]
+        : [];
+    }))
+  : [];
+
 export const FORM: Rule[] = [
   phaseHoldsItsBlocks,
   planSaysOnlyWhat,
@@ -297,6 +389,8 @@ export const FORM: Rule[] = [
   phasesAreBuiltAtOnce,
   linkLeadsSomewhere,
   screenIsPictured,
+  tagsAreHidden,
+  phaseIsInShortPieces,
 ];
 
 /** What the text of a phase cannot show a rule, asked of the decision model about one text and the tasks right after it. */

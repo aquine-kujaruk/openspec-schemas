@@ -138,6 +138,24 @@ describe("Rule: A web change that creates or renames modules asks the person the
   });
 });
 
+// Spec flow/plan: Requirement "A phase is laid out to be read".
+describe("Rule: A phase is laid out to be read", () => {
+  it.each([
+    ["a step of the phase", "a heading that says what it leaves working", "Give each step of the phase a heading `####` that says what it leaves working"],
+    ["an idea", "a paragraph of 80 words at most", "Write one idea per paragraph, in 80 words at most"],
+    ["a command and what it answered", "a block of its own", "Put a command and what it answered in a block of code of its own"],
+    ["several measures or facts alike", "a table or a list beside the task that uses them", "Put several measures, options or facts alike in a table or a list, beside the task that uses them."],
+    ["a task", "one line of 50 words at most, with its reason above it", "Write a task in one line, 50 words at most. Why it is done goes in the text above it."],
+    ["a tag", "a comment that holds only tags", "inside an HTML comment that holds only tags, `<!-- @adds @topic:money @by:person -->`"],
+  ])("the plan instruction lays out `%s` as `%s`", async (_content, _layout, sentence) => {
+    for (const name of SCHEMAS) expect(await planInstructionOf(name), name).toContain(sentence);
+  });
+
+  it("the plan skill hides the tags it asks for", () => {
+    expect(readFileSync("schemas/shared/phases/plan/SKILL.md", "utf8")).toContain("write the tag inside an HTML comment that holds only tags, `<!-- @by:person -->`");
+  });
+});
+
 // Spec flow/plan: Requirement "The plan says what changes and each phase says how it is built".
 describe("Rule: The plan says what changes and each phase says how it is built", () => {
   it.each([

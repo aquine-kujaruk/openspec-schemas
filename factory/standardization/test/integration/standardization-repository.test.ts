@@ -74,7 +74,7 @@ describe("standardization repository", () => {
     const runbook = readFileSync(join(root, "openspec/runbooks/access/invoices.md"), "utf8");
 
     expect(runbook).toContain(
-      `@origin:${archive} @env:sandbox @probed:2026-11-16 @keys:INVOICES_API_KEY,INVOICES_ACCOUNT`,
+      `<!-- @origin:${archive} @env:sandbox @probed:2026-11-16 @keys:INVOICES_API_KEY,INVOICES_ACCOUNT`,
     );
 
     expect(consolidated.readConsolidated(root).procedures.get("invoices-access")?.keys)
@@ -117,9 +117,69 @@ describe("standardization repository", () => {
     expect(existsSync(join(root, "openspec/changes", name))).toBe(false);
 
     expect(readFileSync(join(root, "openspec/specs/orders/get-order/spec.md"), "utf8"))
-      .toContain(`\n\n\`@by:agent\` [\`@origin:${origin}\`](${address})\n\n`);
+      .toContain(`\n\nFrom the plan [${origin}](${address}). <!-- @origin:${origin} @by:agent -->\n\n`);
 
-    expect(readFileSync(join(root, "openspec/adr/product/invoices.md"), "utf8")).toContain(`[@origin:${origin}](${address})`);
+    expect(readFileSync(join(root, "openspec/adr/product/invoices.md"), "utf8")).toContain(`From the plan [${origin}](${address}).`);
+  }, 120_000);
+
+  it("writes the same decisions and procedures from tags in sight and from hidden ones, whatever way what stands holds its own", async () => {
+    const [FIRST, SECOND] = ["2026-12-01-first", "2026-12-02-second"];
+    const OPERATIONS = ["modifies", "replaces", "renames", "removes"];
+
+    // each block that stands: with its tags in sight, linked, as before, and hidden
+    const stands = {
+      seen: (tags: string) => `[@origin:${FIRST}](https://example.test/issues/4) ${tags}`,
+      hidden: (tags: string) => `From the plan [${SECOND}](https://example.test/issues/5). <!-- @origin:${SECOND} ${tags} -->`,
+    };
+
+    const forms = Object.keys(stands) as (keyof typeof stands)[];
+    const hide = (text: string) => text.replace(/^(@.*)$/gm, "<!-- $1 -->");
+
+    const archivedFrom = async (written: (text: string) => string) => {
+      const root = project("clean-backend");
+      const github = fakeGithub();
+      roots.push(github.home);
+      write(root, "factory.config.ts", 'export default { schema: "clean-backend", transports: ["cli"], artifacts: { place: "github" } };\n');
+
+      const kinds = [
+        { kind: "Decision", topic: "invoices", file: "openspec/adr/product/invoices.md", own: "@applies:domain @enforced:none @by:person", where: "@area:product" },
+        { kind: "Procedure", topic: "invoices", file: "openspec/runbooks/access/invoices.md", own: "@env:sandbox @probed:2026-11-16 @keys:INVOICES_API_KEY @by:person", where: "@purpose:access" },
+      ] as const;
+
+      for (const { kind, file, own } of kinds)
+        write(root, file, ["# invoices", ...forms.flatMap((form) => ["kept", ...OPERATIONS].map((name) => `### ${kind}: ${name}-${form} · It stands\n\n${stands[form](own)}\n\nThe text of before SHALL stand.`))].join("\n\n") + "\n");
+
+      const planned = ({ kind, topic, own, where }: typeof kinds[number]) => [
+        block(kind, "added", ["@adds", where, `@topic:${topic}`, ...own.split(" ")]),
+        ...forms.flatMap((form) => OPERATIONS.map((operation) => block(
+          kind, operation === "modifies" || operation === "removes" ? `${operation}-${form}` : `${operation}-${form}-now`,
+          [`@${operation}:${operation}-${form}`, `@base:${form === "seen" ? FIRST : SECOND}`, where, `@topic:${topic}`, ...own.split(" ")],
+        ))),
+      ].map(written);
+
+      change(root, "sync", { parts: { phases: [true], decisions: planned(kinds[0]), procedures: planned(kinds[1]) } });
+      commitAll(root);
+      writeEvidence(root, { change: "sync", verdict: "verified", digest: await digestOf(root, "sync"), scenarios: [], failing: [], review: { state: "skipped", warnings: [] }, procedures: [] });
+      const { output } = self(root, ["work-order", "standardize", "sync"], { ...process.env, PATH: github.path });
+      const origin = /^archived: sync as (\S+)$/m.exec(output)?.[1];
+      expect(origin, output).toBeDefined();
+
+      return { origin, texts: kinds.map(({ file }) => readFileSync(join(root, file), "utf8")), standing: consolidated.readConsolidated(root) };
+    };
+
+    const [inSight, hidden] = await Promise.all([archivedFrom((text) => text), archivedFrom(hide)]);
+    expect(hidden.texts).toEqual(inSight.texts);
+
+    for (const found of [hidden.standing.decisions, hidden.standing.procedures]) {
+      const origins = Object.fromEntries([...found].map(([slug, { origin }]) => [slug, origin]));
+
+      expect(origins).toEqual({
+        added: hidden.origin, "kept-seen": FIRST, "kept-hidden": SECOND,
+        ...Object.fromEntries(forms.flatMap((form) => [`modifies-${form}`, `replaces-${form}-now`, `renames-${form}-now`].map((slug) => [slug, hidden.origin]))),
+      });
+    }
+
+    for (const { keys } of hidden.standing.procedures.values()) expect(keys).toEqual(["INVOICES_API_KEY"]);
   }, 120_000);
 
   it("uses the same command to archive a work order whose process has no workstreams", async () => {

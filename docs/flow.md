@@ -18,6 +18,7 @@ A change is told in three kinds of text, and each is understood on its own:
 
 - **The plan** says what changes and why, what will look different, what each phase does, how the phases join and when the change is done. It is read in two minutes: 800 words at most, no task, no signature, no path.
 - **Each phase** says how one part is built, as one would explain it to whoever builds it. The context, the decisions and what was found sit beside the task that uses each, never in a list. An architecture decision, a procedure or a screen is written inside the phase that uses it (`#### Decision: <slug> · <title>`), the walk that proves the parts joined in the last one, and a screen with a picture of its spike. Only a plan with no phase keeps them in sections of its own. The tree of files, the signatures and the stored data are shown before they are described.
+- **How a phase is laid out.** Each step has a heading that says what it leaves working. A paragraph says one thing in 80 words at most, and a task or an item of a list takes 50 at most. A command and what it answered stand in a block of their own, and several measures in a table, beside the task that uses them. Every tag hides in an HTML comment that holds only tags, `<!-- @adds @by:person -->`: the commands read it in the source, and nobody sees it on the page.
 - **Each delta spec** says what the product guarantees in one use case. It is not part of any phase: verify joins each of its scenarios with the test that proves it.
 
 In a schema with workstreams, a change has one phase per workstream it touches, and a workstream that would need two is two changes (`one-phase-per-workstream`). A change that crosses several products has one phase per workstream of each one (see [products](products.md#a-change-that-crosses-several-products)). The phases are built in parallel, in memory, over signatures written before any of them starts; each begins with its tests, and the last one joins the parts and holds every test that needs two workstreams. An intention may open several changes, each worth delivering on its own; a functionality that crosses several products is one.
@@ -33,6 +34,8 @@ Validation holds this form, and a plan that breaks it is not ready. These rules 
 | `phases-are-built-at-once` | a drawing with a solid arrow to a phase that is not the last of its product, in a plan whose phases name workstreams |
 | `link-leads-somewhere` | a link, in the plan or a delta spec, to a file or a heading that does not exist |
 | `screen-is-pictured` | a screen the person did not decline that embeds no picture the change holds |
+| `tags-are-hidden` | a tag in sight, in the plan or in a delta spec, except the one above a removed requirement, which stays in a code span. Only in a plan created from 2026-12-28 on |
+| `phase-is-in-short-pieces` | a paragraph of a phase over 80 words, and a task or an item of a list over 50; the address of a link, a tag and a block of code are not counted. Only in a plan created from 2026-12-28 on |
 
 None of them takes an exception: the repair is to rewrite the text. Two faults need judgement, so with a key for the decision model validation asks it about each text of a phase and the tasks right after it. `text-explains-its-tasks` refuses a text the model is sure only announces its tasks (0.20 or less), and `phase-waits-for-no-other` a task it is sure needs the real code of another phase (0.90 or more). Where it is not sure, or does not answer, validation says so as advice. It is not asked about the task that closes a phase, one marked `@unchanged`, or whether the last phase of a product waits.
 
@@ -76,7 +79,7 @@ The completion gate holds only the session that ran `stage start`: `stage start`
 
 ## Who decided what
 
-Every decision that outlives a change says who took it: `@by:person` when the person decided it, answering a question or asking for it, `@by:agent` when the agent did alone. It sits on the tag line of each architecture decision, procedure and screen, and as a backticked line (`` `@by:person` ``) that is the first line of each requirement a delta spec adds or modifies. Validation reports a change not ready while one lacks it, and archiving keeps it in `openspec/adr`, `openspec/runbooks` and `openspec/specs`. In the text of the plan and its phases, a decision the person took ends with `@by:person`; one with no tag is the agent's.
+Every decision that outlives a change says who took it: `@by:person` when the person decided it, answering a question or asking for it, `@by:agent` when the agent did alone. It sits on the tag line of each architecture decision, procedure and screen, and as the first line of each requirement a delta spec adds or modifies, always inside a comment that hides it (`<!-- @by:person -->`). Validation reports a change not ready while one lacks it, and archiving keeps it in `openspec/adr`, `openspec/runbooks` and `openspec/specs`. In the text of the plan and its phases, a decision the person took ends with `@by:person`; one with no tag is the agent's.
 
 ## Approving a plan
 
@@ -172,15 +175,13 @@ The plan's issue is labelled `plan`, `approved` once the plan records `approved_
 
 The files under `openspec/changes/<name>/` are then a working copy: setup ignores `plan.md`, `specs/`, `.openspec.yaml` and `feedback.json` there. The spikes are committed on the branch.
 
-Archiving publishes the change a last time, with the label `archived` and the name it was archived under, reads the issues back to check they give its files, consolidates its specs, decisions and procedures, and removes its folder. Only what stands stays in the repository. Each decision, procedure and requirement links the plan that last wrote it:
+Archiving publishes the change a last time, with the label `archived` and the name it was archived under, reads the issues back to check they give its files, consolidates its specs, decisions and procedures, and removes its folder. Only what stands stays in the repository. Each decision, procedure and requirement links the plan that last wrote it, before the comment that hides its tags:
 
 ```md
-[@origin:2026-12-08-add-orders](https://github.com/acme/shop/issues/46) @applies:domain
-
-`@by:person` [`@origin:2026-12-08-add-orders`](https://github.com/acme/shop/issues/46)
+From the plan [2026-12-08-add-orders](https://github.com/acme/shop/issues/46). <!-- @origin:2026-12-08-add-orders @applies:domain @by:person -->
 ```
 
-In a folder project the archive stays under `openspec/changes/archive/` and the origin has no link. A spike must be in a commit before archiving: the plan links it there. When a branch is abandoned after archiving, `factory artifact fetch <number>` writes the files back.
+In a folder project the archive stays under `openspec/changes/archive/` and the comment stands alone, with no link. A block archived before with its tags in sight keeps them until a change writes it again, and is read the same. A spike must be in a commit before archiving: the plan links it there. When a branch is abandoned after archiving, `factory artifact fetch <number>` writes the files back.
 
 | Command | What it does |
 | --- | --- |

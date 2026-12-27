@@ -94,10 +94,10 @@ export function createSteps() {
     },
     async standingLinks(linked: string): Promise<void> {
       const [plan] = planOf(linked);
-      const tag = standing === "requirement" ? `\`@origin:${linked}\`` : `@origin:${linked}`;
       const text = await readStanding();
-      expect(text).toContain(`[${tag}](https://example.test/issues/${plan!.number})`);
+      expect(text).toContain(`[${linked}](https://example.test/issues/${plan!.number})`);
       expect(text.match(/@origin:/g)).toHaveLength(1);
+      expect(text).toContain(`<!-- @origin:${linked} `);
     },
     async movedAndLeft(moved: string, failing: string, reason: string): Promise<void> {
       expect(report?.moved).toEqual(namesIn(moved));

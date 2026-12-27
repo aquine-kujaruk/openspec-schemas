@@ -356,3 +356,26 @@ Archiving SHALL keep on each consolidated decision and procedure, and on each me
   | decision    | money-in-cents    | @by:person | @by:person   | add-orders | 2026-11-20 |
   | procedure   | prod-logs         | @by:agent  | @by:agent    | add-orders | 2026-11-20 |
   | requirement | Orders are listed | @by:person | @by:person   | add-orders | 2026-11-20 |
+
+### Requirement: What is consolidated shows no tag
+
+From the plan [2026-12-27-phases-breathe](https://github.com/aquine-kujaruk/openspec-schemas/issues/529). <!-- @origin:2026-12-27-phases-breathe @by:person -->
+
+Archiving SHALL write the tags of each consolidated decision, procedure and requirement it adds, rewrites or renames inside an HTML comment. When the change lives in GitHub, the link to the issue of its plan SHALL stay in sight. A block the change does not touch SHALL keep the line it has.
+
+#### Scenario Outline: a `<kind>` the change `<operation>` in `<place>` shows `<shown>`
+
+- **GIVEN** a verified change `<change>` that lives in `<place>` and `<operation>` a `<kind>` <!-- verifiedChangeOperatesOn -->
+- **WHEN** the change `<change>` is archived on `<date>` <!-- archiveChange -->
+- **THEN** the line of tags of that `<kind>` shows `<shown>` <!-- tagLineShows -->
+- **AND** its source has the origin `<origin>` <!-- tagLineHolds -->
+
+##### Examples:
+
+  | kind        | operation | place            | change     | date       | shown                | origin                |
+  | ----------- | --------- | ---------------- | ---------- | ---------- | -------------------- | --------------------- |
+  | decision    | adds      | GitHub           | add-orders | 2026-12-28 | the link to its plan | 2026-12-28-add-orders |
+  | procedure   | adds      | GitHub           | add-orders | 2026-12-28 | the link to its plan | 2026-12-28-add-orders |
+  | requirement | adds      | GitHub           | add-orders | 2026-12-28 | the link to its plan | 2026-12-28-add-orders |
+  | decision    | adds      | the local folder | add-orders | 2026-12-28 | nothing              | 2026-12-28-add-orders |
+  | requirement | adds      | the local folder | add-orders | 2026-12-28 | nothing              | 2026-12-28-add-orders |

@@ -52,17 +52,20 @@ describe("standardizing a work order", () => {
 
     expect(subject.standardize(work, new Map([[path, before]]))).toEqual([{
       path, before,
-      after: `# orders\n\n### Decision: new-id · Order identity\n\n@origin:${origin} @applies:api\n\nThe order has an identity.\n`,
+      after: `# orders\n\n### Decision: new-id · Order identity\n\n<!-- @origin:${origin} @applies:api -->\n\nThe order has an identity.\n`,
     }]);
   });
 
-  it("links the plan that wrote a block, and replaces a link with the next one", () => {
+  it.each([
+    ["in sight", "[@origin:2026-11-01-earlier](https://example.test/issues/4) @applies:api"],
+    ["hidden", "From the plan [2026-11-01-earlier](https://example.test/issues/4). <!-- @origin:2026-11-01-earlier @applies:api -->"],
+  ])("links the plan that wrote a block, and replaces a link %s with the next one", (_form, line) => {
     const path = "openspec/adr/product/orders.md";
-    const before = "# orders\n\n### Decision: old-id · Identifier\n\n[@origin:2026-11-01-earlier](https://example.test/issues/4) @applies:api\n\nIt stands.\n";
+    const before = `# orders\n\n### Decision: old-id · Identifier\n\n${line}\n\nIt stands.\n`;
     const subject = standardizer("### Decision: new-id · Order identity\n\n@renames:old-id\n\nIt stands.", undefined, "https://example.test/issues/46");
     const work = { folders, standing: { decisions: new Map([["old-id", { file: path }]]), procedures } };
 
     expect(subject.standardize(work, new Map([[path, before]]))[0]!.after)
-      .toContain(`\n\n[@origin:${origin}](https://example.test/issues/46) @applies:api\n\n`);
+      .toContain(`\n\nFrom the plan [${origin}](https://example.test/issues/46). <!-- @origin:${origin} @applies:api -->\n\n`);
   });
 });

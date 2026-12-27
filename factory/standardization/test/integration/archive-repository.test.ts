@@ -85,10 +85,10 @@ describe("archive repository", () => {
     expect(github.issues()[2]!.labels.map(({ name }) => name)).toEqual(["plan", "archived", "spec:orders"]);
     expect(github.issues()[2]!.body).toMatch(/\[evidence\.md\]\(https:\/\/example\.test\/acme\/shop\/blob\/[0-9a-f]{40}\//);
     expect(existsSync(join(root, ARCHIVE))).toBe(false);
-    expect(readFileSync(join(root, SPEC), "utf8")).toContain(`\`@by:agent\` [\`@origin:${ORDERS}\`](https://example.test/acme/shop/issues/48)`);
+    expect(readFileSync(join(root, SPEC), "utf8")).toContain(`From the plan [${ORDERS}](https://example.test/acme/shop/issues/48). <!-- @origin:${ORDERS} @by:agent -->`);
 
     expect(readFileSync(join(root, "openspec/adr/product/money.md"), "utf8"))
-      .toContain(`[@origin:${MONEY}](https://example.test/acme/shop/issues/46) @by:person`);
+      .toContain(`From the plan [${MONEY}](https://example.test/acme/shop/issues/46). <!-- @origin:${MONEY} @by:person -->`);
 
     expect(run().output).toContain("no archived change in the folder");
   }, 120_000);

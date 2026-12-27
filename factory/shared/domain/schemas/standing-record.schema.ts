@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { tagsOf, withoutLinks } from "./plan-document.schema.ts";
+import { tagsOf, tagsShownIn, withoutLinks } from "./plan-document.schema.ts";
 
 const StandingSchema = z.object({
   file: z.string(),
@@ -45,8 +45,8 @@ export function indexStanding(
       if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
       if (current) current.body += `${line}\n`;
 
-      if (current && !fenced && withoutLinks(line).trim().startsWith("@")) {
-        const tags = tagsOf(line);
+      if (current && !fenced && withoutLinks(tagsShownIn(line)).trim().startsWith("@")) {
+        const tags = tagsOf(tagsShownIn(line));
         current.origin ??= tags.find((tag) => tag.name === "origin")?.value;
         const keys = tags.find((tag) => tag.name === "keys")?.value;
         if (keys) current.keys ??= keys.split(",").filter(Boolean);

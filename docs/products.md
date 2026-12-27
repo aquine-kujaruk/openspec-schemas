@@ -60,11 +60,11 @@ One walk may prove every product, `@product:api,web,admin`, or several may share
 ```markdown
 ### Procedure: walk-orders-web · Order from the shop
 
-@adds @purpose:operate @topic:local-walk @env:local @product:api,web @by:agent
+<!-- @adds @purpose:operate @topic:local-walk @env:local @product:api,web @by:agent -->
 
 ### Procedure: walk-orders-notifier · The notifier hears of an order
 
-@adds @purpose:operate @topic:local-walk @env:local @product:api,notifier @by:agent
+<!-- @adds @purpose:operate @topic:local-walk @env:local @product:api,notifier @by:agent -->
 ```
 
 `factory work-order validate` reports the change not ready while a product that runs is named by no walk that verify can carry out, and names it (`crossing-walked`). It advises, without stopping, when every walk of a product names that product alone. `factory work-order inspect` does not verify the change until each walk is recorded as passed.

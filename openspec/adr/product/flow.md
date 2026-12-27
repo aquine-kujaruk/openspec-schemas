@@ -183,3 +183,11 @@ An agent SHALL keep nothing about a project, or about how to work in it, in a pr
 A change SHALL be one slice: a functionality that can be delivered and used by itself, across the products it needs. The plan phase SHALL count the slices of an intention before it writes anything and SHALL tell the person the count. Several slices SHALL be several linked changes, also when the person asked for one plan. Validation SHALL report a change not ready when, in one product, it has 85 tasks or more or 9 delta specs or more, unless its plan says what it delivers by itself in a sentence that ends with `@one-slice`.
 
 **Why** The person, 2026-12-26: asked for a plan, the agent must see that it is several. A plan of 201 tasks cannot be read by who approves it nor built in one run. The thresholds are the upper fences of 221 archived plans (38 + 1.5 × 31 tasks, 4 + 1.5 × 3 delta specs).
+
+### Decision: what-is-read-is-legible · What a person reads comes in short pieces and shows no tag
+
+From the plan [2026-12-27-phases-breathe](https://github.com/aquine-kujaruk/openspec-schemas/issues/529). <!-- @origin:2026-12-27-phases-breathe @applies:schemas,phases @enforced:tags-are-hidden,phase-is-in-short-pieces @by:person -->
+
+A tag SHALL stand in an HTML comment that holds only tags, in a plan, in a delta spec and in what is consolidated, so that it stays in the source and is not seen where the text is read. A paragraph of a phase SHALL say one thing in 80 words at most, and a task or an item of a list in 50. Validation SHALL refuse a plan created from 2026-12-28 on that breaks either, and SHALL leave an older one as it is.
+
+**Why** The person, 2026-12-27: the content of a phase was right, and its dense paragraphs and its tags did not let them read it.
