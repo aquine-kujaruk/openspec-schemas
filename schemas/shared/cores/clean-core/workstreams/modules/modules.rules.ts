@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { type Dirent, globSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { type Dirent, globSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, matchesGlob, resolve } from "node:path";
@@ -52,18 +52,31 @@ const OTHER_RUNNERS = [
 /** A script that runs the test runner built into a runtime. */
 const BUILT_IN_RUNNER = /\bnode\b[^&|;]*\s--test\b|\bbun\s+test\b|\bdeno\s+test\b/;
 
+/** What a folder holds: nothing when it cannot be read, or when another run took it away meanwhile. */
+const entriesOf = (folder: string): Dirent[] => {
+  try {
+    return readdirSync(folder, { withFileTypes: true });
+  } catch {
+    return [];
+  }
+};
+
+/** The files under `folder`, hidden ones included. It lists each folder because a glob for hidden names at any depth finds none on some versions of Node, 24.13 among them. */
+const filesUnder = (folder: string): string[] =>
+  entriesOf(folder)
+    .filter((entry) => !UNREAD.has(entry.name))
+    .flatMap((entry) => {
+      const path = join(folder, entry.name);
+      if (entry.isDirectory()) return entry.name.startsWith(".") ? [] : filesUnder(path);
+
+      return entry.isFile() ? [path] : [];
+    });
+
 /** The files of the project a product reads, read from the folder and never from the import graph: a rule over them holds with no `tsconfig.json`. */
 const filesRead = (o: Options): string[] => {
   const left = [...(o.ignore ?? []), ...(o.elsewhere ?? [])];
 
-  return globSync(["**/*", "**/.*"], {
-    withFileTypes: true,
-    exclude: (entry) => UNREAD.has(entry.name) || (entry.isDirectory() && entry.name.startsWith(".")),
-  })
-    // Node gives no entry for a file that went away while it listed the folder, as one of another run may.
-    .filter((entry: Dirent | null) => entry?.isFile())
-    .map((entry) => join(entry.parentPath, entry.name))
-    .filter((path) => !left.some((pattern) => matchesGlob(path, pattern) || path.startsWith(`${pattern}/`)));
+  return filesUnder(".").filter((path) => !left.some((pattern) => matchesGlob(path, pattern) || path.startsWith(`${pattern}/`)));
 };
 
 const textOf = (path: string): string => {
