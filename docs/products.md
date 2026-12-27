@@ -86,6 +86,6 @@ apps/api/src/billing/
     unit/
 ```
 
-Run `pnpm exec factory line prepare --product api` to generate the module manifests and Vite Plus configs and add the workspace entry. Declare `vite-plus@1.8.0` at the root, run `pnpm install` there, and use `pnpm exec vp run -r check` to check the modules. The root `package.json` can define shortcuts such as `"api:billing": "pnpm --filter @api/billing"`.
+Run `pnpm exec factory line prepare --product api` to generate the module manifests and Vite Plus configs and add the workspace entry. Declare `vite-plus@1.8.0` at the root, run `pnpm install` there, and use `pnpm exec vp run -r check` to check the modules. Each command of a module's check keeps its result apart and runs again only when a file it read changes, and `factory work-order inspect` runs those same checks instead of the modules' tests again. In a project prepared by an earlier release, run `factory line prepare` once to renew these files. The root `package.json` can define shortcuts such as `"api:billing": "pnpm --filter @api/billing"`.
 
 In CI, run the same recursive check. Use `actions/cache` to retain `node_modules/.vite/task-cache` between runs.

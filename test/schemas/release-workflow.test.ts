@@ -1,34 +1,41 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
+import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
 
 type WorkflowStep = { uses?: string; with?: Record<string, string>; run?: string };
-type Workflow = { on: unknown; jobs: Record<string, { steps: WorkflowStep[] }> };
+type Workflow = { on: Record<string, unknown>; jobs: Record<string, { steps: WorkflowStep[] }> };
 
-function readWorkflow(name: string): Workflow {
-  const file = new URL(`../../.github/workflows/${name}.yml`, import.meta.url);
-  return parse(readFileSync(file, "utf8")) as Workflow;
-}
+const read = (path: string): string => readFileSync(join(PACKAGE_ROOT, path), "utf8");
+const readWorkflow = (path: string): Workflow => parse(read(path)) as Workflow;
 
-describe("the pull request check workflow", () => {
-  it("runs on pull requests against main", () => {
-    expect(readWorkflow("check").on).toEqual({ pull_request: { branches: ["main"] } });
+// Decision a-change-is-proved-once.
+describe("what GitHub proves", () => {
+  it("runs no workflow on a pull request", () => {
+    const workflows = globSync(".github/workflows/*.{yml,yaml}", { cwd: PACKAGE_ROOT });
+
+    expect(workflows).toContain(".github/workflows/release.yml");
+    expect(workflows.filter((path) => Object.keys(readWorkflow(path).on).some((event) => event.startsWith("pull_request")))).toEqual([]);
   });
 
-  it("uses the same tool setup and checks as the release workflow", () => {
-    const [checkout, ...checkSteps] = readWorkflow("check").jobs.check.steps;
-    expect(checkout?.uses).toBe("actions/checkout@v4");
-    expect(checkSteps).toEqual([
+  it("proves before publishing only what needs a clean machine, with the Node of the sessions", () => {
+    const { devEngines } = JSON.parse(read("package.json")) as { devEngines: { runtime: { name: string; version: string } } };
+    const { steps } = readWorkflow(".github/workflows/release.yml").jobs.release!;
+    const setup = steps.findIndex(({ uses }) => uses === "pnpm/action-setup@v4");
+    const publication = steps.findIndex(({ run }) => run?.includes("semantic-release"));
+
+    expect(devEngines.runtime.name).toBe("node");
+
+    expect(steps.slice(setup, publication).filter(({ run }) => !run?.startsWith("git config"))).toEqual([
       { uses: "pnpm/action-setup@v4", with: { version: "11.22.0" } },
-      { uses: "actions/setup-node@v4", with: { "node-version": "22.22.3", cache: "pnpm" } },
+      { uses: "actions/setup-node@v4", with: { "node-version": devEngines.runtime.version, cache: "pnpm" } },
       { run: "pnpm install --frozen-lockfile" },
       { run: "pnpm run factory:dev gauge make" },
-      { run: "pnpm run check" },
+      { run: "pnpm run typecheck" },
+      { run: "pnpm run factory:dev gauge make --check" },
+      { run: "pnpm exec vp run check:tools" },
+      { run: "pnpm exec vp run check:repository" },
     ]);
-
-    const releaseSteps = readWorkflow("release").jobs.release.steps;
-    const setup = releaseSteps.findIndex(({ uses }) => uses === "pnpm/action-setup@v4");
-    expect(setup).toBeGreaterThanOrEqual(0);
-    expect(checkSteps).toEqual(releaseSteps.slice(setup, setup + checkSteps.length));
   });
 });
