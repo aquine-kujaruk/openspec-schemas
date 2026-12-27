@@ -25,22 +25,27 @@ it("omits product selection for the root product", () => {
     .toContain('command: "cd ../../../.. && factory line check --module billing && factory gauge run unit --module billing && ');
 });
 
-it("leaves out of what the check reads the files the tools write for themselves", () => {
+it("leaves out of what the check reads the files the tools write for themselves, those that hold the folder of the project and the open changes", () => {
   const { viteConfig } = ModulePackageValueObject.of(billing);
 
-  for (const pattern of ["!node_modules/.vite/**", "!node_modules/.vite-temp", "!node_modules/.vitest-cache", "!node_modules/.cache/factory/**", "!**/.factory-*"])
+  for (const pattern of [
+    "!node_modules/.vite/**", "!node_modules/.vite-temp/**", "!node_modules/.vitest-cache/**", "!node_modules/.cache/factory/**", "!**/.factory-*",
+    "!node_modules/.bin/**", "!**/.fallow-verified", "!openspec", "!openspec/changes/**",
+  ])
     expect(viteConfig).toContain('{ pattern: "' + pattern + '", base: "workspace" }');
 
   expect(viteConfig).toContain("{ auto: true }");
   expect(viteConfig).toContain("output: []");
-  expect(viteConfig).not.toContain("package.json");
+  for (const file of ["package.json", "pnpm-lock.yaml", "node_modules/factory"]) expect(viteConfig).not.toContain(file);
 });
 
-it("checks a module of the command's own repository with the working tree, whatever version the manifest says", () => {
+it("checks a module of the command's own repository with the working tree, whatever release is installed", () => {
   const { viteConfig } = ModulePackageValueObject.of({ ...billing, module: "planning", toProjectRoot: "../..", workingTree: true });
 
   expect(viteConfig).toContain('command: "cd ../.. && node factory/main.ts line check --module planning && vitest run --project factory factory/planning/test"');
-  expect(viteConfig).toContain('{ pattern: "!package.json", base: "workspace" }');
+
+  for (const pattern of ["!package.json", "!pnpm-lock.yaml", "!.claude/**", "!node_modules/factory/**"])
+    expect(viteConfig).toContain('{ pattern: "' + pattern + '", base: "workspace" }');
 });
 
 it("repeats in every module fewer lines than the duplication check counts as a clone", () => {

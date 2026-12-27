@@ -219,6 +219,8 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
           include: [root],
           environment: "node",
           passWithNoTests: true,
+          // Runs share these notes and the first one empties them after an installation, while the checks of other modules use them.
+          fsModuleCache: false,
         },
       })};\n`,
     );

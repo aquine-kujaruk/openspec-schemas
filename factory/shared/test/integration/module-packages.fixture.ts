@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished } from "vitest";
@@ -67,6 +67,16 @@ export function installWorkspaceTool(root: string) {
   const command = join(root, "node_modules/.bin/factory");
   writeFileSync(command, `#!/bin/sh\nexec "${process.execPath}" "${join(PACKAGE_ROOT, "factory/main.ts")}" "$@"\n`);
   chmodSync(command, 0o755);
+}
+
+/** Copies a project to another folder with what it keeps, as a fresh installation leaves it there: with launchers that name the new folder. */
+export function copyToAnotherFolder(root: string): string {
+  const copy = mkdtempSync(join(tmpdir(), "factory-module-packages-"));
+  onTestFinished(() => rmSync(copy, { force: true, recursive: true }));
+  cpSync(root, copy, { recursive: true, verbatimSymlinks: true });
+  appendFileSync(join(copy, "node_modules/.bin/factory"), `# cmd-shim-target=${copy}\n`);
+
+  return copy;
 }
 
 /** Runs the generated check of a module, and says of each of its steps whether it was kept or repeated. */

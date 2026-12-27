@@ -4,7 +4,7 @@ import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "vitest";
 import { parse } from "yaml";
-import { addTwoModules, installWorkspaceTool, INVOICE_ENTITY, modulePackageProject, runModuleCheck } from "../../../shared/test/integration/module-packages.fixture.ts";
+import { addTwoModules, copyToAnotherFolder, installWorkspaceTool, INVOICE_ENTITY, modulePackageProject, runModuleCheck } from "../../../shared/test/integration/module-packages.fixture.ts";
 
 export function createSteps() {
   let project: ReturnType<typeof modulePackageProject>;
@@ -79,6 +79,10 @@ export function createSteps() {
         "a run of the check of orders": () => expect(runModuleCheck(project.root, "orders").status).toBe(0),
         "an edit of a source of orders": () => appendFileSync(pathOf("orders", INVOICE_ENTITY), "\n// edited\n"),
         "an edit of a source of billing": () => appendFileSync(pathOf("billing", INVOICE_ENTITY), "\n// edited\n"),
+        "the opening of a change": () => project.write("openspec/changes/new-items/specs/api/orders/list-items/spec.md", "# List items\n"),
+        "a copy to another folder": () => {
+          project = { ...project, root: copyToAnotherFolder(project.root) };
+        },
       };
 
       expect(Object.hasOwn(changes, change)).toBe(true);
