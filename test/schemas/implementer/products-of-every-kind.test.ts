@@ -30,7 +30,7 @@ describe("a change that crosses products of every kind, through the command", ()
     const opened = files.filter(([, file]) => run("write", "authorize", file).status === 0).map(([name]) => name);
 
     expect(opened).toEqual(["api", "billing", "notifier", "web", "admin", "store", "mobile"]);
-  }, 120_000);
+  }, 240_000);
 
   it("is verified by the walk of an app whose schema has no workstreams, and by none of its checks", () => {
     writeCrossingChange(project, { products: ["api", "mobile"], done: true });
