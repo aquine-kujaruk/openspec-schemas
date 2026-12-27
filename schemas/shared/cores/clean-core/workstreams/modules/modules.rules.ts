@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { type Dirent, globSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { globSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, matchesGlob, resolve } from "node:path";
@@ -52,24 +52,29 @@ const OTHER_RUNNERS = [
 /** A script that runs the test runner built into a runtime. */
 const BUILT_IN_RUNNER = /\bnode\b[^&|;]*\s--test\b|\bbun\s+test\b|\bdeno\s+test\b/;
 
-/** What a folder holds: nothing when it cannot be read, or when another run took it away meanwhile. */
-const entriesOf = (folder: string): Dirent[] => {
+/** What `read` gives, or nothing for a path that cannot be read or that another run took away meanwhile. */
+const orNothing = <Value>(read: () => Value): Value | undefined => {
   try {
-    return readdirSync(folder, { withFileTypes: true });
+    return read();
   } catch {
-    return [];
+    return undefined;
   }
 };
 
-/** The files under `folder`, hidden ones included. It lists each folder because a glob for hidden names at any depth finds none on some versions of Node, 24.13 among them. */
+/**
+ * The files under `folder`, hidden ones included. It lists each folder because a glob for hidden names at any depth finds none on
+ * some versions of Node, 24.13 among them. It looks at each file, though the listing could tell its type, because a kept check knows
+ * what a run used by the files it touched: the rules of a module run again when a file of another one changes.
+ */
 const filesUnder = (folder: string): string[] =>
-  entriesOf(folder)
-    .filter((entry) => !UNREAD.has(entry.name))
-    .flatMap((entry) => {
-      const path = join(folder, entry.name);
-      if (entry.isDirectory()) return entry.name.startsWith(".") ? [] : filesUnder(path);
+  (orNothing(() => readdirSync(folder)) ?? [])
+    .filter((name) => !UNREAD.has(name))
+    .flatMap((name) => {
+      const path = join(folder, name);
+      const entry = orNothing(() => lstatSync(path));
+      if (entry?.isDirectory()) return name.startsWith(".") ? [] : filesUnder(path);
 
-      return entry.isFile() ? [path] : [];
+      return entry?.isFile() ? [path] : [];
     });
 
 /** The files of the project a product reads, read from the folder and never from the import graph: a rule over them holds with no `tsconfig.json`. */
