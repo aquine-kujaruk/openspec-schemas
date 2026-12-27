@@ -5,8 +5,6 @@ import { StandingRecordSchema, type StandingRecordParams } from "../schemas/stan
 
 type Kind = "Decision" | "Procedure";
 
-const ORIGIN_TAG = /\[@origin:[^\]]+\]\([^()\s]*\)|@origin:\S+/;
-
 export class StandingRecordEntity {
   readonly slug!: string;
   readonly text!: string;
@@ -25,15 +23,14 @@ export class StandingRecordEntity {
         return tag?.value ? [`@${name}:${tag.value}`] : [];
       });
 
-    const provenance = [origin.tag, ...tags].join(" ");
     const body = kind === "Procedure" ? [block.body.trim()] : StandingRecordEntity.ruleText(block.body);
 
-    return new StandingRecordEntity({ slug: block.slug, text: [heading, provenance, ...body].join("\n\n") });
+    return new StandingRecordEntity({ slug: block.slug, text: [heading, origin.tagLine(tags), ...body].join("\n\n") });
   }
 
   renamed(kind: Kind, block: BlockParams, origin: OriginValueObject): StandingRecordEntity {
     const [, tags, ...rest] = this.text.split("\n\n");
-    const text = [StandingRecordEntity.heading(kind, block), tags!.replace(ORIGIN_TAG, () => origin.tag), ...rest].join("\n\n");
+    const text = [StandingRecordEntity.heading(kind, block), origin.replacedIn(tags!), ...rest].join("\n\n");
 
     return new StandingRecordEntity({ slug: block.slug, text });
   }

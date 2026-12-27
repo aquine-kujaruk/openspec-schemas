@@ -1,3 +1,4 @@
+import { tagsOf, tagsShownIn } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { OriginSchema, type OriginParams } from "../schemas/origin.schema.ts";
 
@@ -10,20 +11,24 @@ export class OriginValueObject {
     validateSchema(this, OriginSchema, props);
   }
 
-  /** As the tag line of a decision or a procedure holds it. */
-  get tag(): string {
-    return this.linked(`@origin:${this.name}`);
+  /** The line of a standing block that holds its tags, hidden, after the link to the plan: a line that opens with a comment shows no link. */
+  tagLine(tags: string[]): string {
+    const hidden = `<!-- ${[`@origin:${this.name}`, ...tags].join(" ")} -->`;
+
+    return this.url === undefined ? hidden : `From the plan [${this.name}](${this.url}). ${hidden}`;
   }
 
-  /** As the tag line of a requirement holds it. */
-  get requirementTag(): string {
-    return this.linked(`\`@origin:${this.name}\``);
+  /** The line of tags with this origin in place of the one it had, and the rest of its tags. */
+  replacedIn(line: string): string {
+    const kept = OriginValueObject.tagsIn(line).filter(({ name }) => name !== "origin");
+
+    return this.tagLine(kept.map(({ name, value }) => value === undefined ? `@${name}` : `@${name}:${value}`));
   }
 
   /** The text of a decision or procedure file with this origin linked wherever it is plain. */
   linkedIn(text: string): string {
     return text.split("\n")
-      .map((line) => line.startsWith("@") ? line.split(" ").map((tag) => tag === `@origin:${this.name}` ? this.tag : tag).join(" ") : line)
+      .map((line) => this.isPlainIn(line) ? this.replacedIn(line) : line)
       .join("\n");
   }
 
@@ -31,7 +36,13 @@ export class OriginValueObject {
     return this.name < name;
   }
 
-  private linked(tag: string): string {
-    return this.url === undefined ? tag : `[${tag}](${this.url})`;
+  /** True for a line of tags that names this origin and links no plan. */
+  private isPlainIn(line: string): boolean {
+    return tagsShownIn(line).startsWith("@") && !line.includes("](")
+      && OriginValueObject.tagsIn(line).some(({ name, value }) => name === "origin" && value === this.name);
+  }
+
+  private static tagsIn(line: string) {
+    return tagsOf(tagsShownIn(line).replaceAll("`", ""));
   }
 }

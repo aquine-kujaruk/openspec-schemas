@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, normalize, relative, sep } from "node:path";
-import { type BlockParams, deltaRequirementsOf, operationsOf, type TagParams, tagOf } from "factory/sdk";
+import { type BlockParams, deltaRequirementsOf, operationsOf, type TagParams, tagOf, withTagsShown } from "factory/sdk";
 import { ChangeContentsValueObject } from "factory/sdk";
 import type { StandingParams } from "factory/sdk";
 import type { Candidate, FindingParams, JudgementRequestParams, Validator } from "factory/sdk";
@@ -738,7 +738,7 @@ const ONE_SLICE = { tasks: 85, deltaSpecs: 9 };
 
 /** Whether a line of the plan above its phases ends a sentence with `@one-slice`, outside a code span, a code block or a comment. */
 const saysItIsOneSlice = (plan: string): boolean => {
-  const lines = plan.replace(/<!--[\s\S]*?-->/g, "").split("\n");
+  const lines = withTagsShown(plan).split("\n");
   const fenced = fencedLines(lines);
   const phases = lines.findIndex((line, i) => !fenced[i] && /^## Phases\s*$/.test(line));
   return lines

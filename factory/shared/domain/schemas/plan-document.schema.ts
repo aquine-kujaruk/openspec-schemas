@@ -49,6 +49,11 @@ const PlanSchema = z.object({
 export type PlanParams = z.infer<typeof PlanSchema>;
 
 const TAG = /@([a-z][a-z-]*)(?::(\S+))?/g;
+const COMMENT = /<!--([\s\S]*?)-->/g;
+/** What a comment that hides tags holds: tags and nothing else. */
+const ONLY_TAGS = /^\s*@[a-z][a-z-]*(?::\S+)?(?:\s+@[a-z][a-z-]*(?::\S+)?)*\s*$/;
+/** What stands in sight on the line of tags of a standing block: the plan that last wrote it. */
+const FROM_PLAN = /^From the plan \[[^\]]*\]\([^()\s]*\)\.\s*(?=@|$)/;
 const LINKED_TAG = /\[(`?@[^\]`]+`?)\]\([^()\s]*\)/g;
 const TASK = /^\s*[-*] \[([ xX])\] (.*)$/;
 const ITEM = /^(?:[-*]|\d+\.) (.*)$/;
@@ -59,6 +64,16 @@ const NO_OPENING = ["open questions", "phases", ...Object.keys(BLOCK_SECTIONS)];
 /** The workstream a task names, after its product in a change of several: `api/app-domain: …`. */
 const WORKSTREAM = /^((?:[a-z][a-z0-9-]*\/)?[a-z][a-z0-9-]*):\s+\S/;
 
+/** The text with the comments that hide tags, each on one line, and no other comment. */
+const withoutNotes = (text: string): string =>
+  text.replace(COMMENT, (_comment, held: string) => ONLY_TAGS.test(held) ? `<!-- ${held.trim().replace(/\s+/g, " ")} -->` : "");
+
+/** The text with the tags its comments hide in sight, and its other comments gone. */
+export const withTagsShown = (text: string): string => withoutNotes(text).replace(COMMENT, (_comment, held: string) => held.trim());
+
+/** The tags of the line of a standing block, in sight and without the plan it links. */
+export const tagsShownIn = (line: string): string => withTagsShown(line).trim().replace(FROM_PLAN, "");
+
 /** A tag that links somewhere, `[@origin:x](https://…)`, read as the tag it holds. */
 export const withoutLinks = (line: string): string => line.replace(LINKED_TAG, "$1");
 
@@ -66,8 +81,12 @@ export const withoutLinks = (line: string): string => line.replace(LINKED_TAG, "
 export const anchorOf = (heading: string): string =>
   heading.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "").replaceAll(" ", "-");
 
-/** True for a line that holds only tags in code spans, linked or not. */
-export const isRequirementTagLine = (line: string): boolean => /^(?:`@[^`]*`\s*)+$/.test(withoutLinks(line).trim());
+/** True for a line that holds only tags, in code spans, linked or not, or in comments, before the plan they link. */
+export const isRequirementTagLine = (line: string): boolean => {
+  const rest = withoutLinks(line).replace(COMMENT, (comment, held: string) => ONLY_TAGS.test(held) ? "" : comment).trim();
+
+  return /^(?:`@[^`]*`\s*)+$/.test(rest) || (rest !== line.trim() && (rest === "" || FROM_PLAN.test(rest)));
+};
 
 export const tagsOf = (line: string): TagParams[] =>
   [...withoutLinks(line).matchAll(TAG)].map((match) => ({ name: match[1]!, value: match[2] }));
@@ -131,21 +150,23 @@ export const parsePlan = (text: string): PlanParams => {
     else if (!phasesStarted && !NO_OPENING.includes(section)) plan.opening += `${line}\n`;
   };
 
-  for (const line of text.slice(front?.[0].length ?? 0).replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+  // What is copied to what stands keeps its tags as they were written; what is read has them in sight.
+  for (const written of withoutNotes(text.slice(front?.[0].length ?? 0)).split("\n")) {
+    const line = withTagsShown(written);
     const opening = /^\s*(`{3,}|~{3,})/.exec(line)?.[1];
 
     if (fence || opening) keep(line);
 
     if (fence) {
       if (opening?.startsWith(fence)) fence = undefined;
-      if (block) block.body += `${line}\n`;
+      if (block) block.body += `${written}\n`;
       continue;
     }
 
     if (opening) {
       fence = opening;
       tagging = false;
-      if (block) block.body += `${line}\n`;
+      if (block) block.body += `${written}\n`;
       continue;
     }
 
@@ -205,7 +226,7 @@ export const parsePlan = (text: string): PlanParams => {
         block.tags.push(...tagsOf(line));
       else {
         if (line.trim()) tagging = false;
-        block.body += `${line}\n`;
+        block.body += `${written}\n`;
       }
     } else if (section === "open questions") {
       const item = ITEM.exec(line);
@@ -233,7 +254,7 @@ export const deltaRequirementsOf = (text: string): DeltaRequirementParams[] => {
   let current: DeltaRequirementParams | undefined;
   let first = false;
 
-  for (const line of text.replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
+  for (const line of withoutNotes(text).split("\n")) {
     if (line.startsWith("## ")) {
       counted = /^## (ADDED|MODIFIED) Requirements\s*$/.test(line);
       current = undefined;

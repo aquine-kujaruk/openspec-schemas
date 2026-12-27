@@ -5,7 +5,6 @@ import type { OriginValueObject } from "../value-objects/origin.value-object.ts"
 
 const HEADING = /^### Requirement: (.+)$/;
 const RENAMED_TO = /^\s*[-*]?\s*TO:\s*`?### Requirement: (.+?)`?\s*$/gm;
-const ORIGIN = /\s*(?:\[`@origin:[^`]*`\]\([^()\s]*\)|`@origin:[^`]*`)/g;
 
 /** A standing spec; its path is its identity, and the delta specs of that path go to it. */
 export class StandingSpecEntity {
@@ -39,7 +38,7 @@ export class StandingSpecEntity {
       const tags = next !== -1 && isRequirementTagLine(lines[next]!) ? lines[next]! : undefined;
 
       if (tags === undefined) {
-        result.push("", origin.requirementTag);
+        result.push("", origin.tagLine([]));
         continue;
       }
 
@@ -54,6 +53,6 @@ export class StandingSpecEntity {
     const written = tagsOf(line.replaceAll("`", "")).find((tag) => tag.name === "origin")?.value;
     if (keepNewer && written !== undefined && origin.isOlderThan(written)) return line;
 
-    return `${line.replace(ORIGIN, "")} ${origin.requirementTag}`.trim();
+    return origin.replacedIn(line);
   }
 }

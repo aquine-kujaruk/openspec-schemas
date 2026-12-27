@@ -2,6 +2,12 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## A phase is read without effort
+
+A new plan comes out in short pieces, and its tags are no longer seen where it is read: each stands in an HTML comment that holds only tags (see [How a change is told](flow.md#how-a-change-is-told)). What is archived from now on hides its tags too, after a link to the plan that wrote it. Validation holds both only for a plan created from 2026-12-28 on.
+
+A project has nothing to do. An open plan created before stays ready as it is, and one that writes its tags in sight is archived into the same decisions, procedures and requirements. What already stands keeps its line until a change writes it again. A script of the project that reads `openspec/adr`, `openspec/runbooks` or `openspec/specs` by a line that starts with `@` has to read the comment too.
+
 ## Links of a new spec and of a copy open
 
 Two kinds of link led nowhere, and neither does now. In a project that keeps its changes in GitHub, the issue of a new spec linked the place the spec has once the change is archived: until then it names that place and says it is not in GitHub yet. In a project read in another language, the copy of a phase linked a heading of another phase that was in another file, and the pictures of the plan were not beside the copies: each link now names the file of that copy, and `factory artifact read` puts the pictures there. The files of a change stay as they are.

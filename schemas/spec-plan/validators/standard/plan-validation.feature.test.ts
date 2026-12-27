@@ -3882,4 +3882,398 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.questionsAsked('nothing')
     })
   })
+
+  describe('Rule: A hidden tag is read like a visible one', () => {
+    // Line 921
+    test('a `architecture decision` that writes its tags `in a comment` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose `architecture decision` writes its tags `in a comment`
+      await steps.carrierWritesTags('architecture decision', 'in a comment')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 921
+    test('a `architecture decision` that writes its tags `in sight` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose `architecture decision` writes its tags `in sight`
+      await steps.carrierWritesTags('architecture decision', 'in sight')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 921
+    test('a `architecture decision` that writes its tags `in a comment with other words` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose `architecture decision` writes its tags `in a comment with other words`
+      await steps.carrierWritesTags('architecture decision', 'in a comment with other words')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 921
+    test('a `procedure` that writes its tags `in a comment` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose `procedure` writes its tags `in a comment`
+      await steps.carrierWritesTags('procedure', 'in a comment')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 921
+    test('a `procedure` that writes its tags `in a comment with other words` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose `procedure` writes its tags `in a comment with other words`
+      await steps.carrierWritesTags('procedure', 'in a comment with other words')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 921
+    test('a `added requirement` that writes its tags `in a comment` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose `added requirement` writes its tags `in a comment`
+      await steps.carrierWritesTags('added requirement', 'in a comment')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 921
+    test('a `added requirement` that writes its tags `in a comment with other words` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose `added requirement` writes its tags `in a comment with other words`
+      await steps.carrierWritesTags('added requirement', 'in a comment with other words')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 921
+    test('a `sentence that makes a large change one` that writes its tags `in a comment` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose `sentence that makes a large change one` writes its tags `in a comment`
+      await steps.carrierWritesTags('sentence that makes a large change one', 'in a comment')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 921
+    test('a `sentence that makes a large change one` that writes its tags `in a comment with other words` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose `sentence that makes a large change one` writes its tags `in a comment with other words`
+      await steps.carrierWritesTags('sentence that makes a large change one', 'in a comment with other words')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+  })
+
+  describe('Rule: A new plan shows no tag', () => {
+    // Line 944
+    test('a plan created on `2026-12-28` with a tag `in sight` in `an architecture decision` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And it has a tag `in sight` in `an architecture decision`
+      await steps.tagWrittenIn('in sight', 'an architecture decision')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 944
+    test('a plan created on `2026-12-28` with a tag `in a comment` in `an architecture decision` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And it has a tag `in a comment` in `an architecture decision`
+      await steps.tagWrittenIn('in a comment', 'an architecture decision')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 944
+    test('a plan created on `2026-12-28` with a tag `in sight` in `a sentence of the plan` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And it has a tag `in sight` in `a sentence of the plan`
+      await steps.tagWrittenIn('in sight', 'a sentence of the plan')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 944
+    test('a plan created on `2026-12-28` with a tag `in a comment` in `a sentence of the plan` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And it has a tag `in a comment` in `a sentence of the plan`
+      await steps.tagWrittenIn('in a comment', 'a sentence of the plan')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 944
+    test('a plan created on `2026-12-28` with a tag `in a code span` in `a sentence of the plan` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And it has a tag `in a code span` in `a sentence of the plan`
+      await steps.tagWrittenIn('in a code span', 'a sentence of the plan')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 944
+    test('a plan created on `2026-12-28` with a tag `in sight` in `a requirement` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And it has a tag `in sight` in `a requirement`
+      await steps.tagWrittenIn('in sight', 'a requirement')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 944
+    test('a plan created on `2026-12-28` with a tag `in a comment` in `a requirement` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And it has a tag `in a comment` in `a requirement`
+      await steps.tagWrittenIn('in a comment', 'a requirement')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 944
+    test('a plan created on `2026-12-28` with a tag `in sight` in `the line above a removed requirement` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And it has a tag `in sight` in `the line above a removed requirement`
+      await steps.tagWrittenIn('in sight', 'the line above a removed requirement')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 944
+    test('a plan created on `2026-12-27` with a tag `in sight` in `an architecture decision` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-27`
+      await steps.planCreatedOn('2026-12-27')
+      // And it has a tag `in sight` in `an architecture decision`
+      await steps.tagWrittenIn('in sight', 'an architecture decision')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 944
+    test('a plan created on `2026-12-27` with a tag `in sight` in `a requirement` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-27`
+      await steps.planCreatedOn('2026-12-27')
+      // And it has a tag `in sight` in `a requirement`
+      await steps.tagWrittenIn('in sight', 'a requirement')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
+
+  describe('Rule: A phase of a new plan comes in short pieces', () => {
+    // Line 969
+    test('a plan created on `2026-12-28` with a `paragraph` of `80` words in a phase is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And a phase of it has a `paragraph` of `80` words
+      await steps.phasePieceOfWords('paragraph', '80')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 969
+    test('a plan created on `2026-12-28` with a `paragraph` of `81` words in a phase is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And a phase of it has a `paragraph` of `81` words
+      await steps.phasePieceOfWords('paragraph', '81')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 969
+    test('a plan created on `2026-12-28` with a `paragraph of several lines` of `81` words in a phase is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And a phase of it has a `paragraph of several lines` of `81` words
+      await steps.phasePieceOfWords('paragraph of several lines', '81')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 969
+    test('a plan created on `2026-12-28` with a `task` of `50` words in a phase is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And a phase of it has a `task` of `50` words
+      await steps.phasePieceOfWords('task', '50')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 969
+    test('a plan created on `2026-12-28` with a `task` of `51` words in a phase is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And a phase of it has a `task` of `51` words
+      await steps.phasePieceOfWords('task', '51')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 969
+    test('a plan created on `2026-12-28` with a `item of a list` of `51` words in a phase is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And a phase of it has a `item of a list` of `51` words
+      await steps.phasePieceOfWords('item of a list', '51')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 969
+    test('a plan created on `2026-12-28` with a `step of a procedure` of `51` words in a phase is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And a phase of it has a `step of a procedure` of `51` words
+      await steps.phasePieceOfWords('step of a procedure', '51')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 969
+    test('a plan created on `2026-12-28` with a `block of code` of `81` words in a phase is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And a phase of it has a `block of code` of `81` words
+      await steps.phasePieceOfWords('block of code', '81')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 969
+    test('a plan created on `2026-12-28` with a `table` of `81` words in a phase is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-28`
+      await steps.planCreatedOn('2026-12-28')
+      // And a phase of it has a `table` of `81` words
+      await steps.phasePieceOfWords('table', '81')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 969
+    test('a plan created on `2026-12-27` with a `paragraph` of `81` words in a phase is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan was created on `2026-12-27`
+      await steps.planCreatedOn('2026-12-27')
+      // And a phase of it has a `paragraph` of `81` words
+      await steps.phasePieceOfWords('paragraph', '81')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
 })

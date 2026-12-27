@@ -64,7 +64,7 @@ it("stamps what it merged with a link and takes the archived change out of the r
     return { success: true, output: "" };
   });
   operations.removeArchived.mockImplementation(async () => {
-    expect(files.get(spec)).toContain(`[\`@origin:2026-11-28-${name}\`](https://example.test/issues/46)`);
+    expect(files.get(spec)).toContain(`From the plan [2026-11-28-${name}](https://example.test/issues/46). <!-- @origin:2026-11-28-${name}`);
   });
 
   await expect(saga.execute(name)).resolves.toEqual([

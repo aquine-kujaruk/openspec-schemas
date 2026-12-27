@@ -8,7 +8,7 @@
 
 ### Requirement: <what the software guarantees>
 
-`@by:<person or agent>`
+<!-- @by:<person or agent> -->
 
 <The rule, with SHALL or MUST.>
 

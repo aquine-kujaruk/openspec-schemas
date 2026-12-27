@@ -9,7 +9,7 @@ schema: <schema of the change>
 
 # <title>
 
-<!-- What changes and why, for someone who knows nothing of it. A decision the person took ends with @by:person; one with no tag is the agent's. -->
+<!-- What changes and why, for someone who knows nothing of it. A decision the person took ends with a comment that holds only the tag by:person, as the tags below; one with no tag is the agent's. -->
 
 ## What will look different
 
@@ -31,7 +31,18 @@ schema: <schema of the change>
 
 ### Phase 1: <what this phase leaves working>
 
-<What whoever builds this has to understand first: the context, the decision and why, what was found with its command, its answer and its date.>
+<What whoever builds this has to understand first: the context, the decision and why. One idea per paragraph, 80 words at most.>
+
+<A sentence that says what was found, and when:>
+
+```text
+$ <the command>
+<what it answered>
+```
+
+| <Several measures or facts alike> | <in a table> |
+| --- | --- |
+| <one> | <its value> |
 
 ```text
 <the files that are born, change and go>
@@ -41,12 +52,13 @@ schema: <schema of the change>
 // the signatures other phases build against, when this one offers them
 ```
 
-<!--
-A decision a future change must respect, where the text reaches it:
+<!-- The next three blocks appear only when the phase holds one, where its text reaches it. A block ends at the next heading, so the text that goes on after it has one of its own. Tags go in a comment that holds only tags, as below, so nobody sees them. -->
+
+<!-- A decision a future change must respect: -->
 
 #### Decision: <slug> · <title>
 
-@adds @area:product @topic:<topic> @applies:<layers> @enforced:<rule, check or review> @by:<person or agent>
+<!-- @adds @area:product @topic:<topic> @applies:<layers> @enforced:<rules> @by:<person-or-agent> -->
 
 <The statement, with SHALL.>
 
@@ -56,11 +68,11 @@ A decision a future change must respect, where the text reaches it:
 
 **Consequences** <what this now costs or forbids>
 
-A way of setting the system up, reaching it, diagnosing it or operating it; the walk that proves the parts joined goes in the last phase:
+<!-- A way of setting the system up, reaching it, diagnosing it or operating it; the walk that proves the parts joined goes in the last phase: -->
 
 #### Procedure: <slug> · <title>
 
-@adds @purpose:access @topic:<topic> @env:<environments> @probed:<YYYY-MM-DD or declined> @keys:<VAR,VAR> @by:<person or agent>
+<!-- @adds @purpose:access @topic:<topic> @env:<environments> @probed:<YYYY-MM-DD-or-declined> @keys:<VAR,VAR> @by:<person-or-agent> -->
 
 **When** <the situation that calls for it>
 
@@ -68,32 +80,34 @@ A way of setting the system up, reaching it, diagnosing it or operating it; the 
 
 **Steps**
 
-1. <step>
+1. <one action, 50 words at most, with a long command in a block under it>
 
 **Verification** <how to tell it worked>
 
-Only in a schema with a spike workstream (a web frontend), each screen this phase builds, spiked while planning as a throwaway HTML file under spikes/:
+<!-- Only in a schema with a spike workstream (a web frontend), each screen this phase builds, spiked while planning as a throwaway HTML file under spikes/: -->
 
 #### Screen: <slug> · <title>
 
-@approved:<YYYY-MM-DD or declined> @page:<path of the page the implementation builds> @spike:spikes/<name>.html @by:<person or agent>
+<!-- @approved:<YYYY-MM-DD-or-declined> @page:<path-of-the-page-the-implementation-builds> @spike:spikes/<name>.html @by:<person-or-agent> -->
 
 ![<what the screen shows>](spikes/<name>.png)
 
-<What the screen shows, and which variant was approved.>
+<What the screen shows, and which variant was approved, with a link to [its spike](spikes/<name>.html).>
 
 <Each journey through it: a numbered list of plain-language steps, each ending with what the screen shows afterwards.>
 
-A block ends at the next heading, so the text that goes on after it has one of its own.
--->
+#### <What this step leaves working>
 
 <Why the first step comes first (its test), then the step itself:>
 
 - [ ] <workstream, only when it writes product code>: <one step, naming in backticks the file, object, setting or command it changes>
 
+#### <What the next step leaves working>
+
 <The next part of the story: what follows, which steps go in series and which may go in parallel.>
 
 - [ ] <one step outside product code names no workstream>
+- [ ] <a step that changes no file, with its command in backticks> <!-- @unchanged -->
 - [ ] <workstream>: verify the phase: `<command>`
 
 ## Feedback

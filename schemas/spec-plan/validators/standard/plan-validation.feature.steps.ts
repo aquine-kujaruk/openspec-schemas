@@ -29,6 +29,22 @@ const procedure = (slug: string, tags: string[], step = "Open the log group of t
 const standing = (slug: string, origin: string) =>
   `# Money\n\n### Decision: ${slug} · A rule about money\n\n@origin:${origin} @applies:domain @enforced:review\n\nThe system SHALL keep this rule.\n`;
 
+/** Tags as a change writes them: in sight, where nobody sees them, or named without being one. */
+const writtenAs = (written: string, tags: string[]): string => {
+  const line = tags.join(" ");
+  const forms: Record<string, string> = {
+    "in sight": line,
+    "in a comment": `<!-- ${line} -->`,
+    "in a comment with other words": `<!-- ${line} as it was agreed -->`,
+    "in a code span": `\`${line}\``,
+  };
+  expect(forms[written], written).toBeDefined();
+  return forms[written]!;
+};
+
+const requirementTagged = (line: string) =>
+  `## ADDED Requirements\n\n### Requirement: Orders are listed\n\n${line}\n\nThe system SHALL list the orders.\n`;
+
 /** Where nothing answers: a decision model that cannot be reached. */
 const UNREACHABLE = "http://127.0.0.1:9/";
 
@@ -80,6 +96,7 @@ export function createSteps() {
   let specCount = 1;
   let noBehaviour = false;
   let approvedAt: string | undefined = "2026-11-12";
+  let createdAt: string | undefined;
   const changeDecisions: string[] = [];
   const extraSpecs: Record<string, string> = {};
   let verdict: VerdictParams | undefined;
@@ -157,7 +174,7 @@ export function createSteps() {
     const inPhase = Object.values(blocks).flat().map((block) => `#${block}`);
 
     return [
-      `---\nname: ${CHANGE}\ndescription: Orders can be listed\nschema: ${made}\n${approvedAt ? `approved_at: ${approvedAt}\n` : ""}---`,
+      `---\nname: ${CHANGE}\ndescription: Orders can be listed\nschema: ${made}\n${createdAt ? `created_at: ${createdAt}\n` : ""}${approvedAt ? `approved_at: ${approvedAt}\n` : ""}---`,
       SAID[0],
       SAID[1],
       prose.plan,
@@ -592,6 +609,48 @@ export function createSteps() {
       }[part]!;
       expect(asksAbout, part).toBeDefined();
       decisionModel = await decisionModelAt(0.95, () => false);
+    },
+    carrierWritesTags(carrier: string, written: string): void {
+      const carriers: Record<string, () => void> = {
+        "architecture decision": () => void decisions.push(decision("money-in-cents", [writtenAs(written, ["@adds", ...DECISION_TAGS])])),
+        procedure: () => void procedures.push(procedure("read-logs", [writtenAs(written, ["@adds", ...PROCEDURE_TAGS])])),
+        "added requirement": () => void (extraSpecs["orders/list/spec.md"] = requirementTagged(writtenAs(written, ["@by:person"]))),
+        "sentence that makes a large change one": () => {
+          prose.plan = `It renames the orders, which is delivered and used by itself. ${writtenAs(written, ["@one-slice"])}`;
+          phaseTasks = phaseOf(90, "app-domain");
+        },
+      };
+      expect(carriers[carrier], carrier).toBeDefined();
+      carriers[carrier]!();
+    },
+    planCreatedOn(created: string): void {
+      createdAt = created;
+    },
+    tagWrittenIn(written: string, place: string): void {
+      const requirement = written === "in sight" ? "`@by:person`" : writtenAs(written, ["@by:person"]);
+      const places: Record<string, () => void> = {
+        "an architecture decision": () => void decisions.push(decision("money-in-cents", [writtenAs(written, ["@adds", ...DECISION_TAGS])])),
+        "a sentence of the plan": () => void (prose.plan = `Amounts are kept in cents ${writtenAs(written, ["@by:person"])}`),
+        "a requirement": () => void (extraSpecs["orders/list/spec.md"] = requirementTagged(requirement)),
+        "the line above a removed requirement": () => void (extraSpecs["orders/list/spec.md"] = `## REMOVED Requirements\n\n${requirement}\n\n### Requirement: Orders are listed\n`),
+      };
+      expect(places[place], place).toBeDefined();
+      places[place]!();
+    },
+    phasePieceOfWords(piece: string, words: string): void {
+      const said = (count: number) => Array.from({ length: count }, () => "orders");
+      const text = said(Number(words)).join(" ");
+      const pieces: Record<string, () => void> = {
+        paragraph: () => void (prose.phase = text),
+        "paragraph of several lines": () => void (prose.phase = text.replaceAll(/((?:orders ){9}orders) /g, "$1\n")),
+        task: () => void (phaseTasks[0] = `app-domain: ${useCase} ${said(Number(words) - 3).join(" ")}`),
+        "item of a list": () => void (prose.phase = `The orders:\n\n- ${text}`),
+        "step of a procedure": () => void procedures.push(procedure("read-logs", [writtenAs("in a comment", ["@adds", ...PROCEDURE_TAGS])], text)),
+        "block of code": () => void (prose.phase = `\`\`\`text\n${text}\n\`\`\``),
+        table: () => void (prose.phase = `| Orders |\n| --- |\n| ${text} |`),
+      };
+      expect(pieces[piece], piece).toBeDefined();
+      pieces[piece]!();
     },
 
     // Action

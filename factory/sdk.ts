@@ -42,7 +42,9 @@ export { restrictedGlobals } from "./inspection/infrastructure/adapters/lint.ada
 export { restrictedImports } from "./inspection/infrastructure/adapters/lint.adapter.ts";
 export { sdkRuleIds as ruleIds } from "./plant.ts";
 export { schemaPackageVeto } from "./inspection/infrastructure/adapters/lint.adapter.ts";
+export { isRequirementTagLine } from "./shared/domain/schemas/plan-document.schema.ts";
 export { tagOf } from "./shared/domain/schemas/plan-document.schema.ts";
+export { withTagsShown } from "./shared/domain/schemas/plan-document.schema.ts";
 export { sdkValidateChange as validateChange } from "./plant.ts";
 export { web } from "./shared/domain/schemas/platform.schema.ts";
 export { judgements } from "./plant.ts";

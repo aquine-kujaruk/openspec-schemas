@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anchorOf, deltaRequirementsOf, parsePlan, tagsOf } from "../../../../domain/schemas/plan-document.schema.ts";
+import { anchorOf, deltaRequirementsOf, isRequirementTagLine, parsePlan, tagsOf, withTagsShown } from "../../../../domain/schemas/plan-document.schema.ts";
 import { indexStanding } from "../../../../domain/schemas/standing-record.schema.ts";
 
 const LINKED = "[@origin:2026-12-08-add-orders](https://example.test/issues/46)";
@@ -23,6 +23,55 @@ describe("a tag that links somewhere", () => {
     expect(deltaRequirementsOf(delta)).toEqual([
       { name: "Orders are listed", tags: [{ name: "by", value: "person" }, { name: "origin", value: "2026-12-08-add-orders" }] },
     ]);
+  });
+});
+
+describe("a tag a comment hides", () => {
+  const FROM = "From the plan [2026-12-08-add-orders](https://example.test/issues/46).";
+
+  it.each([
+    ["<!-- @adds @by:person -->", "@adds @by:person"],
+    ["<!--\n@adds\n@by:person\n-->", "@adds @by:person"],
+    ["It is kept. <!-- @by:person -->", "It is kept. @by:person"],
+    ["@adds @by:person", "@adds @by:person"],
+    ["<!-- a note for the author -->", ""],
+    ["<!-- It ends with @by:person. -->", ""],
+    ["<!-- @by:person decided it -->", ""],
+  ])("%j is read as %j", (written, read) => {
+    expect(withTagsShown(written)).toBe(read);
+  });
+
+  it("is read in a block, a task and a sentence, and the block keeps it as it was written", () => {
+    const plan = parsePlan([
+      "# Orders", "## Decisions", "- Money is in cents. <!-- @by:person -->", "## Phases", "### Phase 1: It works",
+      "#### Decision: money-in-cents · Money", "<!-- @adds @topic:money @by:person -->", "It SHALL be in cents. <!-- @spike:spikes/a.html @by:person -->",
+      "#### The step", "- [ ] run `pnpm run lint` <!-- @unchanged -->",
+    ].join("\n\n"));
+
+    expect(plan.decisions[0]).toMatchObject({ tags: [{ name: "adds" }, { name: "topic", value: "money" }, { name: "by", value: "person" }] });
+    expect(plan.decisions[0]!.body).toContain("It SHALL be in cents. <!-- @spike:spikes/a.html @by:person -->");
+    expect(plan.toldSpikes.map(({ path }) => path)).toEqual(["spikes/a.html"]);
+    expect(plan.changeDecisions[0]!.tags).toEqual([{ name: "by", value: "person" }]);
+    expect(plan.phases[0]!.tasks[0]!.text).toBe("run `pnpm run lint` @unchanged");
+  });
+
+  it("is read on a requirement", () => {
+    const delta = `## ADDED Requirements\n\n### Requirement: Orders are listed\n\n${FROM} <!-- @origin:2026-12-08-add-orders @by:person -->\n\nIt SHALL list them.\n`;
+
+    expect(deltaRequirementsOf(delta)[0]!.tags).toEqual([{ name: "origin", value: "2026-12-08-add-orders" }, { name: "by", value: "person" }]);
+  });
+
+  it.each([
+    ["<!-- @by:person -->", true], [`${FROM} <!-- @by:person -->`, true], ["`@by:person`", true],
+    ["<!-- @by:person --> It SHALL list them.", false], ["<!-- a note -->", false], ["", false], [FROM, false],
+  ])("%j is a line of tags: %s", (line, expected) => {
+    expect(isRequirementTagLine(line)).toBe(expected);
+  });
+
+  it("gives a standing block its origin and its keys", () => {
+    const document = `# logs\n\n### Procedure: read-logs · Logs\n\n${FROM} <!-- @origin:2026-12-08-add-orders @keys:A,B -->\n\n**When** It fails.\n`;
+
+    expect(indexStanding([{ file: "logs.md", document }], "Procedure").get("read-logs")).toMatchObject({ origin: "2026-12-08-add-orders", keys: ["A", "B"] });
   });
 });
 
