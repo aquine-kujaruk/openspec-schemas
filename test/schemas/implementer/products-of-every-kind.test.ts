@@ -1,0 +1,43 @@
+import { rmSync } from "node:fs";
+import { afterAll, describe, expect, it } from "vitest";
+import { crossingProject } from "../../../factory/shared/test/integration/module-packages.fixture.ts";
+import { writeCrossingChange } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
+import { EVERY_KIND } from "../support/every-kind-of-product.ts";
+
+describe("a change that crosses products of every kind, through the command", () => {
+  const project = crossingProject(EVERY_KIND);
+  const environment = { ...process.env, OPENAI_API_KEY: "", CLAUDE_PROJECT_DIR: project.root };
+  const run = (...args: string[]) => project.cli(environment, ...args);
+  const many = ["api", "billing", "notifier", "web", "admin", "store", "mobile", "contracts"];
+
+  afterAll(() => rmSync(project.root, { recursive: true, force: true }));
+
+  it("names the one product no walk proves, and validates once a walk names them all but the one that serves nothing", () => {
+    writeCrossingChange(project, { products: many, walk: "@env:local @product:api,billing,notifier,web,admin,store" });
+    const without = run("work-order", "validate", "check-order");
+    writeCrossingChange(project, { products: many, walk: "@env:local @product:api,billing,notifier,web,admin,store,mobile" });
+
+    expect(without.output.match(/no walk proves \w+/g)).toEqual(["no walk proves mobile"]);
+    expect(run("work-order", "validate", "check-order")).toEqual({ status: 0, output: "ready: check-order (clean-backend)" });
+  });
+
+  it("opens every folder it names and no other", () => {
+    const started = run("stage", "start", "check-order");
+    expect(started.status, started.output).toBe(0);
+
+    const files = [...many.filter((name) => name !== "contracts"), "worker"].map((name) =>
+      [name, name === "mobile" ? "apps/mobile/ios/OrdersView.swift" : `apps/${name}/src/billing/domain/entities/invoice.entity.ts`] as const);
+    const opened = files.filter(([, file]) => run("write", "authorize", file).status === 0).map(([name]) => name);
+
+    expect(opened).toEqual(["api", "billing", "notifier", "web", "admin", "store", "mobile"]);
+  }, 120_000);
+
+  it("is verified by the walk of an app whose schema has no workstreams, and by none of its checks", () => {
+    writeCrossingChange(project, { products: ["api", "mobile"], done: true });
+    const { output } = run("work-order", "inspect", "check-order");
+
+    expect(output).toContain("procedure local-walk in local: not executed");
+    expect(output).toMatch(/checks: failing in api\/app-domain(?!.*mobile)/);
+    expect(output).not.toContain("end-to-end run of mobile");
+  }, 240_000);
+});
