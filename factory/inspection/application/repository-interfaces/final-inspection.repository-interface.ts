@@ -13,6 +13,8 @@ export interface FinalInspectionRepositoryInterface {
   checkFreshness(): Promise<LineRunParams[]>;
   /** The checks of each product of the change as a whole. */
   runWholeCheck(): Promise<LineRunParams[]>;
+  /** The checks of the modules of each given product, each repeated only when a file it used changed. */
+  runModuleChecks(products: string[]): Promise<LineRunParams[]>;
   runEndToEnd(): Promise<E2eResultParams[]>;
   /** The workstream that owns a file the output of `line` names. */
   findWorkstream(file: string, line?: string): Promise<string | undefined>;

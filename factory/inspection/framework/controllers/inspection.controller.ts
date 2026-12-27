@@ -25,7 +25,7 @@ import { GherkinAdapter } from "../../infrastructure/adapters/gherkin.adapter.ts
 import { LintAdapter } from "../../infrastructure/adapters/lint.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { RulesRecordSchema } from "../../domain/schemas/rules-ledger.schema.ts";
-import { FinalInspectionAdapter } from "../../infrastructure/adapters/final-inspection.adapter.ts";
+import { FinalInspectionAdapter, WORKSPACE_TOOL } from "../../infrastructure/adapters/final-inspection.adapter.ts";
 import { StageHoldAdapter } from "../../infrastructure/adapters/stage-hold.adapter.ts";
 import { DrawingProjectionAdapter } from "../../infrastructure/adapters/drawing-projection.adapter.ts";
 import { FinalInspectionRepositoryImplementation } from "../../infrastructure/repository-implementations/final-inspection.repository-implementation.ts";
@@ -425,8 +425,12 @@ export class InspectionController extends BaseController {
       ),
     }));
 
+    // Without the workspace tool nothing runs the checks of the modules, so the tests run over each whole product.
+    const checkedByModule = fileSystem.existsSync(path.join(root, WORKSPACE_TOOL)) ? lines.filter(({ config }) => config.modulePackages) : [];
+
     const adapter = new FinalInspectionAdapter(root, {
       lines: named,
+      modulesOf: (product) => lines.find(({ name }) => name === product)?.config.modules ?? "",
       audited: named.length ? audited.map(({ name }) => name) : [],
       auditEnvironment: { ...runtime.environment(), ...Object.fromEntries(keyVariables.map((variable) => [variable, loadEnv[variable]])) },
       findWorkstream: (file, name) => zones.filter((line) => !name || line.name === name).flatMap((line) => {
@@ -466,6 +470,7 @@ export class InspectionController extends BaseController {
         tickedTasks: plan.phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({
           text, workstream, root: crosses && workstream ? lineOf(workstream)?.root : undefined,
         }))),
+        checkedByModule: checkedByModule.map(({ name }) => name),
       },
     }, certificateFiles(root));
 

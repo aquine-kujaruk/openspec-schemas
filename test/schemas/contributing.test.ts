@@ -1,5 +1,14 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
+import { join, matchesGlob } from "node:path";
 import { describe, expect, it } from "vitest";
+import { PACKAGE_ROOT } from "../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import viteConfig from "../../vite.config.ts";
+import vitestConfig from "../../vitest.config.ts";
+
+type Project = { test: { name: string; include: string[]; exclude?: string[]; env?: { FACTORY_HOLDER: string } } };
+
+const projects = (vitestConfig as { test: { projects: Project[] } }).test.projects.map(({ test }) => test);
+const tasks = (viteConfig as { run: { tasks: Record<string, { command: string; dependsOn?: string[] }> } }).run.tasks;
 
 describe("working on the factory repository", () => {
   it("sets up the installed release after cloning and uses the schema that fits the change", () => {
@@ -24,5 +33,42 @@ describe("working on the factory repository", () => {
     expect(skill).toContain("pnpm exec factory stage wait <change> --on person");
     expect(skill).toContain("still reports a failing check");
     expect(skill).toContain("The wait ends by itself when a helper finishes with the checks passing or when the person's task is ticked");
+  });
+
+  // Decision every-test-has-a-kept-check.
+  it("runs every test file in exactly one check, and the ones over the loaded workstreams once per holder", () => {
+    const files = globSync("{factory,schemas,test,tools}/**/*.test.ts", { cwd: PACKAGE_ROOT }).filter((file) => !file.includes("node_modules"));
+    const holders = projects.filter(({ env }) => env).map(({ name }) => name);
+
+    const runs = files.map((file) => ({
+      file,
+      in: projects.filter(({ include, exclude = [] }) =>
+        include.some((glob) => matchesGlob(file, glob)) && !exclude.some((glob) => matchesGlob(file, glob))).map(({ name }) => name),
+    }));
+
+    expect(files.length).toBeGreaterThan(100);
+    expect(runs.filter((run) => run.in.length !== 1 && run.in.join() !== holders.join())).toEqual([]);
+  });
+
+  it("gives each group of tests a check that the check of the repository runs", () => {
+    const { checks, ...groups } = tasks;
+
+    const contexts = globSync("factory/*/test", { cwd: PACKAGE_ROOT }).sort()
+      .map((folder) => (JSON.parse(readFileSync(join(PACKAGE_ROOT, folder, "../package.json"), "utf8")) as { name: string }).name);
+
+    expect(Object.values(groups).map(({ command }) => /--project (\S+)/.exec(command)?.[1]).sort())
+      .toEqual(projects.map(({ name }) => name).filter((name) => name !== "factory").sort());
+
+    for (const { name, include, env } of projects.filter(({ env }) => env)) {
+      const steps = groups[`check:${name}`]!.command.split(" && ").map((step) => step.split(" ").at(-1)!);
+      expect(include.filter((glob) => !steps.some((folder) => glob.startsWith(`${folder}/`))), env!.FACTORY_HOLDER).toEqual([]);
+    }
+
+    // `editor-check` runs this script, and its check does not read the manifest.
+    expect((JSON.parse(readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8")) as { scripts: { check: string } }).scripts.check)
+      .toMatch(/^pnpm run typecheck && /);
+
+    expect(contexts.length).toBeGreaterThan(1);
+    expect(checks!.dependsOn).toEqual([...Object.keys(groups), ...contexts.map((name) => `${name}#check`)]);
   });
 });

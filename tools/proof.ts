@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { build, packageNames } from "./build.ts";
-import { doctor as packagedoctor } from "../factory/plant.ts";
+import { doctor as packagedoctor } from "../factory/plant-maintenance.ts";
 const { PLACES } = packagedoctor;
 import { exampleFile as architectureexampleFile } from "../factory/plant.ts";
 const { parseExampleFile } = architectureexampleFile;

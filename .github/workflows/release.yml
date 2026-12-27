@@ -49,7 +49,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm run factory:dev gauge make
-      - run: pnpm run check
+      # The session proved the rest: here, only what needs a clean machine.
+      - run: pnpm run typecheck
+      - run: pnpm run factory:dev gauge make --check
+      - run: pnpm exec vp run check:tools
+      - run: pnpm exec vp run check:repository
 
       - name: Configure Git identity
         run: |

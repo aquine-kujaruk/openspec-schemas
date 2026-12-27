@@ -35,6 +35,40 @@ const PER_HOLDER = [
   "scaffolds",
 ].map((name) => `test/schemas/${name}.test.ts`);
 
+/** The tests that read the whole repository: any change makes them run again, so they stand apart from the ones of their folder. */
+const WHOLE_REPOSITORY = [
+  "tools/build.test.ts",
+  "tools/self-install.test.ts",
+  "tools/install-release.test.ts",
+  "test/schemas/sagas/*.test.ts",
+  ...["factory-knows-no-schema", "entry-files-only-wire", "contributing", "release-workflow", "change-control-controller"]
+    .map((name) => `test/schemas/${name}.test.ts`),
+];
+
+/** The tests of the contexts that run Vite Plus for real. It cannot watch the files of a run inside another run it watches, so their check declares its files. */
+const RUN_VITE_PLUS = [
+  "factory/engineering/test/acceptance/prepare-line.feature.test.ts",
+  "factory/inspection/test/integration/final-inspection-adapter.test.ts",
+];
+
+/** Every test that is of no holder, in exactly one group: `vite.config.ts` and the packages under `factory/` give each its check. */
+const groups = [
+  { name: "factory", include: ["factory/*/test/**/*.test.ts"], exclude: RUN_VITE_PLUS },
+  { name: "vite-plus", include: RUN_VITE_PLUS },
+  { name: "tools", include: ["tools/**/*.test.ts"], exclude: WHOLE_REPOSITORY },
+  {
+    name: "schemas",
+    include: ["test/schemas/**/*.test.ts", "schemas/**/*.test.ts"],
+    exclude: [
+      ...PER_HOLDER,
+      ...holders.map(({ dir }) => `${dir}/workstreams/**`),
+      ...WHOLE_REPOSITORY,
+      "**/node_modules/**",
+    ],
+  },
+  { name: "repository", include: WHOLE_REPOSITORY },
+];
+
 export default defineConfig({
   resolve: { alias: { "factory/sdk": new URL("./factory/sdk.ts", import.meta.url).pathname } },
   test: {
@@ -54,22 +88,7 @@ export default defineConfig({
           env: { FACTORY_HOLDER: name },
         },
       })),
-      {
-        extends: true as const,
-        test: {
-          name: "repository",
-          include: [
-            "test/**/*.test.ts",
-            "tools/**/*.test.ts",
-            "schemas/**/*.test.ts",
-          ],
-          exclude: [
-            ...PER_HOLDER,
-            ...holders.map(({ dir }) => `${dir}/workstreams/**`),
-            "**/node_modules/**",
-          ],
-        },
-      },
+      ...groups.map((group) => ({ extends: true as const, test: group })),
     ],
   },
 });

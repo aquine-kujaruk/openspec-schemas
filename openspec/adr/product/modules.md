@@ -10,9 +10,9 @@ The factory's modules SHALL be its bounded contexts, each a model with its own u
 
 ### Decision: module-is-a-package · Every module of a product with module packages is a package of the root workspace
 
-[@origin:2026-12-01-modules-are-packages](https://github.com/aquine-kujaruk/openspec-schemas/issues/295) @applies:factory,schemas,packages @enforced:module-packages-are-fresh,check-module-acceptance,no-tests-in-src @by:person
+[@origin:2026-12-27-tests-by-context](https://github.com/aquine-kujaruk/openspec-schemas/issues/497) @applies:factory,schemas,packages @enforced:module-packages-are-fresh,check-module-acceptance,prepare-line-acceptance,no-tests-in-src @by:person
 
-In a product whose configuration turns `modulePackages` on, every module SHALL be a package of the project's single root pnpm workspace, at `<modules folder>/<module>/package.json` named `@<scope>/<module>`, holding its tests under `<module>/test/<kind>/` and a `vite.config.ts` whose `check` task runs `factory module check <module>`. factory SHALL write those two files and the workspace entry, declaring as dependencies the modules the module's source imports, and `factory line check` SHALL fail while they differ from what it would write. No project SHALL nest a workspace inside another.
+In a product whose configuration turns `modulePackages` on, every module SHALL be a package of the project's single root pnpm workspace, at `<modules folder>/<module>/package.json` named `@<scope>/<module>`, holding its tests under `<module>/test/<kind>/` and a `vite.config.ts` whose `check` task runs the rules and each kind of test of the module as separate steps, so that each is kept and repeated on its own. What the tools write for themselves SHALL be left out of what the task reads. factory SHALL write those two files and the workspace entry, declaring as dependencies the modules the module's source imports, and `factory line check` SHALL fail while they differ from what it would write. No project SHALL nest a workspace inside another.
 
 **Why** The person works in slices: a change usually touches one bounded context, and its tests and builds must not rerun the whole product.
 

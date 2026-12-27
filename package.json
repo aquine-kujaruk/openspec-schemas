@@ -17,9 +17,7 @@
     "test": "vitest run",
     "test:changed": "vitest run --changed origin/main",
     "factory:dev": "node factory/main.ts",
-    "check": "pnpm run typecheck && pnpm run factory:dev gauge make --check && pnpm run test",
-    "check:factory": "pnpm run typecheck && pnpm run factory:dev gauge make --check && vitest run --project repository test/unit test/acceptance test/integration",
-    "check:schemas": "pnpm run typecheck && pnpm run factory:dev gauge make --check && vitest run schemas test/schemas tools"
+    "check": "pnpm run typecheck && pnpm run factory:dev gauge make --check && vp run checks"
   },
   "dependencies": {
     "@cucumber/gherkin": "42.0.1",
@@ -41,9 +39,17 @@
     "ejs": "7.0.2",
     "factory": "file:.claude/skills/setup/assets/factory-5.7.0.tgz",
     "hono": "4.13.19",
+    "vite-plus": "1.8.0",
     "vitest": "5.0.5"
   },
   "engines": {
     "node": ">=22.18"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "22.22.3",
+      "onFail": "download"
+    }
   }
 }

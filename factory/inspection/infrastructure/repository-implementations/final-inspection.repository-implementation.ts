@@ -53,6 +53,10 @@ export class FinalInspectionRepositoryImplementation implements FinalInspectionR
     return this.records.runEach(["line", "check", "--whole"]);
   }
 
+  runModuleChecks(products: string[]) {
+    return this.records.moduleChecks(products);
+  }
+
   runEndToEnd() {
     return this.records.endToEnd();
   }

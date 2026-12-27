@@ -11,18 +11,19 @@ describe("Rule: The command's own tests are generated from its specs as changes 
   const REPOSITORY = fileURLToPath(new URL("../../..", import.meta.url));
   const GENERATED = "schemas/shared/cores/clean-core/workstreams/modules/modules.feature.test.ts";
 
+  /** What the generation of that file reads: a copy of the rest would repeat these tests after every change of the repository. */
+  const READ = ["factory", ":!factory/*/test/*", "schemas", "openspec/specs/architecture", "*.json", "*.ts", "*.yaml"]
+    .map((path) => path.startsWith("*") ? `:(glob)${path}` : path);
+
   const copy = (): string => {
     const cwd = mkdtempSync(join(tmpdir(), "repository-"));
-    const files = spawnSync("git", ["ls-files", "-co", "--exclude-standard"], {
+    const files = spawnSync("git", ["ls-files", "-co", "--exclude-standard", "--", ...READ], {
       cwd: REPOSITORY,
       encoding: "utf8",
     })
       .stdout.split("\n")
       .filter(
-        (f) =>
-          f &&
-          !f.startsWith("openspec/changes/") &&
-          existsSync(join(REPOSITORY, f)),
+        (f) => f && existsSync(join(REPOSITORY, f)),
       );
     for (const file of files) {
       mkdirSync(join(cwd, dirname(file)), { recursive: true });
