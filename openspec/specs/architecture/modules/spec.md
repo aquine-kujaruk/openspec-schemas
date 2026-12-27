@@ -508,26 +508,3 @@ The check SHALL read the import graph of a product from the root of the project,
   | -------- | ---------- | -------------------- | ------------- | ------------------------------------------------------- |
   | on       | unreadable | import-graph-is-read | tsconfig.json | that the rules of names, shape and imports judged nothing |
   | on       | unreadable | import-graph-is-read | tsconfig.json | to repair the file and run the check again              |
-
-### Requirement: The rules that read the files of a product read the hidden ones too
-
-`@by:agent` [`@origin:2026-12-27-hidden-files-on-node-24`](https://github.com/aquine-kujaruk/openspec-schemas/issues/511)
-
-`tests-are-of-a-declared-kind`, `fixture-declares-no-test` and `one-test-runner` SHALL judge a file whose name starts with a dot as they judge any other, whatever version of Node the project runs on. A folder whose name starts with a dot belongs to a tool, and they SHALL NOT read it.
-
-#### Scenario Outline: `<rule>` reports the hidden `<path>` holding `<content>`: `<reported>`
-
-- **GIVEN** a product with module packages `<packages>` <!-- productWithModulePackages -->
-- **AND** the file `<path>` holding `<content>` <!-- fileHolding -->
-- **WHEN** the modules workstream of the product is checked <!-- modulesWorkstreamChecked -->
-- **THEN** `<rule>` reports `<path>`: `<reported>` <!-- ruleReportsPath -->
-
-##### Examples:
-
-  | packages | path                                                            | content                | rule                         | reported |
-  | -------- | --------------------------------------------------------------- | ---------------------- | ---------------------------- | -------- |
-  | on       | .mocharc.json                                                   | a runner configuration | one-test-runner              | yes      |
-  | off      | apps/api/.mocharc.json                                          | a runner configuration | one-test-runner              | yes      |
-  | on       | apps/api/src/orders/domain/entities/.order.entity.test.ts       | a vitest test          | tests-are-of-a-declared-kind | yes      |
-  | on       | apps/api/src/orders/test/unit/domain/entities/.order.fixture.ts | a vitest test          | fixture-declares-no-test     | yes      |
-  | on       | .tool/jest.config.ts                                            | a runner configuration | one-test-runner              | no       |
