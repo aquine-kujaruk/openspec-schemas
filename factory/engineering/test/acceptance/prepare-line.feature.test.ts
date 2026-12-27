@@ -217,5 +217,37 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
       // And the tests of billing are `repeated`
       await steps.moduleTestsAre('repeated')
     })
+
+    // Line 76
+    test('after `a copy to another folder`, the rules of billing are `kept` and its tests are `kept`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders, neither using the other
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `a copy to another folder`
+      await steps.moduleCheckedAfter('a copy to another folder')
+      // Then the rules of billing are `kept`
+      await steps.moduleRulesAre('kept')
+      // And the tests of billing are `kept`
+      await steps.moduleTestsAre('kept')
+    })
+
+    // Line 76
+    test('after `the opening of a change`, the rules of billing are `kept` and its tests are `kept`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders, neither using the other
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `the opening of a change`
+      await steps.moduleCheckedAfter('the opening of a change')
+      // Then the rules of billing are `kept`
+      await steps.moduleRulesAre('kept')
+      // And the tests of billing are `kept`
+      await steps.moduleTestsAre('kept')
+    })
   })
 })
