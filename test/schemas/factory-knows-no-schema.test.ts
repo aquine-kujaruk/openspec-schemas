@@ -81,3 +81,40 @@ it("keeps factory modules generic over the shipped catalogues", () => {
 
   expect(findings).toEqual([]);
 });
+
+/** A hidden name after `**`, alone or among the options of a brace. A pattern that starts with `!` is of another tool: Node has no such form. */
+const HIDDEN_AT_ANY_DEPTH = /^(?!!).*\*\*\/(?:\.|\{(?:[^}]*,)?\.)/;
+
+it.each([
+  { pattern: "**/.*", refused: true },
+  { pattern: "src/**/.mocharc.json", refused: true },
+  { pattern: "**/{package.json,.taprc}", refused: true },
+  { pattern: ".github/**/*.yml", refused: false },
+  { pattern: "**/*.{ts,tsx}", refused: false },
+  { pattern: "!**/.factory-*", refused: false },
+])("a search for $pattern is refused: $refused", ({ pattern, refused }) => {
+  expect(HIDDEN_AT_ANY_DEPTH.test(pattern)).toBe(refused);
+});
+
+it("searches for no hidden name at any depth, which Node 24 answers with nothing: list the folders with readdirSync", () => {
+  const findings: string[] = [];
+
+  for (const file of globSync("{factory,schemas}/**/*.ts", { cwd: PACKAGE_ROOT }).sort()) {
+    if (/(?:^|\/)(?:test|node_modules)\/|\.test\.ts$|\.steps\.ts$/.test(file)) continue;
+
+    const source = ts.createSourceFile(file, readFileSync(join(PACKAGE_ROOT, file), "utf8"), ts.ScriptTarget.Latest, true);
+
+    const visit = (node: ts.Node): void => {
+      if ((ts.isStringLiteralLike(node) || ts.isTemplateLiteralToken(node)) && HIDDEN_AT_ANY_DEPTH.test(node.text)) {
+        const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
+        findings.push(`${file}:${line + 1} ${JSON.stringify(node.text)}`);
+      }
+
+      ts.forEachChild(node, visit);
+    };
+
+    visit(source);
+  }
+
+  expect(findings).toEqual([]);
+});
