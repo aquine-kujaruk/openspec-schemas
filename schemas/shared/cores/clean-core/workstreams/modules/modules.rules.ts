@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { type Dirent, globSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { globSync, lstatSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, matchesGlob, resolve } from "node:path";
@@ -52,18 +52,36 @@ const OTHER_RUNNERS = [
 /** A script that runs the test runner built into a runtime. */
 const BUILT_IN_RUNNER = /\bnode\b[^&|;]*\s--test\b|\bbun\s+test\b|\bdeno\s+test\b/;
 
+/** What `read` gives, or nothing for a path that cannot be read or that another run took away meanwhile. */
+const orNothing = <Value>(read: () => Value): Value | undefined => {
+  try {
+    return read();
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * The files under `folder`, hidden ones included. It lists each folder because a glob for hidden names at any depth finds none on
+ * some versions of Node, 24.13 among them. It looks at each file, though the listing could tell its type, because a kept check knows
+ * what a run used by the files it touched: the rules of a module run again when a file of another one changes.
+ */
+const filesUnder = (folder: string): string[] =>
+  (orNothing(() => readdirSync(folder)) ?? [])
+    .filter((name) => !UNREAD.has(name))
+    .flatMap((name) => {
+      const path = join(folder, name);
+      const entry = orNothing(() => lstatSync(path));
+      if (entry?.isDirectory()) return name.startsWith(".") ? [] : filesUnder(path);
+
+      return entry?.isFile() ? [path] : [];
+    });
+
 /** The files of the project a product reads, read from the folder and never from the import graph: a rule over them holds with no `tsconfig.json`. */
 const filesRead = (o: Options): string[] => {
   const left = [...(o.ignore ?? []), ...(o.elsewhere ?? [])];
 
-  return globSync(["**/*", "**/.*"], {
-    withFileTypes: true,
-    exclude: (entry) => UNREAD.has(entry.name) || (entry.isDirectory() && entry.name.startsWith(".")),
-  })
-    // Node gives no entry for a file that went away while it listed the folder, as one of another run may.
-    .filter((entry: Dirent | null) => entry?.isFile())
-    .map((entry) => join(entry.parentPath, entry.name))
-    .filter((path) => !left.some((pattern) => matchesGlob(path, pattern) || path.startsWith(`${pattern}/`)));
+  return filesUnder(".").filter((path) => !left.some((pattern) => matchesGlob(path, pattern) || path.startsWith(`${pattern}/`)));
 };
 
 const textOf = (path: string): string => {
