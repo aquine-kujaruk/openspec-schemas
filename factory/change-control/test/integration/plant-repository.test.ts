@@ -127,6 +127,25 @@ describe("the command as an agent's hook", () => {
     expect([run("git status").status, run("git add factory.config.ts && git commit -m x").status]).toEqual([0, 0]);
   }, 60_000);
 
+  // Spec factory/change-control/authorize-commit: the areas come from the configuration on disk, read as a project's own is.
+  it.each([
+    ["with one product at its root", { schema: "clean-backend", transports: ["http"] }],
+    ["that declares its products", { products: { api: { root: "apps/api", schema: "clean-backend", transports: ["http"] }, web: { root: "apps/web", schema: "clean-react" } } }],
+  ])("lets a commit add a file in a committable area of a project %s, and refuses one outside", (_kind, config) => {
+    const root = project();
+    const committableAreas = [{ name: "tests", paths: ["checks"] }];
+    write(root, "factory.config.ts", `export default ${JSON.stringify({ ...config, committableAreas })};\n`);
+    spawnSync("git", ["init", "-q"], { cwd: root });
+    write(root, "checks/new.test.ts", "test\n");
+    write(root, "notes/session-log.md", "log\n");
+    const run = (path: string) => hook("commit authorize", root, { cwd: root, tool_name: "Bash", tool_input: { command: `git add ${path} && git commit -m x` } });
+
+    const [declared, outside] = [run("checks/new.test.ts"), run("notes/session-log.md")];
+    expect([declared.status, declared.stderr]).toEqual([0, ""]);
+    expect(outside.status).toBe(2);
+    expect(outside.stderr).toContain("`notes/session-log.md` has no place in this project");
+  }, 60_000);
+
   it("lets an agent finish, saying nothing, when no change is in implementation", () => {
     const root = project();
 
