@@ -377,3 +377,43 @@ Verify SHALL run, for every product a change names, the checks, the tests, the w
   | api, web, admin | walk-web passed, walk-admin passed       | verified     | nothing    |
   | api, web, admin | walk-web passed, walk-admin not executed | not verified | walk-admin |
   | api, web, admin | walk-web failed, walk-admin passed       | not verified | walk-web   |
+
+### Requirement: Verify repeats only the module checks whose files changed
+
+`@by:person` [`@origin:2026-12-27-tests-by-context`](https://github.com/aquine-kujaruk/openspec-schemas/issues/497)
+
+In a product with module packages whose project has the workspace tool installed, verify SHALL prove the unit and integration tests of the product through the check of each of its modules, and SHALL run again only the checks that used a file changed since they last passed. The scenarios of the change SHALL always run. In any other product verify SHALL run every unit and integration test of the product. A module check that fails SHALL make the change not verified and SHALL be raised as feedback on the workstream that owns the file it names, or on the change when it names none.
+
+#### Scenario Outline: with module packages `<packages>` and the workspace tool `<tool>`, the tests are proved by `<proof>`
+
+- **GIVEN** a built change of a product with module packages `<packages>` <!-- builtChangeWithModulePackages -->
+- **AND** the workspace tool is `<tool>` <!-- workspaceToolIs -->
+- **WHEN** the change is verified <!-- verifyChange -->
+- **THEN** its unit and integration tests are proved by `<proof>` <!-- testsProvedBy -->
+- **AND** the change is reported `<verdict>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | packages | tool      | proof                    | verdict  |
+  | -------- | --------- | ------------------------ | -------- |
+  | on       | installed | the check of each module | verified |
+  | on       | missing   | a run of every test      | verified |
+  | off      | installed | a run of every test      | verified |
+
+#### Scenario Outline: a module check that `<outcome>` makes the change `<verdict>`, feedback on `<raisedOn>`
+
+- **GIVEN** a built change of a product with module packages `<packages>` <!-- builtChangeWithModulePackages -->
+- **AND** the workspace tool is `<tool>` <!-- workspaceToolIs -->
+- **AND** the check of the module billing `<outcome>` <!-- moduleCheckEnds -->
+- **WHEN** the change is verified <!-- verifyChange -->
+- **THEN** the change is reported `<verdict>` <!-- changeReportedAs -->
+- **AND** feedback is raised on `<raisedOn>` <!-- feedbackRaisedOn -->
+
+##### Examples:
+
+  | packages | tool      | outcome                                                       | verdict      | raisedOn       |
+  | -------- | --------- | ------------------------------------------------------------- | ------------ | -------------- |
+  | on       | installed | passes                                                        | verified     | nothing        |
+  | on       | installed | fails naming src/billing/domain/entities/invoice.entity.ts    | not verified | app-domain     |
+  | on       | installed | fails naming src/billing/infrastructure/adapters/invoice.adapter.ts | not verified | infrastructure |
+  | on       | installed | fails naming no file                                          | not verified | the change     |
