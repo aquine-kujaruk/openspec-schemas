@@ -147,6 +147,27 @@ describe("the GitHub issues adapter", () => {
     expect(await github().standingUrl("")).toBe("https://example.test/acme/shop/blob/trunk");
   });
 
+  it("lists the standing specs of the default branch of the code, wherever the issues live", async () => {
+    const tree = "GET repos/{owner}/{repo}/git/trees/trunk%3Aopenspec%2Fspecs?recursive=1";
+    const refused = (stderr: string) => ({ "GET repos/{owner}/{repo}": { stdout: REPOSITORY }, [tree]: { status: 1, stderr } });
+
+    answers({ ...refused(""), [tree]: { stdout: { sha: "abc", truncated: false, tree: [
+      { path: "orders", type: "tree" }, { path: "orders/list-orders", type: "tree" }, { path: "orders/list-orders/spec.md", type: "blob" },
+    ] } } });
+
+    expect(await github().listStanding()).toEqual(["orders/list-orders/spec.md"]);
+    expect(calls()).toHaveLength(2);
+
+    answers(refused("gh: Not Found (HTTP 404)"));
+    expect(await github().listStanding()).toEqual([]);
+
+    answers(refused("gh: Git Repository is empty. (HTTP 409)"));
+    expect(await github().listStanding()).toEqual([]);
+
+    answers(refused("gh: Server Error (HTTP 502)"));
+    await expect(github().listStanding()).rejects.toThrow(/HTTP 502/);
+  });
+
   it("waits and tries again when GitHub answers a rate limit, and gives up after five times", async () => {
     const limited = { status: 1, stderr: "gh: You have exceeded a secondary rate limit (HTTP 403)" };
     answers({ "GET repos/acme/shop/issues/46": limited });

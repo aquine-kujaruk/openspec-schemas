@@ -8,6 +8,7 @@ export class InMemoryReadingArtifactRepository implements ReadingArtifactReposit
   private readonly artifacts = new Map<string, string>();
   private readonly copies = new Map<string, Copy>();
   private readonly pieces = new Map<string, string>();
+  private readonly pictures = new Map<string, string>();
   private language: Language = {};
   readonly temporaryFolder = "/system-tmp/factory-reading";
 
@@ -27,6 +28,11 @@ export class InMemoryReadingArtifactRepository implements ReadingArtifactReposit
   /** What the command wrote for a piece of a plan, when it wrote it. */
   writtenPiece(path: string): string | undefined {
     return this.pieces.get(path);
+  }
+
+  /** What stands at the place of the copy of a picture, when the command put one there. */
+  placedPicture(path: string): string | undefined {
+    return this.pictures.get(path);
   }
 
   async getLanguage(): Promise<Language> {
@@ -62,6 +68,11 @@ export class InMemoryReadingArtifactRepository implements ReadingArtifactReposit
 
   async writePiece(path: string, text: string): Promise<void> {
     this.pieces.set(path, text);
+  }
+
+  async placePicture(source: string, copy: string): Promise<void> {
+    const picture = this.artifacts.get(source);
+    if (picture !== undefined) this.pictures.set(copy, picture);
   }
 
   async readCopy(path: string): Promise<Copy | null> {

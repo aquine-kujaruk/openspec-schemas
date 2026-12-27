@@ -291,34 +291,8 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
     })
   })
 
-  describe('Rule: A published delta spec links the standing spec it goes to', () => {
-    // Line 105
-    test('the delta spec `api/orders/list-orders` links `openspec/specs/api/orders/list-orders/spec.md`', async () => {
-      const steps = createSteps()
-
-      // Given the change `add-orders` has `2` phase(s) and its only delta spec is `api/orders/list-orders`
-      await steps.changeWithPhases('add-orders', '2', 'api/orders/list-orders')
-      // When the change `add-orders` is published
-      await steps.publishChange('add-orders')
-      // Then the delta spec `api/orders/list-orders` is titled with its path and links `openspec/specs/api/orders/list-orders/spec.md`
-      await steps.specLinksStanding('api/orders/list-orders', 'openspec/specs/api/orders/list-orders/spec.md')
-    })
-
-    // Line 105
-    test('the delta spec `orders/list-orders` links `openspec/specs/orders/list-orders/spec.md`', async () => {
-      const steps = createSteps()
-
-      // Given the change `add-orders` has `0` phase(s) and its only delta spec is `orders/list-orders`
-      await steps.changeWithPhases('add-orders', '0', 'orders/list-orders')
-      // When the change `add-orders` is published
-      await steps.publishChange('add-orders')
-      // Then the delta spec `orders/list-orders` is titled with its path and links `openspec/specs/orders/list-orders/spec.md`
-      await steps.specLinksStanding('orders/list-orders', 'openspec/specs/orders/list-orders/spec.md')
-    })
-  })
-
   describe('Rule: A change is published as one issue whose sub-issues are its phases and its specs', () => {
-    // Line 121
+    // Line 105
     test('a change with `2` phase(s) and `orders/list-orders` whose artifacts live in `GitHub` leaves `1` plan issue(s), `2` phase(s) and `1` spec(s)', async () => {
       const steps = createSteps()
 
@@ -334,7 +308,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.specsStandAlone('orders/list-orders')
     })
 
-    // Line 121
+    // Line 105
     test('a change with `1` phase(s) and `orders/list-orders, orders/get-order` whose artifacts live in `GitHub` leaves `1` plan issue(s), `1` phase(s) and `2` spec(s)', async () => {
       const steps = createSteps()
 
@@ -350,7 +324,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.specsStandAlone('orders/list-orders, orders/get-order')
     })
 
-    // Line 121
+    // Line 105
     test('a change with `0` phase(s) and `orders/list-orders` whose artifacts live in `GitHub` leaves `1` plan issue(s), `0` phase(s) and `1` spec(s)', async () => {
       const steps = createSteps()
 
@@ -366,7 +340,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.specsStandAlone('orders/list-orders')
     })
 
-    // Line 121
+    // Line 105
     test('a change with `2` phase(s) and `orders/list-orders` whose artifacts live in `the local folder` leaves `0` plan issue(s), `0` phase(s) and `0` spec(s)', async () => {
       const steps = createSteps()
 
@@ -384,7 +358,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: The plan\'s issue links its phases and its specs', () => {
-    // Line 141
+    // Line 125
     test('the plan of a change with `2` phase(s) and `orders/list-orders` links `Phase 1: Step 1, Phase 2: Step 2, Spec: orders/list-orders`', async () => {
       const steps = createSteps()
 
@@ -398,7 +372,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.listStandsBefore('Decisions')
     })
 
-    // Line 141
+    // Line 125
     test('the plan of a change with `0` phase(s) and `orders/list-orders` links `Spec: orders/list-orders`', async () => {
       const steps = createSteps()
 
@@ -414,7 +388,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: A link of a published change leads to what it names', () => {
-    // Line 158
+    // Line 142
     test('the link `specs/orders/list-orders/spec.md` in `the plan` leads to `the issue of the delta spec`', async () => {
       const steps = createSteps()
 
@@ -430,7 +404,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('specs/orders/list-orders/spec.md')
     })
 
-    // Line 158
+    // Line 142
     test('the link `#phase-2-step-2` in `the plan` leads to `the issue of phase 2`', async () => {
       const steps = createSteps()
 
@@ -446,7 +420,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('#phase-2-step-2')
     })
 
-    // Line 158
+    // Line 142
     test('the link `#phase-1-step-1` in `phase 2` leads to `the issue of phase 1`', async () => {
       const steps = createSteps()
 
@@ -462,7 +436,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('#phase-1-step-1')
     })
 
-    // Line 158
+    // Line 142
     test('the link `plan.md` in `phase 2` leads to `the issue of the plan`', async () => {
       const steps = createSteps()
 
@@ -478,7 +452,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('plan.md')
     })
 
-    // Line 158
+    // Line 142
     test('the link `../pay-orders/plan.md` in `the plan` leads to `the issue of the plan pay-orders`', async () => {
       const steps = createSteps()
 
@@ -494,7 +468,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('../pay-orders/plan.md')
     })
 
-    // Line 158
+    // Line 142
     test('the link `../ship-orders/plan.md` in `the plan` leads to `nowhere new`', async () => {
       const steps = createSteps()
 
@@ -510,7 +484,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('../ship-orders/plan.md')
     })
 
-    // Line 158
+    // Line 142
     test('the link `../../../docs/orders.md` in `the plan` leads to `docs/orders.md on main`', async () => {
       const steps = createSteps()
 
@@ -526,7 +500,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('../../../docs/orders.md')
     })
 
-    // Line 158
+    // Line 142
     test('the link `https://example.com/orders` in `the plan` leads to `nowhere new`', async () => {
       const steps = createSteps()
 
@@ -542,7 +516,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('https://example.com/orders')
     })
 
-    // Line 158
+    // Line 142
     test('the link `#nowhere` in `the plan` leads to `nowhere new`', async () => {
       const steps = createSteps()
 
@@ -560,7 +534,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: A file that is not in GitHub is named and not linked', () => {
-    // Line 183
+    // Line 167
     test('the picture `spikes/orders.png`, which is `pushed`, is shown as `an image`', async () => {
       const steps = createSteps()
 
@@ -574,7 +548,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.missingFromGithub('nothing')
     })
 
-    // Line 183
+    // Line 167
     test('the picture `spikes/orders.png`, which is `only here`, is shown as `its name`', async () => {
       const steps = createSteps()
 
@@ -586,6 +560,88 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.pictureShown('its name')
       // And publishing names `spikes/orders.png` as missing from GitHub
       await steps.missingFromGithub('spikes/orders.png')
+    })
+  })
+
+  describe('Rule: A published delta spec names the standing spec it goes to', () => {
+    // Line 184
+    test('the delta spec `api/orders/list-orders`, published `while open` with `api/orders/list-orders` on the default branch, says `a link`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` has `2` phase(s) and its only delta spec is `api/orders/list-orders`
+      await steps.changeWithPhases('add-orders', '2', 'api/orders/list-orders')
+      // And the default branch in GitHub has the standing spec `api/orders/list-orders`
+      await steps.standingHeld('api/orders/list-orders')
+      // When the change `add-orders` is published `while open`
+      await steps.publishChangeAt('add-orders', 'while open')
+      // Then the delta spec `api/orders/list-orders` is titled with its path and names `openspec/specs/api/orders/list-orders/spec.md`
+      await steps.specNamesStanding('api/orders/list-orders', 'openspec/specs/api/orders/list-orders/spec.md')
+      // And that name is `a link`
+      await steps.standingSaid('a link')
+    })
+
+    // Line 184
+    test('the delta spec `orders/list-orders`, published `while open` with `orders/list-orders` on the default branch, says `a link`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` has `0` phase(s) and its only delta spec is `orders/list-orders`
+      await steps.changeWithPhases('add-orders', '0', 'orders/list-orders')
+      // And the default branch in GitHub has the standing spec `orders/list-orders`
+      await steps.standingHeld('orders/list-orders')
+      // When the change `add-orders` is published `while open`
+      await steps.publishChangeAt('add-orders', 'while open')
+      // Then the delta spec `orders/list-orders` is titled with its path and names `openspec/specs/orders/list-orders/spec.md`
+      await steps.specNamesStanding('orders/list-orders', 'openspec/specs/orders/list-orders/spec.md')
+      // And that name is `a link`
+      await steps.standingSaid('a link')
+    })
+
+    // Line 184
+    test('the delta spec `api/orders/list-orders`, published `while open` with `none` on the default branch, says `text, not in GitHub yet`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` has `2` phase(s) and its only delta spec is `api/orders/list-orders`
+      await steps.changeWithPhases('add-orders', '2', 'api/orders/list-orders')
+      // And the default branch in GitHub has the standing spec `none`
+      await steps.standingHeld('none')
+      // When the change `add-orders` is published `while open`
+      await steps.publishChangeAt('add-orders', 'while open')
+      // Then the delta spec `api/orders/list-orders` is titled with its path and names `openspec/specs/api/orders/list-orders/spec.md`
+      await steps.specNamesStanding('api/orders/list-orders', 'openspec/specs/api/orders/list-orders/spec.md')
+      // And that name is `text, not in GitHub yet`
+      await steps.standingSaid('text, not in GitHub yet')
+    })
+
+    // Line 184
+    test('the delta spec `api/orders/list-orders`, published `while open` with `web/orders/list-orders` on the default branch, says `text, not in GitHub yet`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` has `2` phase(s) and its only delta spec is `api/orders/list-orders`
+      await steps.changeWithPhases('add-orders', '2', 'api/orders/list-orders')
+      // And the default branch in GitHub has the standing spec `web/orders/list-orders`
+      await steps.standingHeld('web/orders/list-orders')
+      // When the change `add-orders` is published `while open`
+      await steps.publishChangeAt('add-orders', 'while open')
+      // Then the delta spec `api/orders/list-orders` is titled with its path and names `openspec/specs/api/orders/list-orders/spec.md`
+      await steps.specNamesStanding('api/orders/list-orders', 'openspec/specs/api/orders/list-orders/spec.md')
+      // And that name is `text, not in GitHub yet`
+      await steps.standingSaid('text, not in GitHub yet')
+    })
+
+    // Line 184
+    test('the delta spec `api/orders/list-orders`, published `as it is archived` with `none` on the default branch, says `a link`', async () => {
+      const steps = createSteps()
+
+      // Given the change `add-orders` has `2` phase(s) and its only delta spec is `api/orders/list-orders`
+      await steps.changeWithPhases('add-orders', '2', 'api/orders/list-orders')
+      // And the default branch in GitHub has the standing spec `none`
+      await steps.standingHeld('none')
+      // When the change `add-orders` is published `as it is archived`
+      await steps.publishChangeAt('add-orders', 'as it is archived')
+      // Then the delta spec `api/orders/list-orders` is titled with its path and names `openspec/specs/api/orders/list-orders/spec.md`
+      await steps.specNamesStanding('api/orders/list-orders', 'openspec/specs/api/orders/list-orders/spec.md')
+      // And that name is `a link`
+      await steps.standingSaid('a link')
     })
   })
 })

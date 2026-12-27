@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { expect } from "vitest";
 import "../../../plant.ts";
 import { ChangeIssuesValueObject } from "../../domain/value-objects/change-issues.value-object.ts";
+import { PublishArchivedArtifactsUseCase } from "../../application/use-cases/publish-archived-artifacts.use-case.ts";
 import { PublishArtifactsUseCase } from "../../application/use-cases/publish-artifacts.use-case.ts";
 import { PublishMergedArtifactsUseCase } from "../../application/use-cases/publish-merged-artifacts.use-case.ts";
 import { PlanningController } from "../../framework/controllers/planning.controller.ts";
@@ -39,6 +40,7 @@ export function createSteps() {
   let failure: unknown;
   let said: string[] = [];
   let unpushed: string[] = [];
+  let goesTo = { standing: "", line: "" };
   let linkedIn = "";
   let linked = "";
 
@@ -139,13 +141,6 @@ export function createSteps() {
       deltas = specs.split(", ").map(deltaSpec);
       seed();
     },
-    changeWithPhases(change: string, phases: string, spec: string): void {
-      name = change;
-      plan.phases = Number(phases);
-      plan.proves = spec;
-      deltas = [deltaSpec(spec)];
-      seed();
-    },
     artifactsLiveIn(place: string): void {
       expect(["GitHub", "the local folder"]).toContain(place);
       living = place;
@@ -184,6 +179,16 @@ export function createSteps() {
       repository.seedOthers(change, [{ path: file, url: `https://example.test/blob/abc/${file}`, committed: pushed, pushed }]);
       seed();
     },
+    changeWithPhases(change: string, phases: string, spec: string): void {
+      name = change;
+      plan.phases = Number(phases);
+      plan.proves = spec;
+      deltas = [deltaSpec(spec)];
+      seed();
+    },
+    standingHeld(held: string): void {
+      repository.standing = held === "none" ? [] : [`${held}/spec.md`];
+    },
 
     // Action
     async publishChange(change: string): Promise<void> {
@@ -196,6 +201,13 @@ export function createSteps() {
       expect(change).toBe(name);
       expect(["plainly", "as merged"]).toContain(how);
       await attempt(how === "as merged" ? publishMerged : publish);
+    },
+    async publishChangeAt(change: string, moment: string): Promise<void> {
+      expect(change).toBe(name);
+      expect(["while open", "as it is archived"]).toContain(moment);
+
+      if (moment === "while open") await publish.execute(change);
+      else await new PublishArchivedArtifactsUseCase(repository).execute(change, `2026-12-08-${change}`);
     },
 
     // Outcome
@@ -234,11 +246,6 @@ export function createSteps() {
     issueMarkedWithModules(marks: string): void {
       expect(failure).toBeUndefined();
       expect(planIssue().labels.filter((label) => label.startsWith("spec:")).join(", ") || "none").toBe(marks);
-    },
-    specLinksStanding(spec: string, standing: string): void {
-      const holder = issues().find((issue) => issue.body.includes(`<!-- factory:file ${specPath(spec)} `))!;
-      expect(holder.title).toBe(`Spec: ${spec}`);
-      expect(holder.body).toContain(`[${standing}](https://example.test/blob/main/${standing})`);
     },
     issuesWritten(plans: string, phaseIssues: string, specIssues: string): void {
       expect(failure).toBeUndefined();
@@ -310,6 +317,21 @@ export function createSteps() {
     },
     missingFromGithub(missing: string): void {
       expect(unpushed.join(", ") || "nothing").toBe(missing);
+    },
+    specNamesStanding(spec: string, standing: string): void {
+      const holder = issues().find((issue) => issue.body.includes(`<!-- factory:file ${specPath(spec)} `))!;
+      expect(holder.title).toBe(`Spec: ${spec}`);
+      expect(holder.body).toContain(standing);
+      goesTo = { standing, line: /^Goes to .*$/m.exec(holder.body)?.[0] ?? "" };
+    },
+    standingSaid(said: string): void {
+      const lines: Record<string, string> = {
+        "a link": `Goes to [${goesTo.standing}](https://example.test/blob/main/${goesTo.standing}).`,
+        "text, not in GitHub yet": `Goes to ${goesTo.standing}, not in GitHub yet.`,
+      };
+
+      expect(Object.keys(lines)).toContain(said);
+      expect(goesTo.line).toBe(lines[said]);
     },
   };
 }

@@ -39,6 +39,7 @@ export type IssueResponse = z.output<typeof IssueResponseSchema>;
 
 export const IssuePageResponseSchema = z.array(z.unknown());
 export const RepositoryResponseSchema = z.object({ html_url: z.string(), default_branch: z.string() });
+export const TreeResponseSchema = z.object({ tree: z.array(z.object({ path: z.string(), type: z.string() })) });
 export type RepositoryResponse = z.output<typeof RepositoryResponseSchema>;
 
 export interface GithubIssuesAdapterInterface {
@@ -55,4 +56,6 @@ export interface GithubIssuesAdapterInterface {
   fileAt(path: string): Promise<{ url: string; committed: boolean; pushed: boolean }>;
   /** The address of a path of the project on its default branch. */
   standingUrl(path: string): Promise<string>;
+  /** The standing specs of the default branch, as GitHub has them, by their path under openspec/specs/. */
+  listStanding(): Promise<string[]>;
 }

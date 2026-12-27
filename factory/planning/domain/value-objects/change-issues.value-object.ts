@@ -253,7 +253,7 @@ export class ChangeIssuesValueObject {
         title: plan.titles[index]!.slice(0, TITLE_LIMIT),
         body: `${slice(PLAN, first + sections.length + index, text)}${NOTE}`,
       })),
-      ...specs.map(({ path, text }) => ChangeIssuesValueObject.deltaSpec(path, slice(path, 1, text), `${addresses.files}/openspec/specs`)),
+      ...specs.map(({ path, text }) => ChangeIssuesValueObject.deltaSpec(path, slice(path, 1, text), addresses, origin !== undefined)),
     ];
 
     const body = [
@@ -291,17 +291,24 @@ export class ChangeIssuesValueObject {
     return `${ChangeIssuesValueObject.note(`\n<details><summary>${label}</summary>\n`)}${content}${ChangeIssuesValueObject.note("\n</details>\n")}`;
   }
 
-  /** A delta spec alone in its issue: the standing spec it goes to, then its text. */
-  private static deltaSpec(path: string, slice: string, standing: string): IssueTextParams {
+  /**
+   * A delta spec alone in its issue: the standing spec it goes to, then its text. The merge of an archived change takes the spec to its
+   * place and nobody publishes it again, so its link is written before it opens.
+   */
+  private static deltaSpec(path: string, slice: string, addresses: SurroundingsParams["addresses"], archived: boolean): IssueTextParams {
     const goesTo = path.slice(SPECS.length);
     const name = goesTo.endsWith(SPEC_FILE) ? goesTo.slice(0, -SPEC_FILE.length) : goesTo;
-    const link = ChangeIssuesValueObject.note(`\nGoes to [openspec/specs/${goesTo}](${standing}/${encodeURI(goesTo)}).\n`);
+    const standing = `openspec/specs/${goesTo}`;
+
+    const place = archived || addresses.standing.includes(goesTo)
+      ? `[${standing}](${addresses.files}/${encodeURI(standing)})`
+      : `${standing}, not in GitHub yet`;
 
     return {
       phase: null,
       spec: path,
       title: `Spec: ${name}`.slice(0, TITLE_LIMIT),
-      body: `${link}${slice}${NOTE}`,
+      body: `${ChangeIssuesValueObject.note(`\nGoes to ${place}.\n`)}${slice}${NOTE}`,
     };
   }
 

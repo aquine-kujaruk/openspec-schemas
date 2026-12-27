@@ -8,4 +8,6 @@ export interface ReadingArtifactAdapterInterface {
   listDeltaSpecs(plan: string): Promise<string[]>;
   piecePath(source: string, phase?: number): string;
   writePiece(path: string, text: string): Promise<void>;
+  /** Copies a file of the project as it is; nothing when there is none or it is outside the project. */
+  copyFile(path: string, copy: string): Promise<void>;
 }

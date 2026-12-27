@@ -28,6 +28,8 @@ class InMemoryReadingArtifactAdapter implements ReadingArtifactAdapterInterface 
 
   async writePiece(path: string, text: string) { this.written.set(path, text); }
 
+  async copyFile(path: string, copy: string) { this.written.set(copy, `the file ${path}`); }
+
   async readCopy(path: string) { return this.written.has(`${path}.source`) ? { fingerprint: this.written.get(`${path}.source`) } : null; }
 
   async recordFingerprint(path: string, fingerprint: string) { this.written.set(`${path}.source`, fingerprint); }
@@ -78,6 +80,16 @@ describe("the reading artifact repository", () => {
     await repository.writePiece(repository.piecePath(PLAN, 2), "### Phase 2: Step 2\n");
 
     expect(files.written.get(`/tmp/factory-reading/pieces/${PLAN}#2`)).toBe("### Phase 2: Step 2\n");
+  });
+
+  it("hands a picture over to the place of its copy", async () => {
+    const files = resource();
+    const repository = new ReadingArtifactRepositoryImplementation(files);
+    const picture = "openspec/changes/add-orders/spikes/orders.png";
+
+    await repository.placePicture(picture, repository.readingPath("es", picture));
+
+    expect(files.written.get(`/tmp/factory-reading/es/${picture}`)).toBe(`the file ${picture}`);
   });
 
   it("keeps what a copy was written from, and knows a copy that is missing", async () => {

@@ -1,6 +1,7 @@
 import type { ReadingArtifactRepositoryInterface } from "../repository-interfaces/reading-artifact.repository-interface.ts";
 import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
 import { ReadingCopyService } from "../../domain/services/reading-copy.service.ts";
+import { PieceLinksValueObject } from "../../domain/value-objects/piece-links.value-object.ts";
 import { PlanPiecesValueObject } from "../../domain/value-objects/plan-pieces.value-object.ts";
 
 type Reading = { source: string; copy: string; fresh: boolean } | { source: string; asIs: true };
@@ -37,7 +38,7 @@ export class MakeReadingCopiesUseCase {
     const pieces = new Map<string, Piece>();
 
     for (const source of sources) {
-      for (const piece of source.plan ? await this.piecesOf(source.source, source.plan) : [source])
+      for (const piece of source.plan ? await this.piecesOf(source.source, source.plan, language) : [source])
         if (!pieces.has(piece.source)) pieces.set(piece.source, piece);
     }
 
@@ -63,8 +64,8 @@ export class MakeReadingCopiesUseCase {
     return copies;
   }
 
-  /** Writes what the plan says outside its phases and what each phase says, and names them with the delta specs of its change. */
-  private async piecesOf(plan: string, cut: PlanPiecesValueObject): Promise<Piece[]> {
+  /** Writes what the plan says outside its phases and what each phase says, puts its pictures beside their copies, and names them with the delta specs of its change. */
+  private async piecesOf(plan: string, cut: PlanPiecesValueObject, language: string): Promise<Piece[]> {
     const specs = await this.artifacts.listDeltaSpecs(plan);
 
     const titles = cut.titles;
@@ -78,8 +79,22 @@ export class MakeReadingCopiesUseCase {
       specs: specs.map((spec) => this.policy.linkTo(plan, spec)),
     });
 
-    const texts = [{ source: this.artifacts.piecePath(plan), shown: plan, text: own }, ...phases];
-    await Promise.all(texts.map(({ source, text }) => this.artifacts.writePiece(source, text)));
+    const beside = (shown: string) => this.policy.linkTo(plan, shown).path;
+
+    const links = new PieceLinksValueObject({
+      plan: { path: beside(plan), text: own },
+      phases: phases.map(({ shown, text }) => ({ path: beside(shown), text })),
+    });
+
+    const texts = [{ source: this.artifacts.piecePath(plan), shown: plan }, ...phases]
+      .map(({ source, shown }) => ({ source, shown, text: links.linked(beside(shown)) }));
+
+    const pictures = links.pictures.map((picture) => this.policy.besidePlan(plan, picture));
+
+    await Promise.all([
+      ...texts.map(({ source, text }) => this.artifacts.writePiece(source, text)),
+      ...pictures.map((picture) => this.artifacts.placePicture(picture, this.artifacts.readingPath(language, picture))),
+    ]);
 
     return [
       ...texts.map(({ source, shown, text }) => ({ source, shown, fingerprint: ChangeFilesValueObject.fingerprintOf(text) })),

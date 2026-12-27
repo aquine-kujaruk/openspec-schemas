@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import type { ReadingArtifactAdapterInterface } from "../adapter-interfaces/reading-artifact.adapter-interface.ts";
@@ -12,7 +12,7 @@ const fileSystem = new FileSystemAdapter();
 
 const environment = new EnvironmentAdapter();
 
-const { existsSync, globSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } = fileSystem;
+const { cpSync, existsSync, globSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } = fileSystem;
 
 const fingerprint = (text: string | Buffer) => createHash("sha256").update(text).digest("hex");
 
@@ -62,13 +62,16 @@ export class ReadingArtifactAdapter implements ReadingArtifactAdapterInterface {
     return join(tmpdir(), "factory-reading", "pieces", this.project, phase === undefined ? source : source.replace(/\.md$/, `.phase-${phase}.md`));
   }
 
-  /** Runs of the command may share a checkout, so nobody reads a piece half written: it is written beside its place, then moved there. */
   async writePiece(path: string, text: string) {
-    const draft = `${path}.${randomUUID()}.part`;
+    this.placed(path, (draft) => writeFileSync(draft, text));
+  }
 
-    mkdirSync(dirname(path), { recursive: true });
-    writeFileSync(draft, text);
-    renameSync(draft, path);
+  async copyFile(path: string, copy: string) {
+    const file = join(this.root, path);
+    const place = relative(this.root, file);
+    if (place.startsWith("..") || isAbsolute(place) || !existsSync(file) || !statSync(file).isFile()) return;
+
+    this.placed(copy, (draft) => cpSync(file, draft, { dereference: true }));
   }
 
   async readCopy(path: string) {
@@ -81,6 +84,15 @@ export class ReadingArtifactAdapter implements ReadingArtifactAdapterInterface {
   async recordFingerprint(path: string, hash: string) {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(`${path}.source`, `${hash}\n`);
+  }
+
+  /** Runs of the command may share a checkout, so nobody reads a file half written: it is written beside its place, then moved there. */
+  private placed(path: string, write: (draft: string) => void): void {
+    const draft = `${path}.${randomUUID()}.part`;
+
+    mkdirSync(dirname(path), { recursive: true });
+    write(draft);
+    renameSync(draft, path);
   }
 
   /** The folder of this project under the temporary one: its name, and its place on the machine so two checkouts of one name stay apart. */

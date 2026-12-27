@@ -47,6 +47,20 @@ export class PlanPiecesValueObject {
     return [...text.matchAll(LITERAL)];
   }
 
+  /** The text with each thing it shows as written edited, given what stands since the one before. */
+  static edited(text: string, edit: (literal: string, before: string) => string): string {
+    let result = "";
+    let read = 0;
+
+    for (const literal of PlanPiecesValueObject.literalsOf(text)) {
+      const before = text.slice(read, literal.index);
+      result += before + edit(literal[0], before);
+      read = literal.index + literal[0].length;
+    }
+
+    return result + text.slice(read);
+  }
+
   /** The headings of a text, as they are written. */
   static headingsOf(text: string): string[] {
     return [...PlanPiecesValueObject.masked(text).matchAll(/^(#{1,6} )[^\n]*$/gm)]

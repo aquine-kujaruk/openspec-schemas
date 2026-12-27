@@ -24,7 +24,7 @@ const files = (text: string, specs: string[] = []): File[] => [
 
 const sorted = (list: File[]) => [...list].sort((left, right) => left.path.localeCompare(right.path));
 
-const ADDRESSES = { files: "https://example.test/blob/main", issues: "https://example.test/issues", plans: { "pay-orders": 12 } };
+const ADDRESSES = { files: "https://example.test/blob/main", issues: "https://example.test/issues", plans: { "pay-orders": 12 }, standing: [] as string[] };
 
 const roundTrip = (change: string, given: File[], others: { path: string; url: string; committed: boolean; pushed: boolean }[] = [], origin?: string) => {
   const published = ChangeIssuesValueObject.fromFiles(change, given, { addresses: ADDRESSES, others, origin });
@@ -114,6 +114,19 @@ describe("the issues of a change", () => {
     const given = files(plan([phase(1)]));
     expect(roundTrip("add-orders", given, [PICTURE, DRAFT]).missing).toEqual([DRAFT.path]);
     expect(ChangeIssuesValueObject.fromArchived("add-orders", given, { addresses: ADDRESSES, others: [DRAFT], origin: "2026-12-08-add-orders" }).missing).toEqual([]);
+  });
+
+  it.each([
+    ["links the standing spec the default branch has", ["orders/list-orders/spec.md"], undefined, true],
+    ["names the one it does not have yet", ["orders/cancel-order/spec.md"], undefined, false],
+    ["links the one the merge of an archived change takes there", [], "2026-12-08-add-orders", true],
+  ])("%s", (_title, standing, origin, linked) => {
+    const given = files(plan([phase(1)]), ["orders/list-orders"]);
+    const { issues } = ChangeIssuesValueObject.fromFiles("add-orders", given, { addresses: { ...ADDRESSES, standing }, origin });
+    const path = "openspec/specs/orders/list-orders/spec.md";
+
+    expect(issues.at(-1)!.body).toContain(linked ? `\nGoes to [${path}](${ADDRESSES.files}/${path}).\n` : `\nGoes to ${path}, not in GitHub yet.\n`);
+    expect(sorted(ChangeIssuesValueObject.fromIssues(issues).files)).toEqual(sorted(given));
   });
 
   it("knows the other changes its files link", () => {

@@ -46,6 +46,8 @@ class InMemoryGithubIssuesAdapter implements GithubIssuesAdapterInterface {
 
   async fileAt(path: string) { return { url: `https://example.test/${path}`, committed: true, pushed: true }; }
 
+  async listStanding() { return ["orders/list-orders/spec.md"]; }
+
   async standingUrl(path: string) { return ["https://example.test/main", path].filter(Boolean).join("/"); }
 }
 
@@ -96,7 +98,7 @@ describe("the plan issues repository", () => {
     ]);
 
     expect(await repository(github).getAddresses(["pay-orders", "ship-orders", "drop-orders", "talk-orders"])).toEqual({
-      files: "https://example.test/main", issues: "https://example.test/issues", plans: { "pay-orders": 11, "ship-orders": 13 },
+      files: "https://example.test/main", issues: "https://example.test/issues", plans: { "pay-orders": 11, "ship-orders": 13 }, standing: ["orders/list-orders/spec.md"],
     });
   });
 
@@ -157,7 +159,7 @@ describe("the plan issues repository", () => {
     const { issues } = ChangeIssuesValueObject.fromFiles("add-orders", [
       { path: "plan.md", text: "# Add orders\n\n## Phases\n\n### Phase 1: One\n" },
       { path: "specs/orders/list-orders/spec.md", text: "## ADDED Requirements\n" },
-    ], { addresses: { files: "https://example.test/main", issues: "https://example.test/issues", plans: {} } });
+    ], { addresses: { files: "https://example.test/main", issues: "https://example.test/issues", plans: {}, standing: [] } });
 
     const answered = (body: string) => IssueResponseSchema.parse({
       number: 1, id: 10, title: "x", body, state: "open", labels: [], created_at: "2026-12-07T10:00:00Z",

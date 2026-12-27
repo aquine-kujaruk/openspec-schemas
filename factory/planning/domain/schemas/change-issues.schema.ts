@@ -8,8 +8,15 @@ const ChangeFileSchema = z.object({ path: z.string().regex(FILE), text: z.string
 const IssueTextSchema = z.object({ phase: z.number().int().positive().nullable(), spec: z.string().nullable(), title: z.string(), body: z.string() });
 const PublishedIssueSchema = IssueTextSchema.extend({ number: z.number().int(), id: z.number().int(), open: z.boolean(), labels: z.array(z.string()) });
 
-// Where links lead: the files of the default branch, the issues, and the number of the plan each linked change has.
-const AddressesSchema = z.object({ files: z.string(), issues: z.string(), plans: z.record(z.string(), z.number().int()) });
+// Where links lead: the files of the default branch, the issues, the number of the plan each linked change has, and the standing specs
+// the default branch has in GitHub, by their path under openspec/specs/.
+const AddressesSchema = z.object({
+  files: z.string(),
+  issues: z.string(),
+  plans: z.record(z.string(), z.number().int()),
+  standing: z.array(z.string()),
+});
+
 // A file of a change that no issue holds: its address, whether a commit holds it as it is and whether GitHub has that commit.
 const OtherFileSchema = z.object({ path: z.string(), url: z.string(), committed: z.boolean(), pushed: z.boolean() });
 // What an issue says besides its files: `origin` is the name the change was archived under.
