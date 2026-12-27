@@ -1,5 +1,5 @@
 name: fullstack
-version: 5.8.1
+version: 5.8.2
 description: The factory's phases over the clean-backend, clean-react and spec-plan schemas
 targets:
   - claude
