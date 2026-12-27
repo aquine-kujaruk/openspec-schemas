@@ -69,12 +69,11 @@ export function installWorkspaceTool(root: string) {
   chmodSync(command, 0o755);
 }
 
-/** Copies a project to another folder with what it keeps, as a fresh installation leaves it there: no notes of the test runner, and launchers that name the new folder. */
+/** Copies a project to another folder with what it keeps, as a fresh installation leaves it there: with launchers that name the new folder. */
 export function copyToAnotherFolder(root: string): string {
   const copy = mkdtempSync(join(tmpdir(), "factory-module-packages-"));
   onTestFinished(() => rmSync(copy, { force: true, recursive: true }));
   cpSync(root, copy, { recursive: true, verbatimSymlinks: true });
-  rmSync(join(copy, "node_modules/.vitest-cache"), { force: true, recursive: true });
   appendFileSync(join(copy, "node_modules/.bin/factory"), `# cmd-shim-target=${copy}\n`);
 
   return copy;

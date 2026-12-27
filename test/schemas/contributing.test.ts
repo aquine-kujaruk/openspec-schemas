@@ -76,6 +76,10 @@ describe("working on the factory repository", () => {
     expect(checks!.dependsOn).toEqual([...Object.keys(groups), ...contexts.map((name) => `${name}#check`)]);
   });
 
+  it("runs its checks at once without the notes the test runner shares between them, which it empties after an installation", () => {
+    expect((vitestConfig as { test: { fsModuleCache?: boolean } }).test.fsModuleCache).toBe(false);
+  });
+
   // Decision an-installed-release-voids-no-check.
   it("leaves what installing a release commits out of every kept check, except the one of the whole repository", async () => {
     const script = readFileSync(join(PACKAGE_ROOT, ".github/scripts/install-release.sh"), "utf8");

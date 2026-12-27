@@ -78,6 +78,8 @@ export default defineConfig({
     globalSetup: ["tools/temporary-folder.ts"],
     setupFiles: ["tools/test-setup.ts"],
     environment: "node",
+    // Runs share these notes and the first one empties them after an installation, while the other checks use them.
+    fsModuleCache: false,
     testTimeout: 120_000,
     hookTimeout: 120_000,
     projects: [

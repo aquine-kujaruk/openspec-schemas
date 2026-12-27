@@ -81,9 +81,6 @@ export function createSteps() {
         "an edit of a source of billing": () => appendFileSync(pathOf("billing", INVOICE_ENTITY), "\n// edited\n"),
         "the opening of a change": () => project.write("openspec/changes/new-items/specs/api/orders/list-items/spec.md", "# List items\n"),
         "a copy to another folder": () => {
-          // The test runner reads its own notes from the second run on, and only then could the check count them.
-          appendFileSync(pathOf("billing", INVOICE_ENTITY), "\n// edited\n");
-          expect(runModuleCheck(project.root, "billing").status).toBe(0);
           project = { ...project, root: copyToAnotherFolder(project.root) };
         },
       };
