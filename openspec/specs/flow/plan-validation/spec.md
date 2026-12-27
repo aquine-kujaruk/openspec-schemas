@@ -1062,3 +1062,85 @@ Validation SHALL NOT ask the decision model about the task that closes a phase, 
   | configured | a task of the last phase       | does the text explain                                |
   | configured | the closing task of a phase    | nothing                                              |
   | configured | a task marked @unchanged       | nothing                                              |
+
+### Requirement: A hidden tag is read like a visible one
+
+From the plan [2026-12-27-phases-breathe](https://github.com/aquine-kujaruk/openspec-schemas/issues/529). <!-- @origin:2026-12-27-phases-breathe @by:person -->
+
+Validation SHALL read the tags of an HTML comment that holds only tags as if they were in sight, wherever a plan or a delta spec carries a tag. A comment that holds anything else SHALL give no tag.
+
+#### Scenario Outline: a `<carrier>` that writes its tags `<written>` is reported `<readiness>`
+
+- **GIVEN** a ready change whose `<carrier>` writes its tags `<written>` <!-- carrierWritesTags -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | carrier               | written                       | readiness |
+  | --------------------- | ----------------------------- | --------- |
+  | architecture decision | in a comment                  | ready     |
+  | architecture decision | in sight                      | ready     |
+  | architecture decision | in a comment with other words | not ready |
+  | procedure             | in a comment                  | ready     |
+  | procedure             | in a comment with other words | not ready |
+  | added requirement     | in a comment                  | ready     |
+  | added requirement     | in a comment with other words | not ready |
+  | sentence that makes a large change one | in a comment | ready     |
+  | sentence that makes a large change one | in a comment with other words | not ready |
+
+### Requirement: A new plan shows no tag
+
+From the plan [2026-12-27-phases-breathe](https://github.com/aquine-kujaruk/openspec-schemas/issues/529). <!-- @origin:2026-12-27-phases-breathe @by:person -->
+
+Validation SHALL report a change as not ready when its plan was created on 2026-12-28 or later and the plan or a delta spec has a tag in sight. A tag named inside a code span or a block of code, or on the line above a requirement the spec removes, SHALL NOT count. A plan created before that day SHALL be left as it is.
+
+#### Scenario Outline: a plan created on `<created>` with a tag `<written>` in `<place>` is reported `<readiness>`
+
+- **GIVEN** a ready change whose plan was created on `<created>` <!-- planCreatedOn -->
+- **AND** it has a tag `<written>` in `<place>` <!-- tagWrittenIn -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | created    | written        | place                     | readiness |
+  | ---------- | -------------- | ------------------------- | --------- |
+  | 2026-12-28 | in sight       | an architecture decision  | not ready |
+  | 2026-12-28 | in a comment   | an architecture decision  | ready     |
+  | 2026-12-28 | in sight       | a sentence of the plan    | not ready |
+  | 2026-12-28 | in a comment   | a sentence of the plan    | ready     |
+  | 2026-12-28 | in a code span | a sentence of the plan    | ready     |
+  | 2026-12-28 | in sight       | a requirement             | not ready |
+  | 2026-12-28 | in a comment   | a requirement             | ready     |
+  | 2026-12-28 | in sight       | the line above a removed requirement | ready |
+  | 2026-12-27 | in sight       | an architecture decision  | ready     |
+  | 2026-12-27 | in sight       | a requirement             | ready     |
+
+### Requirement: A phase of a new plan comes in short pieces
+
+From the plan [2026-12-27-phases-breathe](https://github.com/aquine-kujaruk/openspec-schemas/issues/529). <!-- @origin:2026-12-27-phases-breathe @by:person -->
+
+Validation SHALL report a change as not ready when its plan was created on 2026-12-28 or later and a phase has a paragraph of more than 80 words, or a task or an item of a list of more than 50. The address of a link, a tag, a table and a block of code SHALL NOT count. A plan created before that day SHALL be left as it is.
+
+#### Scenario Outline: a plan created on `<created>` with a `<piece>` of `<words>` words in a phase is reported `<readiness>`
+
+- **GIVEN** a ready change whose plan was created on `<created>` <!-- planCreatedOn -->
+- **AND** a phase of it has a `<piece>` of `<words>` words <!-- phasePieceOfWords -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | created    | piece               | words | readiness |
+  | ---------- | ------------------- | ----- | --------- |
+  | 2026-12-28 | paragraph           | 80    | ready     |
+  | 2026-12-28 | paragraph           | 81    | not ready |
+  | 2026-12-28 | paragraph of several lines | 81 | not ready |
+  | 2026-12-28 | task                | 50    | ready     |
+  | 2026-12-28 | task                | 51    | not ready |
+  | 2026-12-28 | item of a list      | 51    | not ready |
+  | 2026-12-28 | step of a procedure | 51    | not ready |
+  | 2026-12-28 | block of code       | 81    | ready     |
+  | 2026-12-28 | table               | 81    | ready     |
+  | 2026-12-27 | paragraph           | 81    | ready     |

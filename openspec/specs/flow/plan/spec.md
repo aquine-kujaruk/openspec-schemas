@@ -1095,3 +1095,26 @@ Before it opens a change or writes an artifact, the plan phase SHALL count the s
   | ---------------- | -------------------------------------------------------------------------- |
   | not yet approved | splitting it into linked changes, or saying in the plan what makes it one  |
   | already approved | saying in the plan what makes it one                                       |
+
+### Requirement: A phase is laid out to be read
+
+From the plan [2026-12-27-phases-breathe](https://github.com/aquine-kujaruk/openspec-schemas/issues/529). <!-- @origin:2026-12-27-phases-breathe @by:person -->
+
+The plan instruction SHALL tell the agent to lay out a phase in short pieces, each with one idea, and to hide every tag in an HTML comment that holds only tags. It SHALL keep each thing beside the task that uses it.
+
+#### Scenario Outline: the plan instruction lays out `<content>` as `<layout>`
+
+- **GIVEN** each schema the package builds <!-- eachBuiltSchema -->
+- **WHEN** the plan's instruction is read <!-- readPlanInstruction -->
+- **THEN** it lays out `<content>` as `<layout>` <!-- instructionLaysOut -->
+
+##### Examples:
+
+  | content                          | layout                                                 |
+  | -------------------------------- | ------------------------------------------------------ |
+  | a step of the phase              | a heading that says what it leaves working             |
+  | an idea                          | a paragraph of 80 words at most                        |
+  | a command and what it answered   | a block of its own                                     |
+  | several measures or facts alike  | a table or a list beside the task that uses them       |
+  | a task                           | one line of 50 words at most, with its reason above it |
+  | a tag                            | a comment that holds only tags                         |
