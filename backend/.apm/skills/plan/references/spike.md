@@ -36,4 +36,4 @@ Whoever approves a screen may be on a phone, and GitHub shows an HTML page as it
 
 ## Done
 
-The spike is done when it opens by double click, states its question, paints every state its journeys reach, and the screen's block names it with `@spike:spikes/<name>.html` and embeds its picture.
+The spike is done when it opens by double click, states its question, paints every state its journeys reach, and the screen's block names it with `@spike:spikes/<name>.html`, hidden in the comment of its tags, links it and embeds its picture.
