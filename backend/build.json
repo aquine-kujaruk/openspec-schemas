@@ -1,6 +1,6 @@
 {
   "package": "backend",
-  "version": "5.8.2",
+  "version": "5.8.3",
   "agents": [
     "claude",
     "codex"
@@ -44,7 +44,7 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-5.8.2.tgz",
+  "command": "factory-5.8.3.tgz",
   "resources": {
     "docs/upgrading.md": "5730406ee1428602793612274120afa55ea7ca3f5c1457573f11bd298c158802",
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "ac432c4481051e8965bf61ad7451517a942d85bdd473d45e983c138ff368934f",
@@ -116,7 +116,7 @@
     "factory/engineering/domain/schemas/process.schema.ts": "a9a65fc8a2576fe55d95120af3e7d9ca6995823715b67dc7a290fd03c56a00ee",
     "factory/engineering/domain/schemas/standard.schema.ts": "e9a26b18dc3a7b476430b1adfdf7a9be3362c90c453a5d7fa635e63fea9a35ce",
     "factory/engineering/domain/schemas/work-center.schema.ts": "30e451373c030cd107925453c14a15e6f0cec31f6625544bc29079792823340d",
-    "factory/engineering/domain/value-objects/module-package.value-object.ts": "ce504eaae0de587146eafda7d1ba184b593f0c0f88d157472f2dea5159bf9993",
+    "factory/engineering/domain/value-objects/module-package.value-object.ts": "8078e2d64bebfa41368e27a359246b9f7a1f20453c730784b092c0936b94c35b",
     "factory/engineering/domain/value-objects/part.value-object.ts": "0713b5b6312be238de5376b2f7ab272bcda5d9f473ee037656307b5f304b7a86",
     "factory/engineering/domain/value-objects/standard.value-object.ts": "c62254152e4caba60c05cd41b8677425dabc78b9db6b9f25da530dd06c9c6d63",
     "factory/engineering/domain/value-objects/work-center.value-object.ts": "e17bd429046c6ce661576585a3c25db816dc3baf76a35fb4a08a44a7bed24051",
@@ -218,7 +218,7 @@
     "factory/inspection/infrastructure/adapters/architecture-samples.adapter.ts": "bdfd8590ce2e5620a1e1ee3fae0fb2dd70f01567487034c305c7c560ac1070de",
     "factory/inspection/infrastructure/adapters/drawing-projection.adapter.ts": "8fbc8c3809a9e3dcb7e64b7cc99beba245752b80a63f5de11ec31fdfaf494014",
     "factory/inspection/infrastructure/adapters/final-inspection.adapter.ts": "0a1bcb2f576e87ed26e830e03ec9a4388e006d82bc942a3ca4dd4020ab7f2ac1",
-    "factory/inspection/infrastructure/adapters/gauge-run.adapter.ts": "45b45a41e1f726c1e476958d77defaaa041465e31154375596e01a9e5cf14a84",
+    "factory/inspection/infrastructure/adapters/gauge-run.adapter.ts": "c49901bd6df96b2303cc1a73a508a96150d467ccaaa449836ca58ffcfc4c49e6",
     "factory/inspection/infrastructure/adapters/gherkin.adapter.ts": "c87ade8cc090c44c3722435bc7de3dbbaa21c29a632f844aa589ca3095d3da79",
     "factory/inspection/infrastructure/adapters/lint.adapter.ts": "ff7d95301e3652124748d96b753d6482e762f11796a5526e9ec691b2f71fa04b",
     "factory/inspection/infrastructure/adapters/quality-certificate-file.adapter.ts": "bff62ca6d0b9ed32a86c3b8f6943b318cbecb74a8e877a6f4c12b23b33481c5e",
@@ -382,7 +382,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "574e82f9f1361734f6b02bc72e0305fd956ac24785c38280f5f3a09369954da5",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "c64d48b20f9581fa7dd853e7bd620e02d65265665baa31f8d3e9e393d4edc4f2",
+    "package.json": "b5b7e9c5e2e72ecddaab87ff1b22ff5d4b4f727d8a8b6d91d49529bf626f5a3a",
     "packages/backend.ts": "d99f6a3a3b27bf544e96c321ce852853a249c03c8853df9688da1ed4ea58b43a",
     "schemas/clean-backend/schema.ts": "cf3368f76231dfa6227877229ccf19d7faa03609d4cb2ad8bcb9040514ca16dd",
     "schemas/clean-backend/workstreams/backend-framework/controllers.rules.ts": "d0ecb02735e7f1e891c9119fec320c94bb4cdfd0a32bb9057f1e0753eafd3e7e",
