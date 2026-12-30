@@ -2,6 +2,22 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Interaction state lives in a reducer
+
+In a web product, what is on its way, what failed and what was lost is now decided by a reducer: a pure function, `transition(state, event)`, in a new folder, `framework/reducers`. It returns the next state and the effects it asks for. The store of that reducer only dispatches, a mutation is a plain function that runs one effect and dispatches what happened, and nothing reads the state of a mutation from React Query.
+
+This breaks the usual form of a client. After the update, `factory line check` reports every mutation that is a hook, every controller that imports one or imports anything of React Query, and every query that reads the state of mutations. The rules that report them are `mutation-runs-an-effect`, `mutation-state-lives-in-reducers`, `query-bridges-use-case`, `one-hook-per-file` and `controller-reaches-core-through-queries`; `reducer-is-pure` and `store-only-dispatches` hold the new files. A project with no web product has nothing to do, and neither has a store that holds only what the person does on a page, a query, a view-model, a page or the core.
+
+Adapt the files in one change of the project, one module at a time. The section `## reference` of `framework.examples.md`, in the skill of `react-framework`, pays an invoice this way.
+
+1. For each interaction that writes, write `framework/reducers/<interaction>.reducer.ts`: its events, its effects and `transition`. Move there what the controller decided with effects and flags.
+2. Write its store, `framework/stores/<interaction>.store.ts`, which sets what `transition` returns, offers only `dispatch` and exports `run<Interaction>With`.
+3. Turn each `use<Name>Mutation` into `<name>Mutation(client)`, with no hook: it runs the use case, invalidates the same keys as before and dispatches the outcome.
+4. In the entry, call `run<Interaction>With(<name>Mutation(queryClient))` once, before the first render.
+5. In each controller, read what is pending and what failed from that store, and dispatch an event where it called `mutate`.
+6. Replace each reader of `useMutationState` or `useIsMutating` with the store of the reducer.
+7. Run `pnpm exec factory line check --workstream react-framework` and `pnpm exec factory gauge run e2e`.
+
 ## Only Claude
 
 The package installs for Claude Code alone. The installer has no `--agents`, setup writes no section in `AGENTS.md`, and `equipment inspect` reports as `drift`, under «a retired agent», each thing an earlier release left for Codex; it ends with status 1 until none is left. The end-to-end steps of a web product run on Claude Code, through `@agentclientprotocol/claude-agent-acp`: setup reports it as `missing` until the project declares it, and also an `e2e.config.ts` that imports `codex`. What the project wrote itself, in `AGENTS.md`, `.codex` or `.agents/skills`, stays as it is.
