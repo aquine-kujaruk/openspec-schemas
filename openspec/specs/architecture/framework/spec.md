@@ -11,9 +11,9 @@ Every rule is verified against the cases in `schemas/<schema>/workstreams/<works
 
 ### Requirement: framework-vocabulary · framework is a closed vocabulary
 
-[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+From the plan [2026-12-30-interaction-state-in-a-reducer](https://github.com/aquine-kujaruk/openspec-schemas/issues/537). <!-- @origin:2026-12-30-interaction-state-in-a-reducer @by:agent -->
 
-The framework SHALL contain only the folders `ui`, `controllers`, `queries`, `mutations`, `view-models`, `stores` and `bridges`, with files `*.controller.ts`, `*.query.ts`, `*.mutation.ts`, `*.view-model.ts`, `*.store.ts` and `*.bridge.tsx`; `ui` holds pages and components, `.tsx` files without a single suffix. A reusable hook is a controller.
+The framework SHALL contain only the folders `ui`, `controllers`, `queries`, `mutations`, `view-models`, `reducers`, `stores` and `bridges`, with files `*.controller.ts`, `*.query.ts`, `*.mutation.ts`, `*.view-model.ts`, `*.reducer.ts`, `*.store.ts` and `*.bridge.tsx`; `ui` holds pages and components, `.tsx` files without a single suffix. A reusable hook is a controller.
 
 #### Scenario Outline: `<example>` breaks framework-vocabulary
 
@@ -28,12 +28,13 @@ The framework SHALL contain only the folders `ui`, `controllers`, `queries`, `mu
   | folder-outside-vocabulary | framework-vocabulary |
   | wrong-suffix              | framework-vocabulary |
   | controller-inside-ui      | framework-vocabulary |
+  | reducer-inside-stores     | framework-vocabulary |
 
 ### Requirement: query-bridges-use-case · framework queries and mutations bridge a use case
 
-`@by:person` [`@origin:2026-11-28-change-control-review-fixes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/185)
+From the plan [2026-12-30-interaction-state-in-a-reducer](https://github.com/aquine-kujaruk/openspec-schemas/issues/537). <!-- @origin:2026-12-30-interaction-state-in-a-reducer @by:person -->
 
-Every file in `queries` or `mutations` SHALL do `new XUseCase(new XRepositoryImplementation(xAdapter))`, with `xAdapter` an adapter-interface-typed instance an adapter file exports, and call `useQuery` or `useMutation`, or be a React Query state reader (`useMutationState`, `useIsMutating`, `useIsFetching`) without any `new`. It SHALL NOT do `new XAdapter(`: the hook is the composition root, the adapter file decides which backend answers in each environment, and there is no container.
+Every file in `queries` or `mutations` SHALL do `new XUseCase(new XRepositoryImplementation(xAdapter))`, with `xAdapter` an adapter-interface-typed instance an adapter file exports. A file in `queries` SHALL call `useQuery`. A file in `mutations` SHALL call no hook of React Query: it runs the effect a reducer asked for and gives the store what the use case answered. It SHALL NOT do `new XAdapter(`: the file is the composition root, the adapter file decides which backend answers in each environment, and there is no container.
 
 #### Scenario Outline: `<example>` breaks query-bridges-use-case
 
@@ -48,12 +49,13 @@ Every file in `queries` or `mutations` SHALL do `new XUseCase(new XRepositoryImp
   | news-an-adapter             | query-bridges-use-case |
   | no-use-case                 | query-bridges-use-case |
   | imports-repository-instance | query-bridges-use-case |
+  | mutation-is-a-hook          | query-bridges-use-case |
 
 ### Requirement: one-hook-per-file · framework hooks live one per file, named after the hook
 
-[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+From the plan [2026-12-30-interaction-state-in-a-reducer](https://github.com/aquine-kujaruk/openspec-schemas/issues/537). <!-- @origin:2026-12-30-interaction-state-in-a-reducer @by:agent -->
 
-Every file in `queries` or `mutations` SHALL export exactly one hook `use<Name>Query` or `use<Name>Mutation`, and SHALL be named `<name>.query.ts` or `<name>.mutation.ts` with `<name>` in kebab case (`useListOrdersQuery` → `list-orders.query.ts`).
+Every file in `queries` SHALL export exactly one hook `use<Name>Query` and SHALL be named `<name>.query.ts`. Every file in `mutations` SHALL export exactly one function `<name>Mutation`, which is no hook, and SHALL be named `<name>.mutation.ts`. `<name>` is in kebab case in the file (`useListOrdersQuery` → `list-orders.query.ts`, `payOrderMutation` → `pay-order.mutation.ts`).
 
 #### Scenario Outline: `<example>` breaks one-hook-per-file
 
@@ -63,10 +65,12 @@ Every file in `queries` or `mutations` SHALL export exactly one hook `use<Name>Q
 
 ##### Examples:
 
-  | example                     | rule              |
-  | --------------------------- | ----------------- |
-  | two-hooks-in-one-file       | one-hook-per-file |
-  | file-name-differs-from-hook | one-hook-per-file |
+  | example                         | rule              |
+  | ------------------------------- | ----------------- |
+  | two-hooks-in-one-file           | one-hook-per-file |
+  | file-name-differs-from-hook     | one-hook-per-file |
+  | two-mutations-in-one-file       | one-hook-per-file |
+  | file-name-differs-from-mutation | one-hook-per-file |
 
 ### Requirement: use-case-bridged-once · framework bridges every use case exactly once
 
@@ -161,9 +165,9 @@ A file in `framework/view-models` SHALL NOT import `react`, `react-dom`, `react-
 
 ### Requirement: store-imports-domain-and-view-models · framework stores import only domain and view-models
 
-[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+From the plan [2026-12-30-interaction-state-in-a-reducer](https://github.com/aquine-kujaruk/openspec-schemas/issues/537). <!-- @origin:2026-12-30-interaction-state-in-a-reducer @by:agent -->
 
-A file in `framework/stores` SHALL import only domain and view-model files, and SHALL NOT import React Query: two caches never mix.
+A file in `framework/stores` SHALL import only domain and view-model files and the reducer whose state it holds, and SHALL NOT import React Query: two caches never mix. A file in `framework/reducers` SHALL import only domain and view-model files.
 
 #### Scenario Outline: `<example>` breaks store-imports-domain-and-view-models
 
@@ -173,16 +177,17 @@ A file in `framework/stores` SHALL import only domain and view-model files, and 
 
 ##### Examples:
 
-  | example                | rule                                 |
-  | ---------------------- | ------------------------------------ |
-  | imports-react-query    | store-imports-domain-and-view-models |
-  | imports-infrastructure | store-imports-domain-and-view-models |
+  | example                        | rule                                 |
+  | ------------------------------ | ------------------------------------ |
+  | imports-react-query            | store-imports-domain-and-view-models |
+  | imports-infrastructure         | store-imports-domain-and-view-models |
+  | reducer-imports-infrastructure | store-imports-domain-and-view-models |
 
 ### Requirement: no-environment · framework queries, mutations, view-models and stores never touch the environment
 
-[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+From the plan [2026-12-30-interaction-state-in-a-reducer](https://github.com/aquine-kujaruk/openspec-schemas/issues/537). <!-- @origin:2026-12-30-interaction-state-in-a-reducer @by:agent -->
 
-A file in `framework/controllers`, `framework/queries`, `framework/mutations`, `framework/view-models` or `framework/stores` SHALL NOT use any global the configured platform provides: only infrastructure adapters touch the environment.
+A file in `framework/controllers`, `framework/queries`, `framework/mutations`, `framework/view-models`, `framework/reducers` or `framework/stores` SHALL NOT use any global the configured platform provides: only infrastructure adapters touch the environment.
 
 #### Scenario Outline: `<example>` breaks no-environment
 
@@ -199,9 +204,9 @@ A file in `framework/controllers`, `framework/queries`, `framework/mutations`, `
 
 ### Requirement: controller-reaches-core-through-queries · framework controllers reach the core only through queries, mutations and stores
 
-[`@origin:2026-11-15-clean-react`](https://github.com/aquine-kujaruk/openspec-schemas/issues/89)
+From the plan [2026-12-30-interaction-state-in-a-reducer](https://github.com/aquine-kujaruk/openspec-schemas/issues/537). <!-- @origin:2026-12-30-interaction-state-in-a-reducer @by:person -->
 
-A file in `framework/controllers` SHALL import only domain, queries, mutations, stores, view-models and other controllers, and SHALL NOT read or write the query cache itself: cache invalidation goes in the mutation, and the JSX is never a dependency of the controller that feeds it.
+A file in `framework/controllers` SHALL import only domain, queries, stores, reducers, view-models and other controllers. It SHALL NOT import a mutation: it dispatches an event to a store, and the store's reducer asks for the effect a mutation runs. It SHALL NOT import anything of React Query, and so neither reads nor writes the query cache: cache invalidation goes in the mutation, and the JSX is never a dependency of the controller that feeds it.
 
 #### Scenario Outline: `<example>` breaks controller-reaches-core-through-queries
 
@@ -216,6 +221,7 @@ A file in `framework/controllers` SHALL import only domain, queries, mutations, 
   | imports-infrastructure | controller-reaches-core-through-queries |
   | imports-ui             | controller-reaches-core-through-queries |
   | reads-cache-itself     | controller-reaches-core-through-queries |
+  | imports-a-mutation     | controller-reaches-core-through-queries |
 
 ### Requirement: no-hooks · hooks live only in the framework
 
@@ -265,3 +271,82 @@ The clean-react audit SHALL ask S03 of files in the UI layer. It SHALL assess ma
   | result   |
   | -------- |
   | complete |
+
+### Requirement: reducer-is-pure · a reducer is one pure transition
+
+From the plan [2026-12-30-interaction-state-in-a-reducer](https://github.com/aquine-kujaruk/openspec-schemas/issues/537). <!-- @origin:2026-12-30-interaction-state-in-a-reducer @by:person -->
+
+Every file in `framework/reducers` SHALL export a function `transition` that takes a state and an event and returns the next state and the effects it asks for. It SHALL import no package, SHALL keep no state of its own in a `let` or a `var` outside a function, and SHALL read neither the clock nor chance (`Date`, `Math.random`, `crypto`, `performance`): the same events in the same order always leave the same state.
+
+#### Scenario Outline: `<example>` breaks reducer-is-pure
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                    | rule            |
+  | -------------------------- | --------------- |
+  | reducer-without-transition | reducer-is-pure |
+  | reducer-imports-a-package  | reducer-is-pure |
+  | reducer-keeps-its-own-state | reducer-is-pure |
+  | reducer-reads-the-clock    | reducer-is-pure |
+
+### Requirement: store-only-dispatches · the store of a reducer only dispatches
+
+From the plan [2026-12-30-interaction-state-in-a-reducer](https://github.com/aquine-kujaruk/openspec-schemas/issues/537). <!-- @origin:2026-12-30-interaction-state-in-a-reducer @by:person -->
+
+For every `reducers/<name>.reducer.ts` there SHALL be exactly one `stores/<name>.store.ts`. That store SHALL change its state only with what `transition` returns, and the only function its state offers SHALL be `dispatch`. It SHALL export `run<Name>With`, through which the entry gives it the mutations that run its effects.
+
+#### Scenario Outline: `<example>` breaks store-only-dispatches
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                    | rule                  |
+  | -------------------------- | --------------------- |
+  | reducer-without-store      | store-only-dispatches |
+  | store-sets-beside-dispatch | store-only-dispatches |
+  | store-skips-transition     | store-only-dispatches |
+
+### Requirement: mutation-runs-an-effect · every mutation answers to a reducer
+
+From the plan [2026-12-30-interaction-state-in-a-reducer](https://github.com/aquine-kujaruk/openspec-schemas/issues/537). <!-- @origin:2026-12-30-interaction-state-in-a-reducer @by:person -->
+
+Every file in `framework/mutations` SHALL import, from a file in `framework/reducers` of its module, the type of the effect it runs. So a module that writes through a mutation has a reducer that decides what is on its way, what failed and what the page may do meanwhile.
+
+#### Scenario Outline: `<example>` breaks mutation-runs-an-effect
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                  | rule                    |
+  | ------------------------ | ----------------------- |
+  | mutation-without-reducer | mutation-runs-an-effect |
+
+### Requirement: mutation-state-lives-in-reducers · nothing reads the state of a mutation from React Query
+
+From the plan [2026-12-30-interaction-state-in-a-reducer](https://github.com/aquine-kujaruk/openspec-schemas/issues/537). <!-- @origin:2026-12-30-interaction-state-in-a-reducer @by:person -->
+
+No file of the framework SHALL call `useMutation`, `useMutationState` or `useIsMutating`, and only a file in `framework/mutations` SHALL reach the mutation cache of the query client. What is pending, what failed and what was lost are read from the store of a reducer.
+
+#### Scenario Outline: `<example>` breaks mutation-state-lives-in-reducers
+
+- **GIVEN** the example `<example>` <!-- exampleFolder -->
+- **WHEN** rule `<rule>` is checked <!-- ruleChecked -->
+- **THEN** it is broken in the files the expectation records <!-- brokenAsExpected -->
+
+##### Examples:
+
+  | example                    | rule                             |
+  | -------------------------- | -------------------------------- |
+  | query-reads-mutation-state | mutation-state-lives-in-reducers |
+  | store-reads-mutation-cache | mutation-state-lives-in-reducers |
+  | page-calls-use-mutation    | mutation-state-lives-in-reducers |
