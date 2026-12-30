@@ -1,6 +1,7 @@
 export interface FileSystemAdapterInterface extends Pick<typeof import("node:fs"),
   "appendFileSync" |
   "closeSync" |
+  "copyFileSync" |
   "cpSync" |
   "existsSync" |
   "globSync" |

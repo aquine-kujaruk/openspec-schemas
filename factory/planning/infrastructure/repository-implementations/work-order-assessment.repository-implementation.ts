@@ -34,7 +34,7 @@ export class WorkOrderAssessmentRepositoryImplementation implements WorkOrderAss
     };
   }
 
-  findJudge(root: string, product?: string) { return this.judges.judgeOf(root, product); }
+  getJudge(root: string, product?: string) { return this.judges.judgeOf(root, product); }
 
   findJudgement(root: string, name: string, model: string, request: JudgementRequestParams) {
     return this.judges.recorded(root, name, model, request);

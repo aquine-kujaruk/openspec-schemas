@@ -23,6 +23,9 @@ const E2E = { e2e: "0.22.0", "@e2e-dev/web": "0.15.4", "@e2e-dev/acp": "0.1.0" }
 const PHASES = ["plan", "implement", "verify", "archive", "feedback"];
 const SCRATCH = [".playwright-cli/", ".impeccable/", "test-results/"];
 const SCRATCH_BLOCK = new EquipmentInstallationService().withIgnoreSection(undefined, SCRATCH).trim();
+const ORIGINAL = "/original/.env";
+const ORIGINAL_ENVIRONMENT = "MADE_UP=SECRET-of-the-original\n";
+const OWN_ENVIRONMENT = "MADE_UP=SECRET-of-its-own\n";
 const OWN_IGNORE = /^own-\d+\/$/;
 
 export function createSteps() {
@@ -47,6 +50,7 @@ export function createSteps() {
   let ignoreOwn = 0;
   let ignoreBlock = "current";
   let workingCopy: string[] = [];
+  let linked = false;
 
   const project = () => {
     repository.equipment = new EquipmentEntity({
@@ -110,6 +114,10 @@ export function createSteps() {
         hooks: `.${name}/hooks.json`,
       })),
       scratch: { file: ".gitignore", expected: [...SCRATCH, ...workingCopy], text: ignoreText() },
+      environmentFile: {
+        held: repository.environmentFiles.has(".env"),
+        ...(linked && repository.environmentFiles.has(ORIGINAL) ? { original: ORIGINAL } : {}),
+      },
     };
   };
 
@@ -237,6 +245,31 @@ export function createSteps() {
       expect(["GitHub", "the local folder"]).toContain(place);
       workingCopy = place === "GitHub" ? HarnessAdapter.paths.commits.workingCopy : [];
     },
+    decisionModelReadsFrom(variable: string): void {
+      repository.decisionVariables = [variable];
+
+      // A runbook names the same key: setup reports it once.
+      repository.procedures.set("decision-model", { file: "openspec/runbooks/access/decision-model.md", body: "", keys: [variable] });
+    },
+    checkoutHoldsKeys(held: string): void {
+      if (held === "no key") return;
+      const [, name, place] = /^(\S+) in (\.env|the environment)$/.exec(held)!;
+
+      if (place === ".env") repository.dotenvKeys.add(name!);
+      else env[name!] = "present";
+    },
+    setupRunsIn(checkout: string): void {
+      expect(["a worktree", "the original checkout"]).toContain(checkout);
+      linked = checkout === "a worktree";
+    },
+    ownEnvironmentFile(own: string): void {
+      expect(["absent", "a file of its own"]).toContain(own);
+      if (own !== "absent") repository.environmentFiles.set(".env", OWN_ENVIRONMENT);
+    },
+    originalEnvironmentFile(original: string): void {
+      expect(["a .env", "no .env"]).toContain(original);
+      if (original === "a .env") repository.environmentFiles.set(ORIGINAL, ORIGINAL_ENVIRONMENT);
+    },
 
     // Action
     async runSetupWithRepair(): Promise<void> {
@@ -247,6 +280,11 @@ export function createSteps() {
     async runSetupWithoutRepair(): Promise<void> {
       project();
       outcome = await setup.execute(".", { env });
+    },
+    async runSetupThenRepair(): Promise<void> {
+      project();
+      outcome = await setup.execute(".", { env });
+      await setup.execute(".", { fix: true, env });
     },
 
     // Outcome
@@ -316,6 +354,37 @@ export function createSteps() {
       } finally {
         rmSync(root, { recursive: true, force: true });
       }
+    },
+    reportsDecisionModelKeyAs(report: string): void {
+      const reported = outcome!.items.filter(({ requirement, detail }) =>
+        requirement === "the key of the decision model" || detail.startsWith("the key "));
+
+      expect(reported.map((item) => item.report)).toEqual(report === "not reported" ? [] : [report]);
+    },
+    findingSays(detail: string): void {
+      const said = outcome!.items.find(({ requirement }) => requirement === "the key of the decision model")?.detail;
+
+      const expected: Record<string, string[]> = {
+        "where the key is set": [".env", "original checkout", "cloud environment"],
+        "the model moved, and the guide": ["moved", "OPENAI_API_KEY", "upgrading.md"],
+        "the line of the configuration": ["factory.config.ts", "review.keyVariable", "remove that line"],
+      };
+
+      if (detail === "nothing") expect(said).toBeUndefined();
+      else for (const part of expected[detail]!) expect(said).toContain(part);
+    },
+    reportsEnvironmentFileAs(report: string): void {
+      const reported = outcome!.items.filter(({ requirement }) => requirement === "the environment file of a worktree");
+      expect(reported.map((item) => item.report)).toEqual(report === "not reported" ? [] : [report]);
+      expect(JSON.stringify(outcome!.items)).not.toContain("SECRET");
+    },
+    repairLeaves(repaired: string): void {
+      const contents: Record<string, string | undefined> = {
+        "a copy of the original's .env": ORIGINAL_ENVIRONMENT, "its own file as it was": OWN_ENVIRONMENT, "no .env": undefined,
+      };
+
+      expect(Object.keys(contents)).toContain(repaired);
+      expect(repository.environmentFiles.get(".env")).toBe(contents[repaired]);
     },
   };
 }

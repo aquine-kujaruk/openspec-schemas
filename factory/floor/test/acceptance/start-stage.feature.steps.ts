@@ -2,10 +2,17 @@
 
 import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { expect, onTestFinished } from "vitest";
+import { afterAll, expect, onTestFinished } from "vitest";
+import { startDecisionModel } from "../../../shared/test/integration/decision-model.fixture.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { crossingProject, modulePackageProject } from "../../../shared/test/integration/module-packages.fixture.ts";
 import { CHANGE, writeCrossingChange, writeReadyChange } from "../../../shared/test/integration/ready-change.fixture.ts";
+
+// The command judges each plan with a model on this machine.
+const decisionModel = await startDecisionModel();
+Object.assign(process.env, decisionModel.environment);
+
+afterAll(() => decisionModel.stop());
 
 const SESSION = "CLAUDE_CODE_SESSION_ID";
 const DEFAULT_TASK = "src/billing/domain/entities/invoice.entity.ts";

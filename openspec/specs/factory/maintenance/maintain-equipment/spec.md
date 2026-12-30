@@ -402,3 +402,52 @@ In a project whose artifacts live in GitHub, the section of the ignore file the 
   | GitHub           | openspec/changes/add-orders/spikes/orders.html       | in the history   |
   | GitHub           | openspec/changes/archive/2026-12-01-add-orders/plan.md | in the history |
   | the local folder | openspec/changes/add-orders/plan.md                  | in the history   |
+
+### Requirement: Setup reports a checkout that cannot reach the decision model
+
+From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
+
+Setup SHALL report as `missing`, under `the key of the decision model`, each variable the project configures for its decision model that neither the process environment nor the project's `.env` holds, and SHALL exit with status 1. It SHALL report it once, and SHALL NOT also note it as the key of a runbook. When the checkout holds `OPENAI_API_KEY` and not that variable, the finding SHALL say that the decision model moved and SHALL name the upgrade guide. When the project's configuration names `OPENAI_API_KEY` as that variable, the finding SHALL say to remove that line. Setup SHALL NOT repair a missing key.
+
+#### Scenario Outline: a project that configures `<variable>` and holds `<held>` has the key of the decision model reported `<report>`, saying `<detail>`
+
+- **GIVEN** a project whose decision model reads its key from `<variable>` <!-- decisionModelReadsFrom -->
+- **AND** the checkout holds `<held>` <!-- checkoutHoldsKeys -->
+- **WHEN** setup runs with repair <!-- runSetupWithRepair -->
+- **THEN** it reports `the key of the decision model` as `<report>` <!-- reportsDecisionModelKeyAs -->
+- **AND** the finding says `<detail>` <!-- findingSays -->
+- **AND** it exits with status `<status>` <!-- setupExitStatus -->
+
+##### Examples:
+
+  | variable          | held                                   | report       | detail                          | status |
+  | ----------------- | -------------------------------------- | ------------ | ------------------------------- | ------ |
+  | OPEN_CODE_API_KEY | OPEN_CODE_API_KEY in .env              | not reported | nothing                         | 0      |
+  | OPEN_CODE_API_KEY | OPEN_CODE_API_KEY in the environment   | not reported | nothing                         | 0      |
+  | OPEN_CODE_API_KEY | no key                                 | missing      | where the key is set            | 1      |
+  | OPEN_CODE_API_KEY | OPENAI_API_KEY in .env                 | missing      | the model moved, and the guide  | 1      |
+  | OPENAI_API_KEY    | OPENAI_API_KEY in .env                 | missing      | the line of the configuration   | 1      |
+
+### Requirement: Setup brings the environment file of the original checkout into a worktree
+
+From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
+
+In a checkout that is a worktree of another and holds no `.env`, while the original checkout holds one, setup SHALL report `the environment file of a worktree` as `missing`, and with repair SHALL copy that file into the checkout, with its mode. Setup SHALL NOT write over a `.env` the checkout holds, SHALL NOT print what the file holds, and SHALL report nothing in the original checkout itself.
+
+#### Scenario Outline: in `<checkout>` whose own .env is `<own>` and whose original checkout has `<original>`, the file is reported `<report>` and repair leaves `<repaired>`
+
+- **GIVEN** setup runs in `<checkout>` <!-- setupRunsIn -->
+- **AND** its own .env is `<own>` <!-- ownEnvironmentFile -->
+- **AND** the original checkout has `<original>` <!-- originalEnvironmentFile -->
+- **WHEN** setup runs without repair, and then with it <!-- runSetupThenRepair -->
+- **THEN** it reports `the environment file of a worktree` as `<report>` <!-- reportsEnvironmentFileAs -->
+- **AND** repair leaves `<repaired>` <!-- repairLeaves -->
+
+##### Examples:
+
+  | checkout              | own                | original   | report       | repaired                       |
+  | --------------------- | ------------------ | ---------- | ------------ | ------------------------------ |
+  | a worktree            | absent             | a .env     | missing      | a copy of the original's .env  |
+  | a worktree            | a file of its own  | a .env     | not reported | its own file as it was         |
+  | a worktree            | absent             | no .env    | not reported | no .env                        |
+  | the original checkout | absent             | no .env    | not reported | no .env                        |

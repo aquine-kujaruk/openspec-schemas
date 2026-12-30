@@ -1,3 +1,5 @@
+import { DecisionModelUnavailable, OutageReason } from "../../../shared/domain/exceptions/decision-model.exceptions.ts";
+import { DecisionOutageValueObject } from "../../../shared/domain/value-objects/decision-outage.value-object.ts";
 import { NotValidatable } from "../../domain/exceptions/planning.exceptions.ts";
 import { PlanTextEntity } from "../../domain/entities/plan-text.entity.ts";
 import { WorkOrderAssessmentService } from "../../domain/services/work-order-assessment.service.ts";
@@ -71,8 +73,13 @@ export class AssessWorkOrderUseCase {
   private async judge(root: string, change: ChangeParams, requests: JudgementRequestParams[]): Promise<JudgedParams> {
     const answers: JudgedParams["answers"] = new Map();
     if (!requests.length) return { configured: false, answers };
-    const judge = await this.records.findJudge(root, change.products[0]);
-    if (!judge) return { configured: false, answers };
+    const judge = await this.records.getJudge(root, change.products[0]);
+
+    let outage = "lacking" in judge
+      ? new DecisionOutageValueObject({ reason: OutageReason.NoKey, variable: judge.lacking })
+      : undefined;
+
+    let unjudged = 0;
 
     for (const request of requests) {
       const recorded = this.records.findJudgement(root, change.name, judge.model, request);
@@ -82,15 +89,27 @@ export class AssessWorkOrderUseCase {
         continue;
       }
 
+      if (outage || "lacking" in judge) {
+        unjudged++;
+        continue;
+      }
+
       try {
         const probability = await judge.ask(request);
         this.records.recordJudgement(root, change.name, judge.model, request, probability);
         answers.set(request.block, probability);
       } catch (error) {
-        answers.set(request.block, { error: error instanceof Error ? error.message : String(error) });
+        if (error instanceof DecisionModelUnavailable) {
+          outage = DecisionOutageValueObject.from(error, judge.variable);
+          unjudged++;
+        } else answers.set(request.block, { error: error instanceof Error ? error.message : String(error) });
       }
     }
 
-    return { configured: true, answers };
+    return {
+      configured: true,
+      ...(outage && unjudged ? { outage: { reason: outage.reason, sentence: outage.sentence, unjudged } } : {}),
+      answers,
+    };
   }
 }

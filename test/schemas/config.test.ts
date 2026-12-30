@@ -7,42 +7,7 @@ import { products, project as architectureproject } from "../../factory/plant.ts
 const { DEFAULTS } = architectureproject;
 import { defineFactory, resolveConfig } from "../../factory/shared/domain/schemas/configuration.schema.ts";
 
-/** Spec: `implementer`, "Project configuration overrides the implementer's defaults". */
-const at = (o: object, path: string): unknown =>
-  path.split(".").reduce<any>((v, k) => v?.[k], o);
-const set = (path: string, value: unknown): Record<string, unknown> =>
-  path
-    .split(".")
-    .reverse()
-    .reduce<unknown>((v, k) => ({ [k]: v }), value) as Record<string, unknown>;
-
-describe("project configuration overrides the implementer's defaults", () => {
-  it.each([
-    ["modules", "src/*", "src/v3/*", "src/v3/*"],
-    ["review.threshold", 0.85, 0.9, 0.9],
-  ])(
-    "the project sets %s from %s to %s",
-    (setting, byDefault, override, resolved) => {
-      expect(at(DEFAULTS, setting)).toBe(byDefault);
-      expect(at(resolveConfig(DEFAULTS, set(setting, override)), setting)).toBe(
-        resolved,
-      );
-    },
-  );
-  it.each([["review.spanLines", 40, "review.threshold", 0.9]])(
-    "%s keeps its default %s when the project sets only %s",
-    (setting, byDefault, changed, override) => {
-      expect(at(resolveConfig(DEFAULTS, set(changed, override)), setting)).toBe(
-        byDefault,
-      );
-    },
-  );
-  it.each([["modules", "src/*"]])(
-    "without a project configuration %s is %s",
-    (setting, byDefault) => {
-      expect(at(resolveConfig(DEFAULTS, undefined), setting)).toBe(byDefault);
-    },
-  );
+describe("project configuration, beside what its spec says", () => {
   it("with module packages the product's own test folder leaves the patterns that stay outside every zone", () => {
     const node = resolveConfig(DEFAULTS, { modulePackages: true }).allowUnmatched;
     const web = resolveConfig(DEFAULTS, { modulePackages: true, platform: "web" }).allowUnmatched;

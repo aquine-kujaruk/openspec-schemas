@@ -432,7 +432,7 @@ export class InspectionController extends BaseController {
       lines: named,
       modulesOf: (product) => lines.find(({ name }) => name === product)?.config.modules ?? "",
       audited: named.length ? audited.map(({ name }) => name) : [],
-      auditEnvironment: { ...runtime.environment(), ...Object.fromEntries(keyVariables.map((variable) => [variable, loadEnv[variable]])) },
+      auditEnvironment: { ...runtime.environment(), ...Object.fromEntries([...keyVariables, "FACTORY_DECISIONS_ENDPOINT"].map((variable) => [variable, loadEnv[variable]])) },
       findWorkstream: (file, name) => zones.filter((line) => !name || line.name === name).flatMap((line) => {
         // The output of a product's check may name its files from its own folder.
         const relative = line.name && file.startsWith(`${line.root}/`) ? file.slice(line.root.length + 1) : file;

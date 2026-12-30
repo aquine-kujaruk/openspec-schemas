@@ -140,6 +140,23 @@ describe("the end-to-end tests of the product a change builds", () => {
   });
 });
 
+describe("the review of a product whose key is not set", () => {
+  const reviewOf = (hasRubric: boolean) => new FinalInspectionEntity({
+    name: "orders", repository: false, drawings: [], workstreams: [], procedures: [], tickedTasks: [],
+    review: { hasRubric, configured: false, keyVariable: "REVIEW_API_KEY" },
+  }).skippedReview();
+
+  it("is incomplete and names the variable when its schema has a rubric", () => {
+    expect(reviewOf(true)).toEqual({
+      state: "incomplete", warnings: [], note: "`REVIEW_API_KEY` is not set in the environment or in `.env`",
+    });
+  });
+
+  it("is skipped when its schema has none", () => {
+    expect(reviewOf(false)?.state).toBe("skipped");
+  });
+});
+
 describe("the tests a workstream runs over its whole product", () => {
   const kindsOf = (id: string, checkedByModule?: string[]) => {
     const workstream = { id, upstream: [], tests: ["acceptance" as const, "unit" as const] };

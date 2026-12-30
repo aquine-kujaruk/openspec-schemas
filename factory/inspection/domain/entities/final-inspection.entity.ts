@@ -1,5 +1,7 @@
+import { OutageReason } from "../../../shared/domain/exceptions/decision-model.exceptions.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 
+import { DecisionOutageValueObject } from "../../../shared/domain/value-objects/decision-outage.value-object.ts";
 import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 
 import {
@@ -213,7 +215,12 @@ export class FinalInspectionEntity {
   skippedReview(): QualityCertificateParams["review"] | undefined {
     const { hasRubric, keyVariable, configured } = this.review;
     if (!hasRubric) return { state: "skipped", warnings: [], note: "the schema this project is checked with has no rubric" };
-    if (!configured) return { state: "skipped", warnings: [], note: `the project configures no ${keyVariable}` };
+
+    if (!configured) {
+      const { sentence } = new DecisionOutageValueObject({ reason: OutageReason.NoKey, variable: keyVariable });
+
+      return { state: "incomplete", warnings: [], note: sentence };
+    }
 
     return undefined;
   }

@@ -2,7 +2,10 @@ import type { JudgementRequestParams, ProductParams, Validator } from "../../dom
 import type { ChangeParams } from "../../../shared/domain/schemas/change-record.schema.ts";
 import type { ConsolidatedParams } from "../../../shared/domain/schemas/standing-record.schema.ts";
 
-export type Judge = { model: string; ask(request: JudgementRequestParams): Promise<number> };
+export type Judge = { model: string; variable: string; ask(request: JudgementRequestParams): Promise<number> };
+
+/** A decision model whose key is not set: the variable that lacks it. */
+export type LackingJudge = { model: string; lacking: string };
 
 export type WorkOrderProcess = {
   artifacts: string[];
@@ -19,7 +22,7 @@ export interface WorkOrderAssessmentRepositoryInterface {
   findLinks(root: string, name: string): Promise<string[] | null>;
   listWorkOrders(root: string): string[];
   listStanding(root: string): ConsolidatedParams;
-  findJudge(root: string, product?: string): Promise<Judge | null>;
+  getJudge(root: string, product?: string): Promise<Judge | LackingJudge>;
   findJudgement(root: string, name: string, model: string, request: JudgementRequestParams): number | undefined;
   recordJudgement(root: string, name: string, model: string, request: JudgementRequestParams, probability: number): void;
 }

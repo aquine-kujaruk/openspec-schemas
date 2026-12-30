@@ -1,12 +1,17 @@
 import { rmSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
 import { crossingProject } from "../../../factory/shared/test/integration/module-packages.fixture.ts";
 import { writeCrossingChange } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
+
+const decisionModel = await startDecisionModel();
+
+afterAll(() => decisionModel.stop());
 
 /** A change of the products `api` (clean-backend) and `web` (clean-react), in a project that declares a third one, `worker`. */
 describe("a change that crosses two products, through the command", () => {
   const project = crossingProject();
-  const environment = { ...process.env, OPENAI_API_KEY: "", CLAUDE_PROJECT_DIR: project.root };
+  const environment = { ...process.env, ...decisionModel.environment, CLAUDE_PROJECT_DIR: project.root };
   const run = (...args: string[]) => project.cli(environment, ...args);
   const entityOf = (product: string) => `apps/${product}/src/billing/domain/entities/invoice.entity.ts`;
 

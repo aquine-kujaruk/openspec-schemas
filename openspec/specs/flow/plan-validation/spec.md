@@ -470,9 +470,9 @@ An architecture decision tagged `@by:agent` SHALL carry exactly one `@basis`: `@
 
 ### Requirement: The decision model judges the basis of an agent's architecture decision
 
-`@by:person` [`@origin:2026-11-27-agent-decisions-state-their-basis`](https://github.com/aquine-kujaruk/openspec-schemas/issues/172)
+From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
 
-When the project configures the key of its decision model, validation SHALL ask that model, for each architecture decision tagged `@by:agent`, whether its basis holds: for `@basis:no-fork`, that no option the decision weighs changes what the product can do or for whom (where the data lives, local or online, on which devices or for how many people, which outside services it needs, what it costs); for `@basis:precedent:<slug>`, that the consolidated decision it names settles the same kind of choice. Each answer SHALL be recorded in the change with the model that gave it and the text it judged, and the same text SHALL NOT be asked again. Validation SHALL report the change as not ready, naming the decision and telling the agent to ask the person, while the model is less than 90 % sure the basis holds, or while it could not be asked. Without the key, validation SHALL NOT ask it.
+Validation SHALL ask the decision model, for each architecture decision tagged `@by:agent`, whether its basis holds: for `@basis:no-fork`, that no option the decision weighs changes what the product can do or for whom (where the data lives, local or online, on which devices or for how many people, which outside services it needs, what it costs); for `@basis:precedent:<slug>`, that the consolidated decision it names settles the same kind of choice. Each answer SHALL be recorded in the change with the model that gave it and the text it judged, and the same text SHALL NOT be asked again. Validation SHALL report the change as not ready, naming the decision and telling the agent to ask the person, while the model is less than 70 % sure the basis holds. While the model could not be asked, with or without its key, the change SHALL be reported not ready.
 
 #### Scenario Outline: a decision tagged `<basis>` with the key `<key>` and a model sure at `<confidence>` is `<readiness>`
 
@@ -486,9 +486,11 @@ When the project configures the key of its decision model, validation SHALL ask 
   | basis                      | key        | confidence  | readiness |
   | -------------------------- | ---------- | ----------- | --------- |
   | @basis:no-fork             | configured | 0.95        | ready     |
+  | @basis:no-fork             | configured | 0.70        | ready     |
+  | @basis:no-fork             | configured | 0.69        | not ready |
   | @basis:no-fork             | configured | 0.60        | not ready |
   | @basis:no-fork             | configured | unreachable | not ready |
-  | @basis:no-fork             | absent     | unreachable | ready     |
+  | @basis:no-fork             | absent     | unreachable | not ready |
   | @basis:precedent:rounding  | configured | 0.92        | ready     |
   | @basis:precedent:rounding  | configured | 0.40        | not ready |
 
@@ -531,9 +533,9 @@ Every task SHALL name, in backticks, at least one thing a verifier can find: a f
 
 ### Requirement: The decision model judges whether each task is one checkable step
 
-`@by:person` [`@origin:2026-11-30-task-judgement-advises`](https://github.com/aquine-kujaruk/openspec-schemas/issues/269)
+From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
 
-When the project configures the key of its decision model, validation SHALL ask that model, for each task, whether it is one step a verifier can check against the repository on its own: it changes one file, one object or one command's behaviour, or runs one command, and says what is true once it is done. Each answer SHALL be recorded in the change with the model that gave it and the text it judged, and the same text SHALL NOT be asked again. Validation SHALL list as advice, naming the task and telling the agent to split it, every task the model is less than 90 % sure of, or could not be asked about. The advice SHALL NOT make the change not ready. Without the key, validation SHALL NOT ask it.
+Validation SHALL ask the decision model, for each task, whether it is one step a verifier can check against the repository on its own: it changes one file, one object or one command's behaviour, or runs one command, and says what is true once it is done. Each answer SHALL be recorded in the change with the model that gave it and the text it judged, and the same text SHALL NOT be asked again. Validation SHALL list as advice, naming the task and telling the agent to split it, every task the model is less than 90 % sure of. The advice SHALL NOT make the change not ready. While the model could not be asked, with or without its key, the change SHALL be reported not ready, with no advice for the tasks it did not judge.
 
 #### Scenario Outline: a task the decision model holds at `<confidence>` with the key `<key>` is `<readiness>`
 
@@ -549,8 +551,8 @@ When the project configures the key of its decision model, validation SHALL ask 
   | ---------- | ----------- | --------- | ------ |
   | configured | 0.95        | ready     | 0      |
   | configured | 0.40        | ready     | 1      |
-  | configured | unreachable | ready     | 1      |
-  | absent     | unreachable | ready     | 0      |
+  | configured | unreachable | not ready | 0      |
+  | absent     | unreachable | not ready | 0      |
 
 ### Requirement: A decision's spike is a file the change holds
 
@@ -1016,9 +1018,9 @@ Validation SHALL report a change as not ready when a screen of its plan embeds n
 
 ### Requirement: The decision model refuses only a fault it is sure of
 
-`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
 
-With a key for the decision model, validation SHALL ask it, for each text of a phase and the tasks right after it, whether the text gives something to understand first and whether a task needs the real code of another phase. It SHALL refuse only when the model is sure of the fault, SHALL advise when it is not sure, and SHALL NOT refuse for an answer that did not come.
+Validation SHALL ask the decision model, for each text of a phase and the tasks right after it, whether the text gives something to understand first and whether a task needs the real code of another phase. It SHALL refuse only when the model is sure of the fault, SHALL advise when it is not sure, and SHALL NOT refuse for an answer that did not come while the model answered. Without its key the model is not reached, and the change SHALL be reported not ready.
 
 #### Scenario Outline: with the key `<key>`, `<question>` answered `<answer>` is reported `<readiness>`
 
@@ -1039,7 +1041,7 @@ With a key for the decision model, validation SHALL ask it, for each text of a p
   | configured | does a task wait for a phase | 0.80   | ready     | 1      |
   | configured | does a task wait for a phase | 0.90   | not ready | 0      |
   | configured | does the text explain        | none   | ready     | 1      |
-  | missing    | does the text explain        | none   | ready     | 0      |
+  | missing    | does the text explain        | none   | not ready | 0      |
 
 ### Requirement: The decision model is not asked where the form allows it
 
@@ -1144,3 +1146,31 @@ Validation SHALL report a change as not ready when its plan was created on 2026-
   | 2026-12-28 | block of code       | 81    | ready     |
   | 2026-12-28 | table               | 81    | ready     |
   | 2026-12-27 | paragraph           | 81    | ready     |
+
+### Requirement: A plan is not ready while a judgement it needs was not made
+
+From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
+
+When validation needs the decision model and cannot reach it, it SHALL report the change as not ready with one finding of the rule `decision-model-answers`. The finding SHALL name the cause: the variable that is not set, a key the model refused, an allowance that is used up, or a model that gave no answer. It SHALL say how many judgements were not made. Validation SHALL NOT need the model for a text whose answer the change already keeps, nor for a plan that holds nothing to judge.
+
+#### Scenario Outline: a plan with `<toJudge>` text(s) to judge, `<kept>` of them kept, and the decision model `<model>` is `<readiness>` naming `<named>`
+
+- **GIVEN** a ready change whose plan holds `<toJudge>` text(s) the decision model judges <!-- planHoldsTextsToJudge -->
+- **AND** the change keeps the answer of `<kept>` of them <!-- changeKeepsAnswers -->
+- **AND** the decision model is `<model>` <!-- decisionModelIs -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+- **AND** the finding of the decision model names `<named>` <!-- outageFindingNames -->
+
+##### Examples:
+
+  | toJudge | kept | model                         | readiness | named                                     |
+  | ------- | ---- | ----------------------------- | --------- | ----------------------------------------- |
+  | 3       | 0    | answering                     | ready     | nothing                                   |
+  | 3       | 0    | without its key               | not ready | OPEN_CODE_API_KEY and 3 judgements        |
+  | 3       | 1    | without its key               | not ready | OPEN_CODE_API_KEY and 2 judgements        |
+  | 3       | 3    | without its key               | ready     | nothing                                   |
+  | 0       | 0    | without its key               | ready     | nothing                                   |
+  | 3       | 0    | refusing the key              | not ready | the key refused and 3 judgements          |
+  | 3       | 0    | out of allowance              | not ready | the allowance used up and 3 judgements    |
+  | 3       | 0    | not answering                 | not ready | no answer and 3 judgements                |

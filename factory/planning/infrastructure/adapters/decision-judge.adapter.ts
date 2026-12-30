@@ -5,9 +5,9 @@ import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-
 import { replaceFile } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
 import { TurnAdapter } from "../../../shared/infrastructure/adapters/turn.adapter.ts";
 import { dirname } from "node:path";
-import type { Judge } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
+import type { Judge, LackingJudge } from "../../application/repository-interfaces/work-order-assessment.repository-interface.ts";
 import { JudgementCacheResponseSchema, type JudgementRequestParams, type DecisionJudgeAdapterInterface } from "../adapter-interfaces/decision-judge.adapter-interface.ts";
-import { DECISIONS_ENDPOINT, DecisionModelAdapter } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
+import { DecisionModelAdapter } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { JudgementUnanswered } from "../../domain/exceptions/planning.exceptions.ts";
 
@@ -18,12 +18,12 @@ const { existsSync, readFileSync } = new FileSystemAdapter();
 const JUDGEMENTS = "judgements.json";
 const QUESTION = "basis-holds";
 
+type ReviewConfig = { keyVariable: string; model: string; endpoint: string };
+
 type Settings = {
-  reviewOf(root: string, product?: string): Promise<{ keyVariable: string; model: string }>;
+  reviewOf(root: string, product?: string): Promise<ReviewConfig>;
   environment(root: string): Record<string, string | undefined>;
 };
-
-type ReviewConfig = { keyVariable: string; model: string };
 
 type ProjectSettings = {
   productOf(root: string, product?: string): Promise<{ config: { review: ReviewConfig } }>;
@@ -52,28 +52,22 @@ export class DecisionJudgeAdapter implements DecisionJudgeAdapterInterface {
     });
   }
 
-  async judgeOf(root: string, product?: string): Promise<Judge | null> {
-    let review: { keyVariable: string; model: string };
-
-    try {
-      review = await this.settings.reviewOf(root, product);
-    } catch {
-      return null;
-    }
-
+  async judgeOf(root: string, product?: string): Promise<Judge | LackingJudge> {
+    const { keyVariable: variable, model, endpoint } = await this.settings.reviewOf(root, product);
     const env = this.settings.environment(root);
-    const key = env[review.keyVariable];
-    if (!key) return null;
+    const key = env[variable];
+    if (!key) return { model, lacking: variable };
 
     const client = new DecisionModelAdapter({
       key,
-      model: review.model,
-      endpoint: env.FACTORY_DECISIONS_ENDPOINT || DECISIONS_ENDPOINT,
+      model,
+      endpoint: env.FACTORY_DECISIONS_ENDPOINT || endpoint,
       timeoutMs: 30_000,
     });
 
     return {
-      model: review.model,
+      model,
+      variable,
       async ask(request) {
         const answers = await client.ask(request.state, [{ name: QUESTION, instructions: request.instructions }]);
         const probability = answers.get(QUESTION);

@@ -37,9 +37,17 @@ Validation holds this form, and a plan that breaks it is not ready. These rules 
 | `tags-are-hidden` | a tag in sight, in the plan or in a delta spec, except the one above a removed requirement, which stays in a code span. Only in a plan created from 2026-12-28 on |
 | `phase-is-in-short-pieces` | a paragraph of a phase over 80 words, and a task or an item of a list over 50; the address of a link, a tag and a block of code are not counted. Only in a plan created from 2026-12-28 on |
 
-None of them takes an exception: the repair is to rewrite the text. Two faults need judgement, so with a key for the decision model validation asks it about each text of a phase and the tasks right after it. `text-explains-its-tasks` refuses a text the model is sure only announces its tasks (0.20 or less), and `phase-waits-for-no-other` a task it is sure needs the real code of another phase (0.90 or more). Where it is not sure, or does not answer, validation says so as advice. It is not asked about the task that closes a phase, one marked `@unchanged`, or whether the last phase of a product waits.
+None of them takes an exception: the repair is to rewrite the text. Two faults need judgement, so validation asks the [decision model](#the-decision-model) about each text of a phase and the tasks right after it. `text-explains-its-tasks` refuses a text the model is sure only announces its tasks (0.20 or less), and `phase-waits-for-no-other` a task it is sure needs the real code of another phase (0.90 or more). Where it is not sure, or leaves that question out of its answer, validation says so as advice. It is not asked about the task that closes a phase, one marked `@unchanged`, or whether the last phase of a product waits.
 
-Three things stay out of reach. Without the key those two questions are not asked. The model cannot tell whether a whole phase reads well: asked about whole phases, it gave the same answer to good and bad ones. And no rule finds a step that will wait for the person when the plan does not say so.
+Two things stay out of reach. The model cannot tell whether a whole phase reads well: asked about whole phases, it gave the same answer to good and bad ones. And no rule finds a step that will wait for the person when the plan does not say so.
+
+## The decision model
+
+Some judgements are closed questions: whether a task is one step, whether the basis of an agent's decision holds, whether a file breaks a row of the rubric. The factory asks them to a decision model, Jev on OpenCode Go. Its key is `OPEN_CODE_API_KEY`, read from the environment or from the project's `.env`, which git ignores. A project changes any of this under `review` in `factory.config.ts`: `review.keyVariable`, `review.model` and `review.endpoint`, the address, which has to speak the same request.
+
+A judgement that was not made never passes. When the key is not set or is refused, the allowance is used up or no answer comes, validation prints `not ready` with one finding, `decision-model-answers`, that names the cause and counts the judgements left. Verification prints `not verified` for a product whose schema has a rubric. The limits are measured with this model: a file breaks a row of the rubric from 0.53 (`review.threshold`), and the basis of an agent's decision holds from 70 %. The answers a change already keeps are read without the model, and a plan with nothing to judge does not need it.
+
+`factory equipment inspect` reports a checkout that cannot reach the key, and with `--fix` brings the `.env` of the original checkout into a worktree that has none. A cloud environment has no such file: the person adds the variable to that environment.
 
 ## When the person is needed
 

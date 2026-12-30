@@ -1,4 +1,7 @@
 import { expect } from "vitest";
+import { DecisionModelUnavailable } from "../../../../shared/domain/exceptions/decision-model.exceptions.ts";
+import { DecisionOutageValueObject } from "../../../../shared/domain/value-objects/decision-outage.value-object.ts";
+import { AuditException } from "../../../domain/exceptions/audit.exceptions.ts";
 import type { AuditRepositoryInterface } from "../../../application/repository-interfaces/audit.repository-interface.ts";
 
 import type {
@@ -10,6 +13,7 @@ export class InMemoryAuditRepository implements AuditRepositoryInterface {
   private readonly rubrics = new Map<string, string>();
   private pass: AuditPassParams = { files: {} };
   private judge = (question: AuditQuestionParams): number => question.excerpt.includes("SMELL") ? 0.95 : 0.05;
+  private outageStatus?: number;
   readonly calls: AuditQuestionParams[][] = [];
 
   seed(input: {
@@ -17,11 +21,14 @@ export class InMemoryAuditRepository implements AuditRepositoryInterface {
     rubric?: AuditRubricParams;
     pass?: AuditPassParams;
     judge?: (question: AuditQuestionParams) => number;
+    /** The status the decision model answers with instead of its answers. */
+    outageStatus?: number;
   }): void {
     if (input.files) Object.assign(this.files, input.files);
     if (input.rubric) this.rubrics.set(input.rubric.path, input.rubric.markdown);
     if (input.pass) this.pass = input.pass;
     if (input.judge) this.judge = input.judge;
+    if (input.outageStatus) this.outageStatus = input.outageStatus;
   }
 
   removeFile(path: string): void {
@@ -79,6 +86,13 @@ export class InMemoryAuditRepository implements AuditRepositoryInterface {
 
   async askQuestions(_state: string, questions: AuditQuestionParams[]) {
     this.calls.push(questions);
+    const { outageStatus: status } = this;
+
+    if (status !== undefined) {
+      const outage = new DecisionModelUnavailable(`HTTP ${status}`, { cause: status, reason: DecisionOutageValueObject.reasonOf(status) });
+
+      throw new AuditException(outage.message, { cause: outage });
+    }
 
     return new Map(questions.map((question) => [question.name, this.judge(question)]));
   }

@@ -46,9 +46,11 @@ export class MaintainEquipmentUseCase {
       }
     }
 
-    const remaining = await findings();
+    const standing = await findings();
+    const reading = await this.equipment.readNotes(root, installed, env);
+    const remaining = [...this.inspection.keyFindings(reading), ...standing];
     const still = new Set(remaining.map(id));
-    const notes = this.inspection.notes(installed, await this.equipment.readNotes(root, installed, env));
+    const notes = this.inspection.notes(installed, reading);
     const suspects = await this.suspectProcedures.execute(root);
     const rules = await this.equipment.inferRuleConformance(root);
 

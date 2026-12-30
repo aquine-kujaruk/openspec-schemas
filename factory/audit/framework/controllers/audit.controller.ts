@@ -56,8 +56,13 @@ export class AuditController extends BaseController {
   private static records(root: string, warnings: string[]): { repository: AuditRepositoryImplementation; input: AuditInputParams } {
     const project = this.plant<Project>("project");
     const config = project.architecture.review;
-    const key = new EnvironmentAdapter().loadEnv(root, runtime.environment())[config.keyVariable];
-    const client = new DecisionModelAdapter({ key: key ?? "", model: config.model, onIssue: (issue) => warnings.push(`model: ${issue}`) });
+    const environment = new EnvironmentAdapter().loadEnv(root, runtime.environment());
+    const key = environment[config.keyVariable];
+
+    const client = new DecisionModelAdapter({
+      key: key ?? "", model: config.model, endpoint: environment.FACTORY_DECISIONS_ENDPOINT || config.endpoint,
+      onIssue: (issue) => warnings.push(`model: ${issue}`),
+    });
 
     const source = new AuditAdapter(
       (state, questions) => client.ask(state, questions),

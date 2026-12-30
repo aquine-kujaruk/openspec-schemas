@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { PlanParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import type { ConsolidatedParams } from "../../../shared/domain/schemas/standing-record.schema.ts";
 
+import { OutageReasonSchema } from "../../../shared/domain/schemas/decision-outage.schema.ts";
 import type { ChangeParams } from "../../../shared/domain/schemas/change-record.schema.ts";
 
 const FindingSchema = z.object({
@@ -21,6 +22,8 @@ export type JudgementRequestParams = z.infer<typeof JudgementRequestSchema>;
 
 const JudgedSchema = z.object({
   configured: z.boolean(),
+  // The model was not reached: why, and how many judgements were not made.
+  outage: z.object({ reason: OutageReasonSchema, sentence: z.string(), unjudged: z.number() }).optional(),
   answers: z.map(z.string(), z.union([z.number(), z.object({ error: z.string() })])),
 });
 

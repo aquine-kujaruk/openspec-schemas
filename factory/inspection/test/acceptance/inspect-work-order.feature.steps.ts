@@ -33,7 +33,7 @@ export function createSteps() {
   let proved = 0;
   const checkFailures = new Map<string, string>();
   let auditWarnings: string[] = [];
-  let auditConfigured = false;
+  let auditConfigured = true;
   let tagged: string | undefined;
   let probedAs: string | undefined;
   let givenOutcome: string | undefined;
@@ -153,9 +153,11 @@ export function createSteps() {
       checkFailures.set(workstream, `the check of ${workstream} fails`);
     },
     reviewKeyIs(key: string): void {
-      auditConfigured = key === "configured";
+      expect(["configured", "absent", "refused"]).toContain(key);
+      auditConfigured = key !== "absent";
     },
     reviewRunIs(run: string): void {
+      expect(["complete", "not run", "incomplete"]).toContain(run);
       records.auditUnavailable = run === "incomplete";
     },
     reviewRaisesWarnings(warnings: string): void {
@@ -315,7 +317,7 @@ export function createSteps() {
           name: CHANGE, repository: Boolean(suiteAssertion || delivered?.repository), drawings,
           workstreams: crossing ? workstreamsOf(crossing.products, streams) : streams,
           procedures: crossing ? (walkRuns ?? [{ slug: "local-walk" }]).map(({ slug }) => ({ slug, environments: ["local"], declined: false })) : tagged ? [{ slug: PROCEDURE, environments: [tagged], declined: probedAs === "declined" }] : [],
-          review: { hasRubric: true, configured: auditConfigured, keyVariable: "OPENAI_API_KEY" },
+          review: { hasRubric: true, configured: auditConfigured, keyVariable: "OPEN_CODE_API_KEY" },
           tickedTasks: ticked ? [{ text: ticked }] : [],
           checkedByModule: modulePackages && workspaceTool ? [""] : [],
         },

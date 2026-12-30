@@ -54,6 +54,7 @@ const BatchResponseSchema = z.object({ files: z.number(), chars: z.number() });
 const ReviewResponseSchema = z.object({
   keyVariable: z.string(),
   model: z.string(),
+  endpoint: z.string(),
   threshold: z.number(),
   spanLines: z.number(),
   batch: BatchResponseSchema,

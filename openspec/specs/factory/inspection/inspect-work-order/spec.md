@@ -52,9 +52,9 @@ When a check or a test fails, the verify phase SHALL raise feedback naming the w
 
 ### Requirement: The rubric review runs only where its key is configured
 
-`@by:person`
+From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
 
-The verify phase SHALL run the rubric review when the project configures the review's key, and SHALL skip it otherwise. The evidence SHALL say which happened. A skipped review SHALL NOT change the verdict. When the key is configured and the review reports itself incomplete, the evidence SHALL record it as incomplete with its causes and the change SHALL be reported not verified until a complete review runs.
+The verify phase SHALL run the rubric review of each product whose schema has a rubric, with the key the project configures for its decision model. The evidence SHALL say what happened. While that key is absent the review does not run: the evidence SHALL record it as incomplete, naming the variable, and the change SHALL be reported not verified. When the review reports itself incomplete, for a key the model refused, an allowance used up or any other cause, the evidence SHALL record it as incomplete with its causes and the change SHALL be reported not verified until a complete review runs.
 
 #### Scenario Outline: with the review key `<key>` the review is `<review>` and the change is `<verdict>`
 
@@ -72,8 +72,9 @@ The verify phase SHALL run the rubric review when the project configures the rev
   | scenarios | passing | key        | run        | review     | verdict      |
   | --------- | ------- | ---------- | ---------- | ---------- | ------------ |
   | 3         | 3       | configured | complete   | run        | verified     |
-  | 3         | 3       | absent     | not run    | skipped    | verified     |
+  | 3         | 3       | absent     | not run    | incomplete | not verified |
   | 3         | 3       | configured | incomplete | incomplete | not verified |
+  | 3         | 3       | refused    | incomplete | incomplete | not verified |
 
 ### Requirement: A review warning is recorded and fails nothing
 

@@ -287,6 +287,19 @@ export function createSteps() {
 
       repository.seed({ judge: () => 0.99 });
     },
+    twoFilesTouched(): void {
+      files[entity(0)] = CLASS.replace("return base;", "return base; // SMELL");
+      files[entity(1)] = CLASS;
+      seed([S09, S11], files);
+    },
+    decisionModelDoes(model: string): void {
+      const statuses: Record<string, number | undefined> = {
+        "answers every question": undefined, "refuses the key": 401, "is out of allowance": 429, "gives no answer": 503,
+      };
+
+      expect(Object.keys(statuses)).toContain(model);
+      repository.seed({ outageStatus: statuses[model] });
+    },
 
     // Action
     async reviewRuns(): Promise<void> {
@@ -435,6 +448,24 @@ export function createSteps() {
           expect(new Set(findings.map((finding) => finding.file))).toEqual(new Set([bookSchema, plainSchema]));
           break;
       }
+    },
+    reviewPrints(printed: string): void {
+      const expected: Record<string, (string | RegExp)[]> = {
+        "its warnings": [WARNING],
+        "the key refused and OPEN_CODE_API_KEY": ["refused the key", "OPEN_CODE_API_KEY"],
+        "the allowance used up": ["the allowance of the decision model is used up"],
+        "no answer and the status": ["gave no answer", "503"],
+      };
+
+      expect(Object.keys(expected)).toContain(printed);
+      for (const part of expected[printed]!) expect(output.join("\n")).toMatch(part);
+      expect(output.join("\n")).not.toContain(credential);
+    },
+    reviewIs(outcome: string): void {
+      expect(report?.code, output.join("\n")).toBe(outcome === "complete" ? 0 : 4);
+    },
+    passIs(pass: string): void {
+      expect(Object.keys(repository.readPass().files).length > 0 ? "recorded" : "not recorded").toBe(pass);
     },
   };
 }

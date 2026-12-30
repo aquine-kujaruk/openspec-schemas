@@ -3,8 +3,13 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
 import { change, delta } from "../support/factory-fixtures.ts";
+
+const decisionModel = await startDecisionModel();
+
+afterAll(() => decisionModel.stop());
 
 /** Spec: `implementer`, "The command's own tests are generated from its specs as changes in implementation leave them". */
 describe("Rule: The command's own tests are generated from its specs as changes in implementation leave them", () => {
@@ -39,8 +44,8 @@ describe("Rule: The command's own tests are generated from its specs as changes 
       {
         cwd,
         encoding: "utf8",
-        // The decision model judges no task here: the setup exports the developer's key for the rubric tests.
-        env: { ...process.env, OPENAI_API_KEY: "" },
+        // A model on this machine judges the tasks: the setup exports the developer's key for the rubric tests.
+        env: { ...process.env, ...decisionModel.environment },
       },
     );
     expect(r.status, `${r.stdout}\n${r.stderr}`).toBe(0);

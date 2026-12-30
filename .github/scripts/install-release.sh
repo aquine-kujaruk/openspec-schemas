@@ -32,7 +32,15 @@ pnpm_config_frozen_lockfile=false pnpm install
 if [[ -d openspec/schemas ]]; then
   find openspec/schemas -mindepth 1 -maxdepth 1 -type d -exec rm -rf {} +
 fi
-pnpm exec factory equipment inspect --fix
+# This workflow has no key of the decision model and judges nothing, so that one finding does not stop it.
+if ! report=$(pnpm exec factory equipment inspect --fix); then
+  if ! grep -qE '^missing: the key of the decision model' <<<"$report" ||
+    grep -E '^(missing|drift|outdated)' <<<"$report" | grep -qv '^missing: the key of the decision model'; then
+    echo "$report"
+    exit 1
+  fi
+fi
+echo "$report"
 
 git add apm.yml apm.lock.yaml AGENTS.md package.json pnpm-lock.yaml .claude .agents .codex
 git commit -m "chore(deps): install factory $version [skip ci]"

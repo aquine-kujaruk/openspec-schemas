@@ -1,7 +1,10 @@
+import { DecisionModelUnavailable } from "../../../shared/domain/exceptions/decision-model.exceptions.ts";
 import type { ReviewParams } from "../../../shared/domain/schemas/line-types.schema.ts";
+import { DecisionOutageValueObject } from "../../../shared/domain/value-objects/decision-outage.value-object.ts";
 import { AuditLedgerEntity } from "../../domain/entities/audit-ledger.entity.ts";
 import { AuditRoundEntity } from "../../domain/entities/audit-round.entity.ts";
 import { RubricEntity } from "../../domain/entities/rubric.entity.ts";
+import { AuditException } from "../../domain/exceptions/audit.exceptions.ts";
 import type { AuditAnswers, AuditSpan } from "../../domain/schemas/audit-material.schema.ts";
 import type { AuditFindingValueObject } from "../../domain/value-objects/audit-finding.value-object.ts";
 import { AuditScopeValueObject } from "../../domain/value-objects/audit-scope.value-object.ts";
@@ -80,9 +83,13 @@ export class AuditUseCase {
         try {
           answers = await this.repository.askQuestions(next.state, next.questions);
         } catch (cause) {
-          const reason = cause instanceof Error ? cause.message : String(cause);
+          const outage = cause instanceof AuditException && cause.cause;
 
-          return { code: 4, incomplete: [...round.incompleteReasons, `the model failed: ${reason}`], findings: [] };
+          const reason = outage instanceof DecisionModelUnavailable
+            ? DecisionOutageValueObject.from(outage, config.keyVariable).sentence
+            : `the model failed: ${cause instanceof Error ? cause.message : String(cause)}`;
+
+          return { code: 4, incomplete: [...round.incompleteReasons, reason], findings: [] };
         }
 
         outline ??= files.map((file) => this.repository.outlineSource(file));

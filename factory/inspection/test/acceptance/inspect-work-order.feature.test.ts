@@ -121,7 +121,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
     })
 
     // Line 50
-    test('with the review key `absent` the review is `skipped` and the change is `verified`', async () => {
+    test('with the review key `absent` the review is `incomplete` and the change is `not verified`', async () => {
       const steps = createSteps()
 
       // Given a built change with `3` scenario(s)
@@ -136,10 +136,10 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.reviewRunIs('not run')
       // When the change is verified
       await steps.verifyChange()
-      // Then the evidence records the review as `skipped`
-      await steps.evidenceRecordsReviewAs('skipped')
-      // And the change is reported `verified`
-      await steps.changeReportedAs('verified')
+      // Then the evidence records the review as `incomplete`
+      await steps.evidenceRecordsReviewAs('incomplete')
+      // And the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
     })
 
     // Line 50
@@ -163,10 +163,32 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       // And the change is reported `not verified`
       await steps.changeReportedAs('not verified')
     })
+
+    // Line 50
+    test('with the review key `refused` the review is `incomplete` and the change is `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change with `3` scenario(s)
+      await steps.builtChangeWithScenarios('3')
+      // And `3` of them pass their acceptance test
+      await steps.scenariosPassing('3')
+      // And every check of its workstreams passes
+      await steps.everyCheckPasses()
+      // And the project's review key is `refused`
+      await steps.reviewKeyIs('refused')
+      // And the review run is `incomplete`
+      await steps.reviewRunIs('incomplete')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the evidence records the review as `incomplete`
+      await steps.evidenceRecordsReviewAs('incomplete')
+      // And the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
   })
 
   describe('Rule: A review warning is recorded and fails nothing', () => {
-    // Line 72
+    // Line 73
     test('`2` review warning(s) leave the change `verified`', async () => {
       const steps = createSteps()
 
@@ -188,7 +210,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 72
+    // Line 73
     test('`0` review warning(s) leave the change `verified`', async () => {
       const steps = createSteps()
 
@@ -212,7 +234,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: A procedure is exercised only in the environments where that is safe', () => {
-    // Line 93
+    // Line 94
     test('a procedure tagged for `local` is recorded as `executed`', async () => {
       const steps = createSteps()
 
@@ -226,7 +248,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsProcedureAs('local', 'executed')
     })
 
-    // Line 93
+    // Line 94
     test('a procedure tagged for `sandbox` is recorded as `executed`', async () => {
       const steps = createSteps()
 
@@ -240,7 +262,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsProcedureAs('sandbox', 'executed')
     })
 
-    // Line 93
+    // Line 94
     test('a procedure tagged for `prod` is recorded as `reviewed only`', async () => {
       const steps = createSteps()
 
@@ -254,7 +276,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsProcedureAs('prod', 'reviewed only')
     })
 
-    // Line 105
+    // Line 106
     test('a procedure in `sandbox` probed `declined` with outcome `none` is recorded as `declined` and the change is `verified`', async () => {
       const steps = createSteps()
 
@@ -272,7 +294,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 105
+    // Line 106
     test('a procedure in `sandbox` probed `declined` with outcome `passed` is recorded as `executed` and the change is `verified`', async () => {
       const steps = createSteps()
 
@@ -290,7 +312,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 105
+    // Line 106
     test('a procedure in `sandbox` probed `2026-11-16` with outcome `none` is recorded as `not executed` and the change is `not verified`', async () => {
       const steps = createSteps()
 
@@ -310,7 +332,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: A scenario is matched to the test generated from its spec, where generation writes it', () => {
-    // Line 125
+    // Line 126
     test('verifying in `a project`, the scenarios of `orders/get-order` are read from `test/acceptance/orders/get-order.feature.test.ts`', async () => {
       const steps = createSteps()
 
@@ -324,7 +346,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.scenariosReadFromTest('test/acceptance/orders/get-order.feature.test.ts')
     })
 
-    // Line 125
+    // Line 126
     test('verifying in `the command\'s repository`, the scenarios of `architecture/domain` are read from `schemas/shared/cores/clean-core/workstreams/app-domain/domain.feature.test.ts`', async () => {
       const steps = createSteps()
 
@@ -338,7 +360,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.scenariosReadFromTest('schemas/shared/cores/clean-core/workstreams/app-domain/domain.feature.test.ts')
     })
 
-    // Line 125
+    // Line 126
     test('verifying in `the command\'s repository`, the scenarios of `factory/quality/inspect-work-order` are read from `test/acceptance/quality/inspect-work-order.feature.test.ts`', async () => {
       const steps = createSteps()
 
@@ -352,7 +374,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.scenariosReadFromTest('test/acceptance/quality/inspect-work-order.feature.test.ts')
     })
 
-    // Line 125
+    // Line 126
     test('verifying in `a project`, the scenarios of `factory/quality/audit` are read from `test/acceptance/quality/audit.feature.test.ts`', async () => {
       const steps = createSteps()
 
@@ -366,7 +388,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.scenariosReadFromTest('test/acceptance/quality/audit.feature.test.ts')
     })
 
-    // Line 125
+    // Line 126
     test('verifying in `a project`, the scenarios of `api/orders/get-order` are read from `test/acceptance/orders/get-order.feature.test.ts`', async () => {
       const steps = createSteps()
 
@@ -382,7 +404,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: A spec no test is generated from is proved by the person\'s word', () => {
-    // Line 145
+    // Line 146
     test('in `the command\'s repository`, `flow/plan` with `0` generated test(s) and the person\'s word `none` is `unproved`', async () => {
       const steps = createSteps()
 
@@ -400,7 +422,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 145
+    // Line 146
     test('in `the command\'s repository`, `flow/plan` with `0` generated test(s) and the person\'s word `proved` is `proved by the person\'s word`', async () => {
       const steps = createSteps()
 
@@ -418,7 +440,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 145
+    // Line 146
     test('in `a project`, `orders/get-order` with `0` generated test(s) and the person\'s word `proved` is `unproved`', async () => {
       const steps = createSteps()
 
@@ -438,7 +460,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: Verify proves the product works as a whole', () => {
-    // Line 165
+    // Line 166
     test('on a `web` product, `nothing fails` makes the change `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -454,7 +476,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 165
+    // Line 166
     test('on a `web` product, `no-unused-files names src/orders/framework/ui/orders-list/old-row.component.tsx` makes the change `not verified`, feedback on `react-framework`', async () => {
       const steps = createSteps()
 
@@ -470,7 +492,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('react-framework')
     })
 
-    // Line 165
+    // Line 166
     test('on a `web` product, `duplication-below-threshold names src/orders/domain/entities/order.entity.ts` makes the change `not verified`, feedback on `app-domain`', async () => {
       const steps = createSteps()
 
@@ -486,7 +508,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('app-domain')
     })
 
-    // Line 165
+    // Line 166
     test('on a `web` product, `the end-to-end test cancel-order fails` makes the change `not verified`, feedback on `the change`', async () => {
       const steps = createSteps()
 
@@ -502,7 +524,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('the change')
     })
 
-    // Line 165
+    // Line 166
     test('on a `node` product, `no-unused-files names src/orders/infrastructure/adapter-interfaces/order.adapter-interface.ts` makes the change `not verified`, feedback on `infrastructure`', async () => {
       const steps = createSteps()
 
@@ -518,7 +540,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('infrastructure')
     })
 
-    // Line 165
+    // Line 166
     test('on a `node` product, `nothing fails, and it has no end-to-end tests` makes the change `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -534,7 +556,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 165
+    // Line 166
     test('on a `node` product, `the end-to-end test create-order fails` makes the change `not verified`, feedback on `the change`', async () => {
       const steps = createSteps()
 
@@ -550,7 +572,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('the change')
     })
 
-    // Line 182
+    // Line 183
     test('the end-to-end test `cancel-order` `passes` is recorded `passed`', async () => {
       const steps = createSteps()
 
@@ -564,7 +586,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsE2e('cancel-order', 'passed')
     })
 
-    // Line 182
+    // Line 183
     test('the end-to-end test `cancel-order` `fails` is recorded `failed`', async () => {
       const steps = createSteps()
 
@@ -578,7 +600,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsE2e('cancel-order', 'failed')
     })
 
-    // Line 182
+    // Line 183
     test('the end-to-end test `create-order` `passes` is recorded `passed`', async () => {
       const steps = createSteps()
 
@@ -592,7 +614,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsE2e('create-order', 'passed')
     })
 
-    // Line 182
+    // Line 183
     test('the end-to-end test `create-order` `fails` is recorded `failed`', async () => {
       const steps = createSteps()
 
@@ -608,7 +630,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: A delta that only removes requirements needs no acceptance test', () => {
-    // Line 201
+    // Line 202
     test('a removal with `nothing` needs `0` acceptance tests', async () => {
       const steps = createSteps()
 
@@ -624,7 +646,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 201
+    // Line 202
     test('a removal with `an addition` needs `1` acceptance tests', async () => {
       const steps = createSteps()
 
@@ -640,7 +662,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 201
+    // Line 202
     test('a removal with `a change` needs `1` acceptance tests', async () => {
       const steps = createSteps()
 
@@ -656,7 +678,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 201
+    // Line 202
     test('a removal with `a rename` needs `1` acceptance tests', async () => {
       const steps = createSteps()
 
@@ -674,7 +696,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: Repository suites prove each changed scenario by name', () => {
-    // Line 221
+    // Line 222
     test('Repository assertion passing produces passed', async () => {
       const steps = createSteps()
 
@@ -688,7 +710,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 221
+    // Line 222
     test('Repository assertion failed produces failed', async () => {
       const steps = createSteps()
 
@@ -702,7 +724,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 221
+    // Line 222
     test('Repository assertion skipped produces failed', async () => {
       const steps = createSteps()
 
@@ -716,7 +738,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 221
+    // Line 222
     test('Repository assertion absent produces missing', async () => {
       const steps = createSteps()
 
@@ -730,7 +752,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 221
+    // Line 222
     test('Repository assertion other requirement produces missing', async () => {
       const steps = createSteps()
 
@@ -744,7 +766,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 221
+    // Line 222
     test('Repository assertion other title produces missing', async () => {
       const steps = createSteps()
 
@@ -760,7 +782,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: Verify leaves its evidence outside the change', () => {
-    // Line 242
+    // Line 243
     test('verifying a change `verified` records `the digest of the code` and writes `0` file(s) into the change', async () => {
       const steps = createSteps()
 
@@ -780,7 +802,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.filesWrittenIntoChange('0')
     })
 
-    // Line 242
+    // Line 243
     test('verifying a change `not verified` records `no verification` and writes `0` file(s) into the change', async () => {
       const steps = createSteps()
 
@@ -802,7 +824,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: Verify proves each ticked task by what it changes', () => {
-    // Line 268
+    // Line 269
     test('a ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts`` whose paths are `changed` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -816,7 +838,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 268
+    // Line 269
     test('a ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts`` whose paths are `unchanged` makes the change `not verified`', async () => {
       const steps = createSteps()
 
@@ -830,7 +852,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 268
+    // Line 269
     test('a ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts`` whose paths are `absent` makes the change `not verified`', async () => {
       const steps = createSteps()
 
@@ -844,7 +866,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 268
+    // Line 269
     test('a ticked task `write `src/mcp/router.ts` following `src/api/router.ts`` whose paths are `the first changed, the second not` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -858,7 +880,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 268
+    // Line 269
     test('a ticked task `write `src/mcp/router.ts` following `src/api/router.ts`` whose paths are `both unchanged` makes the change `not verified`', async () => {
       const steps = createSteps()
 
@@ -872,7 +894,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 268
+    // Line 269
     test('a ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads` whose paths are `gone, never in the base` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -886,7 +908,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 268
+    // Line 269
     test('a ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads` whose paths are `still present` makes the change `not verified`', async () => {
       const steps = createSteps()
 
@@ -900,7 +922,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 268
+    // Line 269
     test('a ticked task `confirm `.vercel/output/config.json` holds the redirect` whose paths are `ignored by git` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -914,7 +936,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 268
+    // Line 269
     test('a ticked task `add the plugin to `~/.claude/settings.json`` whose paths are `outside the repository` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -928,7 +950,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 268
+    // Line 269
     test('a ticked task `check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged` whose paths are `unchanged` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -942,7 +964,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 268
+    // Line 269
     test('a ticked task `follow `S29/spelled-names`` whose paths are `absent` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -956,7 +978,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 268
+    // Line 269
     test('a ticked task `write the page under `spikes/`` whose paths are `absent` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -972,7 +994,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: A change of several products is verified by each product and by its crossing', () => {
-    // Line 295
+    // Line 296
     test('in a change of `api, web` where `nothing` fails, the change is `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -990,7 +1012,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 295
+    // Line 296
     test('in a change of `api, web` where `nothing` fails, the change is `not verified`, feedback on `local-walk`', async () => {
       const steps = createSteps()
 
@@ -1008,7 +1030,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('local-walk')
     })
 
-    // Line 295
+    // Line 296
     test('in a change of `api, web` where `nothing` fails, the change is `not verified`, feedback on `local-walk` #2', async () => {
       const steps = createSteps()
 
@@ -1026,7 +1048,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('local-walk')
     })
 
-    // Line 295
+    // Line 296
     test('in a change of `api, web` where `the check of api/app-domain` fails, the change is `not verified`, feedback on `api/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1044,7 +1066,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('api/app-domain')
     })
 
-    // Line 295
+    // Line 296
     test('in a change of `api, web` where `the check of web/app-domain` fails, the change is `not verified`, feedback on `web/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1062,7 +1084,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('web/app-domain')
     })
 
-    // Line 295
+    // Line 296
     test('in a change of `api, web` where `a scenario of web` fails, the change is `not verified`, feedback on `web/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1080,7 +1102,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('web/app-domain')
     })
 
-    // Line 295
+    // Line 296
     test('in a change of `web, admin` where `a scenario of admin` fails, the change is `not verified`, feedback on `admin/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1098,7 +1120,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('admin/app-domain')
     })
 
-    // Line 295
+    // Line 296
     test('in a change of `web, admin` where `the whole check of web, on a file both have` fails, the change is `not verified`, feedback on `web/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1116,7 +1138,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('web/app-domain')
     })
 
-    // Line 295
+    // Line 296
     test('in a change of `web, admin` where `the whole check of admin, on a file both have` fails, the change is `not verified`, feedback on `admin/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1134,7 +1156,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('admin/app-domain')
     })
 
-    // Line 295
+    // Line 296
     test('in a change of `web, admin` where `the generated tests of admin` fails, the change is `not verified`, feedback on `admin/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1152,7 +1174,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('admin/app-domain')
     })
 
-    // Line 295
+    // Line 296
     test('in a change of `api, web, admin, notifier` where `nothing` fails, the change is `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -1170,7 +1192,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 295
+    // Line 296
     test('in a change of `api, web, admin, notifier` where `the check of notifier/app-domain` fails, the change is `not verified`, feedback on `notifier/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1188,7 +1210,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('notifier/app-domain')
     })
 
-    // Line 318
+    // Line 319
     test('a change whose walks are `walk-web passed, walk-admin passed` is `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -1204,7 +1226,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 318
+    // Line 319
     test('a change whose walks are `walk-web passed, walk-admin not executed` is `not verified`, feedback on `walk-admin`', async () => {
       const steps = createSteps()
 
@@ -1220,7 +1242,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('walk-admin')
     })
 
-    // Line 318
+    // Line 319
     test('a change whose walks are `walk-web failed, walk-admin passed` is `not verified`, feedback on `walk-web`', async () => {
       const steps = createSteps()
 
@@ -1238,7 +1260,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: Verify repeats only the module checks whose files changed', () => {
-    // Line 337
+    // Line 338
     test('with module packages `on` and the workspace tool `installed`, the tests are proved by `the check of each module`', async () => {
       const steps = createSteps()
 
@@ -1254,7 +1276,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 337
+    // Line 338
     test('with module packages `on` and the workspace tool `missing`, the tests are proved by `a run of every test`', async () => {
       const steps = createSteps()
 
@@ -1270,7 +1292,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 337
+    // Line 338
     test('with module packages `off` and the workspace tool `installed`, the tests are proved by `a run of every test`', async () => {
       const steps = createSteps()
 
@@ -1286,7 +1308,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 350
+    // Line 351
     test('a module check that `passes` makes the change `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -1304,7 +1326,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 350
+    // Line 351
     test('a module check that `fails naming src/billing/domain/entities/invoice.entity.ts` makes the change `not verified`, feedback on `app-domain`', async () => {
       const steps = createSteps()
 
@@ -1322,7 +1344,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('app-domain')
     })
 
-    // Line 350
+    // Line 351
     test('a module check that `fails naming src/billing/infrastructure/adapters/invoice.adapter.ts` makes the change `not verified`, feedback on `infrastructure`', async () => {
       const steps = createSteps()
 
@@ -1340,7 +1362,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('infrastructure')
     })
 
-    // Line 350
+    // Line 351
     test('a module check that `fails naming no file` makes the change `not verified`, feedback on `the change`', async () => {
       const steps = createSteps()
 

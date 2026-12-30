@@ -268,3 +268,27 @@ A rubric row MAY declare a kind in its `Kind` column: `entity-schema` (asked onl
   | X02 | entity-schema | a question asked only of entity schemas            |
   | X03 | ownership     | a warning that proposes an owning domain object    |
   | X04 | none          | a plain per-file question                          |
+
+### Requirement: review-names-unreachable-model · a review the model did not answer names the cause
+
+From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
+
+When the decision model does not answer a review, `factory line audit` SHALL report the review as incomplete, SHALL print the cause by name and SHALL exit with a status other than 0: a key the model refused, with the variable that holds it; an allowance that is used up; or a model that gave no answer, with its status. It SHALL NOT print the key, and SHALL NOT record the pass, so the same files are judged again.
+
+#### Scenario Outline: a review whose model `<model>` prints `<printed>` and is `<outcome>`
+
+- **GIVEN** a product with two files touched since its last review <!-- twoFilesTouched -->
+- **AND** the decision model `<model>` <!-- decisionModelDoes -->
+- **WHEN** `factory line audit` runs <!-- reviewRuns -->
+- **THEN** it prints `<printed>` <!-- reviewPrints -->
+- **AND** the review is `<outcome>` <!-- reviewIs -->
+- **AND** the pass is `<pass>` <!-- passIs -->
+
+##### Examples:
+
+  | model                      | printed                                   | outcome    | pass         |
+  | -------------------------- | ----------------------------------------- | ---------- | ------------ |
+  | answers every question     | its warnings                              | complete   | recorded     |
+  | refuses the key            | the key refused and OPEN_CODE_API_KEY     | incomplete | not recorded |
+  | is out of allowance        | the allowance used up                     | incomplete | not recorded |
+  | gives no answer            | no answer and the status                  | incomplete | not recorded |

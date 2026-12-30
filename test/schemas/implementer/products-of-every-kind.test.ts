@@ -1,12 +1,17 @@
 import { rmSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
+import { startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
 import { crossingProject } from "../../../factory/shared/test/integration/module-packages.fixture.ts";
 import { writeCrossingChange } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
 import { EVERY_KIND } from "../support/every-kind-of-product.ts";
 
+const decisionModel = await startDecisionModel();
+
+afterAll(() => decisionModel.stop());
+
 describe("a change that crosses products of every kind, through the command", () => {
   const project = crossingProject(EVERY_KIND);
-  const environment = { ...process.env, OPENAI_API_KEY: "", CLAUDE_PROJECT_DIR: project.root };
+  const environment = { ...process.env, ...decisionModel.environment, CLAUDE_PROJECT_DIR: project.root };
   const run = (...args: string[]) => project.cli(environment, ...args);
   const many = ["api", "billing", "notifier", "web", "admin", "store", "mobile", "contracts"];
 
