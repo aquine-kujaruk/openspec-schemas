@@ -29,6 +29,9 @@ const SAMPLE = {
   // The query a mutation scaffold invalidates: its key factory.
   query: "invoice",
   queryCamel: "invoice",
+  // The reducer that asks for the effect a mutation scaffold runs.
+  Reducer: "Invoice",
+  reducer: "invoice",
 };
 
 /** Rules that judge a file by files another workstream writes: an adapter interface waits for its adapter. */

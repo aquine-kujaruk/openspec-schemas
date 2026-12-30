@@ -160,7 +160,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { InvoicesRouteBridge } from "./module/framework/bridges/invoices-route.bridge";
+import { payInvoiceMutation } from "./module/framework/mutations/pay-invoice.mutation";
+import { runInvoicePaymentWith } from "./module/framework/stores/invoice-payment.store";
 const queryClient = new QueryClient();
+runInvoicePaymentWith(payInvoiceMutation(queryClient));
 
 createRoot(document.getElementById("app")!).render(
   <StrictMode>
@@ -198,21 +201,21 @@ export const invoiceDetailViewModel = (invoice: InvoiceEntity) => ({
 
 ```ts src/module/framework/controllers/invoice-detail.controller.ts
 import { ModuleException } from "../../domain/exceptions/invoice.exceptions";
-import { usePayInvoiceMutation } from "../mutations/pay-invoice.mutation";
 import { useGetInvoiceQuery } from "../queries/get-invoice.query";
+import { useInvoicePaymentStore } from "../stores/invoice-payment.store";
 import { invoiceDetailViewModel } from "../view-models/invoice-detail.view-model";
 
 export const useInvoiceDetailController = (invoiceId: string) => {
   const query = useGetInvoiceQuery(invoiceId);
-  const payment = usePayInvoiceMutation();
-  const failure = query.error ?? payment.error;
+  const { paying, notices, dispatch } = useInvoicePaymentStore();
+  const unread = query.error instanceof ModuleException ? query.error.message : null;
 
   return {
     invoice: query.data ? invoiceDetailViewModel(query.data) : null,
-    notice: failure instanceof ModuleException ? failure.message : null,
+    notice: unread ?? notices[invoiceId] ?? null,
     canPay: query.data ? !query.data.isPaid : false,
-    isPaying: payment.isPending,
-    onPay: () => payment.mutate(invoiceId),
+    isPaying: paying.includes(invoiceId),
+    onPay: () => dispatch({ kind: "pressed", invoiceId }),
   };
 };
 ```
