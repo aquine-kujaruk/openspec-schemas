@@ -224,6 +224,8 @@ For every layer a workstream owns, the workstream's folder (`workstreams/<workst
 
 ### Requirement: Project configuration overrides the implementer's defaults
 
+From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
+
 The implementer SHALL read its defaults from the definition of the schema (`schemas/<schema>/schema.ts`). When the repository root holds `factory.config.ts`, the implementer SHALL apply that file over the defaults:
 
 - a value the file sets SHALL replace the default
@@ -242,7 +244,7 @@ The implementer SHALL read its defaults from the definition of the schema (`sche
   | setting          | default | override | resolved |
   | ---------------- | ------- | -------- | -------- |
   | modules          | src/*   | src/v3/* | src/v3/* |
-  | review.threshold | 0.85    | 0.9      | 0.9      |
+  | review.threshold | 0.53    | 0.9      | 0.9      |
 
 #### Scenario Outline: `<setting>` keeps its default when the project sets only `<changed>`
 

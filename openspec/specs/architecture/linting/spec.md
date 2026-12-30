@@ -284,14 +284,14 @@ In the repository, the tests of a layer's examples SHALL run with the defaults o
 
 ### Requirement: A rubric row is verified by counterexample and by reference
 
-`@by:person` [`@origin:2026-11-18-reparar-revision-semantica`](https://github.com/aquine-kujaruk/openspec-schemas/issues/164)
+From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
 
-Each rubric row SHALL declare at least one counterexample expecting yes and one closely matched reference expecting no. Each case SHALL declare its expected answer as yes or no. A case with an invalid declaration SHALL be rejected. Changing the configured decision model SHALL leave the declared inputs and expected answers intact. The configured evaluator SHALL receive all files of the case together. Confidence SHALL be the probability of yes for an expected yes, and its complement for an expected no. At 95% or above the case SHALL pass. From 90% inclusive to below 95% it SHALL pass with a warning. Below 90% it SHALL fail.
+Each rubric row SHALL declare at least one counterexample expecting yes and one closely matched reference expecting no. Each case SHALL declare its expected answer as yes or no. A case with an invalid declaration SHALL be rejected. Changing the configured decision model SHALL leave the declared inputs and expected answers intact. The configured evaluator SHALL receive all files of the case together. Confidence SHALL be the probability of yes for an expected yes, and its complement for an expected no. A case SHALL pass when the model falls on the side its answer expects of the threshold the review uses (`review.threshold`): at the threshold or above for an expected yes, below it for an expected no. On the other side it SHALL fail. A case that passes with less than 95% of confidence SHALL carry a warning, and the warning SHALL say when the confidence is below 90%.
 
 #### Scenario Outline: Recording <case> at <score> produces <state>
 
 - **GIVEN** a case declaring `<answer>` as its expected answer <!-- declaredAnswer -->
-- **WHEN** its files are evaluated with yes probability `<score>` <!-- evaluatedProbability -->
+- **WHEN** its files are evaluated with yes probability `<score>` and a review threshold of 0.53 <!-- evaluatedProbability -->
 - **THEN** the recorded evidence is classified as `<state>` <!-- confidenceResult -->
 - **AND** the declaration stays as written <!-- declarationUnchanged -->
 
@@ -301,11 +301,15 @@ Each rubric row SHALL declare at least one counterexample expecting yes and one 
   | --- | --- | --- | --- |
   | wrapper-id | yes | 0.95 | target |
   | wrapper-id | yes | 0.90 | warning |
-  | wrapper-id | yes | 0.8999 | failed |
+  | wrapper-id | yes | 0.8999 | warning below 90% |
+  | wrapper-id | yes | 0.53 | warning below 90% |
+  | wrapper-id | yes | 0.5299 | failed |
   | wrapper-id | yes | 0.01 | failed |
   | reference | no | 0.05 | target |
   | reference | no | 0.10 | warning |
-  | reference | no | 0.1001 | failed |
+  | reference | no | 0.1001 | warning below 90% |
+  | reference | no | 0.5299 | warning below 90% |
+  | reference | no | 0.53 | failed |
   | reference | no | 0.99 | failed |
 
 #### Scenario Outline: A declaration of <declaration> is <outcome>
@@ -351,14 +355,14 @@ The acceptance check SHALL reuse the latest recorded judgement matching the case
 
 ### Requirement: Every judgement joins a history the report reads
 
-`@by:person` [`@origin:2026-11-18-reparar-revision-semantica`](https://github.com/aquine-kujaruk/openspec-schemas/issues/164)
+From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
 
-Each live judgement SHALL append its probability, timestamp, evaluator identity and input fingerprints to its evidence history. The report SHALL show the case, expected answer, raw probability, confidence, classification, history, difference from the mean of preceding scores, version changes and whether the judgement was live or replayed. An absolute difference of at least 20 percentage points SHALL raise an independent warning. The expected-answer confidence SHALL determine whether the case passes. One policy SHALL apply to every version of every case.
+Each live judgement SHALL append its probability, timestamp, evaluator identity and input fingerprints to its evidence history. The report SHALL show the case, expected answer, raw probability, confidence, classification, history, difference from the mean of preceding scores, version changes and whether the judgement was live or replayed. An absolute difference of at least 20 percentage points SHALL raise an independent warning. The side of the review threshold the probability falls on SHALL determine whether the case passes. One policy SHALL apply to every version of every case.
 
 #### Scenario Outline: History <history> followed by <score> yields <state> with drift <drift>
 
 - **GIVEN** a counterexample with the score history `<history>` <!-- scoreHistory -->
-- **WHEN** the evaluator returns probability `<score>` <!-- modelScores -->
+- **WHEN** the evaluator returns probability `<score>` and the review threshold is 0.53 <!-- modelScores -->
 - **THEN** the report classifies it as `<state>` <!-- reportShows -->
 - **AND** the historical warning is `<drift>` <!-- historicalWarningIs -->
 - **AND** the check `<result>` <!-- testResult -->
@@ -372,4 +376,5 @@ Each live judgement SHALL append its probability, timestamp, evaluator identity 
   | 0.75 | 0.95 | target | present | passes |
   | 0.72 | 0.91 | warning | absent | passes |
   | 0.70 | 0.90 | warning | present | passes |
-  | 0.92 0.91 0.93 | 0.64 | failed | present | fails |
+  | 0.92 0.91 0.93 | 0.64 | warning below 90% | present | passes |
+  | 0.92 0.91 0.93 | 0.41 | failed | present | fails |
