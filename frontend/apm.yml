@@ -1,9 +1,8 @@
 name: frontend
-version: 6.0.0
+version: 7.0.0
 description: The factory's phases over the clean-react and spec-plan schemas
 targets:
   - claude
-  - codex
 dependencies:
   apm:
     - CodelyTV/agent-harness/.agents/skills/create-pull-request#4ed0d10b27cbb89bb2d39188f3d7f6771ced653c
