@@ -24,8 +24,6 @@ const WRITTEN_BY_A_RELEASE = [
   "!apm.lock.yaml",
   "!AGENTS.md",
   "!.claude/**",
-  "!.agents/**",
-  "!.codex/**",
   "!openspec/schemas/**",
   "!node_modules/factory/**",
   "!node_modules/.pnpm/factory@*/**",

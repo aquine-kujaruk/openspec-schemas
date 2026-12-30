@@ -74,12 +74,11 @@ export class ChangeControlController extends BaseController {
     return () => new PlantRepositoryImplementation(new PlantAdapter(root, cwd, () => this.configuration(root)));
   }
 
-  private static unjudged(command: string | string[], error: unknown): string {
+  private static unjudged(command: string, error: unknown): string {
     const messages: string[] = [];
     for (let cause = error; cause instanceof Error && messages.length < 4; cause = cause.cause) messages.push(cause.message);
-    const text = Array.isArray(command) ? command.join(" ") : command;
 
-    return `The commit guard could not judge \`${text}\`: ${messages.join(": ") || String(error)}. Fix what failed, or ask the person to run the command by hand. Never bypass this guard.`;
+    return `The commit guard could not judge \`${command}\`: ${messages.join(": ") || String(error)}. Fix what failed, or ask the person to run the command by hand. Never bypass this guard.`;
   }
 
   private static verdict({ refusals: refused }: { refusals: Array<{ reason: string }> }): ControllerResult<{ refusals: string[] }> {
@@ -125,12 +124,12 @@ export class ChangeControlController extends BaseController {
     return request.args.length ? {} : request.input;
   }
 
-  private static commandOf(request: CliRequest): string | string[] {
+  private static commandOf(request: CliRequest): string {
     if (request.args.length) return request.args.join(" ");
     const tool = this.hookInput(request).tool_input;
     const command = typeof tool === "object" && tool !== null && "command" in tool ? tool.command : undefined;
 
-    return typeof command === "string" || (Array.isArray(command) && command.every((part) => typeof part === "string")) ? command : "";
+    return typeof command === "string" ? command : "";
   }
 
   private static filesOf(request: CliRequest): string[] {

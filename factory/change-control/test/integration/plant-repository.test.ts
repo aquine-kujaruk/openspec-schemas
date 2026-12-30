@@ -276,7 +276,7 @@ describe("the plant repository", () => {
     expect(places.standard).toContain("pnpm-lock.yaml");
 
     expect(places.committable).toEqual([
-      { name: "agent places", paths: expect.arrayContaining([".claude/rules", "AGENTS.md", ".codex/hooks.json"]) },
+      { name: "agent places", paths: [".claude/skills", ".claude/rules", ".claude/settings.json"] },
       { name: "scripts", paths: ["scripts"] },
     ]);
 

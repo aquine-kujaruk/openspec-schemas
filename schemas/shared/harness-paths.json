@@ -19,13 +19,15 @@
         "rules": ".claude/rules"
       },
       "hooks": ".claude/settings.json"
-    },
+    }
+  },
+  "retired": {
     "codex": {
+      "target": "codex",
       "skills": ".agents/skills",
-      "instruction": {
-        "file": "AGENTS.md"
-      },
-      "hooks": ".codex/hooks.json"
+      "section": "AGENTS.md",
+      "guards": [".codex/hooks.json", ".codex/apm-hooks.json"],
+      "executor": "codex"
     }
   }
 }

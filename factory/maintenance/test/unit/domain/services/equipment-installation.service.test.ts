@@ -14,12 +14,21 @@ it.each([tarball, `${tarball}(@types/node@26.6.5)`])(
   },
 );
 
-it("replaces one generated section and preserves project lines on both sides", () => {
-  const before = "Own line\n<!-- apm:start -->\nOld rules\n<!-- apm:end -->\nAnother line\n";
+const SECTION = "<!-- apm:start -->\nOld rules\n<!-- apm:end -->\n";
 
-  expect(service.withSection(before, ["New rules"])).toBe(
-    "Own line\n<!-- apm:start -->\nNew rules\n<!-- apm:end -->\nAnother line\n",
-  );
+it.each([
+  ["on both sides", `Own line\n${SECTION}Another line\n`, "Own line\n\nAnother line\n"],
+  ["before it", `# Rules\n\n  Own line\n\n${SECTION}`, "# Rules\n\n  Own line\n"],
+  ["after it", `${SECTION}\nOwn line\n`, "Own line\n"],
+  ["around two of them", `${SECTION}\nOwn line\n\n${SECTION}`, "Own line\n"],
+  ["and no section", "Own line\n\n\nAnother line", "Own line\n\n\nAnother line"],
+])("takes the generated section away and keeps the project's lines %s", (_where, before, after) => {
+  expect(service.withoutSection(before)).toBe(after);
+});
+
+it("leaves no file when the generated section was all it held", () => {
+  expect(service.withoutSection(SECTION)).toBeUndefined();
+  expect(service.withoutSection(`\n${SECTION}\n`)).toBeUndefined();
 });
 
 const SCRATCH = [".playwright-cli/", ".impeccable/"];

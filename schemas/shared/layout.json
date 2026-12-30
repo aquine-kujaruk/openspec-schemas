@@ -46,13 +46,13 @@
   {
     "kind": "work instructions",
     "name": "agent skills",
-    "paths": [".claude/skills", ".agents/skills"],
+    "paths": [".claude/skills"],
     "guidance": "they change when the package is installed again"
   },
   {
     "kind": "controls",
     "name": "agent guards",
-    "paths": [".claude/settings.json", ".claude/settings.local.json", ".codex"],
+    "paths": [".claude/settings.json", ".claude/settings.local.json"],
     "guidance": "they change when the package is installed again"
   },
   {

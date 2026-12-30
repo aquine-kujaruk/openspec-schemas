@@ -6,12 +6,14 @@ import {
   type EquipmentFinding,
   type EquipmentNotesParams,
   type EquipmentReadingParams,
+  type RetiredAgentReadingParams,
 } from "../schemas/equipment-reading.schema.ts";
 
 import { MaintenanceKind } from "../schemas/maintenance-item.schema.ts";
 import { EquipmentInstallationService } from "./equipment-installation.service.ts";
 
 const GUIDE = "node_modules/factory/docs/upgrading.md";
+const AGAIN = "install the package again with the agent package manager";
 
 export class EquipmentInspectionService {
   /** The keys of the decision model the checkout cannot reach: nothing repairs one but the person, or the file of the original checkout. */
@@ -126,32 +128,27 @@ export class EquipmentInspectionService {
       });
 
     for (const readingForAgent of reading.agents) {
-      const { name: agent, skills, missingSkills, rules, missingRules, instructionFile, instructionText, unwiredGuards, hooks } = readingForAgent;
+      const { name: agent, skills, missingSkills, rules, missingRules, unwiredGuards, hooks } = readingForAgent;
 
       if (!skills) {
         missing("the phase skills", `the command does not know where ${agent} reads its skills`, { agent });
         continue;
       }
 
-      const again = "install the package again with the agent package manager";
-
       if (missingSkills?.length)
-        missing("the phase skills", `${missingSkills.join(", ")} not under ${skills}: ${again}`, { agent });
+        missing("the phase skills", `${missingSkills.join(", ")} not under ${skills}: ${AGAIN}`, { agent });
 
       if (missingRules?.length)
-        missing("the flow instruction", `${missingRules.map((name) => `${name}.md`).join(", ")} not under ${rules}: ${again}`, { agent });
-
-      if (instructionFile && Object.values(equipment.instructions).some((body) => !instructionText?.includes(body)))
-        missing("the flow instruction", `${instructionFile} does not hold it`, {
-          agent,
-          repair: { kind: RepairKind.Instruction, file: instructionFile, before: instructionText },
-        });
+        missing("the flow instruction", `${missingRules.map((name) => `${name}.md`).join(", ")} not under ${rules}: ${AGAIN}`, { agent });
 
       if (equipment.controls.length && unwiredGuards?.length)
-        missing("the guards", `${hooks} does not call ${unwiredGuards.join(" or ")}: ${again}`, { agent });
+        missing("the guards", `${hooks} does not call ${unwiredGuards.join(" or ")}: ${AGAIN}`, { agent });
     }
 
-    return found;
+    for (const { file, executor } of reading.foreignExecutors)
+      missing("the end-to-end tool", `${file} runs its steps on \`${executor}\`: use \`claudeCode\` of \`@e2e-dev/acp\` in its place`);
+
+    return [...found, ...reading.retired.flatMap((retired) => EquipmentInspectionService.leftoversOf(retired))];
   }
 
   notes(equipment: EquipmentEntity, reading: EquipmentNotesParams): string[] {
@@ -179,8 +176,34 @@ export class EquipmentInspectionService {
     if (have && major(have) < major(typeChecker.version))
       found.push(`${typeChecker.name} ${have} is older than ${typeChecker.version}: the language server the package declares will not start`);
 
-    if (equipment.controls.length && equipment.agents.includes("codex"))
-      found.push("codex runs the guards only in a project it trusts and after each hook is reviewed with /hooks; review them again after every update that changes them");
+    return found;
+  }
+
+  /** One finding per thing left of a retired agent: setup repairs what setup wrote, and the package manager removes what it deployed. */
+  private static leftoversOf({ name, targetIn, section, deployedSkills, wiredGuards, emptyGuards }: RetiredAgentReadingParams): EquipmentFinding[] {
+    const found: EquipmentFinding[] = [];
+
+    const left = (detail: string, repair?: EquipmentFinding["repair"]) =>
+      found.push({ kind: MaintenanceKind.Drift, requirement: "a retired agent", detail, agent: name, ...(repair ? { repair } : {}) });
+
+    if (targetIn)
+      left(`${targetIn} still names ${name} among its targets`, { kind: RepairKind.Target, file: targetIn, agent: name });
+
+    if (section)
+      left(`${section.file} still holds the section of the flow instruction, which nothing writes any more`, {
+        kind: RepairKind.Section, file: section.file, before: section.text,
+      });
+
+    if (deployedSkills.length) {
+      const more = deployedSkills.length > 3 ? ` and ${deployedSkills.length - 3} more` : "";
+      left(`${deployedSkills.slice(0, 3).join(", ")}${more} were deployed for ${name}: ${AGAIN}, which removes what it deployed`);
+    }
+
+    if (wiredGuards.length)
+      left(`${wiredGuards.join(", ")} still call the command for ${name}: ${AGAIN}, which removes what it deployed`);
+
+    if (emptyGuards)
+      left(`${emptyGuards} holds no guard`, { kind: RepairKind.EmptyGuards, file: emptyGuards });
 
     return found;
   }

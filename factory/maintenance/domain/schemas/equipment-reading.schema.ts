@@ -6,9 +6,11 @@ export const RepairKind = {
   Link: "link",
   Default: "default",
   Roots: "roots",
-  Instruction: "instruction",
   Ignore: "ignore",
   Environment: "environment",
+  Target: "target",
+  Section: "section",
+  EmptyGuards: "empty-guards",
 } as const;
 
 const RepairKindSchema = z.enum(RepairKind);
@@ -18,9 +20,11 @@ const EquipmentRepairSchema = z.discriminatedUnion("kind", [
   z.object({ kind: RepairKindSchema.extract(["Link"]), schema: z.string() }),
   z.object({ kind: RepairKindSchema.extract(["Default"]) }),
   z.object({ kind: RepairKindSchema.extract(["Roots"]), paths: z.array(z.string()) }),
-  z.object({ kind: RepairKindSchema.extract(["Instruction"]), file: z.string(), before: z.string().optional() }),
   z.object({ kind: RepairKindSchema.extract(["Ignore"]), file: z.string(), before: z.string().optional(), entries: z.array(z.string()) }),
   z.object({ kind: RepairKindSchema.extract(["Environment"]), from: z.string() }),
+  z.object({ kind: RepairKindSchema.extract(["Target"]), file: z.string(), agent: z.string() }),
+  z.object({ kind: RepairKindSchema.extract(["Section"]), file: z.string(), before: z.string() }),
+  z.object({ kind: RepairKindSchema.extract(["EmptyGuards"]), file: z.string() }),
 ]);
 
 export type EquipmentRepairParams = z.infer<typeof EquipmentRepairSchema>;
@@ -33,11 +37,27 @@ const AgentReadingSchema = z.object({
   missingSkills: z.array(z.string()).optional(),
   rules: z.string().optional(),
   missingRules: z.array(z.string()).optional(),
-  instructionFile: z.string().optional(),
-  instructionText: z.string().optional(),
   unwiredGuards: z.array(z.string()).optional(),
   hooks: z.string().optional(),
 });
+
+/** What a project still holds of an agent the package installed for in an earlier release. */
+const RetiredAgentReadingSchema = z.object({
+  name: z.string(),
+  // The manifest of the package manager whose targets still name it.
+  targetIn: z.string().optional(),
+  // The instruction file that holds the marked section, with all its text.
+  section: z.object({ file: z.string(), text: z.string() }).optional(),
+  // What the lock of the package manager lists for it and the project holds.
+  deployedSkills: z.array(z.string()),
+  wiredGuards: z.array(z.string()),
+  // Its guards file, when it holds no guard.
+  emptyGuards: z.string().optional(),
+});
+
+export type RetiredAgentReadingParams = z.infer<typeof RetiredAgentReadingSchema>;
+
+const ForeignExecutorReadingSchema = z.object({ file: z.string(), executor: z.string() });
 
 const EquipmentReadingSchema = z.object({
   pinned: z.string().optional(),
@@ -49,6 +69,9 @@ const EquipmentReadingSchema = z.object({
   modulePackages: z.boolean(),
   node: z.string(),
   agents: z.array(AgentReadingSchema),
+  retired: z.array(RetiredAgentReadingSchema),
+  // The end-to-end configurations whose steps run on another agent.
+  foreignExecutors: z.array(ForeignExecutorReadingSchema),
   scratch: z.object({ file: z.string(), expected: z.array(z.string()), text: z.string().optional() }),
   // `original` is the `.env` of the original checkout, when this one is a worktree of it.
   environmentFile: z.object({ held: z.boolean(), original: z.string().optional() }),

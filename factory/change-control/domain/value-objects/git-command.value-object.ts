@@ -77,15 +77,11 @@ export class GitCommandValueObject {
     validateSchema(this, GitCommandSchema, props);
   }
 
-  /** `command` is the hook's string, or Codex's array, whose `sh|bash|zsh -c|-lc <script>` form is read through its script; `aliases` are the repository's `alias.*` entries, by name. */
-  static ["of"](command: string | string[], aliases?: Record<string, string>): GitCommandValueObject {
+  /** `command` is the hook's string; `aliases` are the repository's `alias.*` entries, by name. */
+  static ["of"](command: string, aliases?: Record<string, string>): GitCommandValueObject {
     const reading: GitReadingParams = { actions: [], additions: [], pushed: [], places: [], uncertain: false, aliases: [] };
 
-    const commands = Array.isArray(command)
-      ? [{ words: command.map((text) => ({ text, dynamic: false })), heredocs: [], substitutions: [], opens: 0, closes: 0 }]
-      : GitCommandValueObject.script(command);
-
-    GitCommandValueObject.read(commands, {}, reading, aliases, 0);
+    GitCommandValueObject.read(GitCommandValueObject.script(command), {}, reading, aliases, 0);
     const commits = reading.actions.includes(GitAction.Commit);
     const directories = new Set(reading.places.map(({ directory }) => directory ?? "."));
     const unknown = reading.places.find((place) => place.unknown)?.unknown;
@@ -102,13 +98,12 @@ export class GitCommandValueObject {
   }
 
   /** The refusal of a command whose repository the guard cannot tell, with how to write it so it can. */
-  refusal(command: string | string[]): { path: string; reason: string } | undefined {
+  refusal(command: string): { path: string; reason: string } | undefined {
     if (!this.unreadable) return undefined;
-    const text = Array.isArray(command) ? command.join(" ") : command;
 
     return {
       path: "",
-      reason: `The commit guard cannot tell which repository \`${text}\` works in: ${this.unreadable}. Write it with a literal directory (\`cd <path>\` or \`git -C <path>\`) and one repository per command, so the guard can judge it. Never bypass this guard.`,
+      reason: `The commit guard cannot tell which repository \`${command}\` works in: ${this.unreadable}. Write it with a literal directory (\`cd <path>\` or \`git -C <path>\`) and one repository per command, so the guard can judge it. Never bypass this guard.`,
     };
   }
 

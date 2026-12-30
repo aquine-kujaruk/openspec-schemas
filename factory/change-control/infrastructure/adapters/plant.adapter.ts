@@ -103,7 +103,7 @@ export class PlantAdapter implements PlantAdapterInterface {
     const { scratch, standard } = HarnessAdapter.paths.commits;
 
     const agents = Object.values(HarnessAdapter.paths.agents).flatMap(({ skills, instruction, hooks }) =>
-      [skills, ...Object.values(instruction), hooks]);
+      [skills, instruction.rules, hooks]);
 
     const declared = Array.isArray(committableAreas) ? committableAreas.flatMap(committableArea) : [];
 

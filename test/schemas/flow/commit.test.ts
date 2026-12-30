@@ -15,19 +15,16 @@ const handlersOn = (matcher: string): Handler[] =>
     .flatMap((entry) => entry.hooks);
 
 // Claude Code checks `if` against each subcommand: `Bash(*git*)` also reaches `bash -lc 'git …'` and `xargs git add`, which `Bash(git *)` skips.
-// Codex has no `if` and runs the handler before every shell command.
 const filterOf = { shell: "Bash(*git*)", edit: undefined } as const;
 
 // Spec flow/commit: Requirement "Every agent's git commands pass the commit guard".
-// Claude Code and Codex both receive schemas/shared/hooks/guards.json (APM writes it to .claude/settings.json and .codex/hooks.json).
+// Claude Code receives schemas/shared/hooks/guards.json: APM writes it to .claude/settings.json.
 const matcherOf = { shell: "Bash", edit: "Edit|Write|MultiEdit|NotebookEdit" } as const;
 
 describe("Rule: Every agent's git commands pass the commit guard", () => {
   it.each([
     { agent: "claude", guard: "factory commit authorize", tool: "shell" },
-    { agent: "codex", guard: "factory commit authorize", tool: "shell" },
     { agent: "claude", guard: "factory write authorize", tool: "edit" },
-    { agent: "codex", guard: "factory write authorize", tool: "edit" },
   ] as const)("the guards for `$agent` call `$guard` on `$tool`", ({ guard, tool }) => {
     const handler = handlersOn(matcherOf[tool]).find(({ command }) => command === `pnpm exec ${guard}`);
 

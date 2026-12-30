@@ -8,13 +8,13 @@ import { dirname, join, relative } from "node:path";
 import { parse, parseAllDocuments, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 
-import { DEFAULTS, EquipmentManifestSchema, InstalledRecordSchema, PackageVersionRecordSchema, RepairKind, RETIRED_KEY,
-  SchemaConfigurationRecordSchema, SECTION, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
+import { CompilationRecordSchema, DEFAULTS, DeploymentLockRecordSchema, EquipmentManifestSchema, GuardsFileRecordSchema, InstalledRecordSchema, PackageVersionRecordSchema, RepairKind, RETIRED_KEY,
+  SchemaConfigurationRecordSchema, SECTION, TargetsRecordSchema, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type RetiredAgentReadingResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 const runtime = new ProcessAdapter();
 const { capture } = runtime;
 
-const { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } = new FileSystemAdapter();
+const { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } = new FileSystemAdapter();
 
 const COMMAND = "factory";
 const SETUP_ASSETS = "setup/assets";
@@ -28,6 +28,9 @@ const ENVIRONMENT_FILE = ".env";
 const NEVER_OVER = 1;
 const ROOTS = [HarnessAdapter.paths.specifications, HarnessAdapter.paths.decisions, HarnessAdapter.paths.procedures];
 export const PLACES = HarnessAdapter.paths.agents;
+const RETIRED = HarnessAdapter.paths.retired;
+const E2E_CONFIGURATION = "e2e.config.ts";
+const EXECUTOR_IMPORT = /^\s*import\s*\{([^}]*)\}\s*from\s*["']@e2e-dev\/acp["']/gm;
 const GUARDS = [`${COMMAND} write authorize`, `${COMMAND} commit authorize`, `${COMMAND} stage hold`];
 
 const text = (path: string): string | undefined => existsSync(path) ? readFileSync(path, "utf8") : undefined;
@@ -39,7 +42,7 @@ const fromYAML = (path: string): unknown => parse(text(path) ?? "") ?? {};
 type ProjectProducts = {
   legacyProducts(root: string): Promise<Array<{ name: string }>>;
   readProjectConfig(root: string): Promise<{ products?: Record<string, { root: string }>; artifacts?: { place: string } } | undefined>;
-  projectProducts(root: string): Promise<{ name: string; config: { platform: { name: string }; modulePackages: boolean; review: { keyVariable: string } } }[]>;
+  projectProducts(root: string): Promise<{ name: string; root: string; config: { platform: { name: string }; modulePackages: boolean; review: { keyVariable: string } } }[]>;
 };
 
 export class EquipmentAdapter implements EquipmentAdapterInterface {
@@ -51,7 +54,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       readProcedures,
       listLegacyProducts: async (root) => (await products.legacyProducts(root)).map(({ name }) => name),
       listProductRoots: async (root) => Object.values((await products.readProjectConfig(root))?.products ?? {}).map((product) => product.root),
-      hasWebProduct: async (root) => (await products.projectProducts(root)).some((product) => product.config.platform.name === "web"),
+      listWebRoots: async (root) => (await products.projectProducts(root)).filter(({ config }) => config.platform.name === "web").map((product) => product.root),
       hasModulePackages: async (root) => (await products.projectProducts(root)).some((product) => product.config.modulePackages),
       hasGithubArtifacts: async (root) => (await products.readProjectConfig(root))?.artifacts?.place === "github",
       listDecisionVariables: async (root) => {
@@ -77,7 +80,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       nodeVersion: runtime.nodeVersion,
       loadEnv: environment.loadEnv,
       run: (command, args, cwd) => capture(command, args, { cwd }),
-      withSection: (own, instructions) => installation.withSection(own, instructions),
+      withoutSection: (own) => installation.withoutSection(own),
       withIgnoreSection: (own, entries) => installation.withIgnoreSection(own, entries),
       pinnedVersion: (command, manifest, lock) => installation.pinnedVersion(command, manifest, lock),
       readRules: async (root) => {
@@ -103,10 +106,15 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
   }
 
   readInstalled(root: string): EquipmentInstallationResponse | undefined {
-    for (const place of Object.values(PLACES)) {
-      const assets = join(place.skills, SETUP_ASSETS);
+    // A release installed for a retired agent alone still has its setup to run, which reports it.
+    for (const { skills } of [...Object.values(PLACES), ...Object.values(RETIRED)]) {
+      const assets = join(skills, SETUP_ASSETS);
       const record = text(join(root, assets, INSTALLED));
-      if (record) return { installed: InstalledRecordSchema.parse(JSON.parse(record)), assets };
+      if (!record) continue;
+      const installed = InstalledRecordSchema.parse(JSON.parse(record));
+
+      // The manifest of an earlier release names them too, and nothing is asked in their place.
+      return { installed: { ...installed, agents: installed.agents.filter((agent) => !(agent in RETIRED)) }, assets };
     }
 
     return undefined;
@@ -149,6 +157,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
   ): ReturnType<EquipmentAdapterInterface["inspectEquipment"]> {
     const own = manifest(root);
     const inRoot = (path: string) => join(root, path);
+    const webRoots = equipment.project.e2e ? await this.authority.listWebRoots(root) : [];
 
     const reading = {
       pinned: this.pinnedVersion(root),
@@ -165,31 +174,28 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       hasDefault: SchemaConfigurationRecordSchema.safeParse(fromYAML(inRoot(CONFIG))).data?.schema !== undefined,
       missingRoots: ROOTS.filter((path) => !existsSync(inRoot(path))),
       declared: { ...own.dependencies, ...own.devDependencies },
-      web: equipment.project.e2e ? await this.authority.hasWebProduct(root) : false,
+      web: webRoots.length > 0,
       modulePackages: equipment.project.workspace ? await this.authority.hasModulePackages(root) : false,
       node,
       agents: equipment.agents.map((name) => {
         const place = PLACES[name];
         if (!place) return { name };
-        const instruction = place.instruction;
+        const { rules } = place.instruction;
 
         return {
           name,
           skills: place.skills,
           missingSkills: equipment.workInstructions.filter((phase) =>
             !existsSync(inRoot(join(place.skills, phase, "SKILL.md")))),
-          ...("rules" in instruction ? {
-            rules: instruction.rules,
-            missingRules: Object.keys(equipment.instructions).filter((key) =>
-              !existsSync(inRoot(join(instruction.rules, `${key}.md`)))),
-          } : {
-            instructionFile: instruction.file,
-            instructionText: text(inRoot(instruction.file)),
-          }),
+          rules,
+          missingRules: Object.keys(equipment.instructions).filter((key) =>
+            !existsSync(inRoot(join(rules, `${key}.md`)))),
           hooks: place.hooks,
           unwiredGuards: equipment.controls.length ? this.unwiredGuards(root, name) : [],
         };
       }),
+      retired: this.retiredAgentsOf(root, `${equipment.packageManager.name}.yml`, `${equipment.packageManager.name}.lock.yaml`),
+      foreignExecutors: this.foreignExecutorsOf(root, webRoots),
       scratch: {
         file: IGNORE_FILE,
         // The working copy of a change that lives in GitHub stays out of the history.
@@ -254,30 +260,95 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
         }
 
         break;
-      case RepairKind.Instruction: {
-        const bodies = Object.values(equipment.instructions);
-        writeFileSync(inRoot(repair.file), this.authority.withSection(repair.before, bodies));
-        const manifestPath = inRoot("apm.yml");
-        const before = text(manifestPath);
-        if (!before) break;
-        const document = parseDocument(before);
-
-        document.setIn(["compilation", "agents_md"], {
-          mode: "managed_section",
-          start_marker: SECTION.start,
-          end_marker: SECTION.end,
-        });
-
-        writeFileSync(manifestPath, String(document));
-        break;
-      }
       case RepairKind.Ignore:
         writeFileSync(inRoot(repair.file), this.authority.withIgnoreSection(repair.before, repair.entries));
         break;
       case RepairKind.Environment:
         this.authority.copyFile(repair.from, inRoot(ENVIRONMENT_FILE));
         break;
+      case RepairKind.Target: {
+        const document = parseDocument(text(inRoot(repair.file)) ?? "");
+        const kept = this.targetsOf(document.toJS()).filter((target) => target !== repair.agent);
+
+        // A project installed for that agent alone is left with the agents the package installs for.
+        document.set("targets", document.createNode(kept.length ? kept : equipment.agents));
+        if (document.hasIn(["compilation", "agents_md"])) document.deleteIn(["compilation", "agents_md"]);
+        if (!Object.keys(CompilationRecordSchema.parse(document.toJS()).compilation ?? {}).length) document.delete("compilation");
+        writeFileSync(inRoot(repair.file), String(document));
+        break;
+      }
+      case RepairKind.Section: {
+        const kept = this.authority.withoutSection(repair.before);
+
+        if (kept === undefined) rmSync(inRoot(repair.file));
+        else writeFileSync(inRoot(repair.file), kept);
+
+        break;
+      }
+      case RepairKind.EmptyGuards: {
+        const folder = dirname(inRoot(repair.file));
+        rmSync(inRoot(repair.file));
+        if (!readdirSync(folder).length) rmSync(folder, { recursive: true });
+        break;
+      }
     }
+  }
+
+  private targetsOf(record: unknown): string[] {
+    return TargetsRecordSchema.safeParse(record).data?.targets ?? [];
+  }
+
+  /** What the project still holds of each agent an earlier release installed for; nothing for one that left no trace. */
+  private retiredAgentsOf(root: string, manifestFile: string, lockFile: string): RetiredAgentReadingResponse[] {
+    const holds = (path: string) => existsSync(join(root, path));
+    const targets = this.targetsOf(fromYAML(join(root, manifestFile)));
+    const { dependencies = [] } = DeploymentLockRecordSchema.safeParse(fromYAML(join(root, lockFile))).data ?? {};
+    const deployed = dependencies.flatMap((dependency) => dependency.deployed_files ?? []);
+
+    return Object.entries(RETIRED).flatMap(([name, { target, skills, section, guards }]) => {
+      const instruction = text(join(root, section)) ?? "";
+      const start = instruction.indexOf(SECTION.start);
+      const emptyGuards = guards.find((file) => this.holdsNoGuard(join(root, file)));
+
+      const agent = {
+        name,
+        ...(targets.includes(target) ? { targetIn: manifestFile } : {}),
+        ...(start !== -1 && instruction.includes(SECTION.end, start) ? { section: { file: section, text: instruction } } : {}),
+        // The lock lists each skill's folder and its files: the project holds the skill while one of its files stands.
+        deployedSkills: [...new Set(deployed
+          .filter((path) => path.startsWith(`${skills}/`) && holds(path) && !lstatSync(join(root, path)).isDirectory())
+          .map((path) => path.split("/").slice(0, skills.split("/").length + 1).join("/")))],
+        wiredGuards: guards.filter((file) => GUARDS.some((guard) => text(join(root, file))?.includes(guard))),
+        ...(emptyGuards ? { emptyGuards } : {}),
+      };
+
+      const left = agent.targetIn ?? agent.section ?? agent.emptyGuards ?? agent.deployedSkills[0] ?? agent.wiredGuards[0];
+
+      return left ? [agent] : [];
+    });
+  }
+
+  /** True for a guards file with no hook and nothing else in it; a file that is not one is the project's. */
+  private holdsNoGuard(path: string): boolean {
+    try {
+      const { hooks = {} } = GuardsFileRecordSchema.parse(JSON.parse(text(path) ?? ""));
+
+      return Object.values(hooks).every((handlers) => !handlers.length);
+    } catch {
+      return false;
+    }
+  }
+
+  private foreignExecutorsOf(root: string, webRoots: string[]) {
+    const foreign = new Set(Object.values(RETIRED).map(({ executor }) => executor));
+
+    return webRoots.flatMap((folder) => {
+      const file = join(folder, E2E_CONFIGURATION);
+      const imported = [...(text(join(root, file)) ?? "").matchAll(EXECUTOR_IMPORT)].flatMap(([, names]) => names!.split(","));
+
+      return imported.map((name) => name.trim().split(/\s+/)[0]!).filter((name) => foreign.has(name))
+        .map((executor) => ({ file, executor }));
+    });
   }
 
   private environmentFileOf(root: string) {

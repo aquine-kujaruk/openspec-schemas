@@ -34,6 +34,17 @@ export const VersionLockSchema = z.object({
   packages: z.record(z.string(), z.object({ version: z.string().optional() })).optional(),
 });
 
+export const TargetsRecordSchema = z.object({ targets: z.array(z.string()).optional() });
+export const CompilationRecordSchema = z.object({ compilation: z.record(z.string(), z.unknown()).optional() });
+
+/** What the package manager's lock says it deployed, by dependency. */
+export const DeploymentLockRecordSchema = z.object({
+  dependencies: z.array(z.object({ deployed_files: z.array(z.string()).optional() })).optional(),
+});
+
+/** A guards file, whose hooks are lists by event. */
+export const GuardsFileRecordSchema = z.strictObject({ hooks: z.record(z.string(), z.array(z.unknown())).optional() });
+
 export const SchemaConfigurationRecordSchema = z.object({ schema: z.string().optional() });
 export const PackageVersionRecordSchema = z.object({ version: z.string() });
 
@@ -43,6 +54,7 @@ import type {
   EquipmentNotesParams,
   EquipmentReadingParams,
   EquipmentRepairParams,
+  RetiredAgentReadingParams,
 } from "../../domain/schemas/equipment-reading.schema.ts";
 
 import type { EquipmentHoldings, EquipmentProcedureParams } from "../../domain/schemas/procedure-reading.schema.ts";
@@ -50,13 +62,15 @@ import type { EquipmentHoldings, EquipmentProcedureParams } from "../../domain/s
 export { DEFAULTS, RETIRED_KEY } from "../../../shared/domain/schemas/review.schema.ts";
 export { RepairKind } from "../../domain/schemas/equipment-reading.schema.ts";
 export { SECTION } from "../../domain/services/equipment-installation.service.ts";
+export type RetiredAgentReadingResponse = RetiredAgentReadingParams;
 export type EquipmentInstallationResponse = { installed: Installed; assets: string };
 
 export type EquipmentAuthority = {
   readProcedures(root: string): Map<string, EquipmentProcedureParams>;
   listLegacyProducts(root: string): Promise<string[]>;
   listProductRoots(root: string): Promise<string[]>;
-  hasWebProduct(root: string): Promise<boolean>;
+  /** The folder of each product whose platform is `web`. */
+  listWebRoots(root: string): Promise<string[]>;
   hasModulePackages(root: string): Promise<boolean>;
   hasGithubArtifacts(root: string): Promise<boolean>;
   /** The variables the products read the key of the decision model from, or the default one when none is declared. */
@@ -69,7 +83,7 @@ export type EquipmentAuthority = {
   nodeVersion: string;
   loadEnv(root: string, env: Record<string, string | undefined>): Record<string, string | undefined>;
   run(command: string, args: string[], cwd: string): { status: number; stdout: string; stderr: string };
-  withSection(own: string | undefined, instructions: string[]): string;
+  withoutSection(own: string): string | undefined;
   withIgnoreSection(own: string | undefined, entries: string[]): string;
   pinnedVersion(command: string, manifest: { devDependencies?: Record<string, string> }, lock: object): string | undefined;
   readRules(root: string): Promise<unknown[]>;
