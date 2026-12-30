@@ -192,7 +192,7 @@ export async function judgements(layer: string, dir: string) {
   ).rows;
 
   return judgementCases({
-    layer, dir, model: config.model,
+    layer, dir, model: config.model, threshold: config.threshold,
     cases: exampleFile.parseExampleFile(join(dir, layer + ".examples.md")).rubric,
     questions: new Map(rows.filter((row) => row.verdict === "accepted").map((row) => [row.id, row.questionForModel()])),
     ask: client && (async (state, question) => {

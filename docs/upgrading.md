@@ -6,6 +6,8 @@ What each release asks a project to change, newest first. The guide ships inside
 
 The model that judges plans and reviews the rubric is now Jev on OpenCode Go, and its key is `OPEN_CODE_API_KEY` (see [The decision model](flow.md#the-decision-model)). A judgement that was not made no longer passes in silence: without the key, with a key the model refuses or with a used-up allowance, `work-order validate` prints `not ready`, and `work-order inspect` prints `not verified` when a schema of the project has a rubric. `equipment inspect` reports the missing key and ends with status 1, so a script of the project that runs it where there is no key has to allow for that.
 
+The limits moved with the model. `review.threshold` is 0.53 by default, where it was 0.85, so a project that sets its own value should remove it or measure it again. The basis of an agent's decision holds from 70 %, where it was 90 %.
+
 1. Get a key of OpenCode Go and write `OPEN_CODE_API_KEY=<key>` in the `.env` of the original checkout. In a cloud environment, add it to its environment variables.
 2. Remove `OPENAI_API_KEY` from that `.env`, and `review.keyVariable` and `review.model` from `factory.config.ts` when they name the old provider.
 3. Run `pnpm exec factory equipment inspect`: it reports nothing under «the key of the decision model».

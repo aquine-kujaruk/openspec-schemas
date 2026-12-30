@@ -15,7 +15,7 @@ export const DEFAULTS: ReviewParams = {
   keyVariable: "OPEN_CODE_API_KEY",
   model: "jev-1.16",
   endpoint: "https://opencode.ai/inference/go/systemone/v1/systemone",
-  threshold: 0.85,
+  threshold: 0.53,
   spanLines: 40,
   batch: { files: 8, chars: 60_000 },
 };

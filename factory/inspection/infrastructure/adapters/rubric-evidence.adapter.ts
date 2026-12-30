@@ -15,7 +15,7 @@ const hasErrorCode = (error: unknown, code: string): error is Error & { code: st
   error instanceof Error && "code" in error && error.code === code;
 
 export type Judgement = {
-  verdict: RubricVerdict | "ambiguous";
+  verdict: RubricVerdict;
   score: number;
   model: string;
   fingerprint: string;
@@ -26,6 +26,8 @@ const ConfidenceState = { Target: "target", Warning: "warning", Failed: "failed"
 export type ScoreResult = Judgement & {
   expected: RubricVerdict;
   confidence: number;
+  /** The probability from which the review takes the answer for a yes. */
+  threshold: number;
   state: (typeof ConfidenceState)[keyof typeof ConfidenceState];
   history: number[];
   delta?: number;
@@ -35,20 +37,19 @@ export type ScoreResult = Judgement & {
 };
 
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
-const confidenceBands = { target: 95, minimum: 90, drift: 20 } as const;
+const confidenceBands = { target: 95, low: 90, drift: 20 } as const;
 
 const reaches = (score: number, expected: RubricVerdict, percent: number) =>
   expected === "yes" ? score >= percent / 100 : score <= (100 - percent) / 100;
 
-function compare(observation: Observation, previous: Observation[], fingerprint: string, expected: RubricVerdict, replayed: boolean): ScoreResult {
+function compare(observation: Observation, previous: Observation[], fingerprint: string, { expected, threshold, replayed }: Pick<ScoreResult, "expected" | "threshold" | "replayed">): ScoreResult {
   const { score, model } = observation;
   const confidence = expected === "yes" ? score : 1 - score;
 
-  const state = reaches(score, expected, confidenceBands.target) ? ConfidenceState.Target
-    : reaches(score, expected, confidenceBands.minimum) ? ConfidenceState.Warning : ConfidenceState.Failed;
+  const verdict = score >= threshold ? "yes" : "no";
 
-  const verdict = reaches(score, "yes", confidenceBands.minimum) ? "yes"
-    : reaches(score, "no", confidenceBands.minimum) ? "no" : "ambiguous";
+  const state = verdict !== expected ? ConfidenceState.Failed
+    : reaches(score, expected, confidenceBands.target) ? ConfidenceState.Target : ConfidenceState.Warning;
 
   const history = previous.map(item => item.score);
   const mean = history.length ? history.reduce((sum, value) => sum + value, 0) / history.length : undefined;
@@ -58,19 +59,24 @@ function compare(observation: Observation, previous: Observation[], fingerprint:
   const lastVersion = previous.findLast(item => fields.some(field => observation[field] !== item[field]));
   const changed = fields.filter(field => lastVersion && observation[field] !== lastVersion[field]);
 
-  return { score, model, fingerprint, verdict, expected, confidence, state, history, delta, drift, changed, replayed };
+  return { score, model, fingerprint, verdict, expected, confidence, threshold, state, history, delta, drift, changed, replayed };
 }
 
 export function rubricWarnings(result: ScoreResult): string[] {
   const warnings: string[] = [];
-  if (result.state === ConfidenceState.Warning) warnings.push(`confidence below ${confidenceBands.target}% target`);
+
+  if (result.state === ConfidenceState.Warning) {
+    const band = reaches(result.score, result.expected, confidenceBands.low) ? `${confidenceBands.target}% target` : `${confidenceBands.low}%`;
+    warnings.push(`confidence below ${band}`);
+  }
+
   if (result.drift) warnings.push(`historical shift of at least ${confidenceBands.drift} points`);
 
   return warnings;
 }
 
 function createRubricCases(options: {
-  layer: string; dir: string; model: string;
+  layer: string; dir: string; model: string; threshold: number;
   cases: Map<string, Map<string, Case>>;
   questions: Map<string, string>;
   ask?: (state: string, question: string) => Promise<number>;
@@ -86,6 +92,7 @@ function createRubricCases(options: {
       throw new QualityException(`${options.layer} ${id}: missing files, expected verdict or accepted rubric question`, { cause: id });
 
     const expected = sample.expectedVerdict;
+    const { threshold } = options;
     const files = [...sample.files.entries()].sort(([first], [second]) => first.localeCompare(second));
     const identity = { model: options.model, question: hash(question), case: hash(JSON.stringify(files)) };
     const fingerprint = hash(JSON.stringify(identity));
@@ -96,7 +103,7 @@ function createRubricCases(options: {
       const index = previous.findLastIndex(item =>
         item.model === identity.model && item.question === identity.question && item.case === identity.case);
 
-      if (index >= 0) return compare(previous[index]!, previous.slice(0, index), fingerprint, expected, true);
+      if (index >= 0) return compare(previous[index]!, previous.slice(0, index), fingerprint, { expected, threshold, replayed: true });
     }
 
     if (!options.ask)
@@ -111,7 +118,7 @@ function createRubricCases(options: {
     const observation = { ...identity, score, date: new Date().toISOString() };
     const previous = await history.append(id, observation);
 
-    return compare(observation, previous, fingerprint, expected, false);
+    return compare(observation, previous, fingerprint, { expected, threshold, replayed: false });
   }
 
   return { judge };
@@ -119,7 +126,7 @@ function createRubricCases(options: {
 
 export function assertRubricCase(layer: string, row: string, name: string, result: ScoreResult, expected: RubricVerdict) {
   if (result.state === ConfidenceState.Failed || result.verdict !== expected)
-    throw new QualityException(`${layer} ${row}/${name}: expected ${expected}, received ${result.verdict} (p=${result.score}, confidence=${result.confidence}, minimum=${confidenceBands.minimum}%). Rerun factory expect ${layer}.`, { cause: result });
+    throw new QualityException(`${layer} ${row}/${name}: expected ${expected}, received ${result.verdict} (p=${result.score}, confidence=${result.confidence}, threshold=${result.threshold}). Rerun factory expect ${layer}.`, { cause: result });
 }
 
 export class RubricEvidenceAdapter implements RubricEvidenceAdapterInterface {

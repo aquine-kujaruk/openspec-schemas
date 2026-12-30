@@ -644,7 +644,10 @@ const judgements = (c: Omit<Candidate, "judged">): JudgementRequestParams[] =>
   [...decisionJudgements(c), ...taskJudgements(c)];
 
 /** The decision model holds an agent's basis at this probability or more; below it, the person decides. */
-const SURE = 0.9;
+const BASIS_HOLDS = 0.7;
+
+/** The decision model takes a task for one checkable step at this probability or more; below it, validation advises to split it. */
+const SURE_OF_ONE_STEP = 0.9;
 
 /** One finding for every judgement an outage left out: none of the rules of the model repeats it. */
 const decisionModelAnswers: Rule = ({ judged: { outage } }) =>
@@ -667,7 +670,7 @@ const taskIsOneStep: Rule = (c) =>
         if (answer === undefined) return fail("the decision model gave no answer");
         if (typeof answer !== "number") return fail(`the decision model could not judge (${answer.error})`);
 
-        return answer >= SURE ? [] : fail(`the decision model is ${Math.round(answer * 100)} % sure this is one checkable step`);
+        return answer >= SURE_OF_ONE_STEP ? [] : fail(`the decision model is ${Math.round(answer * 100)} % sure this is one checkable step`);
       })
     : [];
 
@@ -680,7 +683,7 @@ const decisionBasisHolds: Rule = (c) =>
         if (answer === undefined) return fail(`the decision model did not judge the architecture decision ${block}: validate again`);
         if (typeof answer !== "number")
           return fail(`the decision model could not judge the basis of the architecture decision ${block} (${answer.error}): validate again, or ask the person under Open questions and tag it @by:person`);
-        return answer >= SURE
+        return answer >= BASIS_HOLDS
           ? []
           : fail(`the decision model is ${Math.round(answer * 100)} % sure the basis of the architecture decision ${block} holds: it may fork on what the person wants, so ask them under Open questions and tag it @by:person`);
       })

@@ -20,8 +20,13 @@ beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "factory-rubric-")); });
 afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
 
 function samples(source = text, ask?: (state: string, question: string) => Promise<number>, question = "Is this a wrapper?", model = "fixture") {
-  return RubricEvidenceAdapter.cases({ layer: "domain", dir, model, cases: exampleFile.parseExampleText(source, "sample").rubric, questions: new Map([[row, question]]), ask });
+  return RubricEvidenceAdapter.cases({ layer: "domain", dir, model, threshold: 0.53, cases: exampleFile.parseExampleText(source, "sample").rubric, questions: new Map([[row, question]]), ask });
 }
+/** What the report says of a case on its side of the threshold with less than 90 % of confidence. */
+const LOW = "warning below 90%";
+const stateOf = (recorded: string) => recorded === LOW ? "warning" : recorded;
+const confidenceWarnings = (recorded: string) =>
+  recorded === LOW ? ["confidence below 90%"] : recorded === "warning" ? ["confidence below 95% target"] : [];
 function declaration(source: string, sample: string) {
   return exampleFile.parseExampleText(source, "sample").rubric.get(row)?.get(sample)?.expectedVerdict;
 }
@@ -35,9 +40,11 @@ function check(sample: string, result: ScoreResult) {
 
 describe("Rule: A rubric row is verified by counterexample and by reference", () => {
   it.each([
-    [name, "0.95", "target"], [name, "0.90", "warning"], [name, "0.8999", "failed"], [name, "0.01", "failed"],
-    ["reference", "0.05", "target"], ["reference", "0.10", "warning"], ["reference", "0.1001", "failed"], ["reference", "0.99", "failed"],
-  ])("Recording %s at %s produces %s", async (sample, raw, state) => {
+    [name, "0.95", "target"], [name, "0.90", "warning"], [name, "0.8999", LOW], [name, "0.53", LOW], [name, "0.5299", "failed"], [name, "0.01", "failed"],
+    ["reference", "0.05", "target"], ["reference", "0.10", "warning"], ["reference", "0.1001", LOW], ["reference", "0.5299", LOW],
+    ["reference", "0.53", "failed"], ["reference", "0.99", "failed"],
+  ])("Recording %s at %s produces %s", async (sample, raw, recorded) => {
+    const state = stateOf(recorded);
     const expected = sample === "reference" ? "no" : "yes";
     const source = text.replace("### wrapper-id", "### " + sample).replace("\nyes\n", `\n${expected}\n`);
     const ask = vi.fn(async () => Number(raw));
@@ -51,10 +58,10 @@ describe("Rule: A rubric row is verified by counterexample and by reference", ()
     expect(await samples(source).judge(row, sample)).toMatchObject({
       expected, model: "fixture", score: Number(raw), state, replayed: true,
     });
-    if (state === "failed") expect(() => check(sample, result)).toThrow("minimum=90%");
+    if (state === "failed") expect(() => check(sample, result)).toThrow("threshold=0.53");
     else {
       expect(() => check(sample, result)).not.toThrow();
-      expect(rubricWarnings(result)).toHaveLength(state === "warning" ? 1 : 0);
+      expect(rubricWarnings(result)).toEqual(confidenceWarnings(recorded));
     }
   });
 
@@ -93,8 +100,10 @@ describe("Rule: Every judgement joins a history the report reads", () => {
   it.each([
     ["none", "0.95", "target", "absent"], ["0.97 0.96 0.97", "0.95", "target", "absent"],
     ["0.75", "0.95", "target", "present"], ["0.72", "0.91", "warning", "absent"],
-    ["0.70", "0.90", "warning", "present"], ["0.92 0.91 0.93", "0.64", "failed", "present"],
-  ])("History %s followed by %s yields %s with drift %s", async (values, score, state, drift) => {
+    ["0.70", "0.90", "warning", "present"], ["0.92 0.91 0.93", "0.64", LOW, "present"],
+    ["0.92 0.91 0.93", "0.41", "failed", "present"],
+  ])("History %s followed by %s yields %s with drift %s", async (values, score, recorded, drift) => {
+    const state = stateOf(recorded);
     const history = values === "none" ? [] : values.split(" ").map(Number);
     for (const value of history) await samples(text, async () => value).judge(row, name, "record");
     const result = await samples(text, async () => Number(score)).judge(row, name, "record");
@@ -102,7 +111,7 @@ describe("Rule: Every judgement joins a history the report reads", () => {
     const saved = JSON.parse(readFileSync(join(dir, "domain.scores.json"), "utf8"));
     expect(saved[row + "/" + name].map((item: { score: number }) => item.score)).toEqual([...history, Number(score)]);
     expect(rubricWarnings(result)).toHaveLength(Number(state === "warning") + Number(drift === "present"));
-    if (state === "failed") expect(() => check(name, result)).toThrow("minimum=90%");
+    if (state === "failed") expect(() => check(name, result)).toThrow("threshold=0.53");
     else expect(() => check(name, result)).not.toThrow();
   });
 });
@@ -127,10 +136,10 @@ it("switches evaluators without editing a declaration and replays the latest res
 
 it("keeps a later failure for an evaluator even when an earlier judgement passed", async () => {
   await samples(text, async () => 1).judge(row, name, "record");
-  await samples(text, async () => 0.85).judge(row, name, "record");
+  await samples(text, async () => 0.45).judge(row, name, "record");
   const replay = await samples().judge(row, name);
-  expect(replay).toMatchObject({ score: 0.85, replayed: true });
-  expect(() => check(name, replay)).toThrow("minimum=90%");
+  expect(replay).toMatchObject({ score: 0.45, replayed: true });
+  expect(() => check(name, replay)).toThrow("threshold=0.53");
 });
 
 it("preserves a corrupt history when an append fails", async () => {
