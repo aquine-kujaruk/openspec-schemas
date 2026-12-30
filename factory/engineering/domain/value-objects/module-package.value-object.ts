@@ -12,7 +12,7 @@ const OPEN_CHANGES = ["!openspec", "!openspec/changes/**"];
 
 /** What a release writes in the command's own repository when it is installed there: copies of what the working tree already holds. */
 const WRITTEN_BY_A_RELEASE = [
-  "!package.json", "!pnpm-lock.yaml", "!apm.yml", "!apm.lock.yaml", "!AGENTS.md", "!.claude/**", "!.agents/**", "!.codex/**", "!openspec/schemas/**",
+  "!package.json", "!pnpm-lock.yaml", "!apm.yml", "!apm.lock.yaml", "!AGENTS.md", "!.claude/**", "!openspec/schemas/**",
   "!node_modules/factory/**", "!node_modules/.pnpm/factory@*/**", "!node_modules/.pnpm/lock.yaml",
 ];
 

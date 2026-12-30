@@ -16,7 +16,7 @@ import { EquipmentAdapter } from "../../infrastructure/adapters/equipment.adapte
 import { EquipmentRepositoryImplementation } from "../../infrastructure/repository-implementations/equipment.repository-implementation.ts";
 
 const VERSION = "1.2.0";
-const ASSETS = ".agents/skills/setup/assets";
+const ASSETS = ".claude/skills/setup/assets";
 const FACTORY_SCHEMA = "node_modules/factory/openspec/schemas/clean-cli";
 const SCHEMA = "openspec/schemas/clean-cli";
 const FLOW = "Enter through the plan skill.";
@@ -42,7 +42,7 @@ function seedEquipment(): void {
     package: "backend",
     version: VERSION,
     command: `factory-${VERSION}.tgz`,
-    agents: ["codex"],
+    agents: ["claude"],
     schemas: ["clean-cli"],
     phases: ["plan"],
     instructions: { flow: FLOW },
@@ -51,7 +51,8 @@ function seedEquipment(): void {
     project: { testRunner: "factory", typeChecker: { name: "factory", version: VERSION } },
   }));
 
-  write(".agents/skills/plan/SKILL.md", "# Plan\n");
+  write(".claude/skills/plan/SKILL.md", "# Plan\n");
+  write(".claude/rules/flow.md", `${FLOW}\n`);
   write("apm.yml", "name: test\n");
   write("AGENTS.md", "Project rule.\n");
   write("package.json", JSON.stringify({ name: "test-project", private: true }));
@@ -76,7 +77,7 @@ function repository(overrides: Partial<EquipmentAuthority> = {}) {
     readProcedures: () => new Map(),
     listLegacyProducts: async () => [],
     listProductRoots: async () => [],
-    hasWebProduct: async () => false,
+    listWebRoots: async () => [],
     environment: () => ({}),
     hasModulePackages: async () => false,
     hasGithubArtifacts: async () => false,
@@ -87,7 +88,7 @@ function repository(overrides: Partial<EquipmentAuthority> = {}) {
     loadEnv: (_root, env) => env,
     run: (command, args, cwd) =>
       command === "pnpm" ? pnpm(command, args, cwd) : { status: 0, stdout: "", stderr: "" },
-    withSection: (own, instructions) => installation.withSection(own, instructions),
+    withoutSection: (own) => installation.withoutSection(own),
     withIgnoreSection: (own, entries) => installation.withIgnoreSection(own, entries),
     pinnedVersion: (command, manifest, lock) => installation.pinnedVersion(command, manifest, lock),
     readRules: async () => [],
@@ -125,7 +126,7 @@ it.each([
     readProcedures: () => new Map(),
     listLegacyProducts: async () => [],
     listProductRoots: async () => [],
-    hasWebProduct: async () => false,
+    listWebRoots: async () => [],
     environment: () => ({}),
     hasModulePackages: async () => false,
     hasGithubArtifacts: async () => false,
@@ -135,7 +136,7 @@ it.each([
     nodeVersion: "22.22.3",
     loadEnv: (_root, env) => env,
     run: () => ({ status: 0, stdout: "", stderr: "" }),
-    withSection: (own, instructions) => installation.withSection(own, instructions),
+    withoutSection: (own) => installation.withoutSection(own),
     withIgnoreSection: (own, entries) => installation.withIgnoreSection(own, entries),
     pinnedVersion: (command, manifest, lockfile) => installation.pinnedVersion(command, manifest, lockfile),
     readRules: async () => [],
@@ -178,7 +179,7 @@ it.each([undefined, "1.1.0"])(
     expect(report!.status, JSON.stringify(report!.items)).toBe(0);
 
     expect(report!.items.filter((item) => item.isLack).map((item) => item.report)).toEqual(
-      Array.from({ length: 6 }, () => "repaired"),
+      Array.from({ length: 5 }, () => "repaired"),
     );
 
     expect(JSON.parse(read("node_modules/factory/package.json")).version).toBe(VERSION);
@@ -195,14 +196,9 @@ it.each([undefined, "1.1.0"])(
     for (const directory of ["openspec/specs", "openspec/adr", "openspec/runbooks"])
       expect(read(`${directory}/.gitkeep`)).toBe("");
 
-    expect(read("AGENTS.md")).toBe(`Project rule.\n\n<!-- apm:start -->\n${FLOW}\n<!-- apm:end -->\n`);
+    expect(read("AGENTS.md")).toBe("Project rule.\n");
+    expect(read("apm.yml")).toBe("name: test\n");
     expect(read(".gitignore")).toContain("# factory:start\n.playwright-cli/\n");
-
-    expect(parse(read("apm.yml")).compilation.agents_md).toEqual({
-      mode: "managed_section",
-      start_marker: "<!-- apm:start -->",
-      end_marker: "<!-- apm:end -->",
-    });
 
     const after = await setup.execute(root, { fix: true });
     expect(after!.status).toBe(0);
@@ -302,7 +298,7 @@ const composed = (variable = "OPEN_CODE_API_KEY") => new EquipmentRepositoryImpl
   legacyProducts: async () => [],
   readProjectConfig: async () => undefined,
   projectProducts: async () => ["api", "web"].map((name) => ({
-    name, config: { platform: { name: "node" }, modulePackages: false, review: { keyVariable: variable } },
+    name, root: `apps/${name}`, config: { platform: { name: "node" }, modulePackages: false, review: { keyVariable: variable } },
   })),
 }, () => new Map()));
 
@@ -352,4 +348,144 @@ it.each([
   } finally {
     rmSync(linked, { recursive: true, force: true });
   }
+});
+
+const GUARD_WIRING = JSON.stringify({ hooks: { PreToolUse: [{ hooks: [{ type: "command", command: "pnpm exec factory write authorize" }] }] } });
+const FLOW_SECTION = `<!-- apm:start -->\n${FLOW}\n<!-- apm:end -->\n`;
+
+const DEPLOYMENTS = [
+  "lockfile_version: '1'",
+  "dependencies:",
+  "- repo_url: aquine-kujaruk/openspec-schemas",
+  "  deployed_files:",
+  "  - .agents/skills/plan",
+  "  - .agents/skills/plan/SKILL.md",
+  "  - .agents/skills/plan/references/questions.md",
+  "  - .claude/skills/plan/SKILL.md",
+  "",
+].join("\n");
+
+const MANIFEST = "name: test\n# the agents\ntargets:\n  - claude\n  - codex\ncompilation:\n  agents_md:\n    mode: managed_section\n";
+
+/** What each leftover is on disk, in a project an earlier release installed for Codex. */
+const LEFTOVERS: Record<string, () => void> = {
+  "the target codex in apm.yml": () => write("apm.yml", MANIFEST),
+  "the flow instruction's section in AGENTS.md": () => write("AGENTS.md", `Project rule.\n\n${FLOW_SECTION}`),
+  "deployed skills under .agents/skills": () => {
+    write(".agents/skills/plan/SKILL.md", "# Plan\n");
+    write(".agents/skills/plan/references/questions.md", "# Questions\n");
+  },
+  "guards under .codex that call the command": () => write(".codex/hooks.json", GUARD_WIRING),
+  "a .codex/hooks.json that holds no guard": () => write(".codex/hooks.json", "{}\n"),
+  "a .codex/hooks.json whose events hold no guard": () => write(".codex/hooks.json", JSON.stringify({ hooks: { Stop: [] } })),
+  "a file of its own under .codex": () => write(".codex/config.toml", "model = \"own\"\n"),
+  "a .codex/hooks.json of its own": () => write(".codex/hooks.json", JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: "command", command: "say done" }] }] } })),
+  "a .codex/hooks.json it cannot read": () => write(".codex/hooks.json", "{ // mine\n"),
+  "a skill of its own under .agents/skills": () => write(".agents/skills/deploy/SKILL.md", "# Deploy\n"),
+  "nothing of that agent": () => undefined,
+};
+
+/** A project with a leftover, and what setup says of a retired agent in it. */
+async function retiredAgentIn(leftover: string, fix: boolean) {
+  seedEquipment();
+  write("apm.lock.yaml", DEPLOYMENTS);
+  LEFTOVERS[leftover]!();
+  const run = () => ({ status: 0, stdout: "", stderr: "" });
+  const report = await new MaintainEquipmentUseCase(repository({ run })).execute(root, { fix });
+
+  return report!.items.filter(({ requirement }) => requirement === "a retired agent");
+}
+
+it.each([
+  ["the target codex in apm.yml", ["drift"]],
+  ["the flow instruction's section in AGENTS.md", ["drift"]],
+  ["deployed skills under .agents/skills", ["drift"]],
+  ["guards under .codex that call the command", ["drift"]],
+  ["a .codex/hooks.json that holds no guard", ["drift"]],
+  ["a .codex/hooks.json whose events hold no guard", ["drift"]],
+  ["a file of its own under .codex", []],
+  ["a .codex/hooks.json of its own", []],
+  ["a .codex/hooks.json it cannot read", []],
+  ["a skill of its own under .agents/skills", []],
+  ["nothing of that agent", []],
+])("reads %s as left of a retired agent: %j", async (leftover, reports) => {
+  const found = await retiredAgentIn(leftover, false);
+
+  expect(found.map((item) => item.report)).toEqual(reports);
+  for (const item of found) expect(item.agent).toBe("codex");
+});
+
+it.each([
+  ["the target codex in apm.yml", "repaired", () => {
+    expect(read("apm.yml")).toBe("name: test\n# the agents\ntargets:\n  - claude\n");
+  }],
+  ["the flow instruction's section in AGENTS.md", "repaired", () => {
+    expect(read("AGENTS.md")).toBe("Project rule.\n");
+  }],
+  ["a .codex/hooks.json that holds no guard", "repaired", () => {
+    expect(existsSync(join(root, ".codex"))).toBe(false);
+  }],
+  ["deployed skills under .agents/skills", "drift", () => {
+    expect(read(".agents/skills/plan/SKILL.md")).toBe("# Plan\n");
+  }],
+  ["guards under .codex that call the command", "drift", () => {
+    expect(read(".codex/hooks.json")).toBe(GUARD_WIRING);
+  }],
+])("leaves %s %s after the repair", async (leftover, report, left) => {
+  const found = await retiredAgentIn(leftover, true);
+
+  expect(found.map((item) => item.report)).toEqual([report]);
+  if (report === "drift") expect(found[0]!.detail).toContain("install the package again");
+  left();
+});
+
+it("removes an instruction file that held only the section, and keeps what the project wrote beside an empty guards file", async () => {
+  seedEquipment();
+  write("AGENTS.md", FLOW_SECTION);
+  write(".codex/hooks.json", "{}");
+  write(".codex/config.toml", "model = \"own\"\n");
+  const run = () => ({ status: 0, stdout: "", stderr: "" });
+  await new MaintainEquipmentUseCase(repository({ run })).execute(root, { fix: true });
+
+  expect(existsSync(join(root, "AGENTS.md"))).toBe(false);
+  expect(existsSync(join(root, ".codex/hooks.json"))).toBe(false);
+  expect(read(".codex/config.toml")).toBe("model = \"own\"\n");
+});
+
+it("reads the setup of a project installed for a retired agent alone, and leaves it the agents the package installs for", async () => {
+  seedEquipment();
+  const installed = read(`${ASSETS}/manifest.json`).replace('["claude"]', '["claude","codex"]');
+  rmSync(join(root, ".claude"), { recursive: true });
+  write(".agents/skills/setup/assets/manifest.json", installed);
+  write("apm.yml", "targets: [codex]\n");
+  const run = () => ({ status: 0, stdout: "", stderr: "" });
+  const report = await new MaintainEquipmentUseCase(repository({ run })).execute(root, { fix: true });
+
+  expect(report!.items.filter(({ agent }) => agent).map(({ requirement, agent, report }) => [requirement, agent, report])).toEqual([
+    ["a retired agent", "codex", "repaired"],
+    ["the phase skills", "claude", "missing"],
+    ["the flow instruction", "claude", "missing"],
+  ]);
+
+  expect(parse(read("apm.yml"))).toEqual({ targets: ["claude"] });
+});
+
+it.each([
+  ['import { codex } from "@e2e-dev/acp";', ["codex"]],
+  ["import {\n  codex as steps,\n} from '@e2e-dev/acp';", ["codex"]],
+  ['import { claudeCode } from "@e2e-dev/acp";', []],
+  ['import { claudeCode } from "@e2e-dev/acp"; // was codex', []],
+  ['// import { codex } from "@e2e-dev/acp";', []],
+  ['import { web } from "@e2e-dev/web";', []],
+])("reads the agent the end-to-end steps of a web product run on from %j", async (line, executors) => {
+  seedEquipment();
+  const configuration = `${line}\nexport default {};\n`;
+  write("apps/web/e2e.config.ts", configuration);
+  const records = repository({ listWebRoots: async () => ["apps/web"] });
+  const { installed, assets } = records.findEquipment(root)!;
+  const equipment = EquipmentEntity.from({ assets, installed: { ...installed, project: { ...installed.project, e2e: { packages: {}, node: "22.18.0" } } } });
+  const reading = await records.inspectEquipment(root, equipment);
+
+  expect(reading.foreignExecutors).toEqual(executors.map((executor) => ({ file: "apps/web/e2e.config.ts", executor })));
+  expect(read("apps/web/e2e.config.ts")).toBe(configuration);
 });

@@ -2,12 +2,12 @@ import type { PackageManifest } from "factory/sdk";
 
 const VERCEL = "1a2c79d4e6c4a2283dc2c614b6538cbe1ed5ca62";
 
-/** A React frontend on the clean core, for Claude and Codex. */
+/** A React frontend on the clean core, for Claude Code. */
 export default {
   name: "frontend",
   description: "The factory's phases over the clean-react and spec-plan schemas",
   schemas: ["clean-react", "spec-plan"],
-  agents: ["claude", "codex"],
+  agents: ["claude"],
   tools: {
     "@cucumber/gherkin": "42.0.1",
     "@fission-ai/openspec": "2.0.0",
@@ -43,7 +43,7 @@ export default {
     workspace: { packages: { "vite-plus": "1.8.0" }, node: "^22.18.0 || ^24.11.0 || >=26.0.0" },
     testRunner: "vitest",
     typeChecker: { name: "typescript", version: "7.0.2" },
-    // A web product's end-to-end tests (e2e-inc/e2e): the newest release two weeks old, and the Node it needs.
-    e2e: { packages: { e2e: "0.22.0", "@e2e-dev/web": "0.15.4", "@e2e-dev/acp": "0.1.0" }, node: "22.22.3" },
+    // A web product's end-to-end tests (e2e-inc/e2e): the newest release two weeks old, what starts Claude Code for their steps, and the Node they need.
+    e2e: { packages: { e2e: "0.22.0", "@e2e-dev/web": "0.15.4", "@e2e-dev/acp": "0.1.0", "@agentclientprotocol/claude-agent-acp": "0.120.1" }, node: "22.22.3" },
   },
 } satisfies PackageManifest;

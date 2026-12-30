@@ -28,7 +28,15 @@ export const harnessPathsResponseSchema = (schema: typeof z) => schema.object({
   }),
   agents: schema.record(schema.string(), schema.object({
     skills: schema.string().min(1),
-    instruction: schema.union([schema.object({ rules: schema.string() }), schema.object({ file: schema.string() })]),
+    instruction: schema.object({ rules: schema.string().min(1) }),
     hooks: schema.string().min(1),
+  })),
+  // The agents an earlier release installed for: only what setup looks for to report what is left.
+  retired: schema.record(schema.string(), schema.object({
+    target: schema.string().min(1),
+    skills: schema.string().min(1),
+    section: schema.string().min(1),
+    guards: schema.array(schema.string().min(1)),
+    executor: schema.string().min(1),
   })),
 });

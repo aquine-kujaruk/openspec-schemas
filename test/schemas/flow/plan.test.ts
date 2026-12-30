@@ -651,7 +651,7 @@ describe("Rule: A correction changes its origin, never a private memory", () => 
   it.each([
     ["any project", "a project that installs the package", "a line in the project's list of requests for the package", [
       package_,
-      "in a project that installs it, add a line to the project's list of requests for the package, under a heading of its own in `AGENTS.md`, outside the part the package writes, saying what happened and what the package should do;",
+      "in a project that installs it, add a line to the project's list of requests for the package, under a heading of its own in `AGENTS.md`, saying what happened and what the package should do;",
     ]],
     ["any project", "the package's own repository", "a change of the package", [package_, "in the package's own repository, plan a change."]],
     ["this project", "a project that installs the package", "the project's decisions, procedures or instructions, by a change", [project]],

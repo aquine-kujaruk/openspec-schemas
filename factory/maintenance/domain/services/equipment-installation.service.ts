@@ -15,13 +15,30 @@ export class EquipmentInstallationService {
     return resolved ? (lock.packages?.[`${command}@${resolved}`]?.version ?? resolved) : undefined;
   }
 
-  withSection(own: string | undefined, instructions: string[]): string {
-    return EquipmentInstallationService.replaced(own, SECTION, instructions.join("\n\n"));
+  /** `own` without the marked section, or undefined when the section was all it held. */
+  withoutSection(own: string): string | undefined {
+    const start = own.indexOf(SECTION.start);
+    const end = start === -1 ? -1 : own.indexOf(SECTION.end, start);
+    if (end === -1) return own.trim() ? own : undefined;
+
+    const before = own.slice(0, start).trimEnd();
+    const after = own.slice(end + SECTION.end.length).trim();
+    const kept = [before, after].filter(Boolean).join("\n\n");
+
+    return this.withoutSection(kept && `${kept}\n`);
   }
 
   /** `own` with the scratch section replaced, or appended after the project's lines; never twice. */
   withIgnoreSection(own: string | undefined, entries: string[]): string {
-    return EquipmentInstallationService.replaced(own, IGNORE_SECTION, entries.join("\n"));
+    const section = `${IGNORE_SECTION.start}\n${entries.join("\n")}\n${IGNORE_SECTION.end}`;
+    const before = own ?? "";
+    const start = before.indexOf(IGNORE_SECTION.start);
+    const end = start === -1 ? -1 : before.indexOf(IGNORE_SECTION.end, start);
+
+    if (end !== -1)
+      return before.slice(0, start) + section + before.slice(end + IGNORE_SECTION.end.length);
+
+    return `${before.trim() ? `${before.trimEnd()}\n\n` : ""}${section}\n`;
   }
 
   /** The entries between the markers, or undefined when `own` holds no section. */
@@ -33,18 +50,5 @@ export class EquipmentInstallationService {
 
     return before.slice(start + IGNORE_SECTION.start.length, end)
       .split("\n").map((line) => line.trim()).filter(Boolean);
-  }
-
-  private static replaced(own: string | undefined, markers: { start: string; end: string }, body: string): string {
-    const section = `${markers.start}\n${body}\n${markers.end}`;
-    const before = own ?? "";
-    const start = before.indexOf(markers.start);
-    const end = start === -1 ? -1 : before.indexOf(markers.end, start);
-
-    if (end !== -1) {
-      return before.slice(0, start) + section + before.slice(end + markers.end.length);
-    }
-
-    return `${before.trim() ? `${before.trimEnd()}\n\n` : ""}${section}\n`;
   }
 }

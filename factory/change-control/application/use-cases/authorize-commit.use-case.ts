@@ -16,12 +16,12 @@ export class AuthorizeCommitUseCase {
     this.history = history;
   }
 
-  async execute(command: string | string[]): Promise<AuthorizationValueObject> {
+  async execute(command: string): Promise<AuthorizationValueObject> {
     return this.prepare(command).authorize();
   }
 
   /** Whether `command` may commit or push, read from its text alone, and how to judge it. */
-  prepare(command: string | string[]): { judged: boolean; authorize(): Promise<AuthorizationValueObject> } {
+  prepare(command: string): { judged: boolean; authorize(): Promise<AuthorizationValueObject> } {
     const git = GitCommandValueObject.of(command);
 
     if (!git.actions.length && !git.aliases.length)
@@ -30,7 +30,7 @@ export class AuthorizeCommitUseCase {
     return { judged: true, authorize: () => this.authorize(command, git) };
   }
 
-  private async authorize(command: string | string[], read: GitCommandValueObject): Promise<AuthorizationValueObject> {
+  private async authorize(command: string, read: GitCommandValueObject): Promise<AuthorizationValueObject> {
     const git = read.aliases.length ? GitCommandValueObject.of(command, await this.history.readAliases(read.directory)) : read;
     const unreadable = git.refusal(command);
     if (!git.actions.length || unreadable) return new AuthorizationValueObject({ refusals: unreadable ? [unreadable] : [] });

@@ -13,19 +13,22 @@ import { EquipmentEntity } from "../../domain/entities/equipment.entity.ts";
 import type { MaintenanceReportAggregate } from "../../domain/aggregates/maintenance-report.aggregate.ts";
 import { MaintenanceKind } from "../../domain/schemas/maintenance-item.schema.ts";
 import { NeedKind } from "../../domain/schemas/procedure-reading.schema.ts";
-import { EquipmentInstallationService } from "../../domain/services/equipment-installation.service.ts";
+import { EquipmentInstallationService, SECTION } from "../../domain/services/equipment-installation.service.ts";
+import type { RetiredAgentReadingParams } from "../../domain/schemas/equipment-reading.schema.ts";
 import { RuleChange, type RuleConformanceParams } from "../../domain/schemas/rule-conformance.schema.ts";
 
 import { InMemoryEquipmentRepository } from "./repositories/in-memory-equipment.repository.ts";
 
 const FLOW = "Every intention that changes something enters through the plan skill.";
-const E2E = { e2e: "0.22.0", "@e2e-dev/web": "0.15.4", "@e2e-dev/acp": "0.1.0" };
+const E2E = { e2e: "0.22.0", "@e2e-dev/web": "0.15.4", "@e2e-dev/acp": "0.1.0", "@agentclientprotocol/claude-agent-acp": "0.120.1" };
 const PHASES = ["plan", "implement", "verify", "archive", "feedback"];
 const SCRATCH = [".playwright-cli/", ".impeccable/", "test-results/"];
 const SCRATCH_BLOCK = new EquipmentInstallationService().withIgnoreSection(undefined, SCRATCH).trim();
 const ORIGINAL = "/original/.env";
 const ORIGINAL_ENVIRONMENT = "MADE_UP=SECRET-of-the-original\n";
 const OWN_ENVIRONMENT = "MADE_UP=SECRET-of-its-own\n";
+const INSTRUCTION_FILE = "AGENTS.md";
+const EMPTY_GUARDS = ".codex/hooks.json";
 const OWN_IGNORE = /^own-\d+\/$/;
 
 export function createSteps() {
@@ -38,15 +41,14 @@ export function createSteps() {
   let installedSchemas = ["clean-cli"];
   let alreadyLinked = true;
   let initialDefault = "clean-cli";
-  let targets = ["claude", "codex"];
+  let targets = ["claude"];
   let lackForAgent: { piece: string; agent: string } | undefined;
-  let own: number | undefined;
-  let priorRepairRuns = 0;
+  const retired: RetiredAgentReadingParams[] = [];
+  const foreignExecutors: { file: string; executor: string }[] = [];
   let productPlatform: string | undefined;
   let modulePackages = false;
   let projectPackages: Record<string, string> = {};
   let outcome: MaintenanceReportAggregate | null = null;
-  let instructionAgent = "codex";
   let ignoreOwn = 0;
   let ignoreBlock = "current";
   let workingCopy: string[] = [];
@@ -76,7 +78,6 @@ export function createSteps() {
     const depends = pin ?? version;
     repository.lockfileVersion = depends === "none" || lacking.has("the pinned command") ? undefined : depends;
     repository.defaultSchema = initialDefault === "none" ? undefined : initialDefault;
-    const ownLines = Array.from({ length: own ?? 0 }, (_item, i) => `Project rule ${i + 1}.`).join("\n");
     const lacks = (piece: string, agent: string) => lackForAgent?.piece === piece && lackForAgent.agent === agent;
 
     repository.reading = {
@@ -102,17 +103,13 @@ export function createSteps() {
         name,
         skills: `.${name}/skills`,
         missingSkills: lacks("the phase skills", name) ? ["plan"] : [],
-        ...(name === "claude"
-          ? { rules: ".claude/rules", missingRules: lacks("the flow instruction", name) ? ["flow"] : [] }
-          : {
-              instructionFile: "AGENTS.md",
-              instructionText: name === instructionAgent && own !== undefined
-                ? ownLines
-                : new EquipmentInstallationService().withSection(undefined, [FLOW]),
-            }),
+        rules: `.${name}/rules`,
+        missingRules: lacks("the flow instruction", name) ? ["flow"] : [],
         unwiredGuards: lacks("the guards", name) ? ["factory write authorize"] : [],
         hooks: `.${name}/hooks.json`,
       })),
+      retired,
+      foreignExecutors,
       scratch: { file: ".gitignore", expected: [...SCRATCH, ...workingCopy], text: ignoreText() },
       environmentFile: {
         held: repository.environmentFiles.has(".env"),
@@ -132,8 +129,14 @@ export function createSteps() {
 
   const ignored = () => repository.reading.scratch.text ?? "";
 
-  const instruction = () =>
-    repository.reading.agents.find(({ name }) => name === instructionAgent)?.instructionText ?? "";
+  const instruction = () => repository.instructionFiles.get(INSTRUCTION_FILE) ?? "";
+
+  /** The instruction file as an earlier release left it: the project's lines, then the marked section. */
+  const holdSection = (own: string[]) => {
+    const text = [...own, ...(own.length ? [""] : []), SECTION.start, FLOW, SECTION.end, ""].join("\n");
+    repository.instructionFiles.set(INSTRUCTION_FILE, text);
+    retired[0]!.section = { file: INSTRUCTION_FILE, text };
+  };
 
   return {
     // Context
@@ -152,13 +155,6 @@ export function createSteps() {
     },
     projectLacking(requirement: string): void {
       lacking.add(requirement);
-    },
-    instructionFileWithOwnLines(agent: string, ownLines: string): void {
-      instructionAgent = agent;
-      own = Number(ownLines);
-    },
-    setupRanBefore(earlierRuns: string): void {
-      priorRepairRuns = Number(earlierRuns);
     },
     installedPackageNamesAgents(agents: string): void {
       targets = agents.split(", ");
@@ -270,11 +266,47 @@ export function createSteps() {
       expect(["a .env", "no .env"]).toContain(original);
       if (original === "a .env") repository.environmentFiles.set(ORIGINAL, ORIGINAL_ENVIRONMENT);
     },
+    projectInstalledForRetiredAgent(): void {
+      retired.push({ name: "codex", deployedSkills: [], wiredGuards: [] });
+    },
+    projectStillHolds(leftover: string): void {
+      const agent = retired[0]!;
+
+      const holds: Record<string, () => unknown> = {
+        "the target codex in apm.yml": () => agent.targetIn = "apm.yml",
+        "the flow instruction's section in AGENTS.md": () => holdSection([]),
+        "deployed skills under .agents/skills": () => agent.deployedSkills.push(".agents/skills/plan/SKILL.md"),
+        "guards under .codex that call the command": () => agent.wiredGuards.push(EMPTY_GUARDS),
+        "a .codex/hooks.json that holds no guard": () => {
+          agent.emptyGuards = EMPTY_GUARDS;
+          repository.files.add(EMPTY_GUARDS);
+        },
+        "a file of its own under .codex": () => repository.files.add(".codex/config.toml"),
+        "a skill of its own under .agents/skills": () => repository.files.add(".agents/skills/deploy/SKILL.md"),
+        "nothing of that agent": () => undefined,
+      };
+
+      expect(Object.keys(holds)).toContain(leftover);
+      holds[leftover]!();
+    },
+    retiredInstructionFileWithOwnLines(ownLines: string): void {
+      holdSection(Array.from({ length: Number(ownLines) }, (_item, i) => `Project rule ${i + 1}.`));
+    },
+    projectWroteFile(ownFile: string): void {
+      repository.files.add(ownFile);
+    },
+    webProduct(): void {
+      productPlatform = "web";
+      projectPackages = E2E;
+    },
+    e2eConfigurationRunsOn(executor: string): void {
+      expect(["codex", "claudeCode", "no executor"]).toContain(executor);
+      if (executor === "codex") foreignExecutors.push({ file: "e2e.config.ts", executor });
+    },
 
     // Action
     async runSetupWithRepair(): Promise<void> {
       project();
-      for (let i = 0; i < priorRepairRuns; i++) await setup.execute(".", { fix: true, env });
       outcome = await setup.execute(".", { fix: true, env });
     },
     async runSetupWithoutRepair(): Promise<void> {
@@ -312,12 +344,6 @@ export function createSteps() {
     },
     projectFilesChanged(changedFiles: string): void {
       expect(repository.repairs).toHaveLength(Number(changedFiles));
-    },
-    instructionFileHoldsFlowInstruction(copies: string): void {
-      expect(instruction().split(FLOW)).toHaveLength(Number(copies) + 1);
-    },
-    instructionFileOwnLines(ownLinesAfter: string): void {
-      expect(instruction().split("\n").filter((line) => /^Project rule \d+\.$/.test(line))).toHaveLength(Number(ownLinesAfter));
     },
     reportsDrift(before: string, skillsVersion: string): void {
       const drift = outcome!.items.filter((item) => item.kind === MaintenanceKind.Drift);
@@ -385,6 +411,19 @@ export function createSteps() {
 
       expect(Object.keys(contents)).toContain(repaired);
       expect(repository.environmentFiles.get(".env")).toBe(contents[repaired]);
+    },
+    retiredInstructionFileIs(fileAfter: string): void {
+      expect(repository.instructionFiles.has(INSTRUCTION_FILE) ? "present" : "absent").toBe(fileAfter);
+    },
+    instructionFileHoldsFlowInstruction(copies: string): void {
+      expect(instruction().split(FLOW)).toHaveLength(Number(copies) + 1);
+    },
+    instructionFileOwnLines(ownLinesAfter: string): void {
+      expect(instruction().split("\n").filter((line) => /^Project rule \d+\.$/.test(line))).toHaveLength(Number(ownLinesAfter));
+    },
+    projectFileIs(ownFile: string, fileAfter: string): void {
+      expect(repository.files.has(EMPTY_GUARDS)).toBe(false);
+      expect(repository.files.has(ownFile) ? "present" : "absent").toBe(fileAfter);
     },
   };
 }

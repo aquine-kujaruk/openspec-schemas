@@ -40,10 +40,7 @@ const TOOLS = [
   "cat",
   "env",
 ];
-const FOLDER: Record<string, string> = {
-  claude: ".claude/skills",
-  codex: ".agents/skills",
-};
+const FOLDER: Record<string, string> = { claude: ".claude/skills" };
 
 const list = (value: string): string[] =>
   value === "none" ? [] : value.split(", ");
@@ -65,7 +62,7 @@ pkg=$(echo "$source" | sed 's|.*/||; s|#.*||'); ref=$(echo "$source" | sed 's|.*
 tmp=$(mktemp -d)
 git -C "$FACTORY_REPOSITORY" archive "$ref" "$pkg" | tar -x -C "$tmp"
 for target in $(echo "$targets" | tr ',' ' '); do
-  case "$target" in claude) dir=.claude/skills ;; codex) dir=.agents/skills ;; *) exit 1 ;; esac
+  case "$target" in claude) dir=.claude/skills ;; *) exit 1 ;; esac
   mkdir -p "$dir" && cp -R "$tmp/$pkg/.apm/skills/." "$dir/"
 done
 `;
@@ -172,7 +169,7 @@ export function createSteps() {
               package: name,
               version,
               command: `factory-${version}.tgz`,
-              agents: ["claude", "codex"],
+              agents: ["claude"],
               packageManager: { name: "apm", version: "0.35.1" },
             }),
           );
@@ -197,14 +194,11 @@ export function createSteps() {
         ...(asked === "latest" ? [] : ["--version", asked]),
       ]);
     },
-    async installPackageForAgents(
+    async installPackageWithOption(
       packageStep: string,
-      asked: string,
+      option: string,
     ): Promise<void> {
-      install([
-        packageStep,
-        ...(asked === "none" ? [] : ["--agents", list(asked).join(",")]),
-      ]);
+      install([packageStep, ...(option === "none" ? [] : option.split(" "))]);
     },
 
     // Outcome
@@ -236,16 +230,6 @@ export function createSteps() {
     async installerExitStatus(status: string): Promise<void> {
       expect(ran?.status, ran?.stderr).toBe(Number(status));
     },
-    async packageInstalledForAgents(agents: string): Promise<void> {
-      if (agents === "none") return expect(installs()).toEqual([]);
-      expect(installs()[0]).toMatch(
-        new RegExp(`--target ${list(agents).join(",")}$`),
-      );
-      for (const agent of list(agents))
-        expect(
-          existsSync(join(project, FOLDER[agent]!, "setup/SKILL.md")),
-        ).toBe(true);
-    },
     async installerNamesMissing(named: string): Promise<void> {
       if (named === "nothing")
         return expect(ran?.stderr).not.toContain("lacks");
@@ -257,6 +241,16 @@ export function createSteps() {
       expect(installer).toEqual([
         `apm-installer @v${packageManager.replace("installed at ", "")}`,
       ]);
+    },
+    async packageInstalledForAgents(agents: string): Promise<void> {
+      if (agents === "none") return expect(installs()).toEqual([]);
+      expect(installs()[0]).toMatch(
+        new RegExp(`--target ${list(agents).join(",")}$`),
+      );
+      for (const agent of list(agents))
+        expect(
+          existsSync(join(project, FOLDER[agent]!, "setup/SKILL.md")),
+        ).toBe(true);
     },
   };
 }

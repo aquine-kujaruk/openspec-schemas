@@ -3,11 +3,11 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/aquine-kujaruk/openspec-schemas/main/install.sh | sh -s -- backend
 #
-# Usage: install.sh <package> [--version <x.y.z>] [--agents <agent,agent>]
+# Usage: install.sh <package> [--version <x.y.z>]
 #
 # It checks the machine, installs the agent package manager when it is missing, installs the
-# package at the highest released version (or the one named) for the agents named (every agent
-# the package names by default), pins the command and runs setup.
+# package at the highest released version (or the one named) for Claude Code, pins the command and
+# runs setup.
 #
 # FACTORY_REPOSITORY overrides the git repository releases are read from.
 # APM_INSTALLER overrides the command that installs the agent package manager; it gets `@v<version>`.
@@ -22,12 +22,10 @@ say() { printf '%s\n' "$*"; }
 
 package=""
 version=""
-agents=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --version) [ $# -ge 2 ] || fail "--version needs a version"; version="$2"; shift 2 ;;
-    --agents) [ $# -ge 2 ] || fail "--agents needs a list such as claude,codex"; agents="$2"; shift 2 ;;
-    -h|--help) sed -n '2,15p' "$0" 2>/dev/null || true; exit 0 ;;
+    -h|--help) sed -n '2,13p' "$0" 2>/dev/null || true; exit 0 ;;
     -*) fail "unknown option $1" ;;
     *) [ -z "$package" ] || fail "name one package, not $package and $1"; package="$1"; shift ;;
   esac
@@ -66,18 +64,8 @@ git clone --quiet --depth 1 --branch "$ref" "$REPOSITORY" "$work/release" 2>/dev
 manifest="$work/release/$package/.apm/skills/setup/assets/manifest.json"
 [ -f "$manifest" ] || fail "no package is called $package; packages: $(ls "$work/release" | tr '\n' ' ')"
 field() { node -e 'const m=require(process.argv[1]); const v=process.argv[2].split(".").reduce((o,k)=>o?.[k],m); console.log(Array.isArray(v)?v.join(","):v ?? "")' "$manifest" "$1"; }
-named_agents=$(field agents)
 apm_version=$(field packageManager.version)
 tarball=$(field command)
-
-# The agents: the package's own unless some are named, and only those it names.
-[ -n "$agents" ] || agents="$named_agents"
-for agent in $(printf '%s' "$agents" | tr ',' ' '); do
-  case ",$named_agents," in
-    *",$agent,"*) ;;
-    *) fail "$package does not install for $agent; it installs for $named_agents" ;;
-  esac
-done
 
 # The agent package manager, at the version the package names, when it is missing: APM's own
 # installer first; when its binary cannot run here (an older glibc), the Python package through uv,
@@ -103,20 +91,17 @@ if ! apm_runs; then
   apm_runs || fail "the agent package manager did not install; see https://github.com/microsoft/apm"
 fi
 
-say "installing $package $version for $agents"
-apm install "$OWNER_REPOSITORY/$package#$ref" --target "$agents"
+say "installing $package $version for Claude Code"
+apm install "$OWNER_REPOSITORY/$package#$ref" --target claude
 
-# The command, from whichever agent folder the setup skill landed in.
-found=""
-for dir in .claude/skills .agents/skills .codex/skills .github/skills; do
-  if [ -f "$dir/setup/assets/$tarball" ]; then found="$dir/setup/assets/$tarball"; break; fi
-done
-[ -n "$found" ] || fail "the package installed no setup skill holding $tarball"
-pnpm add -D "./$found"
+# The command, from the folder the setup skill landed in.
+command=".claude/skills/setup/assets/$tarball"
+[ -f "$command" ] || fail "the package installed no setup skill holding $tarball"
+pnpm add -D "./$command"
 pnpm exec factory equipment inspect --fix || true
 
 say ""
 say "$package $version is installed. What setup still reports:"
 pnpm exec factory equipment inspect || true
 say ""
-say "Next: open your agent in this folder and say what you want to change."
+say "Next: open Claude Code in this folder and say what you want to change."

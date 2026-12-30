@@ -25,7 +25,7 @@ export const doctor = {
   schemaLinkHolds: equipment.schemaLinkHolds.bind(equipment),
   unwiredGuards: equipment.unwiredGuards.bind(equipment),
   pinnedVersion: equipment.pinnedVersion.bind(equipment),
-  withSection: installation.withSection.bind(installation),
+  withoutSection: installation.withoutSection.bind(installation),
   run: (args: string[]) => maintainEquipment(PROJECT_ROOT, { fix: args.includes("--fix") }),
 };
 

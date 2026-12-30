@@ -75,9 +75,9 @@ When setup runs without repair, it SHALL report each thing the flow needs and th
 
 ### Requirement: Setup repairs only what the package owns
 
-`@by:agent` [`@origin:2026-12-06-commit-guard`](https://github.com/aquine-kujaruk/openspec-schemas/issues/332)
+From the plan [2026-12-30-only-claude](https://github.com/aquine-kujaruk/openspec-schemas/issues/558). <!-- @origin:2026-12-30-only-claude @by:agent -->
 
-When setup runs with repair, it SHALL repair the pinned command, the schema links, the consolidated roots, the flow instruction's section and the scratch ignore block, and SHALL still report as missing what the project must supply itself: its test runner, its type checker and the type definitions the package declares.
+When setup runs with repair, it SHALL repair the pinned command, the schema links, the consolidated roots and the scratch ignore block, and SHALL still report as missing what the project must supply itself: its test runner, its type checker and the type definitions the package declares.
 
 #### Scenario Outline: `<requirement>` is `<report>` after setup with repair
 
@@ -97,28 +97,6 @@ When setup runs with repair, it SHALL repair the pinned command, the schema link
   | a test runner            | missing  | 1      |
   | a type checker           | missing  | 1      |
   | the type definitions     | missing  | 1      |
-
-### Requirement: Setup adds the flow instruction to an instruction file the project wrote
-
-`@by:agent`
-
-For an agent that reads one instruction file, when the project already wrote that file, setup with repair SHALL add the flow instruction to it as one marked section and SHALL keep every line the project wrote. Running setup again SHALL NOT add the section a second time.
-
-#### Scenario Outline: a file with `<ownLines>` own line(s) holds the flow instruction `<copies>` time(s)
-
-- **GIVEN** a project whose instruction file for the agent `<agent>` holds `<ownLines>` line(s) of its own <!-- instructionFileWithOwnLines -->
-- **AND** setup with repair ran `<earlierRuns>` time(s) before <!-- setupRanBefore -->
-- **WHEN** setup runs with repair <!-- runSetupWithRepair -->
-- **THEN** that file holds the flow instruction `<copies>` time(s) <!-- instructionFileHoldsFlowInstruction -->
-- **AND** that file holds `<ownLinesAfter>` line(s) of the project's own <!-- instructionFileOwnLines -->
-
-##### Examples:
-
-  | agent | ownLines | earlierRuns | copies | ownLinesAfter |
-  | ----- | -------- | ----------- | ------ | ------------- |
-  | codex | 3        | 0           | 1      | 3             |
-  | codex | 3        | 1           | 1      | 3             |
-  | codex | 0        | 0           | 1      | 0             |
 
 ### Requirement: Skills and command of different versions are reported as drift
 
@@ -142,9 +120,9 @@ When the installed skills name a version of the command other than the one the p
 
 ### Requirement: Every agent the package names has the flow
 
-`@by:agent`
+From the plan [2026-12-30-only-claude](https://github.com/aquine-kujaruk/openspec-schemas/issues/558). <!-- @origin:2026-12-30-only-claude @by:person -->
 
-For each agent the installed package names, the project SHALL have the phase skills, the flow instruction and the guards in the place that agent reads. Setup SHALL report, per agent, each of those it does not find.
+The project SHALL have the phase skills, the flow instruction and the guards in the place Claude Code reads each of them. Setup SHALL report each of those it does not find, and SHALL ask for none of them in the place of another agent.
 
 #### Scenario Outline: `<piece>` missing for `<agent>` is reported
 
@@ -155,11 +133,11 @@ For each agent the installed package names, the project SHALL have the phase ski
 
 ##### Examples:
 
-  | agents        | piece                | agent  |
-  | ------------- | -------------------- | ------ |
-  | claude, codex | the phase skills     | codex  |
-  | claude, codex | the flow instruction | claude |
-  | claude, codex | the guards           | codex  |
+  | agents | piece                | agent  |
+  | ------ | -------------------- | ------ |
+  | claude | the phase skills     | claude |
+  | claude | the flow instruction | claude |
+  | claude | the guards           | claude |
 
 ### Requirement: Setup notes a key a runbook needs and the environment lacks
 
@@ -199,9 +177,9 @@ Setup SHALL report as a note each key that a consolidated procedure names in its
 
 ### Requirement: Setup reports the end-to-end tools a web product lacks
 
-`@by:agent`
+From the plan [2026-12-30-only-claude](https://github.com/aquine-kujaruk/openspec-schemas/issues/558). <!-- @origin:2026-12-30-only-claude @by:person -->
 
-For each product whose platform is `web`, setup SHALL report as `missing` each end-to-end package the package pins (`e2e`, `@e2e-dev/web`, `@e2e-dev/acp`) that the project does not declare at that version, naming the version, and SHALL report a Node older than the tool needs. A product of any other platform SHALL NOT be asked for them. Setup SHALL NOT install them.
+For each product whose platform is `web`, setup SHALL report as `missing` each end-to-end package the package pins (`e2e`, `@e2e-dev/web`, `@e2e-dev/acp` and `@agentclientprotocol/claude-agent-acp`, which starts Claude Code for the steps) that the project does not declare at that version, naming the version, and SHALL report a Node older than the tool needs. A product of any other platform SHALL NOT be asked for them. Setup SHALL NOT install them.
 
 #### Scenario Outline: a `<platform>` product whose project declares `<declared>` is reported `<report>`
 
@@ -213,12 +191,13 @@ For each product whose platform is `web`, setup SHALL report as `missing` each e
 
 ##### Examples:
 
-  | platform | declared                                                   | requirement         | report       | status |
-  | -------- | ---------------------------------------------------------- | ------------------- | ------------ | ------ |
-  | web      | nothing                                                    | the end-to-end tool | missing      | 1      |
-  | web      | e2e@0.22.0, @e2e-dev/web@0.15.4, @e2e-dev/acp@0.1.0        | the end-to-end tool | not reported | 0      |
-  | web      | e2e@0.23.1, @e2e-dev/web@0.15.4, @e2e-dev/acp@0.1.0        | the end-to-end tool | missing      | 1      |
-  | node     | nothing                                                    | the end-to-end tool | not reported | 0      |
+  | platform | declared                                                                                         | requirement         | report       | status |
+  | -------- | ------------------------------------------------------------------------------------------------ | ------------------- | ------------ | ------ |
+  | web      | nothing                                                                                          | the end-to-end tool | missing      | 1      |
+  | web      | e2e@0.22.0, @e2e-dev/web@0.15.4, @e2e-dev/acp@0.1.0, @agentclientprotocol/claude-agent-acp@0.120.1 | the end-to-end tool | not reported | 0      |
+  | web      | e2e@0.22.0, @e2e-dev/web@0.15.4, @e2e-dev/acp@0.1.0                                              | the end-to-end tool | missing      | 1      |
+  | web      | e2e@0.23.1, @e2e-dev/web@0.15.4, @e2e-dev/acp@0.1.0, @agentclientprotocol/claude-agent-acp@0.120.1 | the end-to-end tool | missing      | 1      |
+  | node     | nothing                                                                                          | the end-to-end tool | not reported | 0      |
 
 ### Requirement: Setup flags a runbook that runs what the project no longer has
 
@@ -451,3 +430,108 @@ In a checkout that is a worktree of another and holds no `.env`, while the origi
   | a worktree            | a file of its own  | a .env     | not reported | its own file as it was         |
   | a worktree            | absent             | no .env    | not reported | no .env                        |
   | the original checkout | absent             | no .env    | not reported | no .env                        |
+
+### Requirement: Setup reports what is left of an agent the package no longer installs for
+
+From the plan [2026-12-30-only-claude](https://github.com/aquine-kujaruk/openspec-schemas/issues/558). <!-- @origin:2026-12-30-only-claude @by:person -->
+
+The package installs for Claude Code alone. In a project that an earlier release installed for another agent, setup SHALL report as `drift`, under `a retired agent`, each thing of that agent the package or its package manager wrote and the project still holds: the agent among the targets of the package manager's manifest, the flow instruction's section in the agent's instruction file, the skills the package manager deployed for it, its guards that call the command, and a guards file that holds no guard. Setup SHALL NOT report a file in those places that neither of them wrote.
+
+#### Scenario Outline: a project that still holds `<leftover>` has `<requirement>` reported `<report>`
+
+- **GIVEN** a project that an earlier release installed for the agent `codex` <!-- projectInstalledForRetiredAgent -->
+- **AND** the project still holds `<leftover>` <!-- projectStillHolds -->
+- **WHEN** setup runs without repair <!-- runSetupWithoutRepair -->
+- **THEN** it reports `<requirement>` as `<report>` <!-- reportsRequirementAs -->
+- **AND** it exits with status `<status>` <!-- setupExitStatus -->
+
+##### Examples:
+
+  | leftover                                         | requirement     | report       | status |
+  | ------------------------------------------------ | --------------- | ------------ | ------ |
+  | the target codex in apm.yml                      | a retired agent | drift        | 1      |
+  | the flow instruction's section in AGENTS.md      | a retired agent | drift        | 1      |
+  | deployed skills under .agents/skills             | a retired agent | drift        | 1      |
+  | guards under .codex that call the command        | a retired agent | drift        | 1      |
+  | a .codex/hooks.json that holds no guard          | a retired agent | drift        | 1      |
+  | a file of its own under .codex                   | a retired agent | not reported | 0      |
+  | a skill of its own under .agents/skills          | a retired agent | not reported | 0      |
+  | nothing of that agent                            | a retired agent | not reported | 0      |
+
+### Requirement: Setup with repair removes only what the package wrote for a retired agent
+
+From the plan [2026-12-30-only-claude](https://github.com/aquine-kujaruk/openspec-schemas/issues/558). <!-- @origin:2026-12-30-only-claude @by:person -->
+
+When setup runs with repair, it SHALL take the retired agent out of the targets of the package manager's manifest, SHALL remove the flow instruction's section from the agent's instruction file and SHALL remove a guards file of that agent that holds no guard, with its folder when nothing else is in it. It SHALL keep every line and every file the project wrote, and SHALL remove an instruction file only when the section was all it held. It SHALL NOT delete what the package manager deployed: it SHALL go on reporting it, saying that installing the package again removes it.
+
+#### Scenario Outline: `<leftover>` is `<report>` after setup with repair
+
+- **GIVEN** a project that an earlier release installed for the agent `codex` <!-- projectInstalledForRetiredAgent -->
+- **AND** the project still holds `<leftover>` <!-- projectStillHolds -->
+- **WHEN** setup runs with repair <!-- runSetupWithRepair -->
+- **THEN** it reports `<requirement>` as `<report>` <!-- reportsRequirementAs -->
+- **AND** it exits with status `<status>` <!-- setupExitStatus -->
+
+##### Examples:
+
+  | leftover                                    | requirement     | report   | status |
+  | ------------------------------------------- | --------------- | -------- | ------ |
+  | the target codex in apm.yml                 | a retired agent | repaired | 0      |
+  | the flow instruction's section in AGENTS.md | a retired agent | repaired | 0      |
+  | a .codex/hooks.json that holds no guard     | a retired agent | repaired | 0      |
+  | deployed skills under .agents/skills        | a retired agent | drift    | 1      |
+  | guards under .codex that call the command   | a retired agent | drift    | 1      |
+
+#### Scenario Outline: an instruction file with `<ownLines>` own line(s) is `<fileAfter>` after the repair
+
+- **GIVEN** a project that an earlier release installed for the agent `codex` <!-- projectInstalledForRetiredAgent -->
+- **AND** its instruction file holds the flow instruction's section and `<ownLines>` line(s) of its own <!-- retiredInstructionFileWithOwnLines -->
+- **WHEN** setup runs with repair <!-- runSetupWithRepair -->
+- **THEN** that file is `<fileAfter>` <!-- retiredInstructionFileIs -->
+- **AND** that file holds the flow instruction `<copies>` time(s) <!-- instructionFileHoldsFlowInstruction -->
+- **AND** that file holds `<ownLinesAfter>` line(s) of the project's own <!-- instructionFileOwnLines -->
+
+##### Examples:
+
+  | ownLines | fileAfter | copies | ownLinesAfter |
+  | -------- | --------- | ------ | ------------- |
+  | 3        | present   | 0      | 3             |
+  | 0        | absent    | 0      | 0             |
+
+#### Scenario Outline: `<ownFile>` of the project is `<fileAfter>` after the repair
+
+- **GIVEN** a project that an earlier release installed for the agent `codex` <!-- projectInstalledForRetiredAgent -->
+- **AND** the project still holds `<leftover>` <!-- projectStillHolds -->
+- **AND** the project wrote `<ownFile>` <!-- projectWroteFile -->
+- **WHEN** setup runs with repair <!-- runSetupWithRepair -->
+- **THEN** the file `<ownFile>` is `<fileAfter>` <!-- projectFileIs -->
+
+##### Examples:
+
+  | leftover                                | ownFile                          | fileAfter |
+  | --------------------------------------- | -------------------------------- | --------- |
+  | a .codex/hooks.json that holds no guard | .codex/config.toml               | present   |
+  | deployed skills under .agents/skills    | .agents/skills/deploy/SKILL.md   | present   |
+
+### Requirement: Setup reports an end-to-end configuration that runs its steps on another agent
+
+From the plan [2026-12-30-only-claude](https://github.com/aquine-kujaruk/openspec-schemas/issues/558). <!-- @origin:2026-12-30-only-claude @by:person -->
+
+For each product whose platform is `web`, setup SHALL report as `missing`, under `the end-to-end tool`, an end-to-end configuration whose steps run on an agent other than Claude Code, naming the file and the executor to use. Setup SHALL NOT change that file, with or without repair. A configuration that names no executor SHALL NOT be reported.
+
+#### Scenario Outline: a web product whose end-to-end steps run on `<executor>` is reported `<report>`
+
+- **GIVEN** a product of platform `web` <!-- webProduct -->
+- **AND** its end-to-end configuration runs its steps on `<executor>` <!-- e2eConfigurationRunsOn -->
+- **WHEN** setup runs with repair <!-- runSetupWithRepair -->
+- **THEN** it reports `<requirement>` as `<report>` <!-- reportsRequirementAs -->
+- **AND** it exits with status `<status>` <!-- setupExitStatus -->
+- **AND** `<changedFiles>` file(s) of the project changed <!-- projectFilesChanged -->
+
+##### Examples:
+
+  | executor    | requirement         | report       | status | changedFiles |
+  | ----------- | ------------------- | ------------ | ------ | ------------ |
+  | codex       | the end-to-end tool | missing      | 1      | 0            |
+  | claudeCode  | the end-to-end tool | not reported | 0      | 0            |
+  | no executor | the end-to-end tool | not reported | 0      | 0            |

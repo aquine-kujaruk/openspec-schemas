@@ -49,11 +49,9 @@ When the guard refuses a write to product code, it SHALL name the phase through 
 
 ### Requirement: An agent never writes the harness
 
-`@by:agent` [`@origin:2026-12-01-factory-runs-on-clean-backend`](https://github.com/aquine-kujaruk/openspec-schemas/issues/283)
+From the plan [2026-12-30-only-claude](https://github.com/aquine-kujaruk/openspec-schemas/issues/558). <!-- @origin:2026-12-30-only-claude @by:agent -->
 
-`@by:agent`
-
-The guard SHALL refuse a write to the harness whatever the state of the project, naming the part of the harness the path belongs to. The harness is the project's factory configuration, the generated tests, the installed schemas, the agents' installed skills and guards, the consolidated specs, decisions and procedures, the archived changes, and the installed command. Where each part lives is read from the layout the command installs, not from the guard's rules: another specification tool or another agent moves the paths, not the parts.
+The guard SHALL refuse a write to the harness whatever the state of the project, naming the part of the harness the path belongs to. The harness is the project's factory configuration, the generated tests, the installed schemas, the skills and guards installed for Claude Code, the consolidated specs, decisions and procedures, the archived changes, and the installed command. Where each part lives is read from the layout the command installs, not from the guard's rules: another specification tool moves the paths, not the parts.
 
 #### Scenario Outline: writing `<path>` is refused as `<part>`
 
@@ -75,7 +73,7 @@ The guard SHALL refuse a write to the harness whatever the state of the project,
   | src/* | 1       | openspec/runbooks/diagnose/logs.md                    | refused | consolidated procedures |
   | src/* | 1       | openspec/changes/archive/2026-11-13-add-orders/plan.md | refused | archived changes        |
   | src/* | 0       | .claude/settings.json                                 | refused | agent guards            |
-  | src/* | 1       | .agents/skills/plan/SKILL.md                          | refused | agent skills            |
+  | src/* | 1       | .claude/skills/plan/SKILL.md                          | refused | agent skills            |
   | src/* | 1       | node_modules/factory/factory/main.js                  | refused | installed command       |
 
 ### Requirement: A write that touches several files is refused when any of them is

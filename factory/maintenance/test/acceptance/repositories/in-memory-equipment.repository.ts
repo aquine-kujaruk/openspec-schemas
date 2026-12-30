@@ -18,6 +18,8 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     modulePackages: false,
     node: "22.22.3",
     agents: [],
+    retired: [],
+    foreignExecutors: [],
     scratch: { file: ".gitignore", expected: [] },
     environmentFile: { held: false },
   };
@@ -29,6 +31,8 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
   readonly scripts = new Set<string>();
   readonly binaries = new Set<string>();
   readonly files = new Set<string>();
+  /** What each instruction file holds, by its path. */
+  readonly instructionFiles = new Map<string, string>();
   /** The variables the products read the key of the decision model from. */
   decisionVariables: string[] = [];
   /** What each `.env` holds, by its path. */
@@ -75,23 +79,30 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
       case RepairKind.Roots:
         reading.missingRoots = reading.missingRoots.filter((path) => !repair.paths.includes(path));
         break;
-      case RepairKind.Instruction: {
-        const agent = reading.agents.find((agent) => agent.instructionFile === repair.file);
-
-        if (agent)
-          agent.instructionText = new EquipmentInstallationService().withSection(
-            repair.before,
-            Object.values(installed.instructions),
-          );
-
-        break;
-      }
       case RepairKind.Ignore:
         reading.scratch.text = new EquipmentInstallationService().withIgnoreSection(repair.before, repair.entries);
         break;
       case RepairKind.Environment:
         this.environmentFiles.set(".env", this.environmentFiles.get(repair.from)!);
         reading.environmentFile.held = true;
+        break;
+      case RepairKind.Target:
+        for (const retired of reading.retired.filter(({ name }) => name === repair.agent)) delete retired.targetIn;
+
+        break;
+      case RepairKind.Section: {
+        const kept = new EquipmentInstallationService().withoutSection(repair.before);
+        for (const retired of reading.retired.filter(({ section }) => section?.file === repair.file)) delete retired.section;
+
+        if (kept === undefined) this.instructionFiles.delete(repair.file);
+        else this.instructionFiles.set(repair.file, kept);
+
+        break;
+      }
+      case RepairKind.EmptyGuards:
+        for (const retired of reading.retired.filter(({ emptyGuards }) => emptyGuards === repair.file)) delete retired.emptyGuards;
+
+        this.files.delete(repair.file);
         break;
     }
   }

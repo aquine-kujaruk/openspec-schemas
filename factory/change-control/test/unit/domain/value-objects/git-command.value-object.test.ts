@@ -45,13 +45,6 @@ describe("GitCommandValueObject", () => {
     expect(read.unreadable).toBeUndefined();
   });
 
-  it("reads Codex's array form through its script", () => {
-    const read = GitCommandValueObject.of(["bash", "-lc", "git add -A && git commit -m x"]);
-
-    expect(read.actions).toEqual(["commit"]);
-    expect(read.additions).toEqual([{ args: ["-A"] }]);
-  });
-
   it("skips leading assignments and reads the directory of git -C", () => {
     const read = GitCommandValueObject.of("FOO=1 git -C apps/web push");
 

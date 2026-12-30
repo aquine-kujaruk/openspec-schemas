@@ -7,6 +7,7 @@ Use Conventional Commits for changes that merge to `main`. CI sets the version a
 Plan each one as a change through the delivery runbook; remove its line once it is delivered.
 
 - Run the same end-to-end files against the real product in the verification phase. Today they prove each framework seam at development time, over in-memory infrastructure. The direction the person gave on 2026-12-24: later, in the verification phase and in a sandbox in the cloud, which need not be the CI of the repository, the same files run against the real product, the client's for the app and the server's for what the app does not reach, such as background work, and the change goes up with that proof. Wait for the person to ask before planning it.
+- In a new project with no `factory.config.ts`, the installer of `backend` pins the command and `equipment inspect` then breaks with the raw error of a schema: `clean-backend` asks for `transports` and nothing declares them. Setup should report the configuration the person has to write, as it does with a missing test runner. (Found in `only-claude`, 2026-12-30.)
 
 # Pending from consumer projects
 
