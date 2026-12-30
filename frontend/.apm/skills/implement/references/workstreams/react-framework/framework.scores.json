@@ -45,6 +45,13 @@
       "question": "e7779ba74b819a29f0fe551d92f3d205cefa6d6c79aa210c72825e05ccd75ce3",
       "case": "809432129a4c975aed86e914ca7cc5c5a919537aa97d0669855a7f00691aebcf",
       "date": "2026-12-30T20:31:19.111Z"
+    },
+    {
+      "score": 0.95,
+      "model": "jev-1.16",
+      "question": "a39998aa700f315867ac244d779b485a3f21b6ff3294f71a3288d6909baa3fb9",
+      "case": "cf78dbfb613f295ed40e85805c929bfab2f32cb515102d293e6fc5bcee23902c",
+      "date": "2026-12-30T22:55:07.806Z"
     }
   ],
   "S02/reference": [
@@ -61,6 +68,13 @@
       "question": "e7779ba74b819a29f0fe551d92f3d205cefa6d6c79aa210c72825e05ccd75ce3",
       "case": "f58d2c35783a58641afadaab0aad16f700680f7f1a5fd11517227520ecc91a59",
       "date": "2026-12-30T20:31:19.413Z"
+    },
+    {
+      "model": "jev-1.16",
+      "question": "a39998aa700f315867ac244d779b485a3f21b6ff3294f71a3288d6909baa3fb9",
+      "case": "f58d2c35783a58641afadaab0aad16f700680f7f1a5fd11517227520ecc91a59",
+      "score": 0.02,
+      "date": "2026-12-30T22:55:08.206Z"
     }
   ],
   "S03/excess-view-state": [
@@ -313,10 +327,10 @@
       "date": "2026-11-18T12:23:04.863Z"
     },
     {
+      "score": 0.1,
       "model": "jev-1.16",
       "question": "3fb39db4c9afc1d81e39d41a59cac31bc1425718fc0ceac08c5ae7bea4b0a847",
       "case": "6fab118b3af9843adf9dfd9397693c488df0f0d57e5cd8ea8d9db453dd86e6ce",
-      "score": 0.1,
       "date": "2026-12-30T20:31:22.874Z"
     }
   ]

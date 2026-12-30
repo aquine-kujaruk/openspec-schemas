@@ -1,11 +1,11 @@
 ---
 name: react-framework
-description: Build the react-framework workstream of the implementer: the React framework, both its JSX (pages and components in framework/ui, the bridges and the entry) and the layer without it (controllers, queries, mutations, view-models, stores). It builds the screens against a stub controller per page first, and later replaces each stub with the real controller over the core's seams. Read from the implement skill.
+description: Build the react-framework workstream of the implementer: the React framework, both its JSX (pages and components in framework/ui, the bridges and the entry) and the layer without it (controllers, queries, mutations, view-models, reducers, stores). It builds the screens against a stub controller per page first, and later replaces each stub with the real controller over the core's seams. Read from the implement skill.
 ---
 
 # react-framework
 
-**Owns:** `src/<module>/framework/ui/` (pages and components, `.tsx` only), `src/<module>/framework/bridges/` and the entry (`src/main.tsx`: providers, bridges and routing); `src/<module>/test/e2e/` (the end-to-end tests of the module's pages and their fixtures); and `src/<module>/framework/controllers/`, `queries/`, `mutations/`, `view-models/` and `stores/`. Navigation lives in `ui`, the bridges and the entry: they may read and change the location, and they neither persist nor talk to the network.
+**Owns:** `src/<module>/framework/ui/` (pages and components, `.tsx` only), `src/<module>/framework/bridges/` and the entry (`src/main.tsx`: providers, bridges and routing); `src/<module>/test/e2e/` (the end-to-end tests of the module's pages and their fixtures); and `src/<module>/framework/controllers/`, `queries/`, `mutations/`, `view-models/`, `reducers/` and `stores/`. Navigation lives in `ui`, the bridges and the entry: they may read and change the location, and they neither persist nor talk to the network.
 
 **Paths:** every path here is written at the defaults. In a project with products, it sits in the folder of the product the phase builds and under that product's configured roots (`pnpm exec factory process list` lists each product's folder): `src` stands for the module root, `src/main.tsx` for the configured entry and `src/<module>/test/e2e` for the end-to-end root of the module; `e2e.config.ts` and `.e2e` sit in the product's folder, and nothing lives in the product's own `test/` folder. A scaffold's info string stays as written; only `mkdir -p` and `-o` take the product's path.
 
@@ -29,7 +29,7 @@ export const useOrdersListController = () => ({
 });
 ```
 
-When the screen offers an action that writes (pay, cancel, save), the stub keeps its literal data in local state and the action changes it, so that the journey's end-to-end test sees the result against the stubs. It is the minimum that passes the test: no store, no query cache, nothing else. Its body is replaced later by the mutation and the page's store:
+When the screen offers an action that writes (pay, cancel, save), the stub keeps its literal data in local state and the action changes it, so that the journey's end-to-end test sees the result against the stubs. It is the minimum that passes the test: no store, no query cache, nothing else. Its body is replaced later by the store of a reducer, whose mutation writes:
 
 ```ts
 import { useState } from "react";
@@ -56,19 +56,28 @@ The page infers its props from the stub (`ReturnType<typeof useX>` when a compon
 
 ## Controllers, over the core
 
-The body of each stub is replaced by queries, mutations, stores and view-models, keeping the shape the JSX reads. The project's type check fails when the shape drifts, and the fix is in the controller, never in the page.
+The body of each stub is replaced by queries, mutations, stores and view-models, keeping the shape the JSX reads. What a write is doing is decided by a reducer, a pure function that takes each event and returns the next state and the effects it asks for: nothing reads it from React Query. The project's type check fails when the shape drifts, and the fix is in the controller, never in the page.
 
 1. Read the `## reference` of `framework.examples.md`: it is the shape of correct code. The other sections show each way of breaking a rule.
-2. Start every query and every mutation from its scaffold, then fill it in; never write one from nothing. `<Name>`, `<name>` and `<camel>` are the use case's name in PascalCase, kebab-case and camelCase (`ListInvoices`, `list-invoices`, `listInvoices`), and `<Resource>`, `<resource>` and `<resourceCamel>` the name of the repository implementation and adapter it composes (`Invoice`, `invoice`, `invoice`); for a mutation, `<query>` and `<queryCamel>` name the query whose key it invalidates (`list-invoices`, `listInvoices`); the configured module root replaces `src`:
+2. Start every query, reducer, store of a reducer and mutation from its scaffold, then fill it in; never write one from nothing. `<Name>`, `<name>` and `<camel>` are the use case's name in PascalCase, kebab-case and camelCase (`ListInvoices`, `list-invoices`, `listInvoices`), and `<Resource>`, `<resource>` and `<resourceCamel>` the name of the repository implementation and adapter it composes (`Invoice`, `invoice`, `invoice`); for a mutation, `<query>` and `<queryCamel>` name the query whose key it invalidates (`list-invoices`, `listInvoices`), and `<Reducer>` and `<reducer>` the reducer that asks for its effect (`InvoicePayment`, `invoice-payment`). A reducer and its store share one `<Name>` and `<name>`, those of the interaction and not of a use case (`InvoicePayment`, `invoice-payment`); the configured module root replaces `src`:
    ```bash
    # query
    mkdir -p src/<module>/framework/queries && pnpm dlx ejs@7.0.2 <(sed -n '\#^```ejs src/<module>/framework/queries/<name>.query.ts$#,/^```$/{//!p}' <ref>/framework.examples.md) -o src/<module>/framework/queries/<name>.query.ts Name=<Name> name=<name> camel=<camel> Resource=<Resource> resource=<resource> resourceCamel=<resourceCamel> module=<module>
+   # reducer, one per interaction
+   mkdir -p src/<module>/framework/reducers && pnpm dlx ejs@7.0.2 <(sed -n '\#^```ejs src/<module>/framework/reducers/<name>.reducer.ts$#,/^```$/{//!p}' <ref>/framework.examples.md) -o src/<module>/framework/reducers/<name>.reducer.ts Name=<Name> name=<name> module=<module>
+   # the store of that reducer
+   mkdir -p src/<module>/framework/stores && pnpm dlx ejs@7.0.2 <(sed -n '\#^```ejs src/<module>/framework/stores/<name>.store.ts$#,/^```$/{//!p}' <ref>/framework.examples.md) -o src/<module>/framework/stores/<name>.store.ts Name=<Name> name=<name> module=<module>
    # mutation
-   mkdir -p src/<module>/framework/mutations && pnpm dlx ejs@7.0.2 <(sed -n '\#^```ejs src/<module>/framework/mutations/<name>.mutation.ts$#,/^```$/{//!p}' <ref>/framework.examples.md) -o src/<module>/framework/mutations/<name>.mutation.ts Name=<Name> name=<name> camel=<camel> Resource=<Resource> resource=<resource> resourceCamel=<resourceCamel> query=<query> queryCamel=<queryCamel> module=<module>
+   mkdir -p src/<module>/framework/mutations && pnpm dlx ejs@7.0.2 <(sed -n '\#^```ejs src/<module>/framework/mutations/<name>.mutation.ts$#,/^```$/{//!p}' <ref>/framework.examples.md) -o src/<module>/framework/mutations/<name>.mutation.ts Name=<Name> name=<name> camel=<camel> Resource=<Resource> resource=<resource> resourceCamel=<resourceCamel> query=<query> queryCamel=<queryCamel> Reducer=<Reducer> reducer=<reducer> module=<module>
    ```
-3. Per use case: one query or mutation that bridges it (keys from a factory), then the view-models the screens need. A mutation invalidates, on success, every query whose data it changed, through the key factories those queries export; the screen then reads again what the server says.
-4. Per URL page whose state changes (a filter, a step, a draft, a selection, a message): one store, `stores/<page>.store.ts` named after the page, that holds every such state of that page and nothing that came from a fetch or a mutation. Where the stub kept local state (`useState`, `useReducer`), the real controller reads the page's store instead; keep local state only where the store cannot hold it, and expect the review to ask why (S23).
-5. Per stub controller: the real one. It imports domain, queries, mutations, stores, view-models and other controllers; never the JSX, never the query client, never a platform global. It exports no type.
+3. Per use case that reads: one query that bridges it, with its keys from a factory, then the view-models the screens need.
+4. Per interaction that writes, a simple form too, in this order, because each file is written against the one before:
+   1. Its reducer, `reducers/<interaction>.reducer.ts`: list the events first, from the journeys and the failures of the screen (the person pressed, the server answered, it failed), then `transition(state, event)`, which returns the next state and the effects it asks for. Decide here what a second press does, what stays on the page when the answer is lost and what may be tried again. It imports no package and reads no clock and no chance: an identifier or a time comes in the event.
+   2. Its store, `stores/<interaction>.store.ts`: it sets what `transition` returns, runs each effect with what `run<Name>With` received, and offers only `dispatch`.
+   3. One mutation per use case that writes, `mutations/<use-case>.mutation.ts`: a plain function, never a hook, that runs one effect and dispatches what happened, `answered` or `failed` with its notice. On success it invalidates every query whose data it changed, through the key factories those queries export, before it dispatches; the screen then reads again what the server says.
+   4. In the entry, once and before the first render, `run<Name>With(<useCase>Mutation(queryClient))`. When the effects of a reducer are of several kinds, give it one function that hands each kind to its mutation.
+5. Per URL page whose own state changes (a filter, a step, a draft, a selection): one store, `stores/<page>.store.ts` named after the page, with its setters, that holds every such state of that page and nothing that came from a fetch. Where the stub kept local state (`useState`, `useReducer`), the real controller reads a store instead; keep local state only where no store can hold it, and expect the review to ask why (S23).
+6. Per stub controller: the real one. It selects from queries and stores, and dispatches; an effect in it that decides something belongs in the reducer. It imports domain, queries, stores, reducers, view-models and other controllers; never a mutation, never the JSX, nothing of React Query, never a platform global. It exports no type.
 
 ## Failure tests, over the in-memory adapters
 

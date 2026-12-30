@@ -1,7 +1,7 @@
 {
   "package": "frontend",
-  "version": "7.0.0",
-  "command": "factory-7.0.0.tgz",
+  "version": "8.0.0",
+  "command": "factory-8.0.0.tgz",
   "agents": [
     "claude"
   ],

@@ -1,6 +1,6 @@
 {
   "package": "backend",
-  "version": "7.0.0",
+  "version": "8.0.0",
   "agents": [
     "claude"
   ],
@@ -43,9 +43,9 @@
     "yaml": "2.9.1",
     "zod": "4.6.7"
   },
-  "command": "factory-7.0.0.tgz",
+  "command": "factory-8.0.0.tgz",
   "resources": {
-    "docs/upgrading.md": "50a9b9701659c6127229bbc07e555010f91fd2e6afa0bc176c8cbfd232e272b5",
+    "docs/upgrading.md": "5ac31559b3883ee755dc1f7b1d9b19103eef9969e23951673c94b0b6c4d75c25",
     "factory/audit/application/repository-interfaces/audit.repository-interface.ts": "ac432c4481051e8965bf61ad7451517a942d85bdd473d45e983c138ff368934f",
     "factory/audit/application/use-cases/audit.use-case.ts": "590f54f7e6e7c13c52425a79ff83dd057ed725b3950c5bb17d7072bf518e21a7",
     "factory/audit/domain/entities/audit-ledger.entity.ts": "edb556d8c7a35796535221829e4a8b34e3529f72a7b5861a179082976a847293",
@@ -384,7 +384,7 @@
     "factory/standardization/infrastructure/repository-implementations/standardization.repository-implementation.ts": "574e82f9f1361734f6b02bc72e0305fd956ac24785c38280f5f3a09369954da5",
     "node_modules/feat2test/package.json": "b9bbf233db34625e3f2f5c576c17d2e9d3a821cde7399f9b1cf43ae7e07d247a",
     "node_modules/opsx-gherkin/package.json": "73dc6cc02b7c17782ec0e4ff5c93d9a933d5f6ff0fc78da0192ac65b7ef8890b",
-    "package.json": "10052017abde87b6179df73e528542b0ba6bee558ee727ee5d5044acf5d993ba",
+    "package.json": "a30b1725242036ec0d6d9bf40ce3e27c97e1e55cb257703100fa872ccb486862",
     "packages/backend.ts": "f76c73db3e6843cf6cf115391796de962b352d2d6adb0a43664d7117bc0ad39e",
     "schemas/clean-backend/schema.ts": "cf3368f76231dfa6227877229ccf19d7faa03609d4cb2ad8bcb9040514ca16dd",
     "schemas/clean-backend/workstreams/backend-framework/controllers.rules.ts": "d0ecb02735e7f1e891c9119fec320c94bb4cdfd0a32bb9057f1e0753eafd3e7e",

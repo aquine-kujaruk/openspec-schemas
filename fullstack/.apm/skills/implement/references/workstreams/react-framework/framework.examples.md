@@ -283,27 +283,103 @@ export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterfa
 }
 ```
 
+```ts src/module/framework/reducers/invoice-payment.reducer.ts
+export type InvoicePaymentState = { paying: string[]; notices: Record<string, string> };
+
+export type InvoicePaymentEvent =
+  | { kind: "pressed"; invoiceId: string }
+  | { kind: "answered"; invoiceId: string }
+  | { kind: "failed"; invoiceId: string; notice: string };
+
+export type InvoicePaymentEffect = { kind: "pay"; invoiceId: string };
+type Next = { state: InvoicePaymentState; effects: InvoicePaymentEffect[] };
+export const nothingPaid: InvoicePaymentState = { paying: [], notices: {} };
+
+export const transition = (state: InvoicePaymentState, event: InvoicePaymentEvent): Next => {
+  const { invoiceId } = event;
+  const isPaying = state.paying.includes(invoiceId);
+  if (event.kind === "pressed" && isPaying) return { state, effects: [] };
+
+  const paying = state.paying.filter((id) => id !== invoiceId);
+  const notices = Object.fromEntries(Object.entries(state.notices).filter(([id]) => id !== invoiceId));
+
+  switch (event.kind) {
+    case "pressed":
+      return {
+        state: { paying: [...paying, invoiceId], notices },
+        effects: [{ kind: "pay", invoiceId }],
+      };
+    case "answered":
+      return { state: { paying, notices }, effects: [] };
+    case "failed":
+      return { state: { paying, notices: { ...notices, [invoiceId]: event.notice } }, effects: [] };
+  }
+};
+```
+
+```ts src/module/framework/stores/invoice-payment.store.ts
+import { create } from "zustand";
+
+import {
+  nothingPaid,
+  transition,
+  type InvoicePaymentEffect,
+  type InvoicePaymentEvent,
+  type InvoicePaymentState,
+} from "../reducers/invoice-payment.reducer";
+
+type Dispatch = (event: InvoicePaymentEvent) => void;
+type Run = (effect: InvoicePaymentEffect, dispatch: Dispatch) => void;
+
+let runEffect: Run = () => {
+  throw new Error("the entry gives this store its mutation with runInvoicePaymentWith");
+};
+
+export const runInvoicePaymentWith = (run: Run) => {
+  runEffect = run;
+};
+
+export const useInvoicePaymentStore = create<InvoicePaymentState & { dispatch: Dispatch }>((set, get) => ({
+  ...nothingPaid,
+  dispatch: (event) => {
+    const { state, effects } = transition(get(), event);
+    set(state);
+
+    for (const effect of effects) runEffect(effect, get().dispatch);
+  },
+}));
+```
+
 ```ts src/module/framework/mutations/pay-invoice.mutation.ts
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { PayInvoiceUseCase } from "../../application/use-cases/pay-invoice.use-case";
+import { ModuleException } from "../../domain/exceptions/invoice.exceptions";
 import { invoiceAdapter } from "../../infrastructure/adapters/invoice.adapter";
 import { InvoiceRepositoryImplementation } from "../../infrastructure/repository-implementations/invoice.repository-implementation";
 import { getInvoiceQueryKey } from "../queries/get-invoice.query";
 import { listInvoicesQueryKey } from "../queries/list-invoices.query";
+import type { InvoicePaymentEffect, InvoicePaymentEvent } from "../reducers/invoice-payment.reducer";
 const payInvoice = new PayInvoiceUseCase(new InvoiceRepositoryImplementation(invoiceAdapter));
 
-export const usePayInvoiceMutation = () => {
-  const client = useQueryClient();
+const noticeOf = (failure: unknown) =>
+  failure instanceof ModuleException ? failure.message : "The invoice could not be paid";
 
-  return useMutation({
-    mutationFn: (invoiceId: string) => payInvoice.execute(invoiceId),
-    onSuccess: (_paid, invoiceId) =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: listInvoicesQueryKey() }),
-        client.invalidateQueries({ queryKey: getInvoiceQueryKey(invoiceId) }),
-      ]),
-  });
-};
+export const payInvoiceMutation =
+  (client: QueryClient) =>
+  async ({ invoiceId }: InvoicePaymentEffect, dispatch: (event: InvoicePaymentEvent) => void) => {
+    try {
+      await payInvoice.execute(invoiceId);
+    } catch (failure) {
+      return dispatch({ kind: "failed", invoiceId, notice: noticeOf(failure) });
+    }
+
+    await Promise.all([
+      client.invalidateQueries({ queryKey: listInvoicesQueryKey() }),
+      client.invalidateQueries({ queryKey: getInvoiceQueryKey(invoiceId) }),
+    ]);
+
+    dispatch({ kind: "answered", invoiceId });
+  };
 ```
 
 ```ts src/module/framework/stores/invoices.store.ts
@@ -323,21 +399,21 @@ export const useInvoicesStore = create<InvoicesState>((set) => ({
 
 ```ts src/module/framework/controllers/invoice-detail.controller.ts
 import { ModuleException } from "../../domain/exceptions/invoice.exceptions";
-import { usePayInvoiceMutation } from "../mutations/pay-invoice.mutation";
 import { useGetInvoiceQuery } from "../queries/get-invoice.query";
+import { useInvoicePaymentStore } from "../stores/invoice-payment.store";
 import { invoiceDetailViewModel } from "../view-models/invoice-detail.view-model";
 
 export const useInvoiceDetailController = (invoiceId: string) => {
   const query = useGetInvoiceQuery(invoiceId);
-  const payment = usePayInvoiceMutation();
-  const failure = query.error ?? payment.error;
+  const { paying, notices, dispatch } = useInvoicePaymentStore();
+  const unread = query.error instanceof ModuleException ? query.error.message : null;
 
   return {
     invoice: query.data ? invoiceDetailViewModel(query.data) : null,
-    notice: failure instanceof ModuleException ? failure.message : null,
+    notice: unread ?? notices[invoiceId] ?? null,
     canPay: query.data ? !query.data.isPaid : false,
-    isPaying: payment.isPending,
-    onPay: () => payment.mutate(invoiceId),
+    isPaying: paying.includes(invoiceId),
+    onPay: () => dispatch({ kind: "pressed", invoiceId }),
   };
 };
 ```
@@ -382,22 +458,91 @@ export const use<%= Name %>Query = () =>
   useQuery({ queryKey: <%= camel %>QueryKey(), queryFn: () => <%= camel %>.execute() });
 ```
 
+```ejs src/<module>/framework/reducers/<name>.reducer.ts
+export type <%= Name %>State = { pending: string[]; notices: Record<string, string> };
+
+export type <%= Name %>Event =
+  | { kind: "pressed"; id: string }
+  | { kind: "answered"; id: string }
+  | { kind: "failed"; id: string; notice: string };
+
+export type <%= Name %>Effect = { kind: "write"; id: string };
+type Next = { state: <%= Name %>State; effects: <%= Name %>Effect[] };
+export const initial<%= Name %>: <%= Name %>State = { pending: [], notices: {} };
+
+export const transition = (state: <%= Name %>State, event: <%= Name %>Event): Next => {
+  const { id } = event;
+  const isPending = state.pending.includes(id);
+  if (event.kind === "pressed" && isPending) return { state, effects: [] };
+
+  const pending = state.pending.filter((other) => other !== id);
+  const notices = Object.fromEntries(Object.entries(state.notices).filter(([other]) => other !== id));
+
+  switch (event.kind) {
+    case "pressed":
+      return { state: { pending: [...pending, id], notices }, effects: [{ kind: "write", id }] };
+    case "answered":
+      return { state: { pending, notices }, effects: [] };
+    case "failed":
+      return { state: { pending, notices: { ...notices, [id]: event.notice } }, effects: [] };
+  }
+};
+```
+
+```ejs src/<module>/framework/stores/<name>.store.ts
+import { create } from "zustand";
+
+import {
+  initial<%= Name %>,
+  transition,
+  type <%= Name %>Effect,
+  type <%= Name %>Event,
+  type <%= Name %>State,
+} from "../reducers/<%= name %>.reducer";
+
+type Dispatch = (event: <%= Name %>Event) => void;
+type Run = (effect: <%= Name %>Effect, dispatch: Dispatch) => void;
+
+let runEffect: Run = () => {
+  throw new Error("the entry gives this store its mutations with run<%= Name %>With");
+};
+
+export const run<%= Name %>With = (run: Run) => {
+  runEffect = run;
+};
+
+export const use<%= Name %>Store = create<<%= Name %>State & { dispatch: Dispatch }>((set, get) => ({
+  ...initial<%= Name %>,
+  dispatch: (event) => {
+    const { state, effects } = transition(get(), event);
+    set(state);
+
+    for (const effect of effects) runEffect(effect, get().dispatch);
+  },
+}));
+```
+
 ```ejs src/<module>/framework/mutations/<name>.mutation.ts
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { <%= Name %>UseCase } from "../../application/use-cases/<%= name %>.use-case";
 import { <%= resourceCamel %>Adapter } from "../../infrastructure/adapters/<%= resource %>.adapter";
 import { <%= Resource %>RepositoryImplementation } from "../../infrastructure/repository-implementations/<%= resource %>.repository-implementation";
 import { <%= queryCamel %>QueryKey } from "../queries/<%= query %>.query";
+import type { <%= Reducer %>Effect, <%= Reducer %>Event } from "../reducers/<%= reducer %>.reducer";
 const <%= camel %> = new <%= Name %>UseCase(new <%= Resource %>RepositoryImplementation(<%= resourceCamel %>Adapter));
 
-export const use<%= Name %>Mutation = () => {
-  const client = useQueryClient();
+export const <%= camel %>Mutation =
+  (client: QueryClient) =>
+  async ({ id }: <%= Reducer %>Effect, dispatch: (event: <%= Reducer %>Event) => void) => {
+    try {
+      await <%= camel %>.execute(id);
+    } catch (failure) {
+      return dispatch({ kind: "failed", id, notice: failure instanceof Error ? failure.message : String(failure) });
+    }
 
-  return useMutation({
-    mutationFn: (id: string) => <%= camel %>.execute(id),
-    onSuccess: () => client.invalidateQueries({ queryKey: <%= queryCamel %>QueryKey() }),
-  });
-};
+    await client.invalidateQueries({ queryKey: <%= queryCamel %>QueryKey() });
+    dispatch({ kind: "answered", id });
+  };
 ```
 
 ## framework-vocabulary
@@ -430,6 +575,16 @@ export const useInvoicesController = () => ({ rows: [] as string[] });
 
 ```expect
 - src/module/framework/ui/invoices/invoices.controller.ts (archunit)
+```
+
+### reducer-inside-stores
+
+```ts src/module/framework/stores/invoice-payment.reducer.ts
+export const transition = (state: { paying: string[] }) => ({ state, effects: [] });
+```
+
+```expect
+- src/module/framework/stores/invoice-payment.reducer.ts (archunit)
 ```
 
 ## query-bridges-use-case
@@ -524,6 +679,44 @@ export const invoiceRepository = { listInvoices: async () => [] as string[] };
 - src/module/framework/queries/list-invoices.query.ts (archunit)
 ```
 
+### mutation-is-a-hook
+
+```ts src/module/application/use-cases/pay-invoice.use-case.ts
+export class PayInvoiceUseCase {
+  constructor(private repository: { saveInvoice(id: string): Promise<void> }) {}
+  execute(id: string) {
+    return this.repository.saveInvoice(id);
+  }
+}
+```
+
+```ts src/module/framework/mutations/pay-invoice.mutation.ts
+import { useMutation } from "@tanstack/react-query";
+import { PayInvoiceUseCase } from "../../application/use-cases/pay-invoice.use-case";
+import { invoiceAdapter } from "../../infrastructure/adapters/invoice.adapter";
+import { InvoiceRepositoryImplementation } from "../../infrastructure/repository-implementations/invoice.repository-implementation";
+const payInvoice = new PayInvoiceUseCase(new InvoiceRepositoryImplementation(invoiceAdapter));
+export const usePayInvoiceMutation = () =>
+  useMutation({ mutationFn: (invoiceId: string) => payInvoice.execute(invoiceId) });
+```
+
+```ts src/module/infrastructure/adapters/invoice.adapter.ts
+export const invoiceAdapter = { saveInvoice: async (_id: string) => {} };
+```
+
+```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
+export class InvoiceRepositoryImplementation {
+  constructor(private readonly invoices: { saveInvoice(id: string): Promise<void> }) {}
+  saveInvoice(id: string) {
+    return this.invoices.saveInvoice(id);
+  }
+}
+```
+
+```expect
+- src/module/framework/mutations/pay-invoice.mutation.ts (archunit)
+```
+
 ## one-hook-per-file
 
 ### two-hooks-in-one-file
@@ -552,6 +745,27 @@ export const useListInvoicesQuery = () =>
 
 ```expect
 - src/module/framework/queries/invoices.query.ts (archunit)
+```
+
+### two-mutations-in-one-file
+
+```ts src/module/framework/mutations/pay-invoice.mutation.ts
+export const payInvoiceMutation = () => async () => {};
+export const cancelInvoiceMutation = () => async () => {};
+```
+
+```expect
+- src/module/framework/mutations/pay-invoice.mutation.ts (archunit)
+```
+
+### file-name-differs-from-mutation
+
+```ts src/module/framework/mutations/invoices.mutation.ts
+export const payInvoiceMutation = () => async () => {};
+```
+
+```expect
+- src/module/framework/mutations/invoices.mutation.ts (archunit)
 ```
 
 ## use-case-bridged-once
@@ -630,14 +844,11 @@ export class PayInvoiceUseCase {
 ```
 
 ```ts src/module/framework/mutations/pay-invoice.mutation.ts
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import { PayInvoiceUseCase } from "../../application/use-cases/pay-invoice.use-case";
-export const usePayInvoiceMutation = () => {
-  const client = useQueryClient();
-  return useMutation({
-    mutationFn: () => new PayInvoiceUseCase().execute(),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["invoices"] }),
-  });
+export const payInvoiceMutation = (client: QueryClient) => async () => {
+  await new PayInvoiceUseCase().execute();
+  await client.invalidateQueries({ queryKey: ["invoices"] });
 };
 ```
 
@@ -686,6 +897,21 @@ export const useInvoicesController = () => ({ client: useQueryClient() });
 
 ```expect
 - src/module/framework/controllers/invoices.controller.ts (oxlint)
+```
+
+### imports-a-mutation
+
+```ts src/module/framework/controllers/invoice-detail.controller.ts
+import { payInvoiceMutation } from "../mutations/pay-invoice.mutation";
+export const useInvoiceDetailController = () => ({ onPay: payInvoiceMutation() });
+```
+
+```ts src/module/framework/mutations/pay-invoice.mutation.ts
+export const payInvoiceMutation = () => async () => {};
+```
+
+```expect
+- src/module/framework/controllers/invoice-detail.controller.ts (fallow)
 ```
 
 ## view-model-imports-only-domain
@@ -750,6 +976,21 @@ export const invoiceRepository = { list: () => [] as string[] };
 - src/module/framework/stores/selection.store.ts (fallow)
 ```
 
+### reducer-imports-infrastructure
+
+```ts src/module/framework/reducers/invoice-payment.reducer.ts
+import { invoiceRepository } from "../../infrastructure/repository-implementations/invoice.repository-implementation";
+export const transition = (state: { paying: string[] }) => ({ state, effects: invoiceRepository.list() });
+```
+
+```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
+export const invoiceRepository = { list: () => [] as string[] };
+```
+
+```expect
+- src/module/framework/reducers/invoice-payment.reducer.ts (fallow)
+```
+
 ## no-environment
 
 ### store-calls-environment
@@ -787,6 +1028,169 @@ export const useInvoice = (id: string) => new Invoice(id);
 - src/module/domain/entities/invoice.entity.ts (archunit)
 ```
 
+## reducer-is-pure
+
+### reducer-without-transition
+
+```ts src/module/framework/reducers/invoice-payment.reducer.ts
+export const nextPayment = (state: { paying: string[] }) => ({ state, effects: [] });
+```
+
+```expect
+- src/module/framework/reducers/invoice-payment.reducer.ts (archunit)
+```
+
+### reducer-imports-a-package
+
+```ts src/module/framework/reducers/invoice-payment.reducer.ts
+import { produce } from "immer";
+export const transition = (state: { paying: string[] }) => ({ state: produce(state, () => {}), effects: [] });
+```
+
+```expect
+- src/module/framework/reducers/invoice-payment.reducer.ts (archunit)
+```
+
+### reducer-keeps-its-own-state
+
+```ts src/module/framework/reducers/invoice-payment.reducer.ts
+let presses = 0;
+export const transition = (state: { paying: string[] }) => {
+  presses += 1;
+  return { state: { ...state, presses }, effects: [] };
+};
+```
+
+```expect
+- src/module/framework/reducers/invoice-payment.reducer.ts (archunit)
+```
+
+### reducer-reads-the-clock
+
+```ts src/module/framework/reducers/invoice-payment.reducer.ts
+export const transition = (state: { paying: string[] }) => ({ state: { ...state, pressedAt: Date.now() }, effects: [] });
+```
+
+```expect
+- src/module/framework/reducers/invoice-payment.reducer.ts (archunit)
+```
+
+## store-only-dispatches
+
+### reducer-without-store
+
+```ts src/module/framework/reducers/invoice-payment.reducer.ts
+export const transition = (state: { paying: string[] }) => ({ state, effects: [] });
+```
+
+```expect
+- src/module/framework/reducers/invoice-payment.reducer.ts (archunit)
+```
+
+### store-sets-beside-dispatch
+
+```ts src/module/framework/reducers/invoice-payment.reducer.ts
+export const transition = (state: { paying: string[] }) => ({ state, effects: [] });
+```
+
+```ts src/module/framework/stores/invoice-payment.store.ts
+import { create } from "zustand";
+import { transition } from "../reducers/invoice-payment.reducer";
+type State = { paying: string[]; dispatch: () => void; forget: () => void };
+let runEffect = (_effect: never) => {};
+export const runInvoicePaymentWith = (run: typeof runEffect) => {
+  runEffect = run;
+};
+
+export const useInvoicePaymentStore = create<State>((set, get) => ({
+  paying: [],
+  forget: () => set({ paying: [] }),
+  dispatch: () => {
+    const { state, effects } = transition(get());
+    set(state);
+    effects.forEach(runEffect);
+  },
+}));
+```
+
+```expect
+- src/module/framework/stores/invoice-payment.store.ts (archunit)
+```
+
+### store-skips-transition
+
+```ts src/module/framework/reducers/invoice-payment.reducer.ts
+export const transition = (state: { paying: string[] }) => ({ state, effects: [] });
+```
+
+```ts src/module/framework/stores/invoice-payment.store.ts
+import { create } from "zustand";
+type State = { paying: string[]; dispatch: () => void };
+let runEffect = (_effect: never) => {};
+export const runInvoicePaymentWith = (run: typeof runEffect) => {
+  runEffect = run;
+};
+
+export const useInvoicePaymentStore = create<State>((set) => ({
+  paying: [],
+  dispatch: () => set({ paying: ["1"] }),
+}));
+```
+
+```expect
+- src/module/framework/stores/invoice-payment.store.ts (archunit)
+```
+
+## mutation-runs-an-effect
+
+### mutation-without-reducer
+
+```ts src/module/framework/mutations/pay-invoice.mutation.ts
+export const payInvoiceMutation = () => async (_invoiceId: string) => {};
+```
+
+```expect
+- src/module/framework/mutations/pay-invoice.mutation.ts (archunit)
+```
+
+## mutation-state-lives-in-reducers
+
+### query-reads-mutation-state
+
+```ts src/module/framework/queries/paying-invoices.query.ts
+import { useMutationState } from "@tanstack/react-query";
+export const usePayingInvoicesQuery = () => useMutationState({ filters: { status: "pending" } });
+```
+
+```expect
+- src/module/framework/queries/paying-invoices.query.ts (archunit)
+```
+
+### store-reads-mutation-cache
+
+```ts src/module/framework/stores/invoice-payment.store.ts
+import type { QueryClient } from "@tanstack/react-query";
+export const useInvoicePaymentStore = (client: QueryClient) => client.getMutationCache().getAll();
+```
+
+```expect
+- src/module/framework/stores/invoice-payment.store.ts (archunit)
+```
+
+### page-calls-use-mutation
+
+```tsx src/module/framework/ui/invoice-detail/invoice-detail.page.tsx
+import { useMutation } from "@tanstack/react-query";
+export const InvoiceDetailPage = () => {
+  const payment = useMutation({ mutationFn: async () => {} });
+  return <button onClick={() => payment.mutate()}>Pay</button>;
+};
+```
+
+```expect
+- src/module/framework/ui/invoice-detail/invoice-detail.page.tsx (archunit)
+```
+
 ## S01 · controller-orchestration
 
 ### business-condition
@@ -814,7 +1218,7 @@ no
 ### cached-record-copy
 
 ```ts src/catalog/framework/stores/search.ts
-const store = createStore({ results: [], pending: false }); query.subscribe(state => store.set({ results: state.data, pending: state.isPending }));
+const store = createStore({ results: [] }); query.subscribe(state => store.set({ results: state.data }));
 ```
 
 ```expect
