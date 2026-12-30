@@ -2,6 +2,19 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Only Claude
+
+The package installs for Claude Code alone. The installer has no `--agents`, setup writes no section in `AGENTS.md`, and `equipment inspect` reports as `drift`, under «a retired agent», each thing an earlier release left for Codex; it ends with status 1 until none is left. The end-to-end steps of a web product run on Claude Code, through `@agentclientprotocol/claude-agent-acp`: setup reports it as `missing` until the project declares it, and also an `e2e.config.ts` that imports `codex`. What the project wrote itself, in `AGENTS.md`, `.codex` or `.agents/skills`, stays as it is.
+
+1. Install the release as always and run `pnpm exec factory equipment inspect --fix` twice: the first run is still the old command and pins the new one, and the second takes `codex` out of `apm.yml` and the section out of `AGENTS.md`.
+2. Run `apm install`, with `--force` when it refuses for lack of a baseline: it removes what it deployed under `.agents/skills` and `.codex`.
+3. Run `pnpm exec factory equipment inspect --fix` again: it removes a `.codex/hooks.json` left empty.
+4. In the `e2e.config.ts` of each web product, import `claudeCode` in place of `codex`.
+5. Add `@agentclientprotocol/claude-agent-acp` to the development dependencies at the version setup names, and remove `@agentclientprotocol/codex-acp`.
+6. Run `pnpm exec factory gauge run e2e`: the recorded steps replay, and one that no longer does is recorded again with Claude Code.
+
+A project installed for Codex alone starts with the [installer](../install.sh), because `apm install` refuses a project with no target that takes a language server. It then goes on from step 2.
+
 ## The decision model on OpenCode
 
 The model that judges plans and reviews the rubric is now Jev on OpenCode Go, and its key is `OPEN_CODE_API_KEY` (see [The decision model](flow.md#the-decision-model)). A judgement that was not made no longer passes in silence: without the key, with a key the model refuses or with a used-up allowance, `work-order validate` prints `not ready`, and `work-order inspect` prints `not verified` when a schema of the project has a rubric. `equipment inspect` reports the missing key and ends with status 1, so a script of the project that runs it where there is no key has to allow for that.

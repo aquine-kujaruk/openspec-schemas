@@ -41,7 +41,7 @@ const repository = (version: string, pinned: string, published: string[], setup 
     devDependencies: { factory: `file:.claude/skills/setup/assets/factory-${pinned}.tgz`, vitest: "5.0.5" },
   }));
   writeFileSync(join(root, "apm.yml"), `dependencies:\n  apm:\n  - aquine-kujaruk/openspec-schemas/backend#packages-v${pinned}\n`);
-  for (const file of ["apm.lock.yaml", "AGENTS.md", "pnpm-lock.yaml", ".claude/settings.json", ".agents/skills/setup/SKILL.md", ".codex/hooks.json"]) {
+  for (const file of ["apm.lock.yaml", "AGENTS.md", "pnpm-lock.yaml", ".claude/settings.json"]) {
     mkdirSync(join(root, file, ".."), { recursive: true });
     writeFileSync(join(root, file), `${file} at ${pinned}\n`);
   }
@@ -95,7 +95,6 @@ describe("the release workflow installs the release it published", () => {
     });
     expect(calls()).toEqual([
       "apm install --force",
-      "apm compile",
       "pnpm install",
       "pnpm exec factory equipment inspect --fix",
     ]);

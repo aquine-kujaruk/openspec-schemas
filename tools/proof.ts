@@ -137,16 +137,13 @@ export const run = async (args: string[]): Promise<number> => {
         mkdirSync(dirname(join(project, place.hooks)), { recursive: true });
         cpSync(join(dir, ".apm/hooks", hooks), join(project, place.hooks));
       }
-      if ("rules" in place.instruction)
-        for (const [rule, text] of Object.entries(installed.instructions)) {
-          mkdirSync(join(project, place.instruction.rules), {
-            recursive: true,
-          });
-          writeFileSync(
-            join(project, place.instruction.rules, `${rule}.md`),
-            `${text}\n`,
-          );
-        }
+      for (const [rule, text] of Object.entries(installed.instructions)) {
+        mkdirSync(join(project, place.instruction.rules), { recursive: true });
+        writeFileSync(
+          join(project, place.instruction.rules, `${rule}.md`),
+          `${text}\n`,
+        );
+      }
     }
   }
 

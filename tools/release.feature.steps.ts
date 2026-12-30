@@ -82,7 +82,7 @@ export function createSteps() {
             name,
             description: `The ${name} package`,
             schemas: ["spec-plan"],
-            agents: ["claude", "codex"],
+            agents: ["claude"],
             tools: {},
             skills: [],
             languageServers: [],

@@ -69,90 +69,8 @@ describe('Feature: package/install Specification', () => {
     })
   })
 
-  describe('Rule: The installer installs for the agents asked', () => {
-    // Line 31
-    test('installing for `none` installs for `claude, codex`', async () => {
-      const steps = createSteps()
-
-      // Given the releases `0.12.0` are published
-      await steps.releasesPublished('0.12.0')
-      // When the package `backend` is installed for the agents `none`
-      await steps.installPackageForAgents('backend', 'none')
-      // Then the package is installed for the agents `claude, codex`
-      await steps.packageInstalledForAgents('claude, codex')
-      // And the project depends on the command at `0.12.0`
-      await steps.projectDependsOnCommand('0.12.0')
-      // And the installer exits with status `0`
-      await steps.installerExitStatus('0')
-    })
-
-    // Line 31
-    test('installing for `claude` installs for `claude`', async () => {
-      const steps = createSteps()
-
-      // Given the releases `0.12.0` are published
-      await steps.releasesPublished('0.12.0')
-      // When the package `backend` is installed for the agents `claude`
-      await steps.installPackageForAgents('backend', 'claude')
-      // Then the package is installed for the agents `claude`
-      await steps.packageInstalledForAgents('claude')
-      // And the project depends on the command at `0.12.0`
-      await steps.projectDependsOnCommand('0.12.0')
-      // And the installer exits with status `0`
-      await steps.installerExitStatus('0')
-    })
-
-    // Line 31
-    test('installing for `codex` installs for `codex`', async () => {
-      const steps = createSteps()
-
-      // Given the releases `0.12.0` are published
-      await steps.releasesPublished('0.12.0')
-      // When the package `backend` is installed for the agents `codex`
-      await steps.installPackageForAgents('backend', 'codex')
-      // Then the package is installed for the agents `codex`
-      await steps.packageInstalledForAgents('codex')
-      // And the project depends on the command at `0.12.0`
-      await steps.projectDependsOnCommand('0.12.0')
-      // And the installer exits with status `0`
-      await steps.installerExitStatus('0')
-    })
-
-    // Line 31
-    test('installing for `claude, codex` installs for `claude, codex`', async () => {
-      const steps = createSteps()
-
-      // Given the releases `0.12.0` are published
-      await steps.releasesPublished('0.12.0')
-      // When the package `backend` is installed for the agents `claude, codex`
-      await steps.installPackageForAgents('backend', 'claude, codex')
-      // Then the package is installed for the agents `claude, codex`
-      await steps.packageInstalledForAgents('claude, codex')
-      // And the project depends on the command at `0.12.0`
-      await steps.projectDependsOnCommand('0.12.0')
-      // And the installer exits with status `0`
-      await steps.installerExitStatus('0')
-    })
-
-    // Line 31
-    test('installing for `cursor` installs for `none`', async () => {
-      const steps = createSteps()
-
-      // Given the releases `0.12.0` are published
-      await steps.releasesPublished('0.12.0')
-      // When the package `backend` is installed for the agents `cursor`
-      await steps.installPackageForAgents('backend', 'cursor')
-      // Then the package is installed for the agents `none`
-      await steps.packageInstalledForAgents('none')
-      // And the project depends on the command at `none`
-      await steps.projectDependsOnCommand('none')
-      // And the installer exits with status `1`
-      await steps.installerExitStatus('1')
-    })
-  })
-
   describe('Rule: The installer names what the machine lacks and installs only the package manager', () => {
-    // Line 52
+    // Line 31
     test('a machine lacking `nothing` leaves the package manager `as it was` and exits `0`', async () => {
       const steps = createSteps()
 
@@ -170,7 +88,7 @@ describe('Feature: package/install Specification', () => {
       await steps.installerExitStatus('0')
     })
 
-    // Line 52
+    // Line 31
     test('a machine lacking `the agent package manager` leaves the package manager `installed at 0.35.1` and exits `0`', async () => {
       const steps = createSteps()
 
@@ -188,7 +106,7 @@ describe('Feature: package/install Specification', () => {
       await steps.installerExitStatus('0')
     })
 
-    // Line 52
+    // Line 31
     test('a machine lacking `Node 22.18` leaves the package manager `as it was` and exits `1`', async () => {
       const steps = createSteps()
 
@@ -206,7 +124,7 @@ describe('Feature: package/install Specification', () => {
       await steps.installerExitStatus('1')
     })
 
-    // Line 52
+    // Line 31
     test('a machine lacking `pnpm` leaves the package manager `as it was` and exits `1`', async () => {
       const steps = createSteps()
 
@@ -224,7 +142,7 @@ describe('Feature: package/install Specification', () => {
       await steps.installerExitStatus('1')
     })
 
-    // Line 52
+    // Line 31
     test('a machine lacking `git` leaves the package manager `as it was` and exits `1`', async () => {
       const steps = createSteps()
 
@@ -238,6 +156,56 @@ describe('Feature: package/install Specification', () => {
       await steps.installerNamesMissing('git')
       // And the agent package manager is `as it was`
       await steps.packageManagerIs('as it was')
+      // And the installer exits with status `1`
+      await steps.installerExitStatus('1')
+    })
+  })
+
+  describe('Rule: The installer installs for Claude Code', () => {
+    // Line 53
+    test('installing `backend` with `none` installs for `claude`', async () => {
+      const steps = createSteps()
+
+      // Given the releases `0.12.0` are published
+      await steps.releasesPublished('0.12.0')
+      // When the package `backend` is installed with the option `none`
+      await steps.installPackageWithOption('backend', 'none')
+      // Then the package is installed for the agents `claude`
+      await steps.packageInstalledForAgents('claude')
+      // And the project depends on the command at `0.12.0`
+      await steps.projectDependsOnCommand('0.12.0')
+      // And the installer exits with status `0`
+      await steps.installerExitStatus('0')
+    })
+
+    // Line 53
+    test('installing `backend` with `--agents codex` installs for `none`', async () => {
+      const steps = createSteps()
+
+      // Given the releases `0.12.0` are published
+      await steps.releasesPublished('0.12.0')
+      // When the package `backend` is installed with the option `--agents codex`
+      await steps.installPackageWithOption('backend', '--agents codex')
+      // Then the package is installed for the agents `none`
+      await steps.packageInstalledForAgents('none')
+      // And the project depends on the command at `none`
+      await steps.projectDependsOnCommand('none')
+      // And the installer exits with status `1`
+      await steps.installerExitStatus('1')
+    })
+
+    // Line 53
+    test('installing `backend` with `--agents claude` installs for `none`', async () => {
+      const steps = createSteps()
+
+      // Given the releases `0.12.0` are published
+      await steps.releasesPublished('0.12.0')
+      // When the package `backend` is installed with the option `--agents claude`
+      await steps.installPackageWithOption('backend', '--agents claude')
+      // Then the package is installed for the agents `none`
+      await steps.packageInstalledForAgents('none')
+      // And the project depends on the command at `none`
+      await steps.projectDependsOnCommand('none')
       // And the installer exits with status `1`
       await steps.installerExitStatus('1')
     })

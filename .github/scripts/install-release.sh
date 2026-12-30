@@ -18,7 +18,6 @@ fi
 
 sed -i "s|openspec-schemas/backend#packages-v$pinned|openspec-schemas/backend#packages-v$version|" apm.yml
 apm install --force
-apm compile
 node -e '
   const { readFileSync, writeFileSync } = require("node:fs");
   const manifest = JSON.parse(readFileSync("package.json", "utf8"));
@@ -42,6 +41,6 @@ if ! report=$(pnpm exec factory equipment inspect --fix); then
 fi
 echo "$report"
 
-git add apm.yml apm.lock.yaml AGENTS.md package.json pnpm-lock.yaml .claude .agents .codex
+git add apm.yml apm.lock.yaml AGENTS.md package.json pnpm-lock.yaml .claude
 git commit -m "chore(deps): install factory $version [skip ci]"
 git push origin HEAD:main

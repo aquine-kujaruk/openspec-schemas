@@ -1,11 +1,11 @@
 import type { PackageManifest } from "factory/sdk";
 
-/** Clean Architecture for a backend, for Claude and Codex. */
+/** Clean Architecture for a backend, for Claude Code. */
 export default {
   name: "backend",
   description: "The factory's phases over the clean-backend and spec-plan schemas",
   schemas: ["clean-backend", "spec-plan"],
-  agents: ["claude", "codex"],
+  agents: ["claude"],
   tools: {
     "@cucumber/gherkin": "42.0.1",
     "@fission-ai/openspec": "2.0.0",

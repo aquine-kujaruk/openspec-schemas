@@ -53,7 +53,7 @@ describe("the backend package", () => {
     expect(parse(readFileSync(join(dir, "apm.yml"), "utf8"))).toMatchObject({
       name: "backend",
       version: record.version,
-      targets: ["claude", "codex"],
+      targets: ["claude"],
       dependencies: {
         apm: [
           "CodelyTV/agent-harness/.agents/skills/create-pull-request#4ed0d10b27cbb89bb2d39188f3d7f6771ced653c",
