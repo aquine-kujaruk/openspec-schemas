@@ -8,6 +8,7 @@ export const RepairKind = {
   Roots: "roots",
   Instruction: "instruction",
   Ignore: "ignore",
+  Environment: "environment",
 } as const;
 
 const RepairKindSchema = z.enum(RepairKind);
@@ -19,6 +20,7 @@ const EquipmentRepairSchema = z.discriminatedUnion("kind", [
   z.object({ kind: RepairKindSchema.extract(["Roots"]), paths: z.array(z.string()) }),
   z.object({ kind: RepairKindSchema.extract(["Instruction"]), file: z.string(), before: z.string().optional() }),
   z.object({ kind: RepairKindSchema.extract(["Ignore"]), file: z.string(), before: z.string().optional(), entries: z.array(z.string()) }),
+  z.object({ kind: RepairKindSchema.extract(["Environment"]), from: z.string() }),
 ]);
 
 export type EquipmentRepairParams = z.infer<typeof EquipmentRepairSchema>;
@@ -48,6 +50,8 @@ const EquipmentReadingSchema = z.object({
   node: z.string(),
   agents: z.array(AgentReadingSchema),
   scratch: z.object({ file: z.string(), expected: z.array(z.string()), text: z.string().optional() }),
+  // `original` is the `.env` of the original checkout, when this one is a worktree of it.
+  environmentFile: z.object({ held: z.boolean(), original: z.string().optional() }),
 });
 
 export type EquipmentReadingParams = z.infer<typeof EquipmentReadingSchema>;
@@ -55,6 +59,7 @@ export type EquipmentReadingParams = z.infer<typeof EquipmentReadingSchema>;
 const EquipmentNotesSchema = z.object({
   legacyProducts: z.array(z.string()),
   missingKeys: z.array(z.object({ name: z.string(), slug: z.string(), file: z.string() })),
+  decisionKeys: z.array(z.object({ variable: z.string(), held: z.boolean(), retiredHeld: z.boolean() })),
   packageManagerVersion: z.string().optional(),
   pendingApprovals: z.boolean(),
   typeCheckerVersion: z.string().optional(),

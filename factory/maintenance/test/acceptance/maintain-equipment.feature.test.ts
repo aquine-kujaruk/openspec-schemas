@@ -1052,4 +1052,170 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.fileIsTracked('openspec/changes/add-orders/plan.md', 'in the history')
     })
   })
+
+  describe('Rule: Setup reports a checkout that cannot reach the decision model', () => {
+    // Line 353
+    test('a project that configures `OPEN_CODE_API_KEY` and holds `OPEN_CODE_API_KEY in .env` has the key of the decision model reported `not reported`, saying `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose decision model reads its key from `OPEN_CODE_API_KEY`
+      await steps.decisionModelReadsFrom('OPEN_CODE_API_KEY')
+      // And the checkout holds `OPEN_CODE_API_KEY in .env`
+      await steps.checkoutHoldsKeys('OPEN_CODE_API_KEY in .env')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then it reports `the key of the decision model` as `not reported`
+      await steps.reportsDecisionModelKeyAs('not reported')
+      // And the finding says `nothing`
+      await steps.findingSays('nothing')
+      // And it exits with status `0`
+      await steps.setupExitStatus('0')
+    })
+
+    // Line 353
+    test('a project that configures `OPEN_CODE_API_KEY` and holds `OPEN_CODE_API_KEY in the environment` has the key of the decision model reported `not reported`, saying `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose decision model reads its key from `OPEN_CODE_API_KEY`
+      await steps.decisionModelReadsFrom('OPEN_CODE_API_KEY')
+      // And the checkout holds `OPEN_CODE_API_KEY in the environment`
+      await steps.checkoutHoldsKeys('OPEN_CODE_API_KEY in the environment')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then it reports `the key of the decision model` as `not reported`
+      await steps.reportsDecisionModelKeyAs('not reported')
+      // And the finding says `nothing`
+      await steps.findingSays('nothing')
+      // And it exits with status `0`
+      await steps.setupExitStatus('0')
+    })
+
+    // Line 353
+    test('a project that configures `OPEN_CODE_API_KEY` and holds `no key` has the key of the decision model reported `missing`, saying `where the key is set`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose decision model reads its key from `OPEN_CODE_API_KEY`
+      await steps.decisionModelReadsFrom('OPEN_CODE_API_KEY')
+      // And the checkout holds `no key`
+      await steps.checkoutHoldsKeys('no key')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then it reports `the key of the decision model` as `missing`
+      await steps.reportsDecisionModelKeyAs('missing')
+      // And the finding says `where the key is set`
+      await steps.findingSays('where the key is set')
+      // And it exits with status `1`
+      await steps.setupExitStatus('1')
+    })
+
+    // Line 353
+    test('a project that configures `OPEN_CODE_API_KEY` and holds `OPENAI_API_KEY in .env` has the key of the decision model reported `missing`, saying `the model moved, and the guide`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose decision model reads its key from `OPEN_CODE_API_KEY`
+      await steps.decisionModelReadsFrom('OPEN_CODE_API_KEY')
+      // And the checkout holds `OPENAI_API_KEY in .env`
+      await steps.checkoutHoldsKeys('OPENAI_API_KEY in .env')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then it reports `the key of the decision model` as `missing`
+      await steps.reportsDecisionModelKeyAs('missing')
+      // And the finding says `the model moved, and the guide`
+      await steps.findingSays('the model moved, and the guide')
+      // And it exits with status `1`
+      await steps.setupExitStatus('1')
+    })
+
+    // Line 353
+    test('a project that configures `OPENAI_API_KEY` and holds `OPENAI_API_KEY in .env` has the key of the decision model reported `missing`, saying `the line of the configuration`', async () => {
+      const steps = createSteps()
+
+      // Given a project whose decision model reads its key from `OPENAI_API_KEY`
+      await steps.decisionModelReadsFrom('OPENAI_API_KEY')
+      // And the checkout holds `OPENAI_API_KEY in .env`
+      await steps.checkoutHoldsKeys('OPENAI_API_KEY in .env')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then it reports `the key of the decision model` as `missing`
+      await steps.reportsDecisionModelKeyAs('missing')
+      // And the finding says `the line of the configuration`
+      await steps.findingSays('the line of the configuration')
+      // And it exits with status `1`
+      await steps.setupExitStatus('1')
+    })
+  })
+
+  describe('Rule: Setup brings the environment file of the original checkout into a worktree', () => {
+    // Line 375
+    test('in `a worktree` whose own .env is `absent` and whose original checkout has `a .env`, the file is reported `missing` and repair leaves `a copy of the original\'s .env`', async () => {
+      const steps = createSteps()
+
+      // Given setup runs in `a worktree`
+      await steps.setupRunsIn('a worktree')
+      // And its own .env is `absent`
+      await steps.ownEnvironmentFile('absent')
+      // And the original checkout has `a .env`
+      await steps.originalEnvironmentFile('a .env')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the environment file of a worktree` as `missing`
+      await steps.reportsEnvironmentFileAs('missing')
+      // And repair leaves `a copy of the original's .env`
+      await steps.repairLeaves('a copy of the original\'s .env')
+    })
+
+    // Line 375
+    test('in `a worktree` whose own .env is `a file of its own` and whose original checkout has `a .env`, the file is reported `not reported` and repair leaves `its own file as it was`', async () => {
+      const steps = createSteps()
+
+      // Given setup runs in `a worktree`
+      await steps.setupRunsIn('a worktree')
+      // And its own .env is `a file of its own`
+      await steps.ownEnvironmentFile('a file of its own')
+      // And the original checkout has `a .env`
+      await steps.originalEnvironmentFile('a .env')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the environment file of a worktree` as `not reported`
+      await steps.reportsEnvironmentFileAs('not reported')
+      // And repair leaves `its own file as it was`
+      await steps.repairLeaves('its own file as it was')
+    })
+
+    // Line 375
+    test('in `a worktree` whose own .env is `absent` and whose original checkout has `no .env`, the file is reported `not reported` and repair leaves `no .env`', async () => {
+      const steps = createSteps()
+
+      // Given setup runs in `a worktree`
+      await steps.setupRunsIn('a worktree')
+      // And its own .env is `absent`
+      await steps.ownEnvironmentFile('absent')
+      // And the original checkout has `no .env`
+      await steps.originalEnvironmentFile('no .env')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the environment file of a worktree` as `not reported`
+      await steps.reportsEnvironmentFileAs('not reported')
+      // And repair leaves `no .env`
+      await steps.repairLeaves('no .env')
+    })
+
+    // Line 375
+    test('in `the original checkout` whose own .env is `absent` and whose original checkout has `no .env`, the file is reported `not reported` and repair leaves `no .env`', async () => {
+      const steps = createSteps()
+
+      // Given setup runs in `the original checkout`
+      await steps.setupRunsIn('the original checkout')
+      // And its own .env is `absent`
+      await steps.ownEnvironmentFile('absent')
+      // And the original checkout has `no .env`
+      await steps.originalEnvironmentFile('no .env')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the environment file of a worktree` as `not reported`
+      await steps.reportsEnvironmentFileAs('not reported')
+      // And repair leaves `no .env`
+      await steps.repairLeaves('no .env')
+    })
+  })
 })

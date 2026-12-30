@@ -1,16 +1,20 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { startDecisionModel } from "../../../shared/test/integration/decision-model.fixture.ts";
 import { change, scratchProject, write } from "../../../../test/schemas/support/factory-fixtures.ts";
 
 const { self } = new ProcessAdapter();
+const decisionModel = await startDecisionModel();
 
 const roots: string[] = [];
 const productPath = "src/orders/domain/entities/order.entity.ts";
 
 const run = (root: string, ...args: string[]) =>
-  self(root, args, { ...process.env, OPENAI_API_KEY: "", CLAUDE_PROJECT_DIR: root });
+  self(root, args, { ...process.env, ...decisionModel.environment, CLAUDE_PROJECT_DIR: root });
+
+afterAll(() => decisionModel.stop());
 
 const isStarted = (root: string, name: string) =>
   /^x-stage: /m.test(readFileSync(join(root, "openspec/changes", name, ".openspec.yaml"), "utf8"));

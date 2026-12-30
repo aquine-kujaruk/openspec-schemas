@@ -8,13 +8,13 @@ import { dirname, join, relative } from "node:path";
 import { parse, parseAllDocuments, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 
-import { EquipmentManifestSchema, InstalledRecordSchema, PackageVersionRecordSchema, RepairKind,
+import { DEFAULTS, EquipmentManifestSchema, InstalledRecordSchema, PackageVersionRecordSchema, RepairKind, RETIRED_KEY,
   SchemaConfigurationRecordSchema, SECTION, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 const runtime = new ProcessAdapter();
 const { capture } = runtime;
 
-const { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } = new FileSystemAdapter();
+const { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } = new FileSystemAdapter();
 
 const COMMAND = "factory";
 const SETUP_ASSETS = "setup/assets";
@@ -22,6 +22,10 @@ const INSTALLED = "manifest.json";
 const SCHEMAS = HarnessAdapter.paths.installedSchemas;
 const CONFIG = HarnessAdapter.paths.configuration;
 const IGNORE_FILE = ".gitignore";
+const ENVIRONMENT_FILE = ".env";
+
+/** The mode of a copy that never writes over a file: `COPYFILE_EXCL`. */
+const NEVER_OVER = 1;
 const ROOTS = [HarnessAdapter.paths.specifications, HarnessAdapter.paths.decisions, HarnessAdapter.paths.procedures];
 export const PLACES = HarnessAdapter.paths.agents;
 const GUARDS = [`${COMMAND} write authorize`, `${COMMAND} commit authorize`, `${COMMAND} stage hold`];
@@ -35,7 +39,7 @@ const fromYAML = (path: string): unknown => parse(text(path) ?? "") ?? {};
 type ProjectProducts = {
   legacyProducts(root: string): Promise<Array<{ name: string }>>;
   readProjectConfig(root: string): Promise<{ products?: Record<string, { root: string }>; artifacts?: { place: string } } | undefined>;
-  projectProducts(root: string): Promise<{ name: string; config: { platform: { name: string }; modulePackages: boolean } }[]>;
+  projectProducts(root: string): Promise<{ name: string; config: { platform: { name: string }; modulePackages: boolean; review: { keyVariable: string } } }[]>;
 };
 
 export class EquipmentAdapter implements EquipmentAdapterInterface {
@@ -50,6 +54,25 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       hasWebProduct: async (root) => (await products.projectProducts(root)).some((product) => product.config.platform.name === "web"),
       hasModulePackages: async (root) => (await products.projectProducts(root)).some((product) => product.config.modulePackages),
       hasGithubArtifacts: async (root) => (await products.readProjectConfig(root))?.artifacts?.place === "github",
+      listDecisionVariables: async (root) => {
+        const configured = (await products.projectProducts(root)).map(({ config }) => config.review.keyVariable);
+
+        return [...new Set(configured.length ? configured : [DEFAULTS.keyVariable])];
+      },
+      originalCheckout: (root) => {
+        const git = (...args: string[]) => {
+          const result = capture("git", args, { cwd: root });
+
+          return result.status === 0 ? result.stdout.trim() : undefined;
+        };
+
+        const original = /^worktree (.+)$/m.exec(git("worktree", "list", "--porcelain") ?? "")?.[1];
+        const own = git("rev-parse", "--show-toplevel");
+        if (!original || !own || !existsSync(original) || realpathSync(original) === realpathSync(own)) return undefined;
+
+        return join(original, relative(realpathSync(own), realpathSync(root)));
+      },
+      copyFile: (from, into) => copyFileSync(from, into, NEVER_OVER),
       environment: runtime.environment,
       nodeVersion: runtime.nodeVersion,
       loadEnv: environment.loadEnv,
@@ -176,6 +199,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
         ],
         text: text(inRoot(IGNORE_FILE)),
       },
+      environmentFile: this.environmentFileOf(root),
     };
 
     return reading;
@@ -250,7 +274,18 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       case RepairKind.Ignore:
         writeFileSync(inRoot(repair.file), this.authority.withIgnoreSection(repair.before, repair.entries));
         break;
+      case RepairKind.Environment:
+        this.authority.copyFile(repair.from, inRoot(ENVIRONMENT_FILE));
+        break;
     }
+  }
+
+  private environmentFileOf(root: string) {
+    if (existsSync(join(root, ENVIRONMENT_FILE))) return { held: true };
+    const checkout = this.authority.originalCheckout(root);
+    const original = checkout && join(checkout, ENVIRONMENT_FILE);
+
+    return { held: false, ...(original && existsSync(original) ? { original } : {}) };
   }
 
   async readNotes(
@@ -271,6 +306,9 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     return {
       legacyProducts: await this.authority.listLegacyProducts(root),
       missingKeys,
+      decisionKeys: (await this.authority.listDecisionVariables(root)).map((variable) => ({
+        variable, held: Boolean(held[variable]), retiredHeld: Boolean(held[RETIRED_KEY]),
+      })),
       packageManagerVersion: lock?.apm_version,
       pendingApprovals: pending.status === 0 && /unapproved/.test(pending.stdout),
       typeCheckerVersion: tool ? PackageVersionRecordSchema.parse(JSON.parse(tool)).version : undefined,

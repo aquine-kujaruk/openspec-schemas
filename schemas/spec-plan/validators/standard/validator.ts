@@ -646,6 +646,12 @@ const judgements = (c: Omit<Candidate, "judged">): JudgementRequestParams[] =>
 /** The decision model holds an agent's basis at this probability or more; below it, the person decides. */
 const SURE = 0.9;
 
+/** One finding for every judgement an outage left out: none of the rules of the model repeats it. */
+const decisionModelAnswers: Rule = ({ judged: { outage } }) =>
+  outage
+    ? [{ rule: "decision-model-answers", message: `${outage.sentence}. ${outage.unjudged} ${outage.unjudged === 1 ? "judgement of this plan was" : "judgements of this plan were"} not made, and it is not ready without ${outage.unjudged === 1 ? "it" : "them"}` }]
+    : [];
+
 const taskIsOneStep: Rule = (c) =>
   c.judged.configured
     ? taskJudgements(c).flatMap(({ block, state }) => {
@@ -657,6 +663,7 @@ const taskIsOneStep: Rule = (c) =>
           message: `${reason} for ${state.replace("\n\n", " — ")}: split the task into one task per file, object or command`,
         }];
 
+        if (answer === undefined && c.judged.outage) return [];
         if (answer === undefined) return fail("the decision model gave no answer");
         if (typeof answer !== "number") return fail(`the decision model could not judge (${answer.error})`);
 
@@ -669,6 +676,7 @@ const decisionBasisHolds: Rule = (c) =>
     ? decisionJudgements(c).flatMap(({ block }) => {
         const answer = c.judged.answers.get(block);
         const fail = (message: string): FindingParams[] => [{ rule: "decision-basis-holds", block, tag: "@basis", message }];
+        if (answer === undefined && c.judged.outage) return [];
         if (answer === undefined) return fail(`the decision model did not judge the architecture decision ${block}: validate again`);
         if (typeof answer !== "number")
           return fail(`the decision model could not judge the basis of the architecture decision ${block} (${answer.error}): validate again, or ask the person under Open questions and tag it @by:person`);
@@ -811,6 +819,7 @@ const RULES: Rule[] = [
   taskNamesTarget,
   phaseClosesWithCommand,
   unchangedTaskNamesCommand,
+  decisionModelAnswers,
   taskIsOneStep,
   deltaSpecsOrNoBehaviour,
   removedRequirementHoldsOnlyItsName,

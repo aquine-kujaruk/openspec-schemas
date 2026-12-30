@@ -1,11 +1,18 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { consolidated, digestOf, writeEvidence } from "../../../plant.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { startDecisionModel } from "../../../shared/test/integration/decision-model.fixture.ts";
 import { block, change, commitAll, fakeGithub, scratchProject, write } from "../../../../test/schemas/support/factory-fixtures.ts";
 
 const { capture, self } = new ProcessAdapter();
+
+// The command judges each plan with a model on this machine.
+const decisionModel = await startDecisionModel();
+Object.assign(process.env, decisionModel.environment);
+
+afterAll(() => decisionModel.stop());
 
 const roots: string[] = [];
 
@@ -186,11 +193,11 @@ describe("standardization repository", () => {
     const root = project("spec-plan");
     const name = "record-outage";
     change(root, name, { schema: "spec-plan", deltas: {}, parts: { phases: [true] } });
-    write(root, "factory.config.ts", 'export default { schema: "clean-backend", transports: ["cli"], review: { keyVariable: "FACTORY_TEST_UNUSED_AUDIT_KEY" } };\n');
+    write(root, "factory.config.ts", 'export default { schema: "clean-backend", transports: ["cli"] };\n');
     const verified = self(root, ["work-order", "inspect", name]);
     expect(verified.status, verified.output).toBe(0);
     expect(verified.output).toContain("verified: record-outage");
-    expect(verified.output).toContain("- review: skipped");
+    expect(verified.output).toContain("- review: run, 0 warning(s)");
 
     const { output } = self(root, ["work-order", "standardize", name]);
     const archive = /^archived: record-outage as (\d{4}-\d{2}-\d{2}-record-outage)$/m.exec(output)?.[1];

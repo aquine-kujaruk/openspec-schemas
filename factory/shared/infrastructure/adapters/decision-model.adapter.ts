@@ -1,7 +1,8 @@
-import { DecisionModelUnavailable } from "../../domain/exceptions/decision-model.exceptions.ts";
+import { DecisionModelUnavailable, OutageReason } from "../../domain/exceptions/decision-model.exceptions.ts";
+import { DecisionOutageValueObject } from "../../domain/value-objects/decision-outage.value-object.ts";
 
 import {
-  DecisionResponseSchema, PredicateAnswerResponseSchema, type DecisionModelAdapterInterface,
+  DecisionResponseSchema, NoulAnswerResponseSchema, type DecisionModelAdapterInterface,
   type DecisionQuestion, type DecisionAnswersResponse,
 } from "../adapter-interfaces/decision-model.adapter-interface.ts";
 
@@ -14,30 +15,20 @@ export type Inspection = {
   unreadable: boolean;
 };
 
-const REFUSAL = "refusal";
-
 export const inspect = (
   questions: Question[],
   response: unknown,
 ): Inspection => {
-  const { answers: list } = DecisionResponseSchema.parse(response);
-
-  const byName = new Map(list.flatMap((item) => {
-    const answer = PredicateAnswerResponseSchema.safeParse(item).data;
-
-    return answer ? [[answer.name, answer] as const] : [];
-  }));
-
+  const { answers: byName } = DecisionResponseSchema.parse(response);
   const answers: Answers = new Map();
   const issues: string[] = [];
 
   for (const question of questions) {
-    const answer = byName.get(question.name);
+    const given = byName[question.name];
+    const answer = NoulAnswerResponseSchema.safeParse(given).data;
 
-    if (!answer) issues.push(`${question.name}: missing answer`);
-    else if (answer.type === REFUSAL) issues.push(`${question.name}: refused`);
-    else if (answer.probability === undefined) issues.push(`${question.name}: probability not in [0,1]`);
-    else answers.set(question.name, answer.probability);
+    if (answer) answers.set(question.name, answer.noul);
+    else issues.push(`${question.name}: ${given === undefined ? "missing answer" : "no probability in [0,1]"}`);
   }
 
   const probabilities = [...answers.values()];
@@ -48,14 +39,12 @@ export const inspect = (
   return { answers, issues, unreadable };
 };
 
-/** The OpenAI Decisions API; `FACTORY_DECISIONS_ENDPOINT` points another provider with the same contract. */
-export const DECISIONS_ENDPOINT = "https://api.openai.com/v1/decisions";
 const MAX_QUESTIONS = 400;
 
 export type DecisionModelOptions = {
   key: string;
   model: string;
-  endpoint?: string;
+  endpoint: string;
   timeoutMs?: number;
   fetch?: typeof fetch;
   onIssue?: (issue: string) => void;
@@ -83,8 +72,8 @@ export class DecisionModelAdapter implements DecisionModelAdapterInterface {
     for (const group of chunk(questions, MAX_QUESTIONS)) {
       const body = JSON.stringify({
         model: this.options.model,
-        input: state,
-        questions: group.map((question) => ({ type: "predicate", name: question.name, instructions: question.instructions })),
+        state,
+        questions: Object.fromEntries(group.map(({ name, instructions }) => [name, { type: "noul", instructions }])),
       });
 
       const response = await this.post(body);
@@ -93,7 +82,7 @@ export class DecisionModelAdapter implements DecisionModelAdapterInterface {
       try {
         inspected = inspect(group, response);
       } catch (cause) {
-        throw new DecisionModelUnavailable("Invalid decision model response", { cause });
+        throw new DecisionModelUnavailable("Invalid decision model response", { cause, reason: OutageReason.NoAnswer });
       }
 
       for (const issue of inspected.issues) this.options.onIssue?.(issue);
@@ -105,9 +94,10 @@ export class DecisionModelAdapter implements DecisionModelAdapterInterface {
   }
 
   private async post(body: string): Promise<unknown> {
-    const { fetch: send = fetch, endpoint = DECISIONS_ENDPOINT, timeoutMs = 60_000, key } = this.options;
+    const { fetch: send = fetch, endpoint, timeoutMs = 60_000, key } = this.options;
     let last = "";
     let cause: unknown;
+    let status: number | undefined;
 
     for (const attempt of [1, 2]) {
       this.requests++;
@@ -123,16 +113,17 @@ export class DecisionModelAdapter implements DecisionModelAdapterInterface {
         if (response.ok) return await response.json();
         const detail = (await response.text()).slice(0, 500);
         last = `HTTP ${response.status}: ${detail}`;
-        cause = response.status;
+        cause = status = response.status;
         if (!(response.status === 429 || response.status >= 500)) break;
       } catch (error) {
         last = `transport failure: ${error instanceof Error ? error.message : String(error)}`;
         cause = error;
+        status = undefined;
       }
 
       if (attempt === 1) await sleep(2000);
     }
 
-    throw new DecisionModelUnavailable(`decision model: ${last}`, { cause });
+    throw new DecisionModelUnavailable(`decision model: ${last}`, { cause, reason: DecisionOutageValueObject.reasonOf(status) });
   }
 }

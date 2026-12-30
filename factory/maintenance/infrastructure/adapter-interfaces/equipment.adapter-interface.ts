@@ -47,6 +47,7 @@ import type {
 
 import type { EquipmentHoldings, EquipmentProcedureParams } from "../../domain/schemas/procedure-reading.schema.ts";
 
+export { DEFAULTS, RETIRED_KEY } from "../../../shared/domain/schemas/review.schema.ts";
 export { RepairKind } from "../../domain/schemas/equipment-reading.schema.ts";
 export { SECTION } from "../../domain/services/equipment-installation.service.ts";
 export type EquipmentInstallationResponse = { installed: Installed; assets: string };
@@ -58,6 +59,12 @@ export type EquipmentAuthority = {
   hasWebProduct(root: string): Promise<boolean>;
   hasModulePackages(root: string): Promise<boolean>;
   hasGithubArtifacts(root: string): Promise<boolean>;
+  /** The variables the products read the key of the decision model from, or the default one when none is declared. */
+  listDecisionVariables(root: string): Promise<string[]>;
+  /** The folder of the original checkout that stands for `root`, when `root` is in a linked worktree. */
+  originalCheckout(root: string): string | undefined;
+  /** Copies a file with its mode, and fails when `into` exists. */
+  copyFile(from: string, into: string): void;
   environment(): Record<string, string | undefined>;
   nodeVersion: string;
   loadEnv(root: string, env: Record<string, string | undefined>): Record<string, string | undefined>;

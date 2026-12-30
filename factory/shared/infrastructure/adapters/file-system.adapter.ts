@@ -4,6 +4,7 @@ import type { FileSystemAdapterInterface } from "../adapter-interfaces/file-syst
 export class FileSystemAdapter implements FileSystemAdapterInterface {
   readonly appendFileSync = nodeFileSystem.appendFileSync;
   readonly closeSync = nodeFileSystem.closeSync;
+  readonly copyFileSync = nodeFileSystem.copyFileSync;
   readonly cpSync = nodeFileSystem.cpSync;
   readonly existsSync = nodeFileSystem.existsSync;
   readonly globSync = nodeFileSystem.globSync;

@@ -1,10 +1,17 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
 import { readFileSync, realpathSync } from "node:fs";
-import { expect } from "vitest";
+import { afterAll, expect } from "vitest";
+import { startDecisionModel } from "../../../shared/test/integration/decision-model.fixture.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { modulePackageProject } from "../../../shared/test/integration/module-packages.fixture.ts";
 import { writeReadyChange } from "../../../shared/test/integration/ready-change.fixture.ts";
+
+// The command judges each plan with a model on this machine.
+const decisionModel = await startDecisionModel();
+Object.assign(process.env, decisionModel.environment);
+
+afterAll(() => decisionModel.stop());
 
 export function createSteps() {
   let project: ReturnType<typeof modulePackageProject>;

@@ -492,4 +492,78 @@ describe('Feature: factory/audit/audit Specification', () => {
       await steps.rowTreatedAs('a plain per-file question')
     })
   })
+
+  describe('Rule: review-names-unreachable-model · a review the model did not answer names the cause', () => {
+    // Line 239
+    test('a review whose model `answers every question` prints `its warnings` and is `complete`', async () => {
+      const steps = createSteps()
+
+      // Given a product with two files touched since its last review
+      await steps.twoFilesTouched()
+      // And the decision model `answers every question`
+      await steps.decisionModelDoes('answers every question')
+      // When `factory line audit` runs
+      await steps.reviewRuns()
+      // Then it prints `its warnings`
+      await steps.reviewPrints('its warnings')
+      // And the review is `complete`
+      await steps.reviewIs('complete')
+      // And the pass is `recorded`
+      await steps.passIs('recorded')
+    })
+
+    // Line 239
+    test('a review whose model `refuses the key` prints `the key refused and OPEN_CODE_API_KEY` and is `incomplete`', async () => {
+      const steps = createSteps()
+
+      // Given a product with two files touched since its last review
+      await steps.twoFilesTouched()
+      // And the decision model `refuses the key`
+      await steps.decisionModelDoes('refuses the key')
+      // When `factory line audit` runs
+      await steps.reviewRuns()
+      // Then it prints `the key refused and OPEN_CODE_API_KEY`
+      await steps.reviewPrints('the key refused and OPEN_CODE_API_KEY')
+      // And the review is `incomplete`
+      await steps.reviewIs('incomplete')
+      // And the pass is `not recorded`
+      await steps.passIs('not recorded')
+    })
+
+    // Line 239
+    test('a review whose model `is out of allowance` prints `the allowance used up` and is `incomplete`', async () => {
+      const steps = createSteps()
+
+      // Given a product with two files touched since its last review
+      await steps.twoFilesTouched()
+      // And the decision model `is out of allowance`
+      await steps.decisionModelDoes('is out of allowance')
+      // When `factory line audit` runs
+      await steps.reviewRuns()
+      // Then it prints `the allowance used up`
+      await steps.reviewPrints('the allowance used up')
+      // And the review is `incomplete`
+      await steps.reviewIs('incomplete')
+      // And the pass is `not recorded`
+      await steps.passIs('not recorded')
+    })
+
+    // Line 239
+    test('a review whose model `gives no answer` prints `no answer and the status` and is `incomplete`', async () => {
+      const steps = createSteps()
+
+      // Given a product with two files touched since its last review
+      await steps.twoFilesTouched()
+      // And the decision model `gives no answer`
+      await steps.decisionModelDoes('gives no answer')
+      // When `factory line audit` runs
+      await steps.reviewRuns()
+      // Then it prints `no answer and the status`
+      await steps.reviewPrints('no answer and the status')
+      // And the review is `incomplete`
+      await steps.reviewIs('incomplete')
+      // And the pass is `not recorded`
+      await steps.passIs('not recorded')
+    })
+  })
 })

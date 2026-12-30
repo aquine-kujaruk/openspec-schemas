@@ -1,3 +1,4 @@
+import { DEFAULTS, RETIRED_KEY } from "../../../shared/domain/schemas/review.schema.ts";
 import type { EquipmentEntity } from "../entities/equipment.entity.ts";
 
 import {
@@ -10,7 +11,18 @@ import {
 import { MaintenanceKind } from "../schemas/maintenance-item.schema.ts";
 import { EquipmentInstallationService } from "./equipment-installation.service.ts";
 
+const GUIDE = "node_modules/factory/docs/upgrading.md";
+
 export class EquipmentInspectionService {
+  /** The keys of the decision model the checkout cannot reach: nothing repairs one but the person, or the file of the original checkout. */
+  keyFindings({ decisionKeys }: EquipmentNotesParams): EquipmentFinding[] {
+    return decisionKeys.flatMap(({ variable, held, retiredHeld }) => {
+      const detail = EquipmentInspectionService.keyDetail(variable, held, retiredHeld);
+
+      return detail ? [{ kind: MaintenanceKind.Missing, requirement: "the key of the decision model", detail }] : [];
+    });
+  }
+
   findings(equipment: EquipmentEntity, reading: EquipmentReadingParams): EquipmentFinding[] {
     const found: EquipmentFinding[] = [];
 
@@ -106,6 +118,13 @@ export class EquipmentInspectionService {
         missing("the type definitions", `add ${off.map(([name, version]) => `${name} ${version}`).join(", ")} to the project's development dependencies`);
     }
 
+    const { held, original } = reading.environmentFile;
+
+    if (!held && original)
+      missing("the environment file of a worktree", `this worktree holds no \`.env\` and its original checkout does: ${original}`, {
+        repair: { kind: RepairKind.Environment, from: original },
+      });
+
     for (const readingForAgent of reading.agents) {
       const { name: agent, skills, missingSkills, rules, missingRules, instructionFile, instructionText, unwiredGuards, hooks } = readingForAgent;
 
@@ -136,7 +155,9 @@ export class EquipmentInspectionService {
   }
 
   notes(equipment: EquipmentEntity, reading: EquipmentNotesParams): string[] {
-    const found = reading.missingKeys.map(({ name, slug, file }) =>
+    const judged = new Set(reading.decisionKeys.map(({ variable }) => variable));
+
+    const found = reading.missingKeys.filter(({ name }) => !judged.has(name)).map(({ name, slug, file }) =>
       `the key ${name} that the procedure ${slug} (${file}) needs is in neither the environment nor .env: only the person can add it`,
     );
 
@@ -162,6 +183,18 @@ export class EquipmentInspectionService {
       found.push("codex runs the guards only in a project it trusts and after each hook is reviewed with /hooks; review them again after every update that changes them");
 
     return found;
+  }
+
+  private static keyDetail(variable: string, held: boolean, retiredHeld: boolean): string | undefined {
+    if (variable === RETIRED_KEY)
+      return `factory.config.ts names \`${RETIRED_KEY}\` as \`review.keyVariable\`, the key of the old provider: remove that line, and the decision model reads \`${DEFAULTS.keyVariable}\``;
+
+    if (held) return undefined;
+
+    if (retiredHeld)
+      return `the decision model moved, and its key is no longer \`${RETIRED_KEY}\` but \`${variable}\`: follow «The decision model on OpenCode» in ${GUIDE}`;
+
+    return `\`${variable}\` is in neither the environment nor \`.env\`: the person writes it in the \`.env\` of the original checkout, or in the environment variables of a cloud environment`;
   }
 
   private static missingPackages(required: Record<string, string>, declared: Record<string, string>): string[] {

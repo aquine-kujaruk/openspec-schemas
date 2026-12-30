@@ -54,22 +54,30 @@ const askedIn = (instructions: string) =>
 
 type Question = ReturnType<typeof askedIn>;
 
-/** A local decision model that scores the scenario's subject, or gives no answer about it, and accepts the other requests. */
+type LocalModel = { requests: number; endpoint: string; asked: { question: Question; state: string }[]; status: number; answersLeft: number };
+
+/** A local decision model that scores the scenario's subject, or leaves it out of its answer, and accepts the other requests. It answers with `status` once `answersLeft` runs out. */
 const decisionModelAt = async (confidence: number | undefined, subjects: (state: string, question: Question) => boolean) => {
-  const model = { requests: 0, endpoint: "", asked: [] as { question: Question; state: string }[] };
+  const model: LocalModel = { requests: 0, endpoint: "", asked: [], status: 200, answersLeft: Infinity };
   const server = createServer((request, response) => {
     let body = "";
     request.on("data", (chunk) => (body += chunk));
     request.on("end", () => {
-      const { input, questions } = JSON.parse(body) as { input: string; questions: { name: string; instructions: string }[] };
-      const question = askedIn(questions[0]!.instructions);
-      const subject = subjects(input, question);
-      const probability = subject ? confidence : question === "does a task wait for a phase" ? 0.05 : 0.95;
-      if (subject) model.requests++;
-      model.asked.push({ question, state: input });
       response.setHeader("Content-Type", "application/json");
-      if (probability === undefined) response.statusCode = 400;
-      response.end(JSON.stringify({ answers: questions.map((q) => ({ type: "predicate", name: q.name, probability })) }));
+      if (model.status !== 200 && model.answersLeft <= 0) {
+        response.statusCode = model.status;
+        response.end("{}");
+        return;
+      }
+      model.answersLeft--;
+      const { state, questions } = JSON.parse(body) as { state: string; questions: Record<string, { instructions: string }> };
+      const [name, { instructions }] = Object.entries(questions)[0]!;
+      const question = askedIn(instructions);
+      const subject = subjects(state, question);
+      const noul = subject ? confidence : question === "does a task wait for a phase" ? 0.05 : 0.95;
+      if (subject) model.requests++;
+      model.asked.push({ question, state });
+      response.end(JSON.stringify({ answers: noul === undefined ? {} : { [name]: { type: "noul", noul } } }));
     });
   });
   await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
@@ -106,18 +114,21 @@ export function createSteps() {
   let products: string[] = [];
   const declaredSchemas = new Map<string, string>();
   let links: string[] = [];
-  let keyConfigured = false;
-  let decisionModel: Awaited<ReturnType<typeof decisionModelAt>> | undefined;
+  let keyConfigured = true;
+  /** The model of the scenario; one that says nothing of it gets a model that finds no fault. */
+  let decisionModel: LocalModel | undefined;
+  let modelReachable = true;
   /** Validates with the scenario's decision model only, whatever the shell exports. */
   const validate = async () => {
     write();
-    const saved = { key: process.env.OPENAI_API_KEY, endpoint: process.env.FACTORY_DECISIONS_ENDPOINT };
-    process.env.OPENAI_API_KEY = keyConfigured ? "a-test-key" : "";
-    process.env.FACTORY_DECISIONS_ENDPOINT = decisionModel?.endpoint ?? UNREACHABLE;
+    if (modelReachable) decisionModel ??= await decisionModelAt(0.95, () => false);
+    const saved = { key: process.env.OPEN_CODE_API_KEY, endpoint: process.env.FACTORY_DECISIONS_ENDPOINT };
+    process.env.OPEN_CODE_API_KEY = keyConfigured ? "a-test-key" : "";
+    process.env.FACTORY_DECISIONS_ENDPOINT = modelReachable ? decisionModel!.endpoint : UNREACHABLE;
     try {
       return await validateChange(root, name);
     } finally {
-      for (const [variable, value] of [["OPENAI_API_KEY", saved.key], ["FACTORY_DECISIONS_ENDPOINT", saved.endpoint]] as const)
+      for (const [variable, value] of [["OPEN_CODE_API_KEY", saved.key], ["FACTORY_DECISIONS_ENDPOINT", saved.endpoint]] as const)
         if (value === undefined) delete process.env[variable];
         else process.env[variable] = value;
     }
@@ -411,7 +422,8 @@ export function createSteps() {
       const precedent = tags.find((t) => t.startsWith("@basis:precedent:"))?.slice("@basis:precedent:".length);
       if (precedent) files["openspec/adr/product/money.md"] = standing(precedent, ORIGIN);
       decisions.push(decision("money-in-cents", ["@adds", ...without(DECISION_TAGS, "@by"), ...tags]));
-      decisionModel = confidence === "unreachable" ? undefined : await decisionModelAt(Number(confidence), (state) => state.startsWith("### Decision:"));
+      modelReachable = confidence !== "unreachable";
+      if (modelReachable) decisionModel = await decisionModelAt(Number(confidence), (state) => state.startsWith("### Decision:"));
     },
     async changeValidatedOnce(): Promise<void> {
       await validate();
@@ -427,7 +439,8 @@ export function createSteps() {
     async taskJudgedAt(confidence: string): Promise<void> {
       // The five sagas stay one broad task; the folder in backticks only satisfies task-names-target, so the model's judgement decides.
       phaseTasks[0] = "app-domain: write the five sagas in `factory/floor/sagas`";
-      decisionModel = confidence === "unreachable" ? undefined : await decisionModelAt(Number(confidence), (state, question) => question === "another" && state.includes("write the five sagas"));
+      modelReachable = confidence !== "unreachable";
+      if (modelReachable) decisionModel = await decisionModelAt(Number(confidence), (state, question) => question === "another" && state.includes("write the five sagas"));
     },
     // A decision told in the plan's text or in a phase's with its spike: the file exists under the
     // change's spikes/ folder, is named and absent, lies outside the change, or no spike is named.
@@ -652,6 +665,32 @@ export function createSteps() {
       expect(pieces[piece], piece).toBeDefined();
       pieces[piece]!();
     },
+    planHoldsTextsToJudge(toJudge: string): void {
+      expect(["0", "3"]).toContain(toJudge);
+      // The plan the scenarios share holds three: whether each of its two tasks is one step, and whether their text explains them.
+      if (toJudge === "3") return;
+      made = "spec-plan";
+      hasPhases = false;
+      specCount = 0;
+      noBehaviour = true;
+    },
+    async changeKeepsAnswers(kept: string): Promise<void> {
+      if (kept === "0") return;
+      decisionModel = await decisionModelAt(0.95, () => false);
+      decisionModel.status = 401;
+      decisionModel.answersLeft = Number(kept);
+      await validate();
+      expect(decisionModel.asked).toHaveLength(Number(kept));
+      decisionModel = undefined;
+    },
+    async decisionModelIs(model: string): Promise<void> {
+      const statuses: Record<string, number> = { answering: 200, "without its key": 200, "refusing the key": 401, "out of allowance": 429, "not answering": 503 };
+      expect(Object.keys(statuses)).toContain(model);
+      keyConfigured = model !== "without its key";
+      decisionModel = await decisionModelAt(0.95, () => false);
+      decisionModel.status = statuses[model]!;
+      decisionModel.answersLeft = 0;
+    },
 
     // Action
     async validateChange(): Promise<void> {
@@ -673,7 +712,7 @@ export function createSteps() {
       expect(decisionModel!.requests).toBe(asked === "once" ? 1 : 2);
     },
     adviceListed(advice: string): void {
-      // The advice the scenario names is the one about its task; an unreachable model advises on every task.
+      // The advice the scenario names is the one about its task; a model that was not reached advises on none.
       const aboutTask = verdict!.advice.filter(({ rule, message }) => rule === "task-is-one-step" && message.includes("write the five sagas"));
       expect(aboutTask, verdict!.advice.map(({ message }) => message).join("\n")).toHaveLength(Number(advice));
     },
@@ -729,6 +768,15 @@ export function createSteps() {
     questionsAsked(asked: string): void {
       const about = decisionModel!.asked.filter(({ question, state }) => question !== "another" && state.includes(asksAbout));
       expect(about.map(({ question }) => question).sort()).toEqual(asked === "nothing" ? [] : asked.split(", ").sort());
+    },
+    outageFindingNames(named: string): void {
+      const found = verdict!.findings.filter(({ rule }) => rule === "decision-model-answers");
+      if (named === "nothing") return expect(found).toEqual([]);
+      const [cause, count] = named.split(" and ");
+      const said = { OPEN_CODE_API_KEY: "`OPEN_CODE_API_KEY` is not set", "the key refused": "refused the key", "the allowance used up": "is used up", "no answer": "gave no answer" }[cause!];
+      expect(said, cause).toBeDefined();
+      expect(found.map(({ message }) => message)).toEqual([expect.stringContaining(said!)]);
+      expect(found[0]!.message).toContain(count);
     },
   };
 }

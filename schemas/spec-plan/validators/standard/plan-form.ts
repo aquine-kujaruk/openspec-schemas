@@ -426,11 +426,12 @@ const askedOf = ({ plan }: Pick<Candidate, "plan">): Asked[] => plan.phases.flat
 export const formJudgements = (c: Omit<Candidate, "judged">): JudgementRequestParams[] =>
   askedOf(c).map(({ key, question, state }) => ({ block: key, state, instructions: QUESTIONS[question].instructions }));
 
-/** Refuses what the model is sure is a fault, advises where it is not sure, and never stops a plan for an answer that did not come. */
+/** Refuses what the model is sure is a fault, advises where it is not sure, and never stops a plan for an answer that did not come while the model answered: one an outage left out is of `decision-model-answers`. */
 export const judgedForm: Rule = (c) => c.judged.configured
   ? askedOf(c).flatMap(({ key, question, at }) => {
       const { rule, refuses, holds, fault } = QUESTIONS[question];
       const answer = c.judged.answers.get(key);
+      if (answer === undefined && c.judged.outage) return [];
       if (typeof answer !== "number") return [{ rule, advice: true, message: `${at}: the decision model gave no answer${answer ? ` (${answer.error})` : ""}; read whether ${fault}` }];
       if (refuses(answer)) return [{ rule, message: `${at}: ${fault}` }];
 

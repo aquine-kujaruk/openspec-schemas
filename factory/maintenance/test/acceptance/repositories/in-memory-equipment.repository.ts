@@ -1,3 +1,4 @@
+import { RETIRED_KEY } from "../../../../shared/domain/schemas/review.schema.ts";
 import type { EquipmentRepositoryInterface } from "../../../application/repository-interfaces/equipment.repository-interface.ts";
 import type { EquipmentEntity } from "../../../domain/entities/equipment.entity.ts";
 import { RepairKind, type EquipmentNotesParams, type EquipmentReadingParams, type EquipmentRepairParams } from "../../../domain/schemas/equipment-reading.schema.ts";
@@ -18,6 +19,7 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     node: "22.22.3",
     agents: [],
     scratch: { file: ".gitignore", expected: [] },
+    environmentFile: { held: false },
   };
   defaultSchema?: string;
   lockfileVersion?: string;
@@ -27,6 +29,10 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
   readonly scripts = new Set<string>();
   readonly binaries = new Set<string>();
   readonly files = new Set<string>();
+  /** The variables the products read the key of the decision model from. */
+  decisionVariables: string[] = [];
+  /** What each `.env` holds, by its path. */
+  readonly environmentFiles = new Map<string, string>();
   legacyProducts: string[] = [];
   ruleConformance: RuleConformanceParams[] = [];
 
@@ -83,14 +89,21 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
       case RepairKind.Ignore:
         reading.scratch.text = new EquipmentInstallationService().withIgnoreSection(repair.before, repair.entries);
         break;
+      case RepairKind.Environment:
+        this.environmentFiles.set(".env", this.environmentFiles.get(repair.from)!);
+        reading.environmentFile.held = true;
+        break;
     }
   }
 
   async readNotes(_root: string, _installed: EquipmentEntity, env: Record<string, string | undefined> = {}): Promise<EquipmentNotesParams> {
+    const holds = (name: string) => Boolean(env[name]) || this.dotenvKeys.has(name);
+
     return {
       legacyProducts: this.legacyProducts,
+      decisionKeys: this.decisionVariables.map((variable) => ({ variable, held: holds(variable), retiredHeld: holds(RETIRED_KEY) })),
       missingKeys: [...this.procedures].flatMap(([slug, { file, keys = [] }]) =>
-        keys.filter((name) => !env[name] && !this.dotenvKeys.has(name)).map((name) => ({ name, slug, file })),
+        keys.filter((name) => !holds(name)).map((name) => ({ name, slug, file })),
       ),
       pendingApprovals: false,
     };

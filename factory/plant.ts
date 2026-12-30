@@ -175,8 +175,10 @@ export const sdkRuleIds = rules.ruleIds;
 /** The rubric evidence of one layer's examples, as `factory expect` and the layers' rubric tests measure it. */
 export async function judgements(layer: string, dir: string) {
   const config = project.config.review;
-  const key = environment.loadEnv(PROJECT_ROOT, runtime.environment())[config.keyVariable];
-  const client = key ? new DecisionModelAdapter({ key, model: config.model }) : undefined;
+  const variables = environment.loadEnv(PROJECT_ROOT, runtime.environment());
+  const key = variables[config.keyVariable];
+  const endpoint = variables.FACTORY_DECISIONS_ENDPOINT || config.endpoint;
+  const client = key ? new DecisionModelAdapter({ key, model: config.model, endpoint }) : undefined;
 
   const [{ RubricEntity }, { AuditAdapter }] = await Promise.all([
     import("./audit/domain/entities/rubric.entity.ts"), import("./audit/infrastructure/adapters/audit.adapter.ts"),

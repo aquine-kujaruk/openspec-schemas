@@ -3,12 +3,19 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
+import { startDecisionModel } from "../../../shared/test/integration/decision-model.fixture.ts";
 import { projectOf } from "../../../plant.ts";
 import { LayoutResponseSchema, type LayoutResponse } from "../../infrastructure/adapter-interfaces/plant.adapter-interface.ts";
 import { PlantAdapter } from "../../infrastructure/adapters/plant.adapter.ts";
 import { PlantRepositoryImplementation } from "../../infrastructure/repository-implementations/plant.repository-implementation.ts";
 import { readyChange, scratchProject, write } from "../../../../test/schemas/support/factory-fixtures.ts";
+
+// The command judges each plan with a model on this machine.
+const decisionModel = await startDecisionModel();
+Object.assign(process.env, decisionModel.environment);
+
+afterAll(() => decisionModel.stop());
 
 const CLI = fileURLToPath(new URL("../../../main.ts", import.meta.url));
 const temporaryRoots: string[] = [];

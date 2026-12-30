@@ -1765,7 +1765,7 @@ describe('Feature: flow/plan-validation Specification', () => {
     })
 
     // Line 407
-    test('a decision tagged `@basis:no-fork` with the key `absent` and a model sure at `unreachable` is `ready`', async () => {
+    test('a decision tagged `@basis:no-fork` with the key `absent` and a model sure at `unreachable` is `not ready`', async () => {
       const steps = createSteps()
 
       // Given the decision model key is `absent`
@@ -1774,8 +1774,8 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.agentDecisionJudgedAt('@basis:no-fork', 'unreachable')
       // When the change is validated
       await steps.validateChange()
-      // Then the change is reported `ready`
-      await steps.changeReportedAs('ready')
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
     })
 
     // Line 407
@@ -1927,7 +1927,7 @@ describe('Feature: flow/plan-validation Specification', () => {
     })
 
     // Line 459
-    test('a task the decision model holds at `unreachable` with the key `configured` is `ready`', async () => {
+    test('a task the decision model holds at `unreachable` with the key `configured` is `not ready`', async () => {
       const steps = createSteps()
 
       // Given the decision model key is `configured`
@@ -1936,14 +1936,14 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.taskJudgedAt('unreachable')
       // When the change is validated
       await steps.validateChange()
-      // Then the change is reported `ready`
-      await steps.changeReportedAs('ready')
-      // And `1` advice is listed
-      await steps.adviceListed('1')
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `0` advice is listed
+      await steps.adviceListed('0')
     })
 
     // Line 459
-    test('a task the decision model holds at `unreachable` with the key `absent` is `ready`', async () => {
+    test('a task the decision model holds at `unreachable` with the key `absent` is `not ready`', async () => {
       const steps = createSteps()
 
       // Given the decision model key is `absent`
@@ -1952,8 +1952,8 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.taskJudgedAt('unreachable')
       // When the change is validated
       await steps.validateChange()
-      // Then the change is reported `ready`
-      await steps.changeReportedAs('ready')
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
       // And `0` advice is listed
       await steps.adviceListed('0')
     })
@@ -3809,7 +3809,7 @@ describe('Feature: flow/plan-validation Specification', () => {
     })
 
     // Line 878
-    test('with the key `missing`, `does the text explain` answered `none` is reported `ready`', async () => {
+    test('with the key `missing`, `does the text explain` answered `none` is reported `not ready`', async () => {
       const steps = createSteps()
 
       // Given the key of the decision model is `missing`
@@ -3818,8 +3818,8 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.textJudged('does the text explain', 'none')
       // When the change is validated
       await steps.validateChange()
-      // Then the change is reported `ready`
-      await steps.changeReportedAs('ready')
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
       // And `0` advice about its form is listed
       await steps.formAdvice('0')
     })
@@ -4274,6 +4274,152 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.validateChange()
       // Then the change is reported `ready`
       await steps.changeReportedAs('ready')
+    })
+  })
+
+  describe('Rule: A plan is not ready while a judgement it needs was not made', () => {
+    // Line 994
+    test('a plan with `3` text(s) to judge, `0` of them kept, and the decision model `answering` is `ready` naming `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `3` text(s) the decision model judges
+      await steps.planHoldsTextsToJudge('3')
+      // And the change keeps the answer of `0` of them
+      await steps.changeKeepsAnswers('0')
+      // And the decision model is `answering`
+      await steps.decisionModelIs('answering')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And the finding of the decision model names `nothing`
+      await steps.outageFindingNames('nothing')
+    })
+
+    // Line 994
+    test('a plan with `3` text(s) to judge, `0` of them kept, and the decision model `without its key` is `not ready` naming `OPEN_CODE_API_KEY and 3 judgements`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `3` text(s) the decision model judges
+      await steps.planHoldsTextsToJudge('3')
+      // And the change keeps the answer of `0` of them
+      await steps.changeKeepsAnswers('0')
+      // And the decision model is `without its key`
+      await steps.decisionModelIs('without its key')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And the finding of the decision model names `OPEN_CODE_API_KEY and 3 judgements`
+      await steps.outageFindingNames('OPEN_CODE_API_KEY and 3 judgements')
+    })
+
+    // Line 994
+    test('a plan with `3` text(s) to judge, `1` of them kept, and the decision model `without its key` is `not ready` naming `OPEN_CODE_API_KEY and 2 judgements`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `3` text(s) the decision model judges
+      await steps.planHoldsTextsToJudge('3')
+      // And the change keeps the answer of `1` of them
+      await steps.changeKeepsAnswers('1')
+      // And the decision model is `without its key`
+      await steps.decisionModelIs('without its key')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And the finding of the decision model names `OPEN_CODE_API_KEY and 2 judgements`
+      await steps.outageFindingNames('OPEN_CODE_API_KEY and 2 judgements')
+    })
+
+    // Line 994
+    test('a plan with `3` text(s) to judge, `3` of them kept, and the decision model `without its key` is `ready` naming `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `3` text(s) the decision model judges
+      await steps.planHoldsTextsToJudge('3')
+      // And the change keeps the answer of `3` of them
+      await steps.changeKeepsAnswers('3')
+      // And the decision model is `without its key`
+      await steps.decisionModelIs('without its key')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And the finding of the decision model names `nothing`
+      await steps.outageFindingNames('nothing')
+    })
+
+    // Line 994
+    test('a plan with `0` text(s) to judge, `0` of them kept, and the decision model `without its key` is `ready` naming `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `0` text(s) the decision model judges
+      await steps.planHoldsTextsToJudge('0')
+      // And the change keeps the answer of `0` of them
+      await steps.changeKeepsAnswers('0')
+      // And the decision model is `without its key`
+      await steps.decisionModelIs('without its key')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And the finding of the decision model names `nothing`
+      await steps.outageFindingNames('nothing')
+    })
+
+    // Line 994
+    test('a plan with `3` text(s) to judge, `0` of them kept, and the decision model `refusing the key` is `not ready` naming `the key refused and 3 judgements`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `3` text(s) the decision model judges
+      await steps.planHoldsTextsToJudge('3')
+      // And the change keeps the answer of `0` of them
+      await steps.changeKeepsAnswers('0')
+      // And the decision model is `refusing the key`
+      await steps.decisionModelIs('refusing the key')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And the finding of the decision model names `the key refused and 3 judgements`
+      await steps.outageFindingNames('the key refused and 3 judgements')
+    })
+
+    // Line 994
+    test('a plan with `3` text(s) to judge, `0` of them kept, and the decision model `out of allowance` is `not ready` naming `the allowance used up and 3 judgements`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `3` text(s) the decision model judges
+      await steps.planHoldsTextsToJudge('3')
+      // And the change keeps the answer of `0` of them
+      await steps.changeKeepsAnswers('0')
+      // And the decision model is `out of allowance`
+      await steps.decisionModelIs('out of allowance')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And the finding of the decision model names `the allowance used up and 3 judgements`
+      await steps.outageFindingNames('the allowance used up and 3 judgements')
+    })
+
+    // Line 994
+    test('a plan with `3` text(s) to judge, `0` of them kept, and the decision model `not answering` is `not ready` naming `no answer and 3 judgements`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose plan holds `3` text(s) the decision model judges
+      await steps.planHoldsTextsToJudge('3')
+      // And the change keeps the answer of `0` of them
+      await steps.changeKeepsAnswers('0')
+      // And the decision model is `not answering`
+      await steps.decisionModelIs('not answering')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And the finding of the decision model names `no answer and 3 judgements`
+      await steps.outageFindingNames('no answer and 3 judgements')
     })
   })
 })

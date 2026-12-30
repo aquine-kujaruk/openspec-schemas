@@ -1,4 +1,5 @@
 import { DEFAULTS } from "../../../shared/domain/schemas/review.schema.ts";
+import { OutageReason } from "../../../shared/domain/exceptions/decision-model.exceptions.ts";
 import { AuditUseCase } from "../../application/use-cases/audit.use-case.ts";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,17 +19,16 @@ const questionNamed = (name: string): AuditQuestionParams => ({
   excerpt: "",
 });
 
-/** A response as the Decisions API returns it, recorded once. */
+/** An answer as System One gives it, in the shape seen on 2026-12-30, with one question of another type and one out of range. */
 const RECORDED = {
-  id: "dec_01",
-  model: "gpt-6-luna",
-  answers: [
-    { type: "predicate", name: "S09_f0", probability: 0.93 },
-    { type: "predicate", name: "S09_f1", probability: 0.07 },
-    { type: "refusal", name: "S09_f2" },
-    { type: "predicate", name: "S09_f3", probability: 1.4 },
-  ],
-  usage: { input_tokens: 476, input_tokens_details: { cached_tokens: 0 } },
+  model: "jev-1.16",
+  answers: {
+    S09_f0: { type: "noul", noul: 0.93 },
+    S09_f1: { type: "noul", noul: 0.07 },
+    S09_f2: { type: "text", text: "yes" },
+    S09_f3: { type: "noul", noul: 1.4 },
+  },
+  usage: { input_tokens: 374, output_tokens: 40, cost: 0 },
 };
 
 it("reads the core folders and roles declared by a product", () => {
@@ -71,8 +71,8 @@ describe("decision client", () => {
     ]);
 
     expect(issues).toEqual([
-      "S09_f2: refused",
-      "S09_f3: probability not in [0,1]",
+      "S09_f2: no probability in [0,1]",
+      "S09_f3: no probability in [0,1]",
       "S09_f4: missing answer",
     ]);
 
@@ -80,23 +80,20 @@ describe("decision client", () => {
   });
 
   it("reports a missing answer as no answer, never as zero", () => {
-    const { answers } = inspect([questionNamed("a")], { answers: [] });
+    const { answers } = inspect([questionNamed("a")], { answers: {} });
     expect(answers.has("a")).toBe(false);
     expect(answers.get("a")).toBeUndefined();
   });
 
   it("flags a state the model could not read: every answer at ~0.5", () => {
-    const { unreadable } = inspect([questionNamed("a"), questionNamed("b")], {
-      answers: [
-        { type: "predicate", name: "a", probability: 0.49 },
-        { type: "predicate", name: "b", probability: 0.52 },
-      ],
+    const { unreadable } = inspect([questionNamed("first"), questionNamed("second")], {
+      answers: { first: { type: "noul", noul: 0.49 }, second: { type: "noul", noul: 0.52 } },
     });
 
     expect(unreadable).toBe(true);
   });
 
-  it("posts predicate questions with the key in the header and retries once on 5xx", async () => {
+  it("posts the questions by name with the key in the header and retries once on 5xx", async () => {
     const requests: Array<{ url: string; init: RequestInit }> = [];
     let count = 0;
 
@@ -117,37 +114,42 @@ describe("decision client", () => {
 
     const client = new DecisionModelAdapter({
       key: "sk-test",
-      model: "gpt-6-luna",
+      model: "jev-1.16",
+      endpoint: DEFAULTS.endpoint,
       fetch: fetchFake,
       onIssue: (i) => issues.push(i),
     });
 
     const answers = await client.ask("the state", [questionNamed("S09_f0"), questionNamed("S09_f2")]);
     expect(answers.get("S09_f0")).toBe(0.93);
-    expect(issues).toEqual(["S09_f2: refused"]);
+    expect(issues).toEqual(["S09_f2: no probability in [0,1]"]);
     expect(client.requests).toBe(2);
-    expect(requests[0].url).toBe("https://api.openai.com/v1/decisions");
+    expect(requests[0].url).toBe(DEFAULTS.endpoint);
 
     expect(
       (requests[0].init.headers as Record<string, string>).Authorization,
     ).toBe("Bearer sk-test");
 
     expect(JSON.parse(requests[1].init.body as string)).toEqual({
-      model: "gpt-6-luna",
-      input: "the state",
-      questions: [
-        {
-          type: "predicate",
-          name: "S09_f0",
-          instructions: "Is S09_f0 present?",
-        },
-        {
-          type: "predicate",
-          name: "S09_f2",
-          instructions: "Is S09_f2 present?",
-        },
-      ],
+      model: "jev-1.16",
+      state: "the state",
+      questions: {
+        S09_f0: { type: "noul", instructions: "Is S09_f0 present?" },
+        S09_f2: { type: "noul", instructions: "Is S09_f2 present?" },
+      },
     });
+  }, 10_000);
+
+  it.each([
+    [401, OutageReason.KeyRefused, 1],
+    [403, OutageReason.KeyRefused, 1],
+    [429, OutageReason.AllowanceUsedUp, 2],
+    [500, OutageReason.NoAnswer, 2],
+  ])("names the outage of a status %s: %s, after %s request(s)", async (status, reason, requests) => {
+    const client = new DecisionModelAdapter({ key: "sk-secret", model: "jev-1.16", endpoint: DEFAULTS.endpoint, fetch: async () => new Response("no", { status }) });
+
+    await expect(client.ask("s", [questionNamed("a")])).rejects.toMatchObject({ reason, cause: status });
+    expect(client.requests).toBe(requests);
   }, 10_000);
 
   it("fails without retrying on another 4xx and never leaks the key", async () => {
@@ -156,7 +158,8 @@ describe("decision client", () => {
 
     const client = new DecisionModelAdapter({
       key: "sk-secret",
-      model: "gpt-6-luna",
+      model: "jev-1.16",
+      endpoint: DEFAULTS.endpoint,
       fetch: fetchFake,
     });
 
@@ -332,14 +335,17 @@ it.each([
   }
 });
 
-it("surfaces a malformed decision response as an audit exception", async () => {
+it("keeps the outage of a malformed decision response as the cause of the audit exception", async () => {
   const client = new DecisionModelAdapter({
     key: "fixture",
-    model: "gpt-6-luna",
-    fetch: async () => Response.json({ answers: {} }),
+    model: "jev-1.16",
+    endpoint: DEFAULTS.endpoint,
+    fetch: async () => Response.json({ answers: [] }),
   });
 
   const repository = repositoryWith(new AuditAdapter(client.ask.bind(client), () => null));
 
-  await expect(repository.askQuestions("state", [questionNamed("order")])).rejects.toBeInstanceOf(AuditException);
+  await expect(repository.askQuestions("state", [questionNamed("order")])).rejects.toMatchObject({
+    name: AuditException.name, cause: { reason: OutageReason.NoAnswer },
+  });
 });

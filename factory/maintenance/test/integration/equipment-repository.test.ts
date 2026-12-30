@@ -1,13 +1,15 @@
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import { FindSuspectProceduresUseCase } from "../../application/use-cases/find-suspect-procedures.use-case.ts";
 import { MaintainEquipmentUseCase } from "../../application/use-cases/maintain-equipment.use-case.ts";
+import { EquipmentEntity } from "../../domain/entities/equipment.entity.ts";
 import { MaintenanceKind } from "../../domain/schemas/maintenance-item.schema.ts";
+import { EquipmentInspectionService } from "../../domain/services/equipment-inspection.service.ts";
 import { EquipmentInstallationService } from "../../domain/services/equipment-installation.service.ts";
 import type { EquipmentAuthority } from "../../infrastructure/adapter-interfaces/equipment.adapter-interface.ts";
 import { EquipmentAdapter } from "../../infrastructure/adapters/equipment.adapter.ts";
@@ -78,6 +80,9 @@ function repository(overrides: Partial<EquipmentAuthority> = {}) {
     environment: () => ({}),
     hasModulePackages: async () => false,
     hasGithubArtifacts: async () => false,
+    listDecisionVariables: async () => [],
+    originalCheckout: () => undefined,
+    copyFile: () => {},
     nodeVersion: "22.22.3",
     loadEnv: (_root, env) => env,
     run: (command, args, cwd) =>
@@ -124,6 +129,9 @@ it.each([
     environment: () => ({}),
     hasModulePackages: async () => false,
     hasGithubArtifacts: async () => false,
+    listDecisionVariables: async () => [],
+    originalCheckout: () => undefined,
+    copyFile: () => {},
     nodeVersion: "22.22.3",
     loadEnv: (_root, env) => env,
     run: () => ({ status: 0, stdout: "", stderr: "" }),
@@ -287,4 +295,61 @@ it("reads the rule conformance the command reports", async () => {
   const record = { rule: "code-breathes", change: "added", files: ["src/a.ts"] };
 
   expect(await repository({ readRules: async () => [record] }).inferRuleConformance(root)).toEqual([record]);
+});
+
+/** The adapter as the command composes it: a real git and file system, over products that read their key from `variable`. */
+const composed = (variable = "OPEN_CODE_API_KEY") => new EquipmentRepositoryImplementation(EquipmentAdapter.forProject({
+  legacyProducts: async () => [],
+  readProjectConfig: async () => undefined,
+  projectProducts: async () => ["api", "web"].map((name) => ({
+    name, config: { platform: { name: "node" }, modulePackages: false, review: { keyVariable: variable } },
+  })),
+}, () => new Map()));
+
+it.each([
+  ["OPEN_CODE_API_KEY", "in .env", "OPEN_CODE_API_KEY=made-up\n", {}, { held: true, retiredHeld: false }],
+  ["OPEN_CODE_API_KEY", "in the environment", undefined, { OPEN_CODE_API_KEY: "made-up" }, { held: true, retiredHeld: false }],
+  ["OPEN_CODE_API_KEY", "nowhere", undefined, {}, { held: false, retiredHeld: false }],
+  ["OPEN_CODE_API_KEY", "nowhere, beside the retired one", "OPENAI_API_KEY=made-up\n", {}, { held: false, retiredHeld: true }],
+  ["OPENAI_API_KEY", "in .env, under the retired name", "OPENAI_API_KEY=made-up\n", {}, { held: true, retiredHeld: true }],
+])("reads the key of the decision model, %s, once for its products, %s", async (variable, _place, file, env, expected) => {
+  seedEquipment();
+  if (file) write(".env", file);
+  const equipment = EquipmentEntity.from(composed().findEquipment(root)!);
+  const { decisionKeys } = await composed(variable).readNotes(root, equipment, env);
+
+  expect(decisionKeys).toEqual([{ variable, ...expected }]);
+});
+
+it.each([
+  ["a worktree", undefined, "MADE_UP=original\n", "missing", "MADE_UP=original\n"],
+  ["a worktree", "MADE_UP=own\n", "MADE_UP=original\n", "not reported", "MADE_UP=own\n"],
+  ["a worktree", undefined, undefined, "not reported", undefined],
+  ["the original checkout", undefined, undefined, "not reported", undefined],
+])("brings the environment file into %s that holds %j while the original checkout holds %j: %s", async (checkout, own, original, report, left) => {
+  seedEquipment();
+  const git = (...args: string[]) => expect(pnpm("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], root).status).toBe(0);
+  git("init", "-q");
+  git("add", ".");
+  git("commit", "-qm", "seed");
+  const linked = mkdtempSync(join(tmpdir(), "equipment-worktree-"));
+  const tree = checkout === "a worktree" ? join(linked, "checkout") : root;
+  if (tree !== root) git("worktree", "add", "-q", tree);
+  if (original) writeFileSync(join(root, ".env"), original, { mode: 0o600 });
+  if (own) writeFileSync(join(tree, ".env"), own);
+
+  try {
+    const records = composed();
+    const equipment = EquipmentEntity.from(records.findEquipment(tree)!);
+
+    const finding = new EquipmentInspectionService().findings(equipment, await records.inspectEquipment(tree, equipment))
+      .find(({ requirement }) => requirement === "the environment file of a worktree");
+
+    expect(finding?.kind ?? "not reported").toBe(report);
+    if (finding) records.repairEquipment(tree, equipment, finding.repair!);
+    expect(existsSync(join(tree, ".env")) ? readFileSync(join(tree, ".env"), "utf8") : undefined).toBe(left);
+    if (finding) expect(statSync(join(tree, ".env")).mode & 0o777).toBe(0o600);
+  } finally {
+    rmSync(linked, { recursive: true, force: true });
+  }
 });

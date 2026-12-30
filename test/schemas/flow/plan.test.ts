@@ -118,6 +118,7 @@ describe("Rule: Each session works its change in a worktree of its own", () => {
     expect(instruction).toContain("Never switch the branch of a checkout another session may be using");
     expect(instruction).toContain("`pnpm exec factory equipment inspect --fix`");
     expect(instruction).toContain("`~/.worktrees/<repo>/<branch>`");
+    expect(instruction).toContain("the `.env` of the original checkout");
     expect(instruction).toContain("never beside the original checkout or inside it");
     expect(instruction).toContain("`git worktree remove`");
   });

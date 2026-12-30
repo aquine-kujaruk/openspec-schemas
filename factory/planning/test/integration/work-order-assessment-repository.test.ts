@@ -7,8 +7,10 @@ import { DecisionJudgeAdapter } from "../../infrastructure/adapters/decision-jud
 import { LinkedPlanAdapter } from "../../infrastructure/adapters/linked-plan.adapter.ts";
 import type { IssueResponse } from "../../infrastructure/adapter-interfaces/github-issues.adapter-interface.ts";
 import { ChangeIssuesValueObject } from "../../domain/value-objects/change-issues.value-object.ts";
+import { OutageReason } from "../../../shared/domain/exceptions/decision-model.exceptions.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
+import { startDecisionModel } from "../../../shared/test/integration/decision-model.fixture.ts";
 
 it("keeps cached judgements in temporary factory state", () => {
   const root = mkdtempSync(join(tmpdir(), "work-order-assessment-"));
@@ -19,7 +21,7 @@ it("keeps cached judgements in temporary factory state", () => {
     new OpenSpecAdapter(root),
     new DecisionJudgeAdapter({
       environment: () => ({}),
-      reviewOf: async () => ({ keyVariable: "TEST_KEY", model: "test-model" }),
+      reviewOf: async () => ({ keyVariable: "TEST_KEY", model: "test-model", endpoint: "http://127.0.0.1:9/" }),
     }),
     new LinkedPlanAdapter(async () => null),
   );
@@ -67,7 +69,7 @@ it("finds the links of a change in the folder, in its archive and then in GitHub
     },
   }));
 
-  const judges = new DecisionJudgeAdapter({ environment: () => ({}), reviewOf: async () => ({ keyVariable: "TEST_KEY", model: "test-model" }) });
+  const judges = new DecisionJudgeAdapter({ environment: () => ({}), reviewOf: async () => ({ keyVariable: "TEST_KEY", model: "test-model", endpoint: "http://127.0.0.1:9/" }) });
   const repository = new WorkOrderAssessmentRepositoryImplementation(new OpenSpecAdapter(root), judges, links);
 
   try {
@@ -82,5 +84,38 @@ it("finds the links of a change in the folder, in its archive and then in GitHub
     expect(await repository.findLinks(root, "missing")).toBeNull();
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+it.each([
+  ["whose key is not set names the variable it lacks", undefined, { model: "test-model", lacking: "TEST_KEY" }],
+  ["whose key is set answers", "a-test-key", { model: "test-model", variable: "TEST_KEY" }],
+  ["that refuses its key says so", "refused", { model: "test-model", variable: "TEST_KEY" }],
+])("finds a judge %s", async (_judge, key, expected) => {
+  const decisionModel = await startDecisionModel();
+
+  const repository = new WorkOrderAssessmentRepositoryImplementation(
+    new OpenSpecAdapter("/"),
+    new DecisionJudgeAdapter({
+      environment: () => ({ TEST_KEY: key }),
+      reviewOf: async () => ({ keyVariable: "TEST_KEY", model: "test-model", endpoint: decisionModel.endpoint }),
+    }),
+    new LinkedPlanAdapter(async () => null),
+  );
+
+  try {
+    const judge = await repository.getJudge("/");
+    expect(judge).toMatchObject(expected);
+
+    if ("lacking" in judge) return;
+
+    const answer = judge.ask({ block: "one-step", state: "task", instructions: "Check the task" });
+
+    if (key === "refused") await expect(answer).rejects.toMatchObject({ reason: OutageReason.KeyRefused });
+    else expect(await answer).toBe(0.95);
+
+    expect(decisionModel.asked()).toBe(1);
+  } finally {
+    await decisionModel.stop();
   }
 });
