@@ -1,81 +1,109 @@
 {
   "S01/business-condition": [
     {
+      "score": 0.96,
       "model": "gpt-6-luna",
       "question": "2ec20fe1c067dfaa0b21c6aae9d84675439800a9c0acd167d8124f2fa4ed53a7",
       "case": "fe7bfd77fceef476bf3edd3798f8436e95ac5658a290b1e6ca7ad50de2cbaeb1",
-      "score": 0.96,
       "date": "2026-11-18T12:23:00.630Z"
+    },
+    {
+      "score": 0.95,
+      "model": "jev-1.16",
+      "question": "2ec20fe1c067dfaa0b21c6aae9d84675439800a9c0acd167d8124f2fa4ed53a7",
+      "case": "fe7bfd77fceef476bf3edd3798f8436e95ac5658a290b1e6ca7ad50de2cbaeb1",
+      "date": "2026-12-30T20:31:18.382Z"
     }
   ],
   "S01/reference": [
     {
+      "score": 0,
       "model": "gpt-6-luna",
       "question": "2ec20fe1c067dfaa0b21c6aae9d84675439800a9c0acd167d8124f2fa4ed53a7",
       "case": "709fdcfb24e67132384f314969af9585fe75528fb73d30331d3529b92672ce00",
-      "score": 0,
       "date": "2026-11-18T12:23:00.971Z"
+    },
+    {
+      "score": 0.06,
+      "model": "jev-1.16",
+      "question": "2ec20fe1c067dfaa0b21c6aae9d84675439800a9c0acd167d8124f2fa4ed53a7",
+      "case": "709fdcfb24e67132384f314969af9585fe75528fb73d30331d3529b92672ce00",
+      "date": "2026-12-30T20:31:18.780Z"
     }
   ],
   "S02/cached-record-copy": [
     {
+      "score": 1,
       "model": "gpt-6-luna",
       "question": "e7779ba74b819a29f0fe551d92f3d205cefa6d6c79aa210c72825e05ccd75ce3",
       "case": "809432129a4c975aed86e914ca7cc5c5a919537aa97d0669855a7f00691aebcf",
-      "score": 1,
       "date": "2026-11-18T12:23:01.300Z"
+    },
+    {
+      "score": 0.98,
+      "model": "jev-1.16",
+      "question": "e7779ba74b819a29f0fe551d92f3d205cefa6d6c79aa210c72825e05ccd75ce3",
+      "case": "809432129a4c975aed86e914ca7cc5c5a919537aa97d0669855a7f00691aebcf",
+      "date": "2026-12-30T20:31:19.111Z"
     }
   ],
   "S02/reference": [
     {
+      "score": 0.01,
       "model": "gpt-6-luna",
       "question": "e7779ba74b819a29f0fe551d92f3d205cefa6d6c79aa210c72825e05ccd75ce3",
       "case": "f58d2c35783a58641afadaab0aad16f700680f7f1a5fd11517227520ecc91a59",
-      "score": 0.01,
       "date": "2026-11-18T12:23:01.625Z"
+    },
+    {
+      "score": 0.06,
+      "model": "jev-1.16",
+      "question": "e7779ba74b819a29f0fe551d92f3d205cefa6d6c79aa210c72825e05ccd75ce3",
+      "case": "f58d2c35783a58641afadaab0aad16f700680f7f1a5fd11517227520ecc91a59",
+      "date": "2026-12-30T20:31:19.413Z"
     }
   ],
   "S03/excess-view-state": [
     {
+      "score": 0.77,
       "model": "gpt-6-luna",
       "question": "a8fdb675c4c4b2283f11a0dac3f743d07cb08f23833c9879b2541f0f695c0d4d",
       "case": "bae007ecb39ace9393d50c17fdcf29b5f57c076fdce1bc4bdf5105f74be278c8",
-      "score": 0.77,
       "date": "2026-11-18T12:23:02.123Z"
     },
     {
+      "score": 0.77,
       "model": "gpt-6-luna",
       "question": "a8fdb675c4c4b2283f11a0dac3f743d07cb08f23833c9879b2541f0f695c0d4d",
       "case": "bae007ecb39ace9393d50c17fdcf29b5f57c076fdce1bc4bdf5105f74be278c8",
-      "score": 0.77,
       "date": "2026-11-18T12:23:02.495Z"
     },
     {
+      "score": 0,
       "model": "gpt-6-luna",
       "question": "a8fdb675c4c4b2283f11a0dac3f743d07cb08f23833c9879b2541f0f695c0d4d",
       "case": "caf2f1c724da4dfbf34820427b82c449725018a7d8f0d613dc7499694262a9ab",
-      "score": 0,
       "date": "2026-11-18T12:39:48.737Z"
     },
     {
+      "score": 0,
       "model": "gpt-6-luna",
       "question": "a8fdb675c4c4b2283f11a0dac3f743d07cb08f23833c9879b2541f0f695c0d4d",
       "case": "caf2f1c724da4dfbf34820427b82c449725018a7d8f0d613dc7499694262a9ab",
-      "score": 0,
       "date": "2026-11-18T12:39:49.171Z"
     },
     {
+      "score": 0.84,
       "model": "gpt-6-luna",
       "question": "a8fdb675c4c4b2283f11a0dac3f743d07cb08f23833c9879b2541f0f695c0d4d",
       "case": "7cfaa02ca0241c109e1bc65b891bbe6186b5357e59eb3615f4160d8da5348a37",
-      "score": 0.84,
       "date": "2026-11-18T12:42:04.017Z"
     },
     {
+      "score": 1,
       "model": "gpt-6-luna",
       "question": "d2cfc709270d70f1ebc15fdfa962541d4b26ae462c66e520f48a81cb846747a0",
       "case": "7cfaa02ca0241c109e1bc65b891bbe6186b5357e59eb3615f4160d8da5348a37",
-      "score": 1,
       "date": "2026-11-18T12:58:18.174Z",
       "baseline": {
         "decidedBy": "person",
@@ -83,122 +111,178 @@
       }
     },
     {
+      "score": 1,
       "model": "gpt-6-luna",
       "question": "d2cfc709270d70f1ebc15fdfa962541d4b26ae462c66e520f48a81cb846747a0",
       "case": "7cfaa02ca0241c109e1bc65b891bbe6186b5357e59eb3615f4160d8da5348a37",
-      "score": 1,
       "date": "2026-11-18T12:58:18.512Z"
     },
     {
+      "score": 1,
       "model": "gpt-6-luna",
       "question": "42ea21182b5e614d4ae3e553797c5b92cce2e44d338a640eab7171c2b5eb1d49",
       "case": "7cfaa02ca0241c109e1bc65b891bbe6186b5357e59eb3615f4160d8da5348a37",
-      "score": 1,
       "date": "2026-12-02T10:36:16.321Z"
     },
     {
+      "score": 1,
       "model": "gpt-6-luna",
       "question": "6485de6741dc3171a3d918a61ff85dae6263e4b0c0c985ef89fa9c7c236d56f4",
       "case": "7cfaa02ca0241c109e1bc65b891bbe6186b5357e59eb3615f4160d8da5348a37",
-      "score": 1,
       "date": "2026-12-02T10:43:38.233Z"
+    },
+    {
+      "score": 0.99,
+      "model": "jev-1.16",
+      "question": "6485de6741dc3171a3d918a61ff85dae6263e4b0c0c985ef89fa9c7c236d56f4",
+      "case": "7cfaa02ca0241c109e1bc65b891bbe6186b5357e59eb3615f4160d8da5348a37",
+      "date": "2026-12-30T20:31:19.803Z"
     }
   ],
   "S03/reference": [
     {
+      "score": 0,
       "model": "gpt-6-luna",
       "question": "a8fdb675c4c4b2283f11a0dac3f743d07cb08f23833c9879b2541f0f695c0d4d",
       "case": "6bb4141069c08b3bf70e7bd01ac3af31bb42838ec66d3664684293f6fe3648cc",
-      "score": 0,
       "date": "2026-11-18T12:23:02.656Z"
     },
     {
+      "score": 0,
       "model": "gpt-6-luna",
       "question": "d2cfc709270d70f1ebc15fdfa962541d4b26ae462c66e520f48a81cb846747a0",
       "case": "6bb4141069c08b3bf70e7bd01ac3af31bb42838ec66d3664684293f6fe3648cc",
-      "score": 0,
       "date": "2026-11-18T12:58:18.818Z"
     },
     {
+      "score": 0,
       "model": "gpt-6-luna",
       "question": "42ea21182b5e614d4ae3e553797c5b92cce2e44d338a640eab7171c2b5eb1d49",
       "case": "6bb4141069c08b3bf70e7bd01ac3af31bb42838ec66d3664684293f6fe3648cc",
-      "score": 0,
       "date": "2026-12-02T10:36:18.407Z"
     },
     {
+      "score": 0.01,
       "model": "gpt-6-luna",
       "question": "6485de6741dc3171a3d918a61ff85dae6263e4b0c0c985ef89fa9c7c236d56f4",
       "case": "6bb4141069c08b3bf70e7bd01ac3af31bb42838ec66d3664684293f6fe3648cc",
-      "score": 0.01,
       "date": "2026-12-02T10:43:42.940Z"
+    },
+    {
+      "score": 0.05,
+      "model": "jev-1.16",
+      "question": "6485de6741dc3171a3d918a61ff85dae6263e4b0c0c985ef89fa9c7c236d56f4",
+      "case": "6bb4141069c08b3bf70e7bd01ac3af31bb42838ec66d3664684293f6fe3648cc",
+      "date": "2026-12-30T20:31:20.213Z"
     }
   ],
   "S03/inline-view-comparison": [
     {
+      "score": 1,
       "model": "gpt-6-luna",
       "question": "6485de6741dc3171a3d918a61ff85dae6263e4b0c0c985ef89fa9c7c236d56f4",
       "case": "a5737a031cc3c5fac2fb780078a0c163a3f14124786019b6eb09bcd43702ee83",
-      "score": 1,
       "date": "2026-12-02T10:43:47.440Z"
+    },
+    {
+      "score": 0.99,
+      "model": "jev-1.16",
+      "question": "6485de6741dc3171a3d918a61ff85dae6263e4b0c0c985ef89fa9c7c236d56f4",
+      "case": "a5737a031cc3c5fac2fb780078a0c163a3f14124786019b6eb09bcd43702ee83",
+      "date": "2026-12-30T20:31:20.540Z"
     }
   ],
   "S04/copied-range": [
     {
+      "score": 0.99,
       "model": "gpt-6-luna",
       "question": "c4d2192725e133bdf987f8bbdb69b6f8c34316d6b003bbeba5cd4198b3e0fcad",
       "case": "340da93b3b7b4f06cccf42db47d54126beaf223157f9d92c188f0d2e43c6d597",
-      "score": 0.99,
       "date": "2026-11-18T12:23:03.024Z"
+    },
+    {
+      "score": 0.99,
+      "model": "jev-1.16",
+      "question": "c4d2192725e133bdf987f8bbdb69b6f8c34316d6b003bbeba5cd4198b3e0fcad",
+      "case": "340da93b3b7b4f06cccf42db47d54126beaf223157f9d92c188f0d2e43c6d597",
+      "date": "2026-12-30T20:31:20.860Z"
     }
   ],
   "S04/reference": [
     {
+      "score": 0.01,
       "model": "gpt-6-luna",
       "question": "c4d2192725e133bdf987f8bbdb69b6f8c34316d6b003bbeba5cd4198b3e0fcad",
       "case": "96c2c3dd218a5fc9f71b835c7b7aa53d285c22f3a253aa1233bc9829996c8abc",
-      "score": 0.01,
       "date": "2026-11-18T12:23:03.298Z"
+    },
+    {
+      "score": 0.16,
+      "model": "jev-1.16",
+      "question": "c4d2192725e133bdf987f8bbdb69b6f8c34316d6b003bbeba5cd4198b3e0fcad",
+      "case": "96c2c3dd218a5fc9f71b835c7b7aa53d285c22f3a253aa1233bc9829996c8abc",
+      "date": "2026-12-30T20:31:21.208Z"
+    },
+    {
+      "score": 0.22,
+      "model": "jev-1.16",
+      "question": "c4d2192725e133bdf987f8bbdb69b6f8c34316d6b003bbeba5cd4198b3e0fcad",
+      "case": "96c2c3dd218a5fc9f71b835c7b7aa53d285c22f3a253aa1233bc9829996c8abc",
+      "date": "2026-12-30T20:31:21.516Z"
     }
   ],
   "S21/raw-query-result": [
     {
+      "score": 0.91,
       "model": "gpt-6-luna",
       "question": "43b45ca40c14d9ecfb9451da185cf025f76171d40712217753a3286b6d89b36e",
       "case": "5a049cdfeb6c4b377fef073a93b70b17beafe7b286be6db8c0da2324725f3af6",
-      "score": 0.91,
       "date": "2026-11-18T12:23:03.602Z"
+    },
+    {
+      "score": 0.93,
+      "model": "jev-1.16",
+      "question": "43b45ca40c14d9ecfb9451da185cf025f76171d40712217753a3286b6d89b36e",
+      "case": "5a049cdfeb6c4b377fef073a93b70b17beafe7b286be6db8c0da2324725f3af6",
+      "date": "2026-12-30T20:31:21.878Z"
     }
   ],
   "S21/reference": [
     {
+      "score": 0,
       "model": "gpt-6-luna",
       "question": "43b45ca40c14d9ecfb9451da185cf025f76171d40712217753a3286b6d89b36e",
       "case": "3f53dbfa4f3fd58fbcd75442ddd22e4cfadc6a0f8f1a08a2760322db72c7f7ea",
-      "score": 0,
       "date": "2026-11-18T12:23:03.894Z"
+    },
+    {
+      "score": 0.02,
+      "model": "jev-1.16",
+      "question": "43b45ca40c14d9ecfb9451da185cf025f76171d40712217753a3286b6d89b36e",
+      "case": "3f53dbfa4f3fd58fbcd75442ddd22e4cfadc6a0f8f1a08a2760322db72c7f7ea",
+      "date": "2026-12-30T20:31:22.224Z"
     }
   ],
   "S22/rebuilt-money-format": [
     {
+      "score": 0.01,
       "model": "gpt-6-luna",
       "question": "3fb39db4c9afc1d81e39d41a59cac31bc1425718fc0ceac08c5ae7bea4b0a847",
       "case": "b3055945571ac376537d1c79aa5b3f10555d58a6e6579a15bc93a606b4dc6bab",
-      "score": 0.01,
       "date": "2026-11-18T12:23:04.155Z"
     },
     {
+      "score": 0.01,
       "model": "gpt-6-luna",
       "question": "3fb39db4c9afc1d81e39d41a59cac31bc1425718fc0ceac08c5ae7bea4b0a847",
       "case": "b3055945571ac376537d1c79aa5b3f10555d58a6e6579a15bc93a606b4dc6bab",
-      "score": 0.01,
       "date": "2026-11-18T12:23:04.500Z"
     },
     {
+      "score": 0.96,
       "model": "gpt-6-luna",
       "question": "3fb39db4c9afc1d81e39d41a59cac31bc1425718fc0ceac08c5ae7bea4b0a847",
       "case": "b1676a2dd276e4e1381082675b2067b34dc970fd2ab4204bb330f8623f6f714f",
-      "score": 0.96,
       "date": "2026-11-18T12:39:49.558Z",
       "baseline": {
         "decidedBy": "person",
@@ -206,20 +290,34 @@
       }
     },
     {
+      "score": 0.96,
       "model": "gpt-6-luna",
       "question": "3fb39db4c9afc1d81e39d41a59cac31bc1425718fc0ceac08c5ae7bea4b0a847",
       "case": "b1676a2dd276e4e1381082675b2067b34dc970fd2ab4204bb330f8623f6f714f",
-      "score": 0.96,
       "date": "2026-11-18T12:39:49.911Z"
+    },
+    {
+      "score": 0.92,
+      "model": "jev-1.16",
+      "question": "3fb39db4c9afc1d81e39d41a59cac31bc1425718fc0ceac08c5ae7bea4b0a847",
+      "case": "b1676a2dd276e4e1381082675b2067b34dc970fd2ab4204bb330f8623f6f714f",
+      "date": "2026-12-30T20:31:22.533Z"
     }
   ],
   "S22/reference": [
     {
+      "score": 0,
       "model": "gpt-6-luna",
       "question": "3fb39db4c9afc1d81e39d41a59cac31bc1425718fc0ceac08c5ae7bea4b0a847",
       "case": "6fab118b3af9843adf9dfd9397693c488df0f0d57e5cd8ea8d9db453dd86e6ce",
-      "score": 0,
       "date": "2026-11-18T12:23:04.863Z"
+    },
+    {
+      "model": "jev-1.16",
+      "question": "3fb39db4c9afc1d81e39d41a59cac31bc1425718fc0ceac08c5ae7bea4b0a847",
+      "case": "6fab118b3af9843adf9dfd9397693c488df0f0d57e5cd8ea8d9db453dd86e6ce",
+      "score": 0.1,
+      "date": "2026-12-30T20:31:22.874Z"
     }
   ]
 }
