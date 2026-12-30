@@ -1,3 +1,0 @@
-interface:
-  display_name: "Gherkin Craft"
-  short_description: "Write use-case Gherkin that feat2test turns into tests"
