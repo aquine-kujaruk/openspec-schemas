@@ -28,30 +28,6 @@ Run in a project's root, the installer SHALL install the package it is asked for
   | frontend | 0.12.0 | 0.12.0, 0.13.0  | 0.12.0    | 0      |
   | backend  | 0.10.0 | 0.12.0, 0.13.0  | none      | 1      |
 
-### Requirement: The installer installs for the agents asked
-
-`@by:agent` [`@origin:2026-11-17-publish-from-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/136)
-
-The installer SHALL install the package for the agents it is asked for, and for every agent the package names when it is asked for none. It SHALL pin the command whichever of them it installed for. When it is asked for an agent the package does not name, it SHALL install nothing and SHALL exit with status 1, naming the agents the package names.
-
-#### Scenario Outline: installing for `<asked>` installs for `<agents>`
-
-- **GIVEN** the releases `<released>` are published <!-- releasesPublished -->
-- **WHEN** the package `<package>` is installed for the agents `<asked>` <!-- installPackageForAgents -->
-- **THEN** the package is installed for the agents `<agents>` <!-- packageInstalledForAgents -->
-- **AND** the project depends on the command at `<installed>` <!-- projectDependsOnCommand -->
-- **AND** the installer exits with status `<status>` <!-- installerExitStatus -->
-
-##### Examples:
-
-  | released | package | asked         | agents        | installed | status |
-  | -------- | ------- | ------------- | ------------- | --------- | ------ |
-  | 0.12.0   | backend | none          | claude, codex | 0.12.0  | 0      |
-  | 0.12.0   | backend | claude        | claude        | 0.12.0  | 0      |
-  | 0.12.0   | backend | codex         | codex         | 0.12.0  | 0      |
-  | 0.12.0   | backend | claude, codex | claude, codex | 0.12.0  | 0      |
-  | 0.12.0   | backend | cursor        | none          | none    | 1      |
-
 ### Requirement: The installer names what the machine lacks and installs only the package manager
 
 `@by:agent` [`@origin:2026-11-17-publish-from-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/136)
@@ -76,3 +52,25 @@ Before it installs anything, the installer SHALL check the machine. When the age
   | 0.12.0   | backend | latest | Node 22.18                | Node 22.18 | as it was           | 1      |
   | 0.12.0   | backend | latest | pnpm                      | pnpm       | as it was           | 1      |
   | 0.12.0   | backend | latest | git                       | git        | as it was           | 1      |
+
+### Requirement: The installer installs for Claude Code
+
+From the plan [2026-12-30-only-claude](https://github.com/aquine-kujaruk/openspec-schemas/issues/558). <!-- @origin:2026-12-30-only-claude @by:person -->
+
+The installer SHALL install the package for Claude Code and SHALL pin the command from the place Claude Code reads its skills. It SHALL offer no choice of agent: asked for one, it SHALL install nothing and SHALL exit with status 1, saying that it does not know the option.
+
+#### Scenario Outline: installing `<package>` with `<option>` installs for `<agents>`
+
+- **GIVEN** the releases `<released>` are published <!-- releasesPublished -->
+- **WHEN** the package `<package>` is installed with the option `<option>` <!-- installPackageWithOption -->
+- **THEN** the package is installed for the agents `<agents>` <!-- packageInstalledForAgents -->
+- **AND** the project depends on the command at `<installed>` <!-- projectDependsOnCommand -->
+- **AND** the installer exits with status `<status>` <!-- installerExitStatus -->
+
+##### Examples:
+
+  | released | package | option          | agents | installed | status |
+  | -------- | ------- | --------------- | ------ | --------- | ------ |
+  | 0.12.0   | backend | none            | claude | 0.12.0    | 0      |
+  | 0.12.0   | backend | --agents codex  | none   | none      | 1      |
+  | 0.12.0   | backend | --agents claude | none   | none      | 1      |
