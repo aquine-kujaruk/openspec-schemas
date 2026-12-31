@@ -67,6 +67,13 @@ describe("the final inspection repository", () => {
 
       expect((await inspections.changedPaths())?.sort()).toEqual(["base.ts", "branch.ts", "renamed.ts", "untracked.ts"]);
       expect((await inspections.knownPaths())?.sort()).toEqual(["base.ts", "branch.ts", "renamed.ts"]);
+
+      // A clone of the branch: `main` is only the one of its remote.
+      git("update-ref", "refs/remotes/origin/main", "main");
+      git("branch", "--quiet", "-D", "main");
+      expect((await inspections.changedPaths())?.sort()).toEqual(["base.ts", "branch.ts", "renamed.ts", "untracked.ts"]);
+      git("update-ref", "-d", "refs/remotes/origin/main");
+      expect(await inspections.changedPaths()).toBeUndefined();
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

@@ -488,7 +488,7 @@ export class InspectionController extends BaseController {
         ...(reading.note?.split("\n").map((line) => `  ${line}`) ?? []),
       ]),
       ...(data.evidence ? [`- evidence: ${data.evidence}`] : []),
-      ...(data.checkpoints.some(({ mayRun, open }) => mayRun && open) ? ["run the pending ones with the workflow `factory-verify`"] : []),
+      ...(data.checkpoints.some((reading) => reading.mayRun && (reading.open || this.unjudgedIn(reading))) ? ["run the pending ones with the workflow `factory-verify`"] : []),
     ];
   }
 
@@ -498,7 +498,13 @@ export class InspectionController extends BaseController {
     return `${state}${said.length ? ` (${said.join(", ")})` : ""}`;
   }
 
-  private static detailsOf({ name, kind, state, waitsFor, moved, open, standing, families }: CheckpointReadingParams, { checkpoints, raised, proof: { scenarios } }: VerdictParams): string[] {
+  private static unjudgedIn({ findings }: CheckpointReadingParams): number {
+    return findings.filter(({ verdict }) => verdict === "not judged").length;
+  }
+
+  private static detailsOf(reading: CheckpointReadingParams, { checkpoints, raised, proof: { scenarios } }: VerdictParams): string[] {
+    const { name, kind, state, waitsFor, moved, open, standing, families } = reading;
+    const unjudged = this.unjudgedIn(reading);
     const isOfIt = (finding: string) => [name, ...families].includes(finding.replace(/-\d+$/, "")) || finding === name;
     const raisedOn = raised.filter(({ findings }) => findings.some(({ finding }) => isOfIt(finding))).map(({ names }) => names);
     const awaited = waitsFor.filter((other) => checkpoints.some((reading) => reading.name === other && reading.state !== "passed"));
@@ -508,6 +514,7 @@ export class InspectionController extends BaseController {
       ...(state === "waiting" ? [`for ${awaited.join(", ")}`] : []),
       ...(state !== "passed" && moved.length ? [`changed since: ${moved.join(", ")}`] : []),
       ...(open ? [`${open} cells in ${families.length} families`] : []),
+      ...(unjudged ? [`${unjudged} finding(s) not judged`] : []),
       ...(standing ? [`${standing} finding(s) stand`] : []),
       ...(raisedOn.length ? [`raised on ${[...new Set(raisedOn)].join(", ")}`] : []),
     ];

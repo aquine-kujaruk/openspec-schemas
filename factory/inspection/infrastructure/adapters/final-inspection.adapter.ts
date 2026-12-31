@@ -24,8 +24,9 @@ export type InspectionResources = {
 /** What git lists since the branch left its base; undefined where there is none, or git refuses. */
 const listedSinceBase = (root: string, listings: (base: string) => string[][]): string[] | undefined => {
   const git = (args: string[]) => capture("git", args, { cwd: root });
-  const base = git(["merge-base", "HEAD", "main"]);
-  if (base.status !== 0) return undefined;
+  // A clone made on the branch of a change has only the `main` of its remote.
+  const base = ["main", "origin/main"].map((name) => git(["merge-base", "HEAD", name])).find(({ status }) => status === 0);
+  if (!base) return undefined;
   const results = listings(base.stdout.trim()).map(git);
   if (results.some(({ status }) => status !== 0)) return undefined;
 
