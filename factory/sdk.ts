@@ -9,6 +9,7 @@ export type { CheckpointDeclaration } from "./shared/domain/schemas/line-types.s
 export type { ClassDeclParams } from "./inspection/domain/schemas/source-shape.schema.ts";
 export type { CoreDefinition } from "./shared/domain/schemas/line-types.schema.ts";
 export type { FactoryConfig } from "./shared/domain/schemas/line-types.schema.ts";
+export type { FamilyDeclaration } from "./shared/domain/schemas/line-types.schema.ts";
 export type { FindingParams } from "./planning/domain/schemas/work-order-assessment.schema.ts";
 export type { JudgementRequestParams, JudgedParams } from "./planning/domain/schemas/work-order-assessment.schema.ts";
 export type { Findings } from "./inspection/infrastructure/adapter-interfaces/architecture-samples.adapter-interface.ts";
@@ -69,6 +70,7 @@ export const {
   vocabularyRules,
 } = ArchitectureStandardsService;
 
+export { askedOf, rubricRowsOf } from "./shared/domain/schemas/rubric-table.schema.ts";
 export { rubricWarnings } from "./inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
 export { PlantAdapter } from "./engineering/infrastructure/adapters/plant.adapter.ts";
 

@@ -313,6 +313,19 @@ it("reads the checkpoints the configuration declares and the variables they lack
   await expect(equipment.readCheckpoints(root)).rejects.toBeInstanceOf(MaintenanceException);
 });
 
+it.each([
+  { declares: "a checkpoint with a fault and a variable that is unset", listed: [{ name: "scan", keys: ["SCAN_TOKEN"] }], read: { faults: [{ checkpoint: "scan", fault: "it names no command", repair: "give it `run`" }], unset: [{ checkpoint: "scan", variable: "SCAN_TOKEN" }] } },
+  { declares: "none", listed: [], read: undefined },
+])("gives the setup what the checkpoints lack in a project that declares $declares", async ({ listed, read }) => {
+  seedEquipment();
+  const checkpointFaults = vi.fn(async () => read?.faults ?? []);
+  const equipment = repository({ listCheckpoints: async () => listed, environment: () => ({}), checkpointFaults });
+  const { checkpoints } = await equipment.inspectEquipment(root, EquipmentEntity.from(equipment.findEquipment(root)!));
+
+  expect(checkpoints).toEqual(read);
+  expect(checkpointFaults.mock.calls).toEqual(listed.length ? [[listed]] : []);
+});
+
 /** The adapter as the command composes it: a real git and file system, over products that read their key from `variable`. */
 const composed = (variable = "OPEN_CODE_API_KEY") => new EquipmentRepositoryImplementation(EquipmentAdapter.forProject({
   legacyProducts: async () => [],

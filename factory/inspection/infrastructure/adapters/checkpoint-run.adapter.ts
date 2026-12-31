@@ -19,7 +19,8 @@ const ENDINGS = ["SIGINT", "SIGTERM", "SIGHUP"] as const;
 
 const WORD = /(?:[^\s"']|"[^"]*"|'[^']*')+/g;
 const QUOTED = /"([^"]*)"|'([^']*)'/g;
-const WARNING = /^(\S+) p=(\d(?:\.\d+)?) (.+):(\d+)-\d+ — (.+)$/;
+/** A row, the file or the folder that breaks it and its title; the certainty and the lines only when the model answered it. */
+const WARNING = /^(\w[\w.-]*) (?:p=(\d(?:\.\d+)?) )?(.+?)(?::(\d+)-\d+)? — (.+)$/;
 const INCOMPLETE = /^incomplete: (.+)$/;
 
 /** The words of a command as a shell would part them; nothing else of a shell is understood. */
@@ -122,7 +123,7 @@ export class CheckpointRunAdapter implements CheckpointRunAdapterInterface {
   }
 
   private review({ name, rubrics }: AuditedProductResource): AuditRunResponse {
-    const { status, output } = this.start(this.root, ["line", "audit", ...(name ? ["--product", name] : [])], this.environment(), undefined, Infinity);
+    const { status, output } = this.start(this.root, ["line", "audit", "--changed", ...(name ? ["--product", name] : [])], this.environment(), undefined, Infinity);
     const printed = output.split("\n");
     const causes = printed.flatMap((line) => INCOMPLETE.exec(line)?.[1] ?? []);
 
@@ -130,7 +131,10 @@ export class CheckpointRunAdapter implements CheckpointRunAdapterInterface {
       const [, row, certainty, file, first, question] = WARNING.exec(line) ?? [];
       if (!row || !file || !question) return [];
 
-      return [{ row, question, rubric: CheckpointRunAdapter.rubricOf(row, rubrics), file, line: Number(first), certainty: Number(certainty) }];
+      return [{
+        row, question, rubric: CheckpointRunAdapter.rubricOf(row, rubrics), file,
+        ...(first ? { line: Number(first) } : {}), ...(certainty ? { certainty: Number(certainty) } : {}),
+      }];
     });
 
     return { complete: status === 0, causes: status === 0 || causes.length ? causes : [output], warnings };

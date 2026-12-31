@@ -1,8 +1,11 @@
 import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
 import { crossingProject } from "../../../factory/shared/test/integration/module-packages.fixture.ts";
-import { writeCrossingChange } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
+import { CHANGE, writeCrossingChange } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
+import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { branchFromMain, inspectorOf, verdictOf, writePaidInvoice } from "../support/checkpoint-commands.ts";
 import { EVERY_KIND } from "../support/every-kind-of-product.ts";
 
 const decisionModel = await startDecisionModel();
@@ -38,11 +41,18 @@ describe("a change that crosses products of every kind, through the command", ()
   }, 240_000);
 
   it("is verified by the walk of an app whose schema has no workstreams, and by none of its checks", () => {
+    const { clearAll } = inspectorOf((args, input) => new ProcessAdapter().self(project.root, args, environment, input), "check-order");
+    rmSync(join(project.root, CHANGE, "specs"), { recursive: true });
+    branchFromMain(project.root);
     writeCrossingChange(project, { products: ["api", "mobile"], done: true });
-    const { output } = run("work-order", "inspect", "check-order");
+    const { states, raised } = verdictOf(run);
 
-    expect(output).toContain("procedure local-walk in local: not executed");
-    expect(output).toMatch(/checks: failing in api\/app-domain(?!.*mobile)/);
-    expect(output).not.toContain("end-to-end run of mobile");
+    expect(states).toMatchObject({ certificates: "failed", walk: "waiting" });
+    expect(raised).toEqual(["api/app-domain", "local-walk"]);
+
+    writePaidInvoice(project, ["api"]);
+    expect(verdictOf(run).states).toMatchObject({ certificates: "passed", walk: "pending" });
+    expect(clearAll("walk")).toEqual({ status: 0, output: "taken: 1\nstill open: 0 cell(s)" });
+    expect(verdictOf(run).states).toMatchObject({ walk: "passed" });
   }, 240_000);
 });

@@ -191,7 +191,8 @@ export class FinalInspectionEntity {
 
   /** The zones a certification found failing, told apart by who answers for them: their workstream, or whoever owns the files a check of the whole product names. */
   failingZones(certification: StageCertificationParams): { failures: CheckFailureParams[]; whole: LineRunParams[] } {
-    const failed = FinalInspectionEntity.zonesOf(certification).filter(({ state, kinds }) => state === "failed" && !kinds.includes("e2e"));
+    // An end-to-end test that failed is told by itself; a run with none never started, and only its findings say why.
+    const failed = FinalInspectionEntity.zonesOf(certification).filter(({ state, kinds, failed: tests }) => state === "failed" && !(kinds.includes("e2e") && tests.length));
     const own = failed.filter(({ wholeChecks }) => !wholeChecks).map((zone) => ({ ...zone, workstream: this.workstreamOf(zone.subject) }));
 
     return {

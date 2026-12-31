@@ -169,6 +169,14 @@ describe("what a certification says of a built change", () => {
     expect(FinalInspectionEntity.endToEndOf(certificationOf(zones))).toEqual([{ test: "create-order", result: "failed", output: "create-order times out" }]);
   });
 
+  it("gives the reason of an end-to-end run that could not start, on its workstream, though no test failed", () => {
+    const zones = [reading({ subject: { product: "web", name: "react-framework" }, kinds: ["e2e"], findings: ["the end-to-end run could not start", "the project has no end-to-end tool"] })];
+
+    expect(inspectionOf("web/app-domain", "api/app-domain").failingZones(certificationOf([], { unowned: zones, certified: false }))).toEqual({
+      failures: [{ workstream: "web/react-framework", output: "the end-to-end run could not start\nthe project has no end-to-end tool" }], whole: [],
+    });
+  });
+
   it("is a failure of the change when a phase is left with no closing commit, though nothing fails", () => {
     expect(inspectionOf("app-domain").uncertified(certificationOf([]))).toEqual([]);
 

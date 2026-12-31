@@ -30,8 +30,8 @@ export class AuditLedgerEntity {
     );
   }
 
-  generateSummary(warnings: number, judged: number, selected: number, rubric: string, crossFile: string[], full = false): string[] {
-    const why = full
+  generateSummary(warnings: number, judged: number, selected: number, rubric: string, crossFile: string[], { full = false, changed = false } = {}): string[] {
+    const why = changed ? "changed by the branch" : full
       ? "a full review: every file judged"
       : this.pass.rubric && this.pass.rubric !== rubric ? "the rubric changed: every file judged again" : "touched since the last pass";
 

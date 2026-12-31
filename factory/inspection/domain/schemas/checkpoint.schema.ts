@@ -135,7 +135,8 @@ export const AuditRunSchema = z.object({
   complete: z.boolean(),
   /** A cause is the sentence of an outage, or why a review is incomplete. */
   causes: z.array(z.string()),
-  warnings: z.array(SeenSchema.extend({ row: z.string(), question: z.string(), rubric: z.string(), certainty: z.number() })),
+  /** One of the inventory is of a folder: the paths decide it and no model, so it has no line and no certainty. */
+  warnings: z.array(SeenSchema.partial({ line: true }).extend({ row: z.string(), question: z.string(), rubric: z.string(), certainty: z.number().optional() })),
 });
 
 export type AuditRunParams = z.infer<typeof AuditRunSchema>;

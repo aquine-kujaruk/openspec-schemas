@@ -22,5 +22,7 @@ export type PlantInspection = Pick<PlantModule,
 >;
 
 export type PlantDropRecords = PlantModule["dropRecords"];
+export type PlantChangedPaths = PlantModule["changedPaths"];
+export type PlantCheckpointFaults = PlantModule["checkpointFaults"];
 
 export type PlantRecordFeedback = PlantModule["recordFeedback"];

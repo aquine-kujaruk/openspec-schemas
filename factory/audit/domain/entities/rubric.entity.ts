@@ -1,4 +1,5 @@
 import type { CoreRoleParams } from "../../../shared/domain/schemas/line-types.schema.ts";
+import { rubricRowsOf } from "../../../shared/domain/schemas/rubric-table.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { AuditException } from "../exceptions/audit.exceptions.ts";
 import type { AuditFileParams, AuditRubricParams as AuditRubricResponse, AuditRowParams, CoreLayoutParams } from "../schemas/audit-material.schema.ts";
@@ -10,11 +11,7 @@ import { AuditLedgerEntity } from "./audit-ledger.entity.ts";
 
 type Row = AuditRowParams & Pick<RubricRowParams, "kind">;
 
-const CROSS_FILE = "across files";
-
 const VOCABULARY = /^Product vocabulary[^:]*:\s*(.*)$/m;
-
-const RUBRIC_HEADING = /^### Reviewer rubric/m;
 
 export class RubricEntity {
   readonly id!: string;
@@ -64,7 +61,8 @@ export class RubricEntity {
     ];
   }
 
-  missingEntities(paths: string[], layout: CoreLayoutParams): AuditFindingValueObject[] {
+  /** changed: the paths the branch changed; with them, only the contexts that hold one are told. */
+  missingEntities(paths: string[], layout: CoreLayoutParams, changed?: string[]): AuditFindingValueObject[] {
     const inventory = this.rows.filter((row) => row.verdict === "accepted" && row.kind === RubricRowKind.Inventory);
     if (!inventory.length || !layout.domainFolder || !layout.roles.entity) return [];
 
@@ -82,7 +80,9 @@ export class RubricEntity {
       contexts.set(context, contexts.get(context) === true || entity);
     }
 
-    return [...contexts].flatMap(([file, hasEntity]) => hasEntity ? [] : inventory.map(
+    const told = (context: string) => !changed || changed.some((path) => path.startsWith(`${context}/`));
+
+    return [...contexts].flatMap(([file, hasEntity]) => hasEntity || !told(file) ? [] : inventory.map(
       (row) => new AuditFindingValueObject({ file, row: row.id, title: row.title }),
     ));
   }
@@ -165,59 +165,23 @@ export class RubricEntity {
   private static parseRubric(
     markdown: string,
   ): { rows: Row[]; product: string[] } {
-    const start = markdown.search(RUBRIC_HEADING);
-    const section = start === -1 ? "" : markdown.slice(start);
-
     const product = [
-      ...(VOCABULARY.exec(section)?.[1] ?? "").matchAll(/`([^`]+)`/g),
+      ...(VOCABULARY.exec(markdown)?.[1] ?? "").matchAll(/`([^`]+)`/g),
     ].map((match) => match[1].toLowerCase());
 
-    const rows: Row[] = [];
+    const rows = rubricRowsOf(markdown).map(({ rule, kind: declaredKind, ...row }): Row => {
+      const kind = RubricRowSchema.shape.kind.safeParse(declaredKind);
+      if (!kind.success) throw new AuditException(`rubric row ${row.id}: unknown kind ${declaredKind}`, { cause: kind.error });
 
-    let kindColumn = -1;
-    let checklistColumn = 4;
+      const crossFile = row.crossFile || kind.data === RubricRowKind.Inventory;
 
-    for (const line of section.split("\n")) {
-      const cells = RubricEntity.cells(line);
-      if (!cells) continue;
-
-      if (cells[0] === "ID") {
-        kindColumn = cells.indexOf("Kind");
-        checklistColumn = cells.indexOf("Where it hides");
-        continue;
-      }
-
-      if (!/^[\w][\w.-]*$/.test(cells[0]) || /^-+$/.test(cells[0])) continue;
-
-      if (cells.length < 4)
-        throw new AuditException(
-          `rubric row ${cells[0]}: expected ID, rule, question and layers (${cells.length} cells)`,
-        );
-
-      const [id, rule, question, layers] = cells;
-      const checklist = (cells[checklistColumn] ?? "").split(";").map((sign) => sign.trim()).filter(Boolean);
-      const declaredKind = cells[kindColumn];
-      const kind = RubricRowSchema.shape.kind.safeParse(declaredKind || undefined);
-
-      if (!kind.success) throw new AuditException(`rubric row ${id}: unknown kind ${declaredKind}`, { cause: kind.error });
-
-      const crossFile = layers === CROSS_FILE || kind.data === RubricRowKind.Inventory;
-
-      rows.push({
-        id,
+      return {
+        ...row, crossFile,
         ...(kind.data ? { kind: kind.data } : {}),
         title: RubricEntity.firstSentence(rule),
-        question,
-        folders: crossFile
-          ? []
-          : layers
-              .split(",")
-              .map((cell) => cell.trim())
-              .filter(Boolean),
-        crossFile,
-        checklist,
-      });
-    }
+        folders: crossFile ? [] : row.folders,
+      };
+    });
 
     return { rows, product };
   }
@@ -266,13 +230,6 @@ export class RubricEntity {
       }
 
     return rows;
-  }
-
-  private static cells(line: string): string[] | undefined {
-    return /^\|(.*)\|\s*$/
-      .exec(line)?.[1]
-      .split(/(?<!\\)\|/)
-      .map((cells) => cells.trim());
   }
 
   private static firstSentence(text: string): string {

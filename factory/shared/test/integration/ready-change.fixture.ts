@@ -5,7 +5,7 @@ export const CHANGE = "openspec/changes/check-order/";
 const PHASE = "Phase 1: Pay the invoice";
 
 /** The delta spec of every change written here. */
-const payInvoice = (purpose: string) => [
+export const payInvoice = (purpose: string) => [
   "## Purpose", purpose, "## ADDED Requirements", "### Requirement: Invoices are paid",
   "`@by:person`", "An invoice SHALL be paid.",
   "#### Scenario: Paying an invoice",

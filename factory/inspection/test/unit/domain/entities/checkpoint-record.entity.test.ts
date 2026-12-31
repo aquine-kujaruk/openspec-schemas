@@ -233,6 +233,13 @@ describe("the review of the rubric", () => {
     expect(audit(record).needsReview).toBe(false);
   });
 
+  it("keeps a warning of the inventory as a finding not judged of its folder, with no certainty", () => {
+    const { row, question, rubric } = warning;
+    const record = audit().audited({ ...complete, warnings: [{ row, question, rubric, file: "src/billing" }] });
+
+    expect(record).toMatchObject({ state: "inspecting", findings: [{ file: "src/billing", observed: "the files of src/billing break domain-1", verdict: "not judged" }] });
+  });
+
   it.each([["refuted", "passed"], ["stands", "failed"]] as const)("whose warning is %s is %s", (verdict, state) => {
     const record = audit().audited({ ...complete, warnings: [warning] });
     const judged = audit(record).take({ verdicts: [{ finding: "audit-1", verdict, reason: "not reproduced", proof: "the rule is of the entity" }] }, [], {});

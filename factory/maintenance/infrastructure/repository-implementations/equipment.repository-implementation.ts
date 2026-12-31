@@ -19,7 +19,11 @@ export class EquipmentRepositoryImplementation implements EquipmentRepositoryInt
   }
 
   async inspectEquipment(root: string, equipment: EquipmentEntity, node?: string) {
-    return await this.resources.inspectEquipment(root, equipment, node);
+    const reading = await this.resources.inspectEquipment(root, equipment, node);
+    const { declared, unset } = await this.readCheckpoints(root);
+    const faults = declared.length ? await this.resources.readCheckpointFaults(declared) : undefined;
+
+    return faults ? { ...reading, checkpoints: { faults, unset } } : reading;
   }
 
   repairEquipment(root: string, equipment: EquipmentEntity, repair: EquipmentRepairParams): void {

@@ -43,7 +43,10 @@ export class AuditScopeValueObject {
     };
   }
 
-  toJudge(ledger: AuditLedgerEntity, rubric: RubricEntity, full: boolean): AuditFileParams[] {
-    return full ? this.files : ledger.selectTouched(this.files, rubric.id, (content) => this.hashes.get(content)!);
+  /** changed: the paths the branch changed, which are judged whatever the last pass says of them; a judgement of only those is no pass of its own. */
+  toJudge(ledger: AuditLedgerEntity, rubric: RubricEntity, { full = false, changed }: { full?: boolean; changed?: string[] } = {}): { files: AuditFileParams[]; isPass: boolean } {
+    if (changed) return { files: this.files.filter(({ path }) => changed.includes(path)), isPass: false };
+
+    return { files: full ? this.files : ledger.selectTouched(this.files, rubric.id, (content) => this.hashes.get(content)!), isPass: true };
   }
 }

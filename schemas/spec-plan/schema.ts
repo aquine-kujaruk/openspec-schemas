@@ -1,6 +1,7 @@
 import { DEFAULTS as review } from "factory/sdk";
 import { node } from "factory/sdk";
 import { checkpoints } from "../shared/verification/checkpoints.ts";
+import { familiesOf } from "../shared/verification/families.ts";
 import type {
   ArtifactDefinition,
   FactoryConfig,
@@ -191,4 +192,5 @@ export default {
   questions: "ask-on-commitment",
   defaults,
   checkpoints,
+  families: familiesOf(),
 } satisfies SchemaDefinition;

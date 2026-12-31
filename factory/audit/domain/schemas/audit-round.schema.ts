@@ -8,6 +8,8 @@ const AuditSettingsSchema = z.object({
   batch: z.object({ files: z.number(), chars: z.number() }),
   layout: CoreLayoutSchema,
   domainFiles: z.array(AuditFileSchema),
+  /** The paths the branch changed, when only they are judged. */
+  changed: z.array(z.string()).optional(),
 });
 
 export type AuditSettingsParams = z.infer<typeof AuditSettingsSchema>;

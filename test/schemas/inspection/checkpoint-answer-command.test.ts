@@ -1,0 +1,59 @@
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { type Cell, clear, verifiableProject } from "../support/checkpoint-commands.ts";
+
+const CHECKPOINT = "tests-prove-plan";
+const HANDED = "handed.json";
+const waiting = { status: 0, output: "" };
+let project: Awaited<ReturnType<typeof verifiableProject>>;
+let cells: Cell[];
+
+const fromFile = (handed: string) => {
+  project.write(HANDED, handed);
+
+  return project.run("checkpoint", "answer", project.name, CHECKPOINT, "--from", HANDED);
+};
+
+beforeAll(async () => {
+  project = await verifiableProject();
+  Object.assign(waiting, project.handIn(CHECKPOINT, {}));
+  project.inspect();
+  cells = project.openCells(CHECKPOINT);
+}, 240_000);
+
+afterAll(() => project.remove());
+
+it("refuses with status 1 what is handed in for a checkpoint that waits for another", () => {
+  expect(waiting.status, waiting.output).toBe(1);
+  expect(waiting.output).toMatch(/^taken: 0\nrefused: it waits for scenarios\nstill open: \d+ cell\(s\)$/);
+});
+
+it("takes the answers of a file, and counts the cells still open", () => {
+  expect(cells).toHaveLength(4);
+  expect(fromFile(JSON.stringify({ answers: [clear(cells[0]!)] }))).toEqual({ status: 0, output: "taken: 1\nstill open: 3 cell(s)" });
+}, 60_000);
+
+it("refuses with status 1 an answer that says nothing it saw, and takes the one beside it from the standard input", () => {
+  const { status, output } = project.handIn(CHECKPOINT, { answers: [clear(cells[1]!), { cell: cells[2]!.cell, answer: "clear" }] });
+
+  expect(status, output).toBe(1);
+  expect(output).toContain("taken: 1");
+  expect(output).toContain(`refused: ${cells[2]!.cell}: it says nothing it saw`);
+  expect(output).toContain("still open: 2 cell(s)");
+}, 60_000);
+
+it.each([
+  { handed: "no file", args: [], says: "--from <file>" },
+  { handed: "a file that is missing", args: ["--from", "nowhere.json"], says: "nowhere.json" },
+])("refuses $handed with status 2", ({ args, says }) => {
+  const { status, output } = project.run("checkpoint", "answer", project.name, CHECKPOINT, ...args);
+
+  expect(status, output).toBe(2);
+  expect(output).toContain(says);
+}, 60_000);
+
+it("refuses with status 2 what is not the JSON of an inspector", () => {
+  const { status, output } = fromFile("{");
+
+  expect(status, output).toBe(2);
+  expect(output).toContain(HANDED);
+}, 60_000);

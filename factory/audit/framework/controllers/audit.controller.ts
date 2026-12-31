@@ -2,6 +2,8 @@ import { BaseController, type CliRequest } from "../../../shared/framework/route
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { Workstream } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { ReviewParams } from "../../../shared/domain/schemas/review.schema.ts";
+import { DomainException } from "../../../shared/domain/exceptions/domain.exceptions.ts";
+import type { PlantChangedPaths } from "../../../plant-types.ts";
 import { DecisionModelAdapter } from "../../../shared/infrastructure/adapters/decision-model.adapter.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
@@ -20,12 +22,15 @@ type Project = {
 };
 
 export class AuditController extends BaseController {
-  static async review(request: CliRequest): Promise<ControllerResult<AuditResultParams>> {
+  static async review({ args, workingDirectory: root }: CliRequest): Promise<ControllerResult<AuditResultParams>> {
+    const reach = await this.reachOf(root, args);
+    if ("failure" in reach) return reach;
+
     await this.initialize();
 
     const warnings: string[] = [];
-    const { repository, input } = this.records(request.workingDirectory, warnings);
-    const report = await new AuditUseCase(repository).execute({ ...input, full: request.args.includes("--full") });
+    const { repository, input } = this.records(root, warnings);
+    const report = await new AuditUseCase(repository).execute({ ...input, ...reach });
 
     if ("issue" in report) {
       return { data: report, warnings, failure: { kind: report.code === 2 ? "invalid" : "broken", message: report.issue } };
@@ -34,8 +39,8 @@ export class AuditController extends BaseController {
     const lines = report.findings.map((finding) => finding.format());
 
     if (report.code === 0) {
-      const { counts, ledger, rubric, skippedRows, full } = report;
-      lines.push(...ledger.generateSummary(report.findings.length, counts.judged, counts.selected, rubric, skippedRows, full));
+      const { counts, ledger, rubric, skippedRows, full, changed } = report;
+      lines.push(...ledger.generateSummary(report.findings.length, counts.judged, counts.selected, rubric, skippedRows, { full, changed }));
 
       return { data: report, lines, warnings };
     }
@@ -47,6 +52,21 @@ export class AuditController extends BaseController {
     lines.push(...report.incomplete.map((reason) => `incomplete: ${reason}`));
 
     return { data: report, lines, warnings, failure: { kind: "broken", message: "" } };
+  }
+
+  /** Which files are judged: every one, the ones the branch changed, or the ones touched since the last pass. */
+  private static async reachOf(root: string, args: string[]): Promise<Pick<AuditInputParams, "full" | "changed"> | { failure: NonNullable<ControllerResult["failure"]> }> {
+    const full = args.includes("--full");
+    if (!args.includes("--changed")) return { full };
+    if (full) return { failure: { kind: "invalid", message: "Choose one: --full judges every core file, --changed only the ones the branch changed." } };
+
+    try {
+      return { changed: await this.plant<PlantChangedPaths>("changedPaths")(root) };
+    } catch (cause) {
+      if (cause instanceof DomainException) return { failure: { kind: "invalid", message: cause.message } };
+
+      throw cause;
+    }
   }
 
   private static initialize(): Promise<void> {

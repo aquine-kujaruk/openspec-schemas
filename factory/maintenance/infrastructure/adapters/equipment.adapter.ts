@@ -51,13 +51,14 @@ type ProjectProducts = {
 };
 
 export class EquipmentAdapter implements EquipmentAdapterInterface {
-  static forProject(products: ProjectProducts, readProcedures: EquipmentAuthority["readProcedures"], isKeptCheck: (text: string) => boolean, readBuilt: EquipmentAuthority["readBuilt"]): EquipmentAdapter {
+  static forProject(products: ProjectProducts, readProcedures: EquipmentAuthority["readProcedures"], isKeptCheck: (text: string) => boolean, readBuilt: EquipmentAuthority["readBuilt"], checkpointFaults?: EquipmentAuthority["checkpointFaults"]): EquipmentAdapter {
     const environment = new EnvironmentAdapter();
     const installation = new EquipmentInstallationService();
 
     return new EquipmentAdapter({
       readProcedures,
       readBuilt,
+      checkpointFaults,
       worktrees: (root) => new WorktreeAdapter(root),
       listLegacyProducts: async (root) => (await products.legacyProducts(root)).map(({ name }) => name),
       listProductRoots: async (root) => Object.values((await products.readProjectConfig(root))?.products ?? {}).map((product) => product.root),
@@ -462,6 +463,10 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
     } catch (cause) {
       throw new MaintenanceException("Unable to read the checkpoints that factory.config.ts declares under verification.checkpoints", { cause });
     }
+  }
+
+  async readCheckpointFaults(declared: DeclaredCheckpointsResponse["declared"]) {
+    return await this.authority.checkpointFaults?.(declared);
   }
 
   listProcedures(root: string) {
