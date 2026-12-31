@@ -227,3 +227,29 @@ When a command commits or pushes and the guard cannot tell which repository it w
   | 0     | GIT_DIR=../other/.git git push                                 | refused |
   | 0     | cd apps/web && git add -A && git commit -m x                   | allowed |
   | 0     | git -C src add -A && git -C src commit -m x                    | allowed |
+
+### Requirement: An agent never writes what a closing commit attests
+
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:agent -->
+
+The guard SHALL refuse a commit of an agent whose command names a trailer of the factory, in its message or with `--trailer`, saying that the command that closes a phase writes it. It SHALL refuse a commit that skips the hooks of the project. It SHALL judge any other commit as before. A commit the factory writes itself is no command of an agent and SHALL NOT be judged.
+
+#### Scenario Outline: the commit `<command>` of an agent is `<verdict>`, naming `<named>`
+
+- **GIVEN** `<stray>` untracked file(s) outside every place <!-- strayFiles -->
+- **WHEN** an agent is about to run `<command>` <!-- aboutToRun -->
+- **THEN** the command is `<verdict>` <!-- commandVerdict -->
+- **AND** the refusal names `<named>` <!-- refusalNames -->
+
+##### Examples:
+
+  | stray | command                                                                    | verdict | named                |
+  | ----- | -------------------------------------------------------------------------- | ------- | -------------------- |
+  | 0     | git commit -m "feat: orders"                                               | allowed | nothing              |
+  | 0     | git commit -m "feat: orders" -m "Factory-Stage: add-orders 2"              | refused | factory stage certify |
+  | 0     | git commit -m "feat: orders" --trailer "Factory-Attests: api app-domain billing rules=3" | refused | factory stage certify |
+  | 0     | git commit --allow-empty -m "x" --trailer "Factory-Tree: 9c1f6a0e"         | refused | factory stage certify |
+  | 0     | git commit --no-verify -m "feat: orders"                                   | refused | the hooks            |
+  | 0     | git commit -n -m "feat: orders"                                            | refused | the hooks            |
+  | 0     | git commit -m "docs: what Factory-Stage means"                             | allowed | nothing              |
+  | 0     | pnpm exec factory stage certify add-orders 2                               | allowed | nothing              |

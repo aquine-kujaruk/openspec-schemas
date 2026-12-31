@@ -186,9 +186,9 @@ In the repository the command is developed in, generation writes no test for a s
 
 ### Requirement: Verify proves the product works as a whole
 
-`@by:person` [`@origin:2026-12-24-e2e-proves-the-server`](https://github.com/aquine-kujaruk/openspec-schemas/issues/369)
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
 
-Verify SHALL run, besides every workstream's check and the product tests, the whole-product checks and the end-to-end tests of the product the change builds, whatever its platform and whether or not its plan lists screens. It SHALL record each end-to-end test in the evidence with its result. A failing whole-product check or end-to-end test SHALL make the change not verified and SHALL be raised as feedback on the workstream that owns the file it names, or on the change when it names none. A product that holds no end-to-end test SHALL record none. Verify SHALL change no file of the product.
+Verify SHALL demand that, besides every zone, the whole-product checks and the end-to-end tests of each product the change builds be attested, whatever its platform and whether or not its plan lists screens. It SHALL run only the ones that are not current, and SHALL record each end-to-end test in the evidence with its result, read from the commit that attests it when that is current. A failing whole-product check or end-to-end test SHALL make the change not verified and SHALL be raised as feedback on the workstream that owns the file it names, or on the change when it names none. A product that holds no end-to-end test SHALL record none. Verify SHALL change no file of the product.
 
 #### Scenario Outline: on a `<platform>` product, `<failure>` makes the change `<verdict>`, feedback on `<raisedOn>`
 
@@ -379,42 +379,48 @@ Verify SHALL run, for every product a change names, the checks, the tests, the w
   | api, web, admin | walk-web passed, walk-admin not executed | not verified | walk-admin |
   | api, web, admin | walk-web failed, walk-admin passed       | not verified | walk-web   |
 
-### Requirement: Verify repeats only the module checks whose files changed
+### Requirement: Verify runs nothing a commit that still holds covers
 
-`@by:person` [`@origin:2026-12-27-tests-by-context`](https://github.com/aquine-kujaruk/openspec-schemas/issues/497)
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
 
-In a product with module packages whose project has the workspace tool installed, verify SHALL prove the unit and integration tests of the product through the check of each of its modules, and SHALL run again only the checks that used a file changed since they last passed. The scenarios of the change SHALL always run. In any other product verify SHALL run every unit and integration test of the product. A module check that fails SHALL make the change not verified and SHALL be raised as feedback on the workstream that owns the file it names, or on the change when it names none.
+Verify SHALL certify the change: every phase with no pending task, and the zones of each product the change builds that no phase of it builds. It SHALL run nothing that a commit attests as current, SHALL run what none does and attest it in a commit when it passes, and SHALL start no rule and no test in any other way, except the suites a repository keeps for the specs that have no generated test. A zone that fails SHALL make the change not verified and SHALL be raised as feedback on its workstream.
 
-#### Scenario Outline: with module packages `<packages>` and the workspace tool `<tool>`, the tests are proved by `<proof>`
+#### Scenario Outline: verifying a built change whose zones are `<attested>` runs `<runs>` and reports it `<verdict>`, feedback on `<raisedOn>`
 
-- **GIVEN** a built change of a product with module packages `<packages>` <!-- builtChangeWithModulePackages -->
-- **AND** the workspace tool is `<tool>` <!-- workspaceToolIs -->
+- **GIVEN** a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream <!-- builtChangeOfTwoModules -->
+- **AND** its zones are `<attested>` <!-- changeZonesAre -->
 - **WHEN** the change is verified <!-- verifyChange -->
-- **THEN** its unit and integration tests are proved by `<proof>` <!-- testsProvedBy -->
+- **THEN** verify runs `<runs>` <!-- verifyRuns -->
 - **AND** the change is reported `<verdict>` <!-- changeReportedAs -->
-
-##### Examples:
-
-  | packages | tool      | proof                    | verdict  |
-  | -------- | --------- | ------------------------ | -------- |
-  | on       | installed | the check of each module | verified |
-  | on       | missing   | a run of every test      | verified |
-  | off      | installed | a run of every test      | verified |
-
-#### Scenario Outline: a module check that `<outcome>` makes the change `<verdict>`, feedback on `<raisedOn>`
-
-- **GIVEN** a built change of a product with module packages `<packages>` <!-- builtChangeWithModulePackages -->
-- **AND** the workspace tool is `<tool>` <!-- workspaceToolIs -->
-- **AND** the check of the module billing `<outcome>` <!-- moduleCheckEnds -->
-- **WHEN** the change is verified <!-- verifyChange -->
-- **THEN** the change is reported `<verdict>` <!-- changeReportedAs -->
 - **AND** feedback is raised on `<raisedOn>` <!-- feedbackRaisedOn -->
 
 ##### Examples:
 
-  | packages | tool      | outcome                                                       | verdict      | raisedOn       |
-  | -------- | --------- | ------------------------------------------------------------- | ------------ | -------------- |
-  | on       | installed | passes                                                        | verified     | nothing        |
-  | on       | installed | fails naming src/billing/domain/entities/invoice.entity.ts    | not verified | app-domain     |
-  | on       | installed | fails naming src/billing/infrastructure/adapters/invoice.adapter.ts | not verified | infrastructure |
-  | on       | installed | fails naming no file                                          | not verified | the change     |
+  | attested                                                             | runs                                                             | verdict      | raisedOn       |
+  | -------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------ | -------------- |
+  | all current                                                          | nothing                                                          | verified     | nothing        |
+  | stale for infrastructure of billing, whose tests pass                | the rules of infrastructure and the integration tests of billing | verified     | nothing        |
+  | stale for infrastructure of billing, where an integration test fails | the rules of infrastructure and the integration tests of billing | not verified | infrastructure |
+  | attested by no commit for the whole-product checks, which pass       | the whole-product checks                                         | verified     | nothing        |
+
+### Requirement: A scenario is proved by the commit that ran its test
+
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:agent -->
+
+Verify SHALL match each scenario of the change to the acceptance test that the commit attesting its zone lists as passed, and SHALL NOT run the acceptance tests of the change apart. A scenario whose test no such commit lists SHALL be missing.
+
+#### Scenario Outline: a scenario whose test is `<listed>` by a commit whose zone is `<state>` is `<proof>`, and its acceptance test runs `<times>` time(s)
+
+- **GIVEN** a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream <!-- builtChangeOfTwoModules -->
+- **AND** the test of one of its scenarios is `<listed>` by a commit whose zone is `<state>` <!-- scenarioTestListed -->
+- **WHEN** the change is verified <!-- verifyChange -->
+- **THEN** that scenario is `<proof>` <!-- scenarioProofIs -->
+- **AND** its acceptance test runs `<times>` time(s) <!-- acceptanceTestRuns -->
+
+##### Examples:
+
+  | listed           | state   | proof   | times |
+  | ---------------- | ------- | ------- | ----- |
+  | listed as passed | current | passed  | 0     |
+  | not listed       | current | missing | 0     |
+  | listed as passed | stale   | passed  | 1     |

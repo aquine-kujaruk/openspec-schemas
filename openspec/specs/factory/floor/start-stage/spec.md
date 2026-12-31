@@ -7,9 +7,9 @@ Starting a stage of a change: what the implementer is told to build next and, in
 
 ### Requirement: A stage names the module packages it touches and how to check them
 
-`@by:agent` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:agent -->
 
-When `factory stage start` starts a phase of a change whose product has module packages, it SHALL print, after the tasks, each module the phase touches, with the command that checks that module and every module that depends on it: `pnpm exec vp run --filter "...@<scope>/<module>" check`. A module is touched when a task of the phase names a path under that module's folder, or when a delta spec of the change is of one of its use cases. A phase that carries a `**Proves**` line, as plans did before the specs stood on their own, SHALL count only the delta specs that line names. For a product without module packages it SHALL print no module check.
+When `factory stage start` starts a phase, it SHALL print, after the tasks, each module the phase touches, with the command that checks that module for the workstream of the phase: `pnpm exec factory module check <module> --workstream <workstream>`, with the product when the project declares several. A module is touched when a task of the phase names a path under that module's folder, or when a delta spec of the change is of one of its use cases. A phase that carries a `**Proves**` line, as plans did before the specs stood on their own, SHALL count only the delta specs that line names. It SHALL print the same whether or not the product has module packages.
 
 #### Scenario Outline: a phase proving `<proves>` with a task on `<path>` prints `<checks>`
 
@@ -20,10 +20,10 @@ When `factory stage start` starts a phase of a change whose product has module p
 
 ##### Examples:
 
-  | packages | proves              | path                                                    | checks                          |
-  | on       | billing/pay-invoice | apps/api/src/billing/domain/entities/invoice.entity.ts  | ...@api/billing                 |
-  | on       | billing/pay-invoice | apps/api/src/shared/domain/exceptions/api.exceptions.ts | ...@api/billing, ...@api/shared |
-  | off      | billing/pay-invoice | src/billing/domain/entities/invoice.entity.ts           | none                            |
+  | packages | proves              | path                                                    | checks                                           |
+  | on       | billing/pay-invoice | apps/api/src/billing/domain/entities/invoice.entity.ts  | module check billing                             |
+  | on       | billing/pay-invoice | apps/api/src/shared/domain/exceptions/api.exceptions.ts | module check billing, module check shared        |
+  | off      | billing/pay-invoice | src/billing/domain/entities/invoice.entity.ts           | module check billing                             |
 
 #### Scenario Outline: a phase that names no spec, of a change with the spec `<spec>` and a task on `<path>`, prints `<checks>`
 
@@ -34,8 +34,8 @@ When `factory stage start` starts a phase of a change whose product has module p
 
 ##### Examples:
 
-  | packages | spec                | path                                                    | checks                          |
-  | on       | billing/pay-invoice | apps/api/src/shared/domain/exceptions/api.exceptions.ts | ...@api/billing, ...@api/shared |
+  | packages | spec                | path                                                    | checks                                    |
+  | on       | billing/pay-invoice | apps/api/src/shared/domain/exceptions/api.exceptions.ts | module check billing, module check shared |
 
 ### Requirement: A stage records the session that starts it
 
@@ -59,7 +59,7 @@ When the agent running `factory stage start` exposes its session, starting the s
 
 ### Requirement: A stage of a change of several products prepares each one
 
-`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
 
 When `factory stage start` starts a phase of a change that names several products, it SHALL prepare every one of them, generate the tests of each product's delta specs in that product, and print the products it opened. It SHALL print the module checks of the products the phase builds, or of all of them when the phase names no workstream.
 
@@ -74,22 +74,21 @@ When `factory stage start` starts a phase of a change that names several product
 
 ##### Examples:
 
-  | products | workstream     | checks                          |
-  | -------- | -------------- | ------------------------------- |
-  | api, web | api/app-domain | ...@api/billing                 |
-  | api, web | web/app-domain | ...@web/billing                 |
-  | api, web | none           | ...@api/billing, ...@web/billing |
+  | products | workstream     | checks                                                                   |
+  | api, web | api/app-domain | module check billing --product api                                       |
+  | api, web | web/app-domain | module check billing --product web                                       |
+  | api, web | none           | module check billing --product api, module check billing --product web |
 
 ### Requirement: A stage is started by its phase, once what it waits for is closed
 
-From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:person -->
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
 
 `factory stage start <change> [<phase>]` SHALL start the phase with that number. It SHALL refuse a number the plan does not have, a phase that is closed, and a phase that waits for one that is not closed, naming each phase it waits for. With no number it SHALL start the first phase, in the plan's order, that may start now, and SHALL say so when no task is left. It SHALL print, after the tasks, the other phases that may start now.
 
 #### Scenario Outline: starting `<named>` with `<closed>` closed gives `<outcome>`
 
 - **GIVEN** a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules` <!-- readyChangeOfFourPhases -->
-- **AND** every task of the phases `<closed>` is ticked <!-- numberedPhasesTicked -->
+- **AND** the phases `<closed>` are closed <!-- numberedPhasesClosed -->
 - **WHEN** the stage `<named>` is started <!-- namedStageStarted -->
 - **THEN** the start gives `<outcome>` <!-- startGives -->
 
@@ -111,9 +110,9 @@ From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk
 
 ### Requirement: A checkout builds one phase of a change at a time
 
-From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:agent -->
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:agent -->
 
-Starting a phase while the checkout builds another phase of the same change that is not closed SHALL be refused, naming that phase and saying that a phase built at the same time takes a worktree of its own. Starting again the phase the checkout builds SHALL start it.
+Starting a phase while the checkout builds another phase of the same change that no commit closed SHALL be refused, naming that phase and saying that a phase built at the same time takes a worktree of its own. Starting again the phase the checkout builds SHALL start it.
 
 #### Scenario Outline: with phase `<building>` started here and its tasks `<tasks>`, starting `<named>` gives `<outcome>`
 
@@ -124,11 +123,12 @@ Starting a phase while the checkout builds another phase of the same change that
 
 ##### Examples:
 
-  | building | tasks      | named | outcome                                  |
-  | -------- | ---------- | ----- | ---------------------------------------- |
-  | 1        | pending    | 2     | refused: phase 1 is being built here     |
-  | 1        | pending    | 1     | phase 1 started                          |
-  | 1        | all ticked | 2     | phase 2 started                          |
+  | building | tasks                           | named | outcome                                  |
+  | -------- | ------------------------------- | ----- | ---------------------------------------- |
+  | 1        | pending                         | 2     | refused: phase 1 is being built here     |
+  | 1        | pending                         | 1     | phase 1 started                          |
+  | 1        | all ticked, with no closing commit | 2  | refused: phase 1 is being built here     |
+  | 1        | all ticked, with its closing commit | 2 | phase 2 started                          |
 
 ### Requirement: Starting a stage writes nothing in the change
 
@@ -173,3 +173,27 @@ In a project that keeps its changes in GitHub, starting a phase SHALL put the la
   | 1     | GitHub     | answering     | building | phase 1 started, already marked                     | building |
   | 1     | GitHub     | not answering | nothing  | phase 1 started, its mark not written               | nothing  |
   | 1     | the folder | answering     | nothing  | phase 1 started, with no mark                       | nothing  |
+
+### Requirement: A phase that waits starts over closing commits
+
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
+
+`factory stage start` SHALL refuse a phase that waits for a closed phase that is not certified, naming each zone that is not current, the phase that builds it and the command that certifies that phase, also when no number was given and that phase is the first that may start. It SHALL run no check to decide it: it asks git. A phase that waits for nothing SHALL start whatever the history attests. The route SHALL go on listing such a phase among the ones that may start now, which the closing commits alone decide.
+
+#### Scenario Outline: starting `<named>` with `<closed>` closed while `<lacking>` gives `<outcome>`
+
+- **GIVEN** a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules` <!-- readyChangeOfFourPhases -->
+- **AND** the phases `<closed>` are closed <!-- numberedPhasesClosed -->
+- **AND** `<lacking>` <!-- otherPhasesLack -->
+- **WHEN** the stage `<named>` is started <!-- namedStageStarted -->
+- **THEN** the start gives `<outcome>` <!-- startGives -->
+
+##### Examples:
+
+  | closed | named | lacking                                                | outcome                                   |
+  | ------ | ----- | ------------------------------------------------------ | ----------------------------------------- |
+  | 1, 2   | 3     | every other phase is certified                         | phase 3 started                           |
+  | 1, 2   | 3     | infrastructure of billing is stale since its commit    | refused: phase 2 is not certified         |
+  | 1, 2   | 3     | a rebase left the commit of phase 1 attesting nothing  | refused: phase 1 is not certified         |
+  | 1, 2   | no phase | infrastructure of billing is stale since its commit   | refused: phase 2 is not certified       |
+  | none   | 1     | no commit attests anything                             | phase 1 started                           |
