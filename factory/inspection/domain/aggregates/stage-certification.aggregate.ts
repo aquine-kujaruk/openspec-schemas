@@ -2,6 +2,7 @@ import type { RouteStageParams } from "../../../shared/domain/schemas/route.sche
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import type { ZoneCertificateEntity } from "../entities/zone-certificate.entity.ts";
 import { CertifiedChangeSchema, type CertifiedChangeParams, type StageCertificationParams, type ZoneParams, type ZoneReadingParams } from "../schemas/certificate.schema.ts";
+import { RouteValueObject, SEAMS, SEAMS_TITLE } from "../../../shared/domain/value-objects/route.value-object.ts";
 import { ClosingCommitValueObject } from "../value-objects/closing-commit.value-object.ts";
 
 /** What became of asking: `asked` is the one phase asked for, absent when it was the whole change. */
@@ -29,7 +30,13 @@ export class StageCertificationAggregate {
 
   /** Why a phase cannot be asked for; undefined when it can, or when the whole change was. */
   refusalOf(asked: number | undefined): string | undefined {
+    if (asked === SEAMS) return this.hasSeams ? undefined : "the change has no seams: its phases read nothing of each other";
+
     return asked === undefined || this.phase(asked) ? undefined : `the plan has no phase ${asked}`;
+  }
+
+  private get hasSeams(): boolean {
+    return RouteValueObject.hasSeams(this.route.phases);
   }
 
   hasPending(number: number): boolean {
@@ -42,6 +49,8 @@ export class StageCertificationAggregate {
   }
 
   titleOf(number: number): string {
+    if (number === SEAMS) return SEAMS_TITLE;
+
     return (this.phase(number)?.title ?? "").replace(/^Phase \d+: /, "");
   }
 
@@ -154,8 +163,12 @@ export class StageCertificationAggregate {
 
     const certified = asked === undefined
       ? phases.every((phase) => phase.certified) && unowned.every(StageCertificationAggregate.isAttested)
-      : phases.some((phase) => phase.number === asked && phase.certified);
+      : asked === SEAMS ? this.isClosed(SEAMS) : phases.some((phase) => phase.number === asked && phase.certified);
 
-    return { change: this.route.change, phases, unowned, certified, ...outcome, mayStart: this.route.mayStart };
+    // The seams attest nothing: whether they were closed changes nothing of what the change is certified for.
+    const seams = { number: SEAMS, title: SEAMS_TITLE, closed: this.isClosed(SEAMS), certified: this.isClosed(SEAMS), commit: this.closings[SEAMS], zones: [], demands: [] };
+    const answered = this.hasSeams ? [seams, ...phases] : phases;
+
+    return { change: this.route.change, phases: answered, unowned, certified, ...outcome, mayStart: this.route.mayStart };
   }
 }

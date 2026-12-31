@@ -132,6 +132,20 @@ it("surfaces a malformed APM lock as a quality exception", async () => {
   }
 });
 
+it("gives a session the checkouts it opened, and judges each in its own folder", async () => {
+  const adapter = new StageHoldAdapter("/plant", { installed: () => undefined, linked: () => false, hooks: () => [], places: {} });
+  const opened = (phase: number, session?: string) => ({ change: "add-orders", phase, agentType: "factory-app-domain", checkout: `/home/ana/add-orders--${phase}`, ...(session ? { session } : {}) });
+  vi.spyOn(adapter, "checkouts").mockReturnValue([opened(1, "first"), opened(2, "second"), opened(3)]);
+  const gate = vi.spyOn(adapter, "gateOf").mockReturnValue({ held: true, reasons: ["it is not committed"] });
+  const stages = new StageHoldRepositoryImplementation(adapter);
+
+  expect(await stages.checkoutsOf("first")).toEqual([opened(1)]);
+  expect(await stages.checkoutsOf("second")).toEqual([opened(2)]);
+  expect(await stages.checkoutsOf("third")).toEqual([]);
+  expect(await stages.holdIn(opened(1), "first")).toEqual({ held: true, reasons: ["it is not committed"] });
+  expect(gate).toHaveBeenCalledWith("/home/ana/add-orders--1", "first");
+});
+
 it("certifies the phase of a change through the command that closes it", async () => {
   const adapter = new StageHoldAdapter("/plant", { installed: () => undefined, linked: () => false, hooks: () => [], places: {} });
   const answered = { change: "add-orders", phases: [], unowned: [], certified: true, refused: [], marks: [], mayStart: [2] };

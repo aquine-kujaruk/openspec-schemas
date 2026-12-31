@@ -17,6 +17,7 @@ export const InstalledRecordSchema: z.ZodType<Installed> = z.object({
   package: z.string(), version: z.string(), command: z.string(),
   agents: z.array(z.string()), schemas: z.array(z.string()), phases: z.array(z.string()),
   guards: z.array(z.string()), instructions: VersionRecords,
+  builders: VersionRecords.default({}), workflows: VersionRecords.default({}), claudeCode: z.string().optional(),
   packageManager: NameAndVersion,
   project: z.object({
     testRunner: z.string(), typeChecker: NameAndVersion,
@@ -53,18 +54,29 @@ import type {
   EquipmentNotesParams,
   EquipmentReadingParams,
   EquipmentRepairParams,
+  HarnessFileParams,
   RetiredAgentReadingParams,
 } from "../../domain/schemas/equipment-reading.schema.ts";
 
-import type { EquipmentHoldings, EquipmentProcedureParams } from "../../domain/schemas/procedure-reading.schema.ts";
+import type { EquipmentHoldings, EquipmentProcedureParams, InstructionTextParams } from "../../domain/schemas/procedure-reading.schema.ts";
 
+import type { WorktreeAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/worktree.adapter-interface.ts";
+import type { BuiltProjectParams } from "../../domain/schemas/builder-type.schema.ts";
+
+export { BuilderTypeValueObject } from "../../domain/value-objects/builder-type.value-object.ts";
 export { DEFAULTS, RETIRED_KEY } from "../../../shared/domain/schemas/review.schema.ts";
 export { RepairKind } from "../../domain/schemas/equipment-reading.schema.ts";
 export { SECTION } from "../../domain/services/equipment-installation.service.ts";
 export type RetiredAgentReadingResponse = RetiredAgentReadingParams;
 export type EquipmentInstallationResponse = { installed: Installed; assets: string };
 
+export type OwnRuleResponse = Pick<InstructionTextParams, "file" | "body">;
+export type HarnessFileResponse = HarnessFileParams;
+
 export type EquipmentAuthority = {
+  /** What the project builds, with the model it names for each builder. */
+  readBuilt(root: string): Promise<BuiltProjectParams>;
+  worktrees(root: string): Pick<WorktreeAdapterInterface, "left" | "putAway" | "remove">;
   readProcedures(root: string): Map<string, EquipmentProcedureParams>;
   listLegacyProducts(root: string): Promise<string[]>;
   listProductRoots(root: string): Promise<string[]>;
@@ -95,6 +107,8 @@ export interface EquipmentAdapterInterface {
   repairEquipment(root: string, equipment: EquipmentEntity, repair: EquipmentRepairParams): void;
   readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]): Promise<EquipmentNotesParams>;
   listProcedures(root: string): Map<string, EquipmentProcedureParams>;
+  /** The rules of the harness the project wrote itself. */
+  listOwnRules(root: string): OwnRuleResponse[];
   readHoldings(root: string): Promise<EquipmentHoldings>;
   readRuleConformance(root: string): Promise<RuleConformanceRecordResponse[]>;
 }

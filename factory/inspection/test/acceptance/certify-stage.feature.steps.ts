@@ -5,12 +5,13 @@ import { expect } from "vitest";
 import { CertifyStageUseCase } from "../../application/use-cases/certify-stage.use-case.ts";
 import type { StageCertificationParams, ZoneParams } from "../../domain/schemas/certificate.schema.ts";
 import { ClosingCommitValueObject } from "../../domain/value-objects/closing-commit.value-object.ts";
-import { isZone, zoneNamed } from "../unit/domain/product-zones.fixture.ts";
-import { DOMAIN_FILE, NODE, expectCommit, expectRuns, failing, passing, seedProduct } from "./certified-product.fixture.ts";
+import { TOPOLOGY, isZone, zoneNamed } from "../unit/domain/product-zones.fixture.ts";
+import { DOMAIN_FILE, NODE, expectCommit, expectRuns, failing, passing, planOf, seedProduct } from "./certified-product.fixture.ts";
 import { InMemoryCertificateRepository } from "./repositories/in-memory-certificate.repository.ts";
 
 const CHANGE = "add-orders";
 const FOUR = ["app-domain", "infrastructure", "adapters", "modules"];
+const SIGNATURES = ["src/billing/domain/schemas/invoice.schema.ts", "src/billing/application/invoice.repository-interface.ts"];
 const SCREENSHOT = "screenshot.png";
 
 export function createSteps() {
@@ -132,6 +133,25 @@ export function createSteps() {
     checkoutHoldsTwoPhaseChange(): void {
       zones = seedProduct(repository, { change: CHANGE, workstreams: ["app-domain", "infrastructure"] });
     },
+    changeWhosePhasesReadEachOther(reads: string): void {
+      expect(["two sections", "nothing"]).toContain(reads);
+      zones = seedProduct(repository, { change: CHANGE, workstreams: ["app-domain", "infrastructure"] });
+      // What a phase reads of another is told by its links alone.
+      const link = "It follows [the first phase](#phase-1-part-1).\n\n- [ ] infrastructure";
+      const plan = planOf(["app-domain", "infrastructure"], [1, 2]);
+      repository.seed({ changes: { [CHANGE]: { plan: reads === "nothing" ? plan : plan.replace("- [ ] infrastructure", link), topology: TOPOLOGY } } });
+    },
+    seamsCheckoutHolds(uncommitted: string): void {
+      const holds: Record<string, () => unknown> = {
+        "two files of signatures": () => SIGNATURES.forEach((file) => repository.edit(file)),
+        "nothing, with phase 0 closed before": () => repository.close(CHANGE, 0),
+        "a screenshot outside every place": () => repository.holdRefused(SCREENSHOT),
+        nothing: () => undefined,
+      };
+
+      expect(Object.keys(holds)).toContain(uncommitted);
+      holds[uncommitted]!();
+    },
 
     // Action
     async phaseCertified(workstream: string): Promise<void> {
@@ -182,12 +202,29 @@ export function createSteps() {
     async certifyPhaseOf(phase: string, change: string): Promise<void> {
       answer = await review.execute(change, Number(phase));
     },
+    async seamsCertified(): Promise<void> {
+      answer = await certify.execute(CHANGE, 0);
+      expect(repository.runs).toEqual([]);
+    },
 
     // Outcome
     certifyingRuns(runs: string): void {
       expectRuns(repository, runs);
     },
     commitLeft(commit: string): void {
+      if (commit === "no new commit, refused: the change has no seams") {
+        expect([repository.commits, answer]).toEqual([[], { refused: expect.stringContaining("the change has no seams") }]);
+
+        return;
+      }
+
+      if (commit === "the closing commit of phase 0, attesting no zone") {
+        expect(repository.commits).toEqual([{ id: "c01", closing: { closes: { change: CHANGE, phase: 0, title: "The seams" }, attests: [] }, files: SIGNATURES }]);
+        expect([phaseOf(0), answered().certified]).toEqual([expect.objectContaining({ closed: true, certified: true, commit: "c01", zones: [] }), true]);
+
+        return;
+      }
+
       expectCommit(repository, commit);
 
       if (commit.endsWith("refused naming the screenshot")) expect(answered().refused.join("\n")).toContain(SCREENSHOT);

@@ -16,13 +16,13 @@ const testOf = (amount: number) => [
 ].join("\n");
 
 /** One product of two modules in a repository of its own, with a change of four phases whose tasks are all done, and the command run as a process over it. */
-export function certifiableProject() {
+export function certifiableProject({ done = true }: { done?: boolean } = {}) {
   let remove = () => {};
   const project = modulePackageProject(true, (done) => { remove = done; });
   addTwoModules(project);
   project.write(UNIT_TEST, testOf(1));
   project.write(".gitignore", "node_modules\nopenspec/changes\n");
-  writeFourPhaseChange(project, { done: true });
+  writeFourPhaseChange(project, { done });
   mkdirSync(join(project.root, "openspec/specs"), { recursive: true });
 
   const git = (...args: string[]): string => {
@@ -45,7 +45,7 @@ export function certifiableProject() {
   commitAll();
 
   return {
-    write: project.write, git,
+    root: project.root, write: project.write, git,
     commits: () => Number(git("rev-list", "--count", "HEAD")),
     read: (path: string) => readFileSync(join(project.root, path), "utf8"),
     remove,

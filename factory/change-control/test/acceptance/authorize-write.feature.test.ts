@@ -1402,4 +1402,86 @@ describe('Feature: factory/change-control/authorize-write Specification', () => 
       await steps.writeVerdict('allowed')
     })
   })
+
+  describe('Rule: An agent never writes a builder or a saved workflow of the package', () => {
+    // Line 377
+    test('writing `.claude/agents/factory-app-domain.md` with `1` change(s) in implementation is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `src/*`
+      await steps.productRoots('src/*')
+      // And `1` change(s) in implementation
+      await steps.changesInImplementation('1')
+      // When an agent is about to write `.claude/agents/factory-app-domain.md`
+      await steps.aboutToWrite('.claude/agents/factory-app-domain.md')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+      // And the refusal names the harness part `builders`
+      await steps.refusalNamesHarnessPart('builders')
+    })
+
+    // Line 377
+    test('writing `.claude/agents/factory-step.md` with `0` change(s) in implementation is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `src/*`
+      await steps.productRoots('src/*')
+      // And `0` change(s) in implementation
+      await steps.changesInImplementation('0')
+      // When an agent is about to write `.claude/agents/factory-step.md`
+      await steps.aboutToWrite('.claude/agents/factory-step.md')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+      // And the refusal names the harness part `builders`
+      await steps.refusalNamesHarnessPart('builders')
+    })
+
+    // Line 377
+    test('writing `.claude/workflows/factory-implement.js` with `1` change(s) in implementation is `refused`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `src/*`
+      await steps.productRoots('src/*')
+      // And `1` change(s) in implementation
+      await steps.changesInImplementation('1')
+      // When an agent is about to write `.claude/workflows/factory-implement.js`
+      await steps.aboutToWrite('.claude/workflows/factory-implement.js')
+      // Then the write is `refused`
+      await steps.writeVerdict('refused')
+      // And the refusal names the harness part `saved workflows`
+      await steps.refusalNamesHarnessPart('saved workflows')
+    })
+
+    // Line 377
+    test('writing `.claude/agents/reviewer.md` with `0` change(s) in implementation is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `src/*`
+      await steps.productRoots('src/*')
+      // And `0` change(s) in implementation
+      await steps.changesInImplementation('0')
+      // When an agent is about to write `.claude/agents/reviewer.md`
+      await steps.aboutToWrite('.claude/agents/reviewer.md')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+      // And the refusal names the harness part `none`
+      await steps.refusalNamesHarnessPart('none')
+    })
+
+    // Line 377
+    test('writing `.claude/workflows/nightly.js` with `0` change(s) in implementation is `allowed`', async () => {
+      const steps = createSteps()
+
+      // Given the product roots `src/*`
+      await steps.productRoots('src/*')
+      // And `0` change(s) in implementation
+      await steps.changesInImplementation('0')
+      // When an agent is about to write `.claude/workflows/nightly.js`
+      await steps.aboutToWrite('.claude/workflows/nightly.js')
+      // Then the write is `allowed`
+      await steps.writeVerdict('allowed')
+      // And the refusal names the harness part `none`
+      await steps.refusalNamesHarnessPart('none')
+    })
+  })
 })

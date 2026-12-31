@@ -537,3 +537,100 @@ Setup SHALL report as `drift`, under `module packages`, each `vite.config.ts` of
   | its whole history and no vite.config.ts                   | history         | not reported | as it was      |
   | no commit that attests anything and no vite.config.ts     | module packages | not reported | as it was      |
   | no declaration of vite-plus and no vite.config.ts         | the workspace tool | not reported | as it was   |
+
+### Requirement: Setup writes the builders and the saved workflows, and reports one that is absent or changed
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:person -->
+
+Setup SHALL expect, where Claude Code reads agent types, one builder per workstream of each product the project declares, named `factory-<product>-<workstream>`, or `factory-<workstream>` when it declares none, and the builders `factory-step`, `factory-seams` and `factory-phase`; and, where Claude Code reads saved workflows, each workflow the installed package carries. Each SHALL be the text the installed command carries. A builder SHALL be written with the first model `implement.models` names for it, in this order: the entry of its product and workstream, `<product>/<workstream>`; the entry of its workstream, or of its kind for `factory-seams` and `factory-phase`; the entry `default`. It SHALL be written with no model when none of them names one, so that it runs on the model of the session that starts it, and an entry left empty SHALL count as absent. `factory-step` SHALL be written with the model its entry `step` names, or else the one `default` names, and with no model otherwise. Setup SHALL write no model an order names. Setup SHALL report one that is absent as `missing` and one that differs as `drift`, under `the builders` or `the saved workflows`, and SHALL report as `drift` a file named `factory-…` there that the package does not ship. Setup with repair SHALL write each and remove the last, and SHALL touch no other file of those folders.
+
+#### Scenario Outline: a project with `<products>` that holds `<held>` has `<requirement>` reported `<report>`, and repair leaves `<repaired>`
+
+- **GIVEN** a project of the schema `clean-backend` with `<products>` and an installed package <!-- projectWithProductsInstalled -->
+- **AND** it holds `<held>` <!-- projectHoldsHarnessFiles -->
+- **WHEN** setup runs without repair, and then with it <!-- runSetupThenRepair -->
+- **THEN** it reports `<requirement>` as `<report>` <!-- reportsRequirementAs -->
+- **AND** repair leaves `<repaired>` <!-- repairLeaves -->
+
+##### Examples:
+
+  | products            | held                                                        | requirement         | report       | repaired                                   |
+  | ------------------- | ----------------------------------------------------------- | ------------------- | ------------ | ------------------------------------------ |
+  | no product declared | no builder and no workflow                                  | the builders        | missing      | factory-app-domain and the others written  |
+  | no product declared | no builder and no workflow                                  | the saved workflows | missing      | factory-implement written                  |
+  | the product api     | every builder, named factory-app-domain and the like        | the builders        | missing      | factory-api-app-domain and the others written |
+  | no product declared | every builder, factory-step edited by hand                  | the builders        | drift        | factory-step written again                 |
+  | no product declared | every builder and a file factory-old.md                     | the builders        | drift        | factory-old.md removed                     |
+  | no product declared | every builder, the workflow and its own agent reviewer.md   | the builders        | not reported | reviewer.md as it was                      |
+
+#### Scenario Outline: a project with `<products>` whose `implement.models` holds `<models>` has the builder `<builder>` written with `<model>`
+
+- **GIVEN** a project with `<products>` whose configuration holds `<models>` in `implement.models` <!-- projectHoldsModels -->
+- **WHEN** setup runs with repair <!-- runSetupWithRepair -->
+- **THEN** the builder `<builder>` is written with `<model>` <!-- builderWrittenWithModel -->
+
+##### Examples:
+
+  | products            | models                                                   | builder                | model              |
+  | ------------------- | -------------------------------------------------------- | ---------------------- | ------------------ |
+  | no product declared | nothing                                                  | factory-app-domain     | no line of a model |
+  | no product declared | app-domain: sonnet                                       | factory-app-domain     | the model sonnet   |
+  | no product declared | default: opus                                            | factory-app-domain     | the model opus     |
+  | no product declared | default: opus, app-domain: sonnet                        | factory-app-domain     | the model sonnet   |
+  | no product declared | default: opus, app-domain left empty                     | factory-app-domain     | the model opus     |
+  | no product declared | app-domain left empty                                    | factory-app-domain     | no line of a model |
+  | the product api     | default: opus, app-domain: sonnet, api/app-domain: haiku | factory-api-app-domain | the model haiku    |
+  | the product api     | default: opus, app-domain: sonnet                        | factory-api-app-domain | the model sonnet   |
+  | the product api     | default: opus                                            | factory-api-app-domain | the model opus     |
+  | no product declared | default: opus                                            | factory-seams          | the model opus     |
+  | no product declared | seams: sonnet                                            | factory-seams          | the model sonnet   |
+  | no product declared | nothing                                                  | factory-step           | no line of a model |
+  | no product declared | default: opus                                            | factory-step           | the model opus     |
+  | no product declared | step: sonnet                                             | factory-step           | the model sonnet   |
+
+### Requirement: Setup reports a Claude Code the builders cannot run on
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:agent -->
+
+Setup SHALL report as `missing`, under `Claude Code`, a Claude Code on the path older than the version the installed package names, with that version. It SHALL report nothing when no Claude Code is on the path.
+
+#### Scenario Outline: with Claude Code `<found>` on the path and `<needed>` needed, setup reports `<report>`
+
+- **GIVEN** an installed package that needs Claude Code `<needed>` <!-- packageNeedsClaudeCode -->
+- **AND** the path holds Claude Code `<found>` <!-- pathHoldsClaudeCode -->
+- **WHEN** setup runs without repair <!-- runSetupWithoutRepair -->
+- **THEN** it reports Claude Code as `<report>` <!-- reportsClaudeCodeAs -->
+
+##### Examples:
+
+  | needed  | found    | report                    |
+  | ------- | -------- | ------------------------- |
+  | 2.1.271 | 2.1.358  | not reported              |
+  | 2.1.271 | 2.1.271  | not reported              |
+  | 2.1.271 | 2.1.200  | missing, naming 2.1.271   |
+  | 2.1.271 | nothing  | not reported              |
+
+### Requirement: Setup reports what a build left behind and what still builds by hand
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:person -->
+
+Setup SHALL report as `drift`, under `phase checkouts`, each checkout of a phase whose change the project no longer holds open or whose phase is merged, and setup with repair SHALL put it away, keeping a branch that holds work. It SHALL report nothing for the checkout of a phase that is being built. It SHALL report as `suspect` each procedure and each rule of the project's own whose text tells an agent to run `factory stage start`, `factory stage merge` or `git worktree add` for a phase.
+
+#### Scenario Outline: a project that holds `<left>` has it reported `<report>`, and repair leaves `<repaired>`
+
+- **GIVEN** a project with an installed package and every builder written <!-- projectWithEveryBuilder -->
+- **AND** it holds `<left>` <!-- projectHoldsLeft -->
+- **WHEN** setup runs without repair, and then with it <!-- runSetupThenRepair -->
+- **THEN** it is reported `<report>` <!-- leftReported -->
+- **AND** repair leaves `<repaired>` <!-- repairLeaves -->
+
+##### Examples:
+
+  | left                                                              | report       | repaired                        |
+  | ----------------------------------------------------------------- | ------------ | ------------------------------- |
+  | the checkout of phase 2 of a change that is archived              | drift        | no checkout, its branch kept    |
+  | the checkout of a merged phase, holding nothing                   | drift        | no checkout and no branch       |
+  | the checkout of a phase that is being built                       | not reported | as it was                       |
+  | a procedure whose step runs git worktree add for a phase          | suspect      | as it was                       |
+  | a rule of its own that says to run factory stage start by hand    | suspect      | as it was                       |
+  | the flow instruction the package installs                         | not reported | as it was                       |

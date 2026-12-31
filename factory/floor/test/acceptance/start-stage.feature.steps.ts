@@ -10,7 +10,7 @@ import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspe
 import { copyToAnotherFolder, crossingProject, modulePackageProject } from "../../../shared/test/integration/module-packages.fixture.ts";
 import { CHANGE, writeCrossingChange, writeFourPhaseChange, writeReadyChange } from "../../../shared/test/integration/ready-change.fixture.ts";
 import { StartStageUseCase } from "../../application/use-cases/start-stage.use-case.ts";
-import { BACKEND, FOUR, planText, type PlannedPhase } from "./planned-change.fixture.ts";
+import { BACKEND, FOUR, headingLink, planText, type PlannedPhase, numbersIn, runCase } from "./planned-change.fixture.ts";
 import { InMemoryStageStartRepository } from "./repositories/in-memory-stage-start.repository.ts";
 import { InMemoryWorkOrderRepository } from "./repositories/in-memory-work-order.repository.ts";
 
@@ -21,6 +21,7 @@ Object.assign(process.env, decisionModel.environment);
 afterAll(() => decisionModel.stop());
 
 const SESSION = "CLAUDE_CODE_SESSION_ID";
+const FAILING_ZONE = "infrastructure of billing is failed";
 const DEFAULT_TASK = "src/billing/domain/entities/invoice.entity.ts";
 
 /** Every file of the change in a checkout, by its path. */
@@ -76,7 +77,7 @@ export function createSteps() {
       phases = FOUR.map((workstream) => ({ workstream }));
     },
     numberedPhasesClosed(closed: string): void {
-      const numbers = closed === "none" ? [] : closed.split(", ").map(Number);
+      const numbers = numbersIn(closed);
       for (const number of numbers) phases[number - 1]!.done = true;
       starts.close(...numbers);
     },
@@ -101,8 +102,18 @@ export function createSteps() {
         "no commit attests anything": () => undefined,
       };
 
-      expect(Object.keys(lacks)).toContain(lacking);
-      lacks[lacking]!();
+      runCase(lacks, lacking);
+    },
+    readyChangeOfFourPhasesThatRead(): void {
+      phases = FOUR.map((workstream, index) => ({ workstream, ...(index ? { text: `It follows ${headingLink(1)}.` } : {}) }));
+    },
+    phaseTwoIs(state: string): void {
+      if (state === "ready to start") return;
+      phases[1]!.done = true;
+      starts.close(2);
+
+      if (state === "closed, with a zone that fails") starts.lack(2, FAILING_ZONE);
+      else expect(state).toBe("closed and certified");
     },
 
     // Action
@@ -116,8 +127,10 @@ export function createSteps() {
     async namedStageStarted(named: string): Promise<void> {
       orders.seed({ name: "add-orders", plan: planText(phases) });
 
+      const [number, flag] = named.split(" ");
+
       given = await new StartStageUseCase(orders, starts).execute("add-orders", [], {
-        topology: BACKEND, preparation: { code: true, lines: [], modules: [] }, ...(named === "no phase" ? {} : { phase: Number(named) }),
+        topology: BACKEND, preparation: { code: true, lines: [], modules: [] }, repair: flag === "--repair", ...(named === "no phase" ? {} : { phase: Number(number) }),
       });
     },
     phaseStartedIn(where: string): void {
@@ -156,6 +169,19 @@ export function createSteps() {
         expect(existsSync(join(crossing!.root, `apps/${product}/src/billing/test/acceptance/pay-invoice.feature.test.ts`)), product).toBe(true);
     },
     startGives(outcome: string): void {
+      if (outcome === "the seams started, with no task") {
+        expect(given).toMatchObject({ state: "started", number: 0, tasks: [] });
+        expect(starts.starts).toEqual([{ name: "add-orders", stage: { number: 0, title: "The seams" }, preparation: expect.objectContaining({ code: true, seams: true }) }]);
+
+        return;
+      }
+
+      if (outcome.endsWith("naming the zone that fails")) {
+        expect(given).toMatchObject({ state: "started", number: 2, tasks: [FAILING_ZONE] });
+
+        return;
+      }
+
       if (given.state === "started") {
         const number = Number(/^phase (\d+) started/.exec(outcome)?.[1]);
         const marked = { "its mark written": "written", "already marked": "already building", "its mark not written": "unreachable", "with no mark": "none" };

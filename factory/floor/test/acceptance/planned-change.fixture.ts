@@ -1,5 +1,7 @@
+import { expect } from "vitest";
 import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import type { TopologyParams } from "../../../shared/domain/schemas/route.schema.ts";
+import type { StageCheckoutParams } from "../../domain/schemas/stage-checkout.schema.ts";
 
 const CORE = ["app-domain", "infrastructure", "adapters"];
 
@@ -44,3 +46,21 @@ export const numbersOf = (plan: string, named: string): number[] => {
     return found?.number ?? Number.NaN;
   });
 };
+
+export const FIVE = ["app-domain", "infrastructure", "adapters", "backend-framework", "modules"];
+
+/** The checkout of a phase of a change in a project that declares no product. */
+export const checkoutOf = (change: string, phase: number, workstream?: string): StageCheckoutParams => ({
+  phase, title: phase ? `Phase ${phase}: Part ${phase}` : "The seams", workstream, agentType: `factory-${workstream ?? "seams"}`,
+  checkout: `/home/ana/.worktrees/shop/${change}--${phase}`, branch: `${change}--${phase}`, repair: false, session: "s-1",
+});
+
+/** The numbers a row lists. */
+export const numbersIn = (listed: string): number[] => listed === "none" ? [] : listed.split(", ").map(Number);
+
+/** Runs the case a row names; a row that names none of them fails. */
+export function runCase<Given>(cases: Record<string, () => Given>, named: string): Given {
+  expect(Object.keys(cases)).toContain(named);
+
+  return cases[named]!();
+}

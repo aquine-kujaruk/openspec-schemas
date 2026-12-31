@@ -15,6 +15,12 @@ export const EquipmentSchema = z.object({
   processes: z.array(z.string().min(1)),
   workInstructions: z.array(z.string()),
   controls: z.array(z.string()),
+  /** The text each builder holds, by its workstream or its kind. */
+  builders: z.record(z.string(), z.string()).default({}),
+  /** Each saved workflow, by its name. */
+  workflows: z.record(z.string(), z.string()).default({}),
+  /** The oldest version of Claude Code the builders run on; absent in a package of an earlier release. */
+  claudeCode: z.string().optional(),
   command: z.string(),
   assets: z.string(),
   agents: z.array(z.string()),
@@ -33,6 +39,9 @@ export const EquipmentRecordSchema = z.object({
     phases: z.array(z.string()),
     instructions: z.record(z.string(), z.string()),
     guards: z.array(z.string()),
+    builders: z.record(z.string(), z.string()).optional(),
+    workflows: z.record(z.string(), z.string()).optional(),
+    claudeCode: z.string().optional(),
     packageManager,
     project,
   }),

@@ -23,6 +23,8 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     foreignExecutors: [],
     scratch: { file: ".gitignore", expected: [] },
     environmentFile: { held: false },
+    harnessFiles: [],
+    leftCheckouts: [],
   };
   defaultSchema?: string;
   lockfileVersion?: string;
@@ -38,6 +40,10 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
   decisionVariables: string[] = [];
   /** What each `.env` holds, by its path. */
   readonly environmentFiles = new Map<string, string>();
+  /** The rules the project holds, by their path. */
+  readonly rules = new Map<string, string>();
+  /** Each branch of a phase left behind, and whether it holds work the change lacks. */
+  readonly branches = new Map<string, boolean>();
   legacyProducts: string[] = [];
   ruleConformance: RuleConformanceParams[] = [];
 
@@ -45,14 +51,9 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     const found = this.equipment;
     if (!found) return null;
 
-    return {
-      installed: {
-        package: found.name, version: found.version, command: found.command, agents: found.agents,
-        schemas: found.processes, phases: found.workInstructions, instructions: found.instructions,
-        guards: found.controls, packageManager: found.packageManager, project: found.project,
-      },
-      assets: found.assets,
-    };
+    const { assets, name, processes, workInstructions, controls, ...same } = found;
+
+    return { assets, installed: { ...same, package: name, schemas: processes, phases: workInstructions, guards: controls } };
   }
 
   async inspectEquipment(): Promise<EquipmentReadingParams> {
@@ -108,6 +109,19 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
       case RepairKind.KeptChecks:
         reading.keptChecks = reading.keptChecks.filter(({ file }) => !repair.files.includes(file));
         break;
+      case RepairKind.HarnessFile:
+        for (const { file, expected } of repair.files) {
+          const known = reading.harnessFiles.filter((harness) => harness.file !== file);
+          const [written] = reading.harnessFiles.filter((harness) => harness.file === file);
+          reading.harnessFiles = expected === undefined ? known : [...known, { ...written!, held: expected }];
+        }
+
+        break;
+      case RepairKind.Checkout:
+        reading.leftCheckouts = reading.leftCheckouts.filter(({ checkout }) => checkout !== repair.checkout);
+        if (!this.branches.get(repair.branch)) this.branches.delete(repair.branch);
+
+        break;
       case RepairKind.History:
         reading.shallow = false;
         break;
@@ -129,6 +143,12 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
 
   listProcedures(): Map<string, EquipmentProcedureParams> {
     return this.procedures;
+  }
+
+  listOwnRules() {
+    const { instructions } = this.equipment!;
+
+    return [...this.rules].filter(([file]) => !Object.keys(instructions).some((name) => file.endsWith(`/${name}.md`))).map(([file, body]) => ({ file, body }));
   }
 
   async readHoldings(): Promise<EquipmentHoldings> {

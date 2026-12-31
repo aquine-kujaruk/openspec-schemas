@@ -4,7 +4,8 @@ import { replaceFile } from "../../../shared/infrastructure/adapters/run-files.a
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { StartedPhaseResponseSchema } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import type { StagePreparation } from "../../application/repository-interfaces/stage-start.repository-interface.ts";
-import { capture, jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { WorktreeAdapter } from "../../../shared/infrastructure/adapters/worktree.adapter.ts";
+import { jsonOf } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
 import { CertificationResponseSchema, type CertificationResponse, type StageStartAdapterInterface } from "../adapter-interfaces/stage-start.adapter-interface.ts";
 
@@ -39,13 +40,10 @@ export class StageStartAdapter implements StageStartAdapterInterface {
   }
 
   closings(name: string): number[] {
-    const { status, stdout } = capture("git", ["log", "--format=%(trailers:key=Factory-Stage,valueonly)", "--extended-regexp", `--grep=^Factory-Stage: ${name} [0-9]+$`], { cwd: this.root });
-    if (status !== 0) return [];
-
-    return [...new Set(stdout.split("\n").flatMap((line) => line.startsWith(`${name} `) ? [Number(line.slice(name.length + 1))] : []))];
+    return new WorktreeAdapter(this.root).closings(name);
   }
 
-  async prepareStage(name: string, { number, title }: { number: number; title: string }, { code, lines, owner }: StagePreparation): Promise<{ success: boolean; output: string }> {
+  async prepareStage(name: string, { number, title }: { number: number; title: string }, { code, lines, owner, seams }: StagePreparation): Promise<{ success: boolean; output: string }> {
     const hold = this.holdOf(name);
     const before = existsSync(hold) ? readFileSync(hold, "utf8") : undefined;
 
@@ -53,7 +51,7 @@ export class StageStartAdapter implements StageStartAdapterInterface {
 
     const prepare = lines.length ? lines.map((line) => ["line", "prepare", "--product", line]) : [["line", "prepare"]];
 
-    for (const step of [...(code ? prepare : []), ["gauge", "make"]]) {
+    for (const step of [...(code ? prepare : []), ...(seams ? [] : [["gauge", "make"]])]) {
       const { status, output } = this.run(step);
 
       if (status !== 0) {

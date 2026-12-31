@@ -22,6 +22,7 @@ import {
   freshness as checkFresh,
   type Freshness,
 } from "./build.ts";
+import type { Installed } from "../factory/shared/domain/schemas/line-types.schema.ts";
 import { PACKAGE_ROOT } from "../factory/shared/infrastructure/adapters/process.adapter.ts";
 
 /**
@@ -53,6 +54,14 @@ const PLACE: Record<string, (name: string) => string> = {
   "question policy": (name) => `questions/${name}.md`,
   template: (name) => `templates/${name}`,
 };
+
+/** The schemas of a scenario that have workstreams of their own: what each extends and the one it holds. */
+const VARIANTS: Record<string, { base: string; own?: string; workstreams: string[] }> = {
+  "clean-backend": { base: "clean-cli", own: "backend-framework", workstreams: ["app-domain", "backend-framework"] },
+  "clean-react": { base: "spec-plan", own: "react-framework", workstreams: ["react-framework"] },
+};
+
+const WORKFLOW_FILE = "schemas/shared/workflows/implement.workflow.js";
 
 const definition = (name: string, overrides: Record<string, unknown> = {}) => ({
   name,
@@ -126,6 +135,9 @@ export const repository = (): string => {
     "schemas/shared/harness-paths.json": readFileSync(join(PACKAGE_ROOT, "schemas/shared/harness-paths.json"), "utf8"),
     "docs/upgrading.md": "# Upgrading\n\n## A release\n\n1. Move the tests.\n",
     "schemas/shared/skills/setup/SKILL.md": skillText("setup"),
+    "schemas/shared/builders/builder.md": "What every builder does.\n",
+    ...Object.fromEntries(["step", "seams", "phase"].map((kind) => [`schemas/shared/builders/${kind}.md`, `What a ${kind} does.\n`])),
+    [WORKFLOW_FILE]: "export const meta = {};\nreturn args;\n",
     "schemas/shared/instructions/flow.md":
       "---\ndescription: The flow\n---\n\nEnter through plan.\n",
     ...Object.fromEntries(
@@ -177,6 +189,7 @@ export function createSteps() {
     spawnSync("tar", [...args.slice(0, 1), tarball(), ...args.slice(1)], {
       encoding: "utf8",
     }).stdout;
+  const installedRecord = () => JSON.parse(readFileSync(join(built!.dir, ".apm/skills/setup/assets/manifest.json"), "utf8")) as Installed;
   const shipped = (path: string): string => tar("-xzOf", `package/${path}`);
   mkdirSync(join(root, "packages"));
   const place = (schema: string, kind: string, name: string): string =>
@@ -232,14 +245,18 @@ export function createSteps() {
       listed: string,
     ): Promise<void> {
       schemas = listed.split(", ");
-      // A schema the fixture does not define yet starts as a plain variant of spec-plan.
+      // A schema the fixture does not define yet starts as a variant of another, with the workstreams it is known for.
       for (const schema of schemas)
-        if (!existsSync(join(root, "schemas", schema, "schema.ts")))
+        if (!existsSync(join(root, "schemas", schema, "schema.ts"))) {
+          const { base, own, workstreams } = VARIANTS[schema] ?? { base: "spec-plan", workstreams: [] };
+          if (own) holdWorkstream(own, schema);
           writeDefinition(schema, {
             name: schema,
-            extends: "spec-plan",
+            extends: base,
             description: `The ${schema} schema`,
+            workstreams,
           });
+        }
       writeManifest(packageStep);
     },
     async definitionNamesResource(
@@ -428,6 +445,9 @@ export function createSteps() {
     repositoryWithoutGuide(): void {
       rmSync(join(root, "docs/upgrading.md"));
     },
+    async packageAlreadyBuilt(packageStep: string): Promise<void> {
+      built = await build(packageStep, { root, out });
+    },
 
     // Action
     async buildPackage(packageStep: string): Promise<void> {
@@ -439,6 +459,14 @@ export function createSteps() {
     },
     async checkFreshness(packageStep: string): Promise<void> {
       fresh = await checkFresh(packageStep, { root, out });
+    },
+    resourceEdited(resource: string): void {
+      const file: Record<string, string> = {
+        "the shared text of the builders": "schemas/shared/builders/builder.md",
+        "the saved workflow": WORKFLOW_FILE,
+        "the skill of app-domain": "schemas/clean-cli/workstreams/app-domain/SKILL.md",
+      };
+      appendFileSync(join(root, file[resource]!), "\nedited\n");
     },
 
     // Outcome
@@ -573,6 +601,27 @@ export function createSteps() {
       expect(shipped(path)).toBe(
         readFileSync(join(root, "docs/upgrading.md"), "utf8"),
       );
+    },
+    builtCommandHoldsBuilder(builder: string, held: string): void {
+      expect(failure?.message).toBeUndefined();
+      const says = shipped(`builders/${builder}.md`);
+      expect(says === "" ? "no" : "yes").toBe(held);
+      const { builders, claudeCode } = installedRecord();
+      expect(builders[builder] ?? "").toBe(says);
+      expect(claudeCode).toMatch(/^\d+\.\d+\.\d+$/);
+
+      if (held === "yes")
+        expect(says).toBe(builder === "step" ? "What a step does.\n" : `What every builder does.\n\n# ${builder}\n`);
+    },
+    builtCommandHoldsWorkflow(workflow: string): void {
+      expect(failure?.message).toBeUndefined();
+      const written = readFileSync(join(root, WORKFLOW_FILE), "utf8");
+      expect(shipped(`workflows/${workflow}.js`)).toBe(written);
+      expect(installedRecord().workflows).toEqual({ [workflow]: written });
+    },
+    async freshnessReports(packageStep: string, freshness: string): Promise<void> {
+      const { fresh: isFresh } = await checkFresh(packageStep, { root, out });
+      expect(isFresh ? "fresh" : "stale").toBe(freshness);
     },
   };
 }

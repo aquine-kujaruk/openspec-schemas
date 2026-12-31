@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { orderedModels } from "../../../shared/domain/schemas/configuration.schema.ts";
 import { DispatchRepositoryImplementation } from "../../infrastructure/repository-implementations/dispatch.repository-implementation.ts";
 import { expect } from "vitest";
 import { DispatchWorkOrderUseCase } from "../../application/use-cases/dispatch-work-order.use-case.ts";
@@ -62,6 +63,12 @@ export function createSteps() {
       repository.seed(change, { ready: true, findings: [] });
       held = published !== "newer than in GitHub";
     },
+    changeValidationReports(): void {
+      repository.seed("add-orders", { ready: true, findings: [] });
+    },
+    projectConfiguresRunner(runner: string): void {
+      if (runner !== "session") repository.configureRunner({ command: runner });
+    },
 
     // Action
     async handOff(change: string): Promise<void> {
@@ -87,9 +94,39 @@ export function createSteps() {
         rmSync(scratch, { recursive: true, force: true });
       }
     },
+    async handOffWithModels(models: string): Promise<void> {
+      result = await dispatch.execute("add-orders", await repository.validateWorkOrder("add-orders"), {
+        runner: await repository.getRunner(), root: "/project", sessionRoot: "/project", published: true,
+        models: orderedModels(models === "none" ? undefined : models), orderable: ["app-domain", "api/app-domain"],
+      });
+    },
 
     // Outcome
     handoffGives(outcome: string): void {
+      const said = result.said.join("\n");
+
+      const withModels: Record<string, () => void> = {
+        "build it here with the implement phase, naming no model": () => {
+          expect(said).toContain("follow the implement skill");
+          expect(said).not.toContain("models");
+        },
+        "build it here with the implement phase, with default=sonnet": () => expect(said).toMatch(/follow the implement skill\n.*give the workflow default=sonnet/),
+        "the command run with default=sonnet": () => {
+          expect(repository.commands).toEqual(["build add-orders --models default=sonnet"]);
+          expect(said).not.toContain("not passed");
+        },
+        "the command run, saying the models were not passed": () => {
+          expect(repository.commands).toEqual(["build add-orders"]);
+          expect(said).toContain("default=sonnet were not passed");
+        },
+        "refused, naming the key everything": () => {
+          expect([result.status, repository.commands]).toEqual([1, []]);
+          expect(said).toContain("everything");
+        },
+      };
+
+      if (withModels[outcome]) return withModels[outcome]();
+
       if (outcome.startsWith("build ")) {
         expect(result.said.join("\n")).toContain(outcome);
         expect(repository.commands).toEqual([]);

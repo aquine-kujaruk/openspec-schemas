@@ -228,4 +228,76 @@ describe('Feature: factory/floor/dispatch-work-order Specification', () => {
       await steps.handoffExitStatus('0')
     })
   })
+
+  describe('Rule: The order that starts a build may name its models', () => {
+    // Line 88
+    test('handing off `add-orders` to the runner `session` with the models `none` gives `build it here with the implement phase, naming no model`', async () => {
+      const steps = createSteps()
+
+      // Given a change that validation reports `ready`
+      await steps.changeValidationReports()
+      // And the project configures the runner `session`
+      await steps.projectConfiguresRunner('session')
+      // When the change is handed off with the models `none`
+      await steps.handOffWithModels('none')
+      // Then the handoff gives `build it here with the implement phase, naming no model`
+      await steps.handoffGives('build it here with the implement phase, naming no model')
+    })
+
+    // Line 88
+    test('handing off `add-orders` to the runner `session` with the models `default=sonnet` gives `build it here with the implement phase, with default=sonnet`', async () => {
+      const steps = createSteps()
+
+      // Given a change that validation reports `ready`
+      await steps.changeValidationReports()
+      // And the project configures the runner `session`
+      await steps.projectConfiguresRunner('session')
+      // When the change is handed off with the models `default=sonnet`
+      await steps.handOffWithModels('default=sonnet')
+      // Then the handoff gives `build it here with the implement phase, with default=sonnet`
+      await steps.handoffGives('build it here with the implement phase, with default=sonnet')
+    })
+
+    // Line 88
+    test('handing off `add-orders` to the runner `build {change} --models {models}` with the models `default=sonnet` gives `the command run with default=sonnet`', async () => {
+      const steps = createSteps()
+
+      // Given a change that validation reports `ready`
+      await steps.changeValidationReports()
+      // And the project configures the runner `build {change} --models {models}`
+      await steps.projectConfiguresRunner('build {change} --models {models}')
+      // When the change is handed off with the models `default=sonnet`
+      await steps.handOffWithModels('default=sonnet')
+      // Then the handoff gives `the command run with default=sonnet`
+      await steps.handoffGives('the command run with default=sonnet')
+    })
+
+    // Line 88
+    test('handing off `add-orders` to the runner `build {change}` with the models `default=sonnet` gives `the command run, saying the models were not passed`', async () => {
+      const steps = createSteps()
+
+      // Given a change that validation reports `ready`
+      await steps.changeValidationReports()
+      // And the project configures the runner `build {change}`
+      await steps.projectConfiguresRunner('build {change}')
+      // When the change is handed off with the models `default=sonnet`
+      await steps.handOffWithModels('default=sonnet')
+      // Then the handoff gives `the command run, saying the models were not passed`
+      await steps.handoffGives('the command run, saying the models were not passed')
+    })
+
+    // Line 88
+    test('handing off `add-orders` to the runner `session` with the models `everything=sonnet` gives `refused, naming the key everything`', async () => {
+      const steps = createSteps()
+
+      // Given a change that validation reports `ready`
+      await steps.changeValidationReports()
+      // And the project configures the runner `session`
+      await steps.projectConfiguresRunner('session')
+      // When the change is handed off with the models `everything=sonnet`
+      await steps.handOffWithModels('everything=sonnet')
+      // Then the handoff gives `refused, naming the key everything`
+      await steps.handoffGives('refused, naming the key everything')
+    })
+  })
 })

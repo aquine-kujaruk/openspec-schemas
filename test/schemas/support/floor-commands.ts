@@ -1,9 +1,14 @@
 import { spawnSync } from "node:child_process";
-import { rmSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import { expect, onTestFinished } from "vitest";
+import { FactoryStateAdapter } from "../../../factory/shared/infrastructure/adapters/factory-state.adapter.ts";
+import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
 import { crossingProject } from "../../../factory/shared/test/integration/module-packages.fixture.ts";
 import { CHANGE } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
+import { certifiableProject } from "./certify-commands.ts";
 
 const NAME = "check-order";
 const PARTS = ["api/app-domain", "api/infrastructure", "api/modules", "web/app-domain", "web/modules"];
@@ -71,4 +76,53 @@ export async function changeOfFivePhases({ closed = [] }: Closed = {}) {
   const environment = { ...process.env, ...decisionModel.environment };
 
   return { name: NAME, run: (...args: string[]) => project.cli(environment, ...args) };
+}
+
+const BUILDERS = ["app-domain", "infrastructure", "backend-framework", "modules"];
+
+/** One product with a change of four phases nobody started and the builders setup writes, in a repository of its own, with a home folder where its checkouts go. */
+export async function buildableProject() {
+  const decisionModel = await startDecisionModel();
+  const project = certifiableProject({ done: false });
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "factory-home-")));
+  for (const kind of BUILDERS) project.write(`.claude/agents/factory-api-${kind}.md`, "Build it.\n");
+  project.git("add", "--all");
+  project.git("commit", "--quiet", "--message", "chore: builders");
+
+  const environment = { ...process.env, ...decisionModel.environment, HOME: home, CLAUDE_CODE_SESSION_ID: "a-session" };
+  const checkouts = join(home, ".worktrees", basename(project.root));
+  const folderOf = (phase: number) => join(checkouts, `${NAME}--${phase}`);
+
+  onTestFinished(() => {
+    decisionModel.stop();
+    const state = new FactoryStateAdapter();
+    for (const folder of [project.root, ...(existsSync(checkouts) ? readdirSync(checkouts).map((name) => join(checkouts, name)) : [])]) rmSync(state.folderOf(folder), { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true });
+    project.remove();
+  });
+
+  return {
+    ...project, name: NAME, folderOf,
+    run: (...args: string[]) => new ProcessAdapter().self(project.root, args, environment),
+    /** The tasks of a phase done in its checkout, with a file of its builder committed there. */
+    build(phase: number): string {
+      const folder = folderOf(phase);
+      const inCheckout = (...args: string[]) => spawnSync("git", ["-C", folder, ...args], { encoding: "utf8" }).stdout.trim();
+      const plan = join(folder, CHANGE, "plan.md");
+      const parts = readFileSync(plan, "utf8").split(/(?=### Phase )/);
+      writeFileSync(plan, parts.map((part) => part.startsWith(`### Phase ${phase}:`) ? part.replaceAll("- [ ]", "- [x]") : part).join(""));
+      writeFileSync(join(folder, `built-${phase}.txt`), "built\n");
+      inCheckout("add", "--all");
+      inCheckout("commit", "--quiet", "--message", `feat: build part ${phase}`);
+
+      return inCheckout("rev-parse", "HEAD");
+    },
+    certify(phase: number) {
+      const folder = folderOf(phase);
+      // The project has no lockfile, so nothing was installed there.
+      cpSync(join(project.root, "node_modules"), join(folder, "node_modules"), { recursive: true, verbatimSymlinks: true });
+
+      return new ProcessAdapter().self(folder, ["stage", "certify", NAME, String(phase)], environment);
+    },
+  };
 }

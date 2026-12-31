@@ -226,9 +226,9 @@ describe("what the history says of the phases of a change", () => {
     expect(await repository.closingsOf("add-orders")).toEqual([1, 2]);
 
     expect(await repository.certificationOf("add-orders")).toEqual([
-      { number: 1, certified: true, lacking: [] },
-      { number: 2, certified: false, lacking: ["adapters of billing is stale (files, reached)"] },
-      { number: 3, certified: false, lacking: ["it has no closing commit", "backend-framework of billing is attested by no commit"] },
+      { number: 1, closed: true, certified: true, lacking: [] },
+      { number: 2, closed: true, certified: false, lacking: ["adapters of billing is stale (files, reached)"] },
+      { number: 3, closed: false, certified: false, lacking: ["it has no closing commit", "backend-framework of billing is attested by no commit"] },
     ]);
   });
 

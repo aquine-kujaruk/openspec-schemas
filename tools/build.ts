@@ -66,6 +66,12 @@ const RECORD = "build.json";
 /** What each release asks a project to change. It ships inside the command, so a project reads it at `node_modules/<command>/docs/upgrading.md`. */
 const GUIDE = "docs/upgrading.md";
 
+/** The oldest version of Claude Code whose agent types leave the instructions of the project out, which the builders need. */
+const CLAUDE_CODE = "2.1.271";
+
+/** Beside the text every builder shares: the one that builds nothing holds only its own. */
+const STEP = "step";
+
 const body = (markdown: string): string =>
   markdown.replace(/^---\n[\s\S]*?\n---\n/, "").trim();
 const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
@@ -295,6 +301,24 @@ export const build = async (
       copy(file, join(pkg, ".apm/hooks", basename(file)));
 
     const command = join(building, "command");
+    const text = (file: string): string => body(readFileSync(used(join(root, file)), "utf8"));
+    const own = Object.fromEntries(files(shared("builders"), "*.md").map((file) => [basename(file, ".md"), text(file)]));
+    const { builder: everyBuilder, ...kinds } = own;
+    if (!everyBuilder)
+      throw new Error(
+        `the package needs ${shared("builders")}/builder.md: what every builder of a phase does`,
+      );
+    const builders = Object.fromEntries([
+      ...workstreamDirs.map(([id, dir]) => [id, text(join(dir, "SKILL.md"))] as const),
+      ...Object.entries(kinds),
+    ].map(([kind, says]) => [kind, `${kind === STEP ? says : `${everyBuilder}\n\n${says}`}\n`]));
+    const workflows = Object.fromEntries(files(shared("workflows"), "*.workflow.js").map((file) =>
+      [`${COMMAND}-${basename(file, ".workflow.js")}`, readFileSync(used(join(root, file)), "utf8")]));
+    for (const [kind, says] of Object.entries(builders))
+      write(join(command, "builders", `${kind}.md`), says);
+    for (const [workflow, script] of Object.entries(workflows))
+      write(join(command, "workflows", `${workflow}.js`), script);
+
     const compiled = reached(root, [
       "factory/main.ts",
       "factory/shared/domain/schemas/configuration.schema.ts",
@@ -392,6 +416,9 @@ export const build = async (
         ]),
       ),
       guards: files(shared("hooks"), "*.json").map((f) => basename(f)),
+      builders,
+      workflows,
+      claudeCode: CLAUDE_CODE,
       packageManager: manifest.packageManager,
       project: manifest.project,
     };

@@ -430,3 +430,27 @@ The guard SHALL judge each file by the project its path stands in, whatever fold
   | a project that does not use the factory   | src/orders/domain/order.entity.ts | allowed |
   | the session's own checkout                | src/orders/domain/order.entity.ts | refused |
   | the session's own checkout                | README.md                         | allowed |
+
+### Requirement: An agent never writes a builder or a saved workflow of the package
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:agent -->
+
+The guard SHALL refuse a write to a builder or to a saved workflow whose name starts with `factory-`, whatever the state of the project, naming it as the part `builders` or `saved workflows` of the harness and the command that writes it. It SHALL judge an agent type or a workflow of another name as any other file of the project. Where they live SHALL be read from the layout the command installs.
+
+#### Scenario Outline: writing `<path>` with `<changes>` change(s) in implementation is `<verdict>`
+
+- **GIVEN** the product roots `<roots>` <!-- productRoots -->
+- **AND** `<changes>` change(s) in implementation <!-- changesInImplementation -->
+- **WHEN** an agent is about to write `<path>` <!-- aboutToWrite -->
+- **THEN** the write is `<verdict>` <!-- writeVerdict -->
+- **AND** the refusal names the harness part `<part>` <!-- refusalNamesHarnessPart -->
+
+##### Examples:
+
+  | roots | changes | path                                    | verdict | part            |
+  | ----- | ------- | --------------------------------------- | ------- | --------------- |
+  | src/* | 1       | .claude/agents/factory-app-domain.md    | refused | builders        |
+  | src/* | 0       | .claude/agents/factory-step.md          | refused | builders        |
+  | src/* | 1       | .claude/workflows/factory-implement.js  | refused | saved workflows |
+  | src/* | 0       | .claude/agents/reviewer.md              | allowed | none            |
+  | src/* | 0       | .claude/workflows/nightly.js            | allowed | none            |

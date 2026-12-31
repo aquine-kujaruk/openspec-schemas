@@ -2,6 +2,43 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## The build runs as a workflow
+
+The `implement` skill no longer builds in the session you talk to. It starts a saved workflow, `factory-implement`, that gives each phase a checkout and a builder of its own, and merges each phase once its close is certified. The session in charge reads one answer. Three commands do what an agent did by hand:
+
+| Command | What it does |
+| --- | --- |
+| `factory stage open <change> [<phase>] [--models <entries>] [--json]` | makes a checkout for each phase that may be built now, installs it, brings the `.env` and starts the phase there. The signatures the phases share are phase 0, and it goes first |
+| `factory stage merge <change> <phase> [--json]` | takes a closed and certified phase into the change, its commits as they are, and removes its checkout. It refuses one whose builder raised a question |
+| `factory stage drop <change> [<phase>] [--raise <phase>] [--json]` | puts the open checkouts away with their work on their branches, takes to the change what their builders raised, and leaves feedback on a phase |
+
+This breaks a project until setup writes the builders: `equipment inspect` reports them as `missing` and `stage open` refuses. Do this once:
+
+1. Update Claude Code to 2.1.271 or later (`claude update`).
+2. Run `pnpm exec factory equipment inspect --fix` and commit what it writes in `.claude/agents` and `.claude/workflows`. Run it again after each update, and after you add a product or change `implement.models`.
+3. Remove from the project's own instructions and procedures what tells an agent to cut a worktree for a phase, start it, hand it a brief or merge it. Setup names each as `suspect`.
+4. Set `implement.atOnce` in `factory.config.ts` if three builders at once do not fit the machine.
+5. Leave `implement.models` out to run every builder on the model of the session, or name others as the table says.
+6. A runner of your own keeps working, since it calls the `implement` skill. Write `{models}` in its command to pass on the models an order names.
+
+| Who names the model | Entry | Of what |
+| --- | --- | --- |
+| the order: `--models` of `work-order dispatch` or `stage open` | the number of a phase, `<product>/<workstream>`, `<workstream>` or `default` | that phase, that workstream or every builder, for this build alone |
+| `implement.models` | `<product>/<workstream>` | that workstream of that product |
+| `implement.models` | `<workstream>`, `seams`, `phase` or `step` | that kind of builder in every product |
+| `implement.models` | `default` | every builder no other entry names |
+
+The first row that names a builder wins. What setup now reports:
+
+| Under | What it finds | With `--fix` |
+| --- | --- | --- |
+| `the builders`, `the saved workflows` | one that is absent, `missing`; one that differs or that the package no longer ships, `drift` | writes it, or removes it |
+| `Claude Code` | a version older than the builders need, `missing` | nothing: update it |
+| `phase checkouts` | the checkout of a phase that is merged or whose change is gone, `drift` | puts it away and keeps a branch that holds work |
+| your procedures and your rules | one that builds a phase by hand, `suspect` | nothing: adapt it |
+
+A change that was being built when you updated goes on: commit what its checkout holds, merge the worktrees you cut for its phases, run `pnpm exec factory stage certify <change>`, and start the `implement` skill again. It opens only what is still pending.
+
 ## Workstreams close with a commit
 
 A phase closes with a commit that the factory writes once its checks pass. The commit says, in its message, what passed and on which tree, and that is all the memory there is: nothing is written in a file of the project. Before it runs a check, the factory asks git whether anything that decides its result changed since the last commit that attests it, and runs it only when something did. Verification reads those same commits.

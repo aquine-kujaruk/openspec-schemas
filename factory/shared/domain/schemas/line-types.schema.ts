@@ -231,6 +231,12 @@ export type Installed = {
   phases: string[];
   instructions: Record<string, string>;
   guards: string[];
+  /** The text each builder holds, by its workstream or its kind. */
+  builders: Record<string, string>;
+  /** Each saved workflow, by its name. */
+  workflows: Record<string, string>;
+  /** The oldest version of Claude Code the builders run on; absent in a package of an earlier release. */
+  claudeCode?: string;
   packageManager: PackageManifest["packageManager"];
   project: PackageManifest["project"];
 };

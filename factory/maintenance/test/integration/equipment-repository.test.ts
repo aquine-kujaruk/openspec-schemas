@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import { FindSuspectProceduresUseCase } from "../../application/use-cases/find-suspect-procedures.use-case.ts";
 import { MaintainEquipmentUseCase } from "../../application/use-cases/maintain-equipment.use-case.ts";
@@ -12,6 +12,7 @@ import { MaintenanceKind } from "../../domain/schemas/maintenance-item.schema.ts
 import { EquipmentInspectionService } from "../../domain/services/equipment-inspection.service.ts";
 import { EquipmentInstallationService } from "../../domain/services/equipment-installation.service.ts";
 import type { EquipmentAuthority } from "../../infrastructure/adapter-interfaces/equipment.adapter-interface.ts";
+import { WorktreeAdapter } from "../../../shared/infrastructure/adapters/worktree.adapter.ts";
 import { EquipmentAdapter } from "../../infrastructure/adapters/equipment.adapter.ts";
 import { EquipmentRepositoryImplementation } from "../../infrastructure/repository-implementations/equipment.repository-implementation.ts";
 
@@ -21,6 +22,7 @@ const FACTORY_SCHEMA = "node_modules/factory/openspec/schemas/clean-cli";
 const SCHEMA = "openspec/schemas/clean-cli";
 const FLOW = "Enter through the plan skill.";
 const installation = new EquipmentInstallationService();
+const NOTHING_BUILT = { declared: false, products: [] };
 let root: string;
 
 beforeEach(() => {
@@ -75,6 +77,8 @@ function packFactory(): void {
 function repository(overrides: Partial<EquipmentAuthority> = {}) {
   return new EquipmentRepositoryImplementation(new EquipmentAdapter({
     readProcedures: () => new Map(),
+    readBuilt: async () => NOTHING_BUILT,
+    worktrees: () => new WorktreeAdapter(root),
     listLegacyProducts: async () => [],
     listProductRoots: async () => [],
     listWebRoots: async () => [],
@@ -124,6 +128,8 @@ it.each([
 
   const adapter = new EquipmentAdapter({
     readProcedures: () => new Map(),
+    readBuilt: async () => NOTHING_BUILT,
+    worktrees: () => new WorktreeAdapter(root),
     listLegacyProducts: async () => [],
     listProductRoots: async () => [],
     listWebRoots: async () => [],
@@ -300,7 +306,7 @@ const composed = (variable = "OPEN_CODE_API_KEY") => new EquipmentRepositoryImpl
   projectProducts: async () => ["api", "web"].map((name) => ({
     name, root: `apps/${name}`, config: { platform: { name: "node" }, modulePackages: false, modules: "src/*", review: { keyVariable: variable } },
   })),
-}, () => new Map(), () => true));
+}, () => new Map(), () => true, async () => NOTHING_BUILT));
 
 it.each([
   ["OPEN_CODE_API_KEY", "in .env", "OPEN_CODE_API_KEY=made-up\n", {}, { held: true, retiredHeld: false }],
@@ -502,7 +508,7 @@ it("reads the kept check of each module, and removes the ones nobody edited", as
     legacyProducts: async () => [],
     readProjectConfig: async () => undefined,
     projectProducts: async () => [{ name: "api", root: "apps/api", config: { platform: { name: "node" }, modulePackages: true, modules: "apps/api/src/*", review: { keyVariable: "OPEN_CODE_API_KEY" } } }],
-  }, () => new Map(), (text) => text === "generated");
+  }, () => new Map(), (text) => text === "generated", async () => NOTHING_BUILT);
 
   const equipment = EquipmentEntity.from(new EquipmentRepositoryImplementation(adapter).findEquipment(root)!);
   const { keptChecks } = await adapter.inspectEquipment(root, equipment);
@@ -526,11 +532,109 @@ it("reads that a clone lacks commits of its history, and fetches them", async ()
   for (const message of ["one", "two"]) git(origin, "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "--allow-empty", "-m", message);
   git(root, "clone", "--quiet", "--depth", "1", `file://${origin}`, clone);
 
-  const adapter = EquipmentAdapter.forProject({ legacyProducts: async () => [], readProjectConfig: async () => undefined, projectProducts: async () => [] }, () => new Map(), () => true);
+  const adapter = EquipmentAdapter.forProject({ legacyProducts: async () => [], readProjectConfig: async () => undefined, projectProducts: async () => [] }, () => new Map(), () => true, async () => NOTHING_BUILT);
   const equipment = EquipmentEntity.from(new EquipmentRepositoryImplementation(adapter).findEquipment(root)!);
 
   expect((await adapter.inspectEquipment(origin, equipment)).shallow).toBe(false);
   expect((await adapter.inspectEquipment(clone, equipment)).shallow).toBe(true);
   adapter.repairEquipment(clone, equipment, { kind: "history" });
   expect((await adapter.inspectEquipment(clone, equipment)).shallow).toBe(false);
+});
+
+describe("what the build of a change needs in the project", () => {
+  const BUILDER = ".claude/agents/factory-app-domain.md";
+  const STEP = ".claude/agents/factory-step.md";
+  const WORKFLOW = ".claude/workflows/factory-implement.js";
+  const SCRIPT = "export const meta = {};\n";
+  const NEEDED = "2.1.271";
+  const built = { declared: false, products: [{ name: "", root: ".", workstreams: ["app-domain"] }], models: { default: "sonnet" } };
+
+  function seedBuild(): void {
+    seedEquipment();
+    const manifest = `${ASSETS}/manifest.json`;
+    write(manifest, JSON.stringify({ ...JSON.parse(read(manifest)), builders: { "app-domain": "Build the core.", step: "Run it." }, workflows: { "factory-implement": SCRIPT }, claudeCode: NEEDED }));
+  }
+
+  function over({ claude = "", left = [] as ReturnType<WorktreeAdapter["left"]> } = {}) {
+    const calls: string[] = [];
+
+    const repo = repository({
+      readBuilt: async () => built,
+      worktrees: () => ({
+        left: () => left,
+        putAway: (path) => calls.push(`put away ${path}`) > 0,
+        remove: (path, branch, keepBranch) => { calls.push(`remove ${path}${keepBranch ? ` keeping ${branch}` : ""}`); },
+      }),
+      run: (command) => ({ status: 0, stdout: command === "claude" ? claude : "", stderr: "" }),
+    });
+
+    return { repo, calls };
+  }
+
+  const found = async (repo: EquipmentRepositoryImplementation, fix: boolean) =>
+    (await new MaintainEquipmentUseCase(repo).execute(root, { fix }))!.items
+      .filter(({ requirement }) => ["the builders", "the saved workflows", "Claude Code", "phase checkouts"].includes(requirement))
+      .map(({ requirement, kind, repaired }) => ({ requirement, kind, repaired }));
+
+  it("is written where it is absent, each builder with the model the project names", async () => {
+    seedBuild();
+    const { repo } = over();
+
+    expect(await found(repo, false)).toEqual([
+      { requirement: "the builders", kind: "missing", repaired: false }, { requirement: "the saved workflows", kind: "missing", repaired: false },
+    ]);
+
+    expect((await found(repo, true)).every(({ repaired }) => repaired)).toBe(true);
+    expect(read(WORKFLOW)).toBe(SCRIPT);
+    expect(read(BUILDER)).toContain("model: sonnet\n---\n\nBuild the core.\n");
+    expect(read(STEP)).toContain("tools: Bash\n");
+    expect(await found(repo, true)).toEqual([]);
+  });
+
+  it("is written again where it differs, and removed where the package ships no such file", async () => {
+    seedBuild();
+    const { repo } = over();
+    await found(repo, true);
+    write(BUILDER, "edited");
+    write(".claude/agents/factory-old.md", "old");
+    write(".claude/agents/mine.md", "mine");
+
+    expect(await found(repo, false)).toEqual([{ requirement: "the builders", kind: "drift", repaired: false }]);
+    await found(repo, true);
+    expect(read(BUILDER)).toContain("Build the core.");
+    expect(existsSync(join(root, ".claude/agents/factory-old.md"))).toBe(false);
+    expect(read(".claude/agents/mine.md")).toBe("mine");
+  });
+
+  it.each([
+    ["2.1.200 (Claude Code)", ["Claude Code"]],
+    ["2.1.271 (Claude Code)", []],
+    ["", []],
+  ])("needs a Claude Code the builders run on, over %j", async (claude, reported) => {
+    seedBuild();
+    await found(over().repo, true);
+
+    expect((await found(over({ claude }).repo, false)).map(({ requirement }) => requirement)).toEqual(reported);
+  });
+
+  it("puts away the checkout a build left, keeping the branch that holds work", async () => {
+    seedBuild();
+    await found(over().repo, true);
+    const { repo, calls } = over({ left: [{ checkout: "/home/ana/orders--2", branch: "orders--2", reason: "no checkout holds orders open" }] });
+
+    expect(await found(repo, false)).toEqual([{ requirement: "phase checkouts", kind: "drift", repaired: false }]);
+    expect(calls).toEqual([]);
+    await found(repo, true);
+    expect(calls).toEqual(["put away /home/ana/orders--2", "remove /home/ana/orders--2 keeping orders--2"]);
+  });
+
+  it("asks which rules of the project's own build by hand, and never the one the package installs", async () => {
+    seedBuild();
+    write(".claude/rules/flow.md", "Run factory stage start by hand.\n");
+    write(".claude/rules/ours.md", "Run `pnpm exec factory stage start` yourself.\n");
+    const { repo } = over();
+
+    expect(repo.listOwnRules(root).map(({ file }) => file)).toEqual([".claude/rules/ours.md"]);
+    expect((await new FindSuspectProceduresUseCase(repo).execute(root)).filter((line) => line.includes(".claude/rules"))).toHaveLength(1);
+  });
 });

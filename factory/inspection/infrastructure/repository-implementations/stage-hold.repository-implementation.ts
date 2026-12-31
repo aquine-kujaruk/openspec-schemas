@@ -1,6 +1,6 @@
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
-import type { StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
+import type { BuilderCheckoutParams, StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
 import type { StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
 export class StageHoldRepositoryImplementation implements StageHoldRepositoryInterface {
@@ -39,6 +39,15 @@ export class StageHoldRepositoryImplementation implements StageHoldRepositoryInt
 
   saveRecord(name: string, record: StageRecordParams) {
     return this.records.writeRecord(name, record);
+  }
+
+  async checkoutsOf(session: string) {
+    return this.records.checkouts().filter((opened) => opened.session === session)
+      .map(({ change, phase, agentType, checkout }) => ({ change, phase, agentType, checkout }));
+  }
+
+  async holdIn({ checkout }: BuilderCheckoutParams, session: string) {
+    return this.records.gateOf(checkout, session);
   }
 
   resetRecord(name: string) {

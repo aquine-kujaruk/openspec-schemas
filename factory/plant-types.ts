@@ -11,6 +11,7 @@ export type PlantRouteOf = PlantModule["routeOf"];
 export type PlantMarkClosed = PlantModule["markClosed"];
 export type PlantRefusedCommit = PlantModule["refusedCommit"];
 export type PlantIsKeptCheck = PlantModule["isKeptCheck"];
+export type PlantBuiltProject = PlantModule["builtProject"];
 export type PlantListProducts = PlantModule["listProducts"];
 export type PlantInstalled = PlantMaintenance["installed"];
 export type PlantKnownOrder = PlantModule["knownOrder"];

@@ -1,16 +1,17 @@
 import { CHANGES } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
-import type { RunnerParams } from "../../../shared/domain/schemas/configuration.schema.ts";
+import { orderedModels, type ImplementParams, type RunnerParams } from "../../../shared/domain/schemas/configuration.schema.ts";
 import type { TopologyParams } from "../../../shared/domain/schemas/route.schema.ts";
-import { RouteValueObject } from "../../../shared/domain/value-objects/route.value-object.ts";
+import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import { RouteValueObject, SEAMS } from "../../../shared/domain/value-objects/route.value-object.ts";
 import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
-import type { PlantEngineering, PlantFindings, PlantKnownOrder, PlantProducts, PlantStageStarts } from "../../../plant-types.ts";
+import type { PlantBuiltProject, PlantEngineering, PlantFindings, PlantKnownOrder, PlantProducts, PlantRecordFeedback, PlantRouteOf, PlantStageStarts } from "../../../plant-types.ts";
 import { ArchiveWorkOrderUseCase } from "../../application/use-cases/archive-work-order.use-case.ts";
 import { DispatchWorkOrderUseCase } from "../../application/use-cases/dispatch-work-order.use-case.ts";
 import { ListBuildingWorkOrdersUseCase } from "../../application/use-cases/list-building-work-orders.use-case.ts";
@@ -18,6 +19,13 @@ import type { Marked } from "../../application/repository-interfaces/stage-start
 import { BriefStageUseCase } from "../../application/use-cases/brief-stage.use-case.ts";
 import { RouteWorkOrderUseCase } from "../../application/use-cases/route-work-order.use-case.ts";
 import { StageBriefValueObject } from "../../domain/value-objects/stage-brief.value-object.ts";
+import { OpenStageUseCase } from "../../application/use-cases/open-stage.use-case.ts";
+import { MergeStageUseCase } from "../../application/use-cases/merge-stage.use-case.ts";
+import { DropStageUseCase } from "../../application/use-cases/drop-stage.use-case.ts";
+import type { OpeningParams } from "../../domain/schemas/stage-checkout.schema.ts";
+import { StageCheckoutAdapter } from "../../infrastructure/adapters/stage-checkout.adapter.ts";
+import { StageMarkAdapter } from "../../infrastructure/adapters/stage-mark.adapter.ts";
+import { StageCheckoutRepositoryImplementation } from "../../infrastructure/repository-implementations/stage-checkout.repository-implementation.ts";
 import { StartStageUseCase } from "../../application/use-cases/start-stage.use-case.ts";
 import { DispatchRepositoryImplementation } from "../../infrastructure/repository-implementations/dispatch.repository-implementation.ts";
 import { WorkOrderRepositoryImplementation } from "../../infrastructure/repository-implementations/work-order.repository-implementation.ts";
@@ -25,7 +33,7 @@ import { WorkOrderRepositoryImplementation } from "../../infrastructure/reposito
 const runtime = new ProcessAdapter();
 const fileSystem = new FileSystemAdapter();
 
-const PHASE = /^[1-9]\d*$/;
+const PHASE = /^(?:0|[1-9]\d*)$/;
 const NUMBERED = "Name the change and the number of its phase.";
 
 export class FloorController extends BaseController {
@@ -47,12 +55,12 @@ export class FloorController extends BaseController {
   }
 
   static async handoff(request: CliRequest): Promise<ControllerResult> {
-    const { args, workingDirectory: root } = request;
-    const [name, option, sessionRoot] = args;
+    const { workingDirectory: root } = request;
+    const { named: [name, ...others], options, missing } = this.readArguments(request.args, ["--session-root", "--models"]);
+    const models = this.modelsOf(options["--models"]);
 
-    if (!name || (option !== undefined && (option !== "--session-root" || !sessionRoot || args.length !== 3))) {
-      return { failure: { kind: "invalid", message: "Usage: factory work-order dispatch <change> [--session-root <path>]" } };
-    }
+    if (!name || others.length || missing || !models)
+      return { failure: { kind: "invalid", message: "Usage: factory work-order dispatch <change> [--session-root <path>] [--models <entries>]" } };
 
     const findings = await this.findings(name);
     const dispatch = new DispatchWorkOrderUseCase(new DispatchRepositoryImplementation(this.process(), this.files()));
@@ -60,7 +68,8 @@ export class FloorController extends BaseController {
     const data = await dispatch.execute(name, { ready: findings.length === 0, findings }, {
       runner: findings.length ? "session" : await this.runner(root), root,
       // A session that names no checkout works in the approved one.
-      sessionRoot: sessionRoot ?? root,
+      sessionRoot: options["--session-root"] ?? root,
+      models, orderable: Object.keys(models).length ? await (await this.checkouts(root)).listOrderable() : [],
       published: findings.length > 0 || await this.published(root, name),
     });
 
@@ -71,7 +80,8 @@ export class FloorController extends BaseController {
 
   static async implement(request: CliRequest): Promise<ControllerResult> {
     const root = request.workingDirectory;
-    const [requested, phase] = request.args;
+    const repair = request.args.includes("--repair");
+    const [requested, phase] = request.args.filter((arg) => arg !== "--repair");
     const order = this.activeOrder(root, requested, "Name the change to implement.");
     if ("failure" in order) return order;
     const { name } = order;
@@ -86,7 +96,7 @@ export class FloorController extends BaseController {
     );
 
     const data = await start.execute(name, findings, {
-      topology: findings.length ? {} : await this.topology(root, name), preparation, ...(phase === undefined ? {} : { phase: Number(phase) }),
+      topology: findings.length ? {} : await this.topology(root, name), preparation, repair, ...(phase === undefined ? {} : { phase: Number(phase) }),
     });
 
     if (data.state === "started") {
@@ -155,17 +165,156 @@ export class FloorController extends BaseController {
 
   static async brief(request: CliRequest): Promise<ControllerResult> {
     const root = request.workingDirectory;
-    const [name, phase] = request.args.filter((arg) => !arg.startsWith("--"));
-    if (!name || !phase || !PHASE.test(phase)) return { failure: { kind: "invalid", message: NUMBERED } };
+    const { name, phase, failure } = this.numberedPhase(request);
+    if (failure) return { failure };
 
     const topology = await this.topology(root, name);
     const workstreams = Object.keys(topology).map((id) => WorkCenterValueObject.named(id).workstream);
     const skills = Object.fromEntries(workstreams.map((workstream) => [workstream, `${HarnessAdapter.paths.agents.claude.skills}/implement/references/workstreams/${workstream}/SKILL.md`]));
+    // A schema names its core first, and the scaffolds of a signature are in its skill.
+    const [core] = workstreams;
+    if (core) skills.seams = skills[core]!;
     const { modules } = await this.preparation(root, name);
     const brief = new BriefStageUseCase(new WorkOrderRepositoryImplementation(this.orders(root)));
     const data = await brief.execute(name, Number(phase), { topology, skills, modules });
 
     return "refused" in data ? { failure: { kind: "invalid", message: data.refused } } : { data, lines: [request.args.includes("--json") ? JSON.stringify(data) : data.toMarkdown().trimEnd()] };
+  }
+
+  static async open(request: CliRequest): Promise<ControllerResult> {
+    const { named: [name, phase], options, missing } = this.readArguments(request.args, ["--models"]);
+    const ordered = this.modelsOf(options["--models"]);
+    if (!name || missing || !ordered || (phase !== undefined && !PHASE.test(phase))) return { failure: { kind: "invalid", message: "Name the change and, to open one alone, the number of its phase; each entry of --models is <key>=<model>." } };
+
+    const absent = this.absentFrom(request.workingDirectory, name, phase);
+    if (absent) return { failure: { kind: "invalid", message: absent } };
+
+    const root = request.workingDirectory;
+    const open = new OpenStageUseCase(await this.checkouts(root));
+    const { owner: session } = this.sessionOwner();
+    const { atOnce } = await this.implementation(root);
+    const data = await open.execute(name, phase === undefined ? undefined : Number(phase), { atOnce, session, ordered });
+
+    const lines: Record<OpeningParams["state"], () => string[]> = {
+      opened: () => data.state !== "opened" ? [] : [
+        ...data.open.map(({ phase: number, title, agentType, checkout, repair, model }) => `${title}${/^Phase/.test(title) ? "" : `, phase ${number}`}: ${agentType}${model ? ` on ${model}` : ""} in ${checkout}${repair ? ", to repair it" : ""}`),
+        ...(data.waiting.length ? [`waiting: ${data.waiting.map((number) => `phase ${number}`).join(", ")}`] : []),
+      ],
+      "not certified": () => data.state !== "not certified" ? [] : data.lacking.flatMap(({ phase: number, zones }) => [...zones.map((zone) => `- phase ${number}: ${zone}`), `  prove it again with \`${StageBriefValueObject.closingOf(name, number)}\`, or repair it with \`pnpm exec factory stage open ${name} ${number}\``]),
+      built: () => [`every phase of ${name} is closed and certified: the verify phase is next`],
+      refused: () => data.state !== "refused" ? [] : data.findings.map((finding) => `- ${finding}`),
+    };
+
+    return this.stateAnswered(request, data, data.state === "opened" || data.state === "built", lines[data.state]());
+  }
+
+  static async merge(request: CliRequest): Promise<ControllerResult> {
+    const root = request.workingDirectory;
+    const { name, phase, failure } = this.numberedPhase(request);
+    if (failure) return { failure };
+
+    const absent = this.absentFrom(root, name, phase);
+    if (absent) return { failure: { kind: "invalid", message: absent } };
+
+    const checkouts = await this.checkouts(root);
+    const opened = (await checkouts.listOpened(name)).some((checkout) => checkout.phase === Number(phase));
+    const merge = new MergeStageUseCase(checkouts);
+    const data = await merge.execute(name, Number(phase));
+    if (!opened) return { data, failure: { kind: "invalid", message: "findings" in data ? data.findings.join("\n") : "" } };
+
+    return this.stateAnswered(request, data, data.state === "merged", data.state === "merged"
+      ? [`phase ${phase} of ${name} is merged — ${data.commit}`]
+      : data.findings.map((finding) => `- ${finding}`));
+  }
+
+  static async drop(request: CliRequest): Promise<ControllerResult> {
+    const root = request.workingDirectory;
+    const { named: [name, phase], options, missing } = this.readArguments(request.args, ["--raise"]);
+    const { "--raise": raise } = options;
+    if (!name || missing || [phase, raise].some((number) => number !== undefined && !PHASE.test(number))) return { failure: { kind: "invalid", message: "Name the change and, to put one alone away or leave feedback on it, the number of its phase." } };
+
+    const absent = this.absentFrom(root, name, raise ?? phase);
+    if (absent) return { failure: { kind: "invalid", message: absent } };
+
+    const drop = new DropStageUseCase(await this.checkouts(root));
+    const data = await drop.execute(name, { ...(phase === undefined ? {} : { phase: Number(phase) }), ...(raise === undefined ? {} : { raise: Number(raise) }) });
+
+    return this.stateAnswered(request, { state: "dropped", ...data }, true, [
+      ...data.putAway.map((put) => `phase ${put.phase}: its checkout is removed${put.kept ? `, its work is on the branch ${put.branch}` : ""}`),
+      ...(data.putAway.length ? [] : [`${name} has no checkout open`]),
+      ...(data.raised === undefined ? [] : [`feedback is left on phase ${data.raised}`]),
+    ]);
+  }
+
+  /** The change and the phase of an order that asks for both. */
+  private static numberedPhase({ args }: CliRequest): { name: string; phase: string; failure?: ControllerResult["failure"] } {
+    const [name = "", phase = ""] = args.filter((arg) => !arg.startsWith("--"));
+
+    return { name, phase, ...(name && PHASE.test(phase) ? {} : { failure: { kind: "invalid", message: NUMBERED } }) };
+  }
+
+  private static stateAnswered({ args }: CliRequest, data: { state: string }, holds: boolean, told: string[]): ControllerResult {
+    const lines = args.includes("--json") ? [JSON.stringify(data)] : [...(holds ? [] : [`${data.state}:`]), ...told];
+
+    return holds ? { data, lines } : { data, lines, failure: { kind: "broken", message: "" } };
+  }
+
+  /** Why nothing can be asked of a phase: this checkout holds no such change, or its plan no such phase. */
+  private static absentFrom(root: string, name: string, phase: string | undefined): string | undefined {
+    const plan = this.orders(root).readChange(root, name)?.plan;
+    if (plan === undefined) return `this checkout holds no change called ${name}`;
+
+    return phase === undefined || Number(phase) === SEAMS || parsePlan(plan).phases.some(({ number }) => number === Number(phase)) ? undefined : `the plan has no phase ${phase}`;
+  }
+
+  /** The names an order gives and the options that take a value; `missing` when one of them has none. */
+  private static readArguments(args: string[], valued: string[]): { named: string[]; options: Record<string, string>; missing: boolean } {
+    const named: string[] = [];
+    const options: Record<string, string> = {};
+    let missing = false;
+
+    for (let index = 0; index < args.length; index += 1) {
+      const arg = args[index]!;
+
+      if (valued.includes(arg)) {
+        const value = args[index += 1];
+        missing ||= !value || value.startsWith("--");
+        options[arg] = value ?? "";
+      } else if (!arg.startsWith("--")) named.push(arg);
+    }
+
+    return { named, options, missing };
+  }
+
+  /** The models an order names; none when an entry cannot be read. */
+  private static modelsOf(entries: string | undefined): Record<string, string> | undefined {
+    try {
+      return orderedModels(entries);
+    } catch {
+      return undefined;
+    }
+  }
+
+  private static async checkouts(root: string): Promise<StageCheckoutRepositoryImplementation> {
+    return new StageCheckoutRepositoryImplementation(await this.stageCheckouts(root));
+  }
+
+  private static async stageCheckouts(root: string): Promise<StageCheckoutAdapter> {
+    const artifacts = (await this.plant<PlantProducts>("products").readProjectConfig(root))?.artifacts;
+    const builtProject = this.plant<PlantBuiltProject>("builtProject");
+
+    return new StageCheckoutAdapter(root, {
+      declaresProducts: async () => (await builtProject(root)).declared,
+      async kinds() {
+        const { products } = await builtProject(root);
+
+        return [...new Set(products.flatMap(({ name, workstreams }) => workstreams.flatMap((kind) => name ? [kind, `${name}/${kind}`] : [kind])))];
+      },
+      routeOf: async (change) => await this.plant<PlantRouteOf>("routeOf")(root, change, { marked: true }) ?? undefined,
+      findings: async (change) => (await this.findings(change)).map(({ rule, message }) => `[${rule}] ${message}`),
+      raise: async (change, feedback) => this.plant<PlantRecordFeedback>("recordFeedback")(root, change, feedback),
+      marks: new StageMarkAdapter(root, artifacts?.place === "github", artifacts?.place === "github" ? artifacts.repository : undefined),
+    });
   }
 
   private static process() {
@@ -177,7 +326,12 @@ export class FloorController extends BaseController {
   }
 
   private static async runner(root: string): Promise<RunnerParams> {
-    return (await this.plant<PlantProducts>("products").readProjectConfig(root))?.implement?.runner ?? "session";
+    return (await this.implementation(root)).runner ?? "session";
+  }
+
+  /** What the project says of its build. */
+  private static async implementation(root: string): Promise<ImplementParams> {
+    return (await this.plant<PlantProducts>("products").readProjectConfig(root))?.implement ?? {};
   }
 
   /** Whether GitHub holds the change as it is here; true when open changes live in the folder. */

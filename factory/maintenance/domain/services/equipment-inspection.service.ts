@@ -6,6 +6,7 @@ import {
   type EquipmentFinding,
   type EquipmentNotesParams,
   type EquipmentReadingParams,
+  type HarnessFileParams,
   type RetiredAgentReadingParams,
 } from "../schemas/equipment-reading.schema.ts";
 
@@ -147,6 +148,8 @@ export class EquipmentInspectionService {
     for (const { file, executor } of reading.foreignExecutors)
       missing("the end-to-end tool", `${file} runs its steps on \`${executor}\`: use \`claudeCode\` of \`@e2e-dev/acp\` in its place`);
 
+    found.push(...EquipmentInspectionService.buildFindings(equipment, reading));
+
     return [...found, ...reading.retired.flatMap((retired) => EquipmentInspectionService.leftoversOf(retired))];
   }
 
@@ -205,6 +208,37 @@ export class EquipmentInspectionService {
       left(`${emptyGuards} holds no guard`, { kind: RepairKind.EmptyGuards, file: emptyGuards });
 
     return found;
+  }
+
+  /** What the build of a change needs in the project: its builders, its workflow and a Claude Code they run on, with no checkout left behind. */
+  private static buildFindings({ claudeCode }: EquipmentEntity, { harnessFiles, claudeCode: found, leftCheckouts }: EquipmentReadingParams): EquipmentFinding[] {
+    const parts = [...new Set(harnessFiles.map(({ part }) => part))];
+
+    return [
+      ...parts.flatMap((part) => this.harnessFinding(part, harnessFiles.filter((file) => file.part === part && file.held !== file.expected)) ?? []),
+      ...(claudeCode && found && !this.atLeast(found, claudeCode) ? [{
+        kind: MaintenanceKind.Missing, requirement: "Claude Code", detail: `Claude Code ${found} is on the path and the builders need ${claudeCode} or later: update it with \`claude update\``,
+      }] : []),
+      ...leftCheckouts.map(({ checkout, branch, reason }): EquipmentFinding => ({
+        kind: MaintenanceKind.Drift, requirement: "phase checkouts", detail: `${checkout} is left of a build: ${reason}`, repair: { kind: RepairKind.Checkout, checkout, branch },
+      })),
+    ];
+  }
+
+  /** One finding for all the files of a part that are not as the command would write them. */
+  private static harnessFinding(requirement: string, files: HarnessFileParams[]): EquipmentFinding | undefined {
+    if (!files.length) return undefined;
+
+    const said = Object.entries({
+      "not in the project": files.filter(({ held }) => held === undefined),
+      "not as the installed command writes it": files.filter(({ held, expected }) => held !== undefined && expected !== undefined),
+      "not of this package": files.filter(({ expected }) => expected === undefined),
+    }).filter(([, named]) => named.length).map(([state, named]) => `${state}: ${named.map(({ file }) => file).join(", ")}`);
+
+    return {
+      kind: files.some(({ held }) => held === undefined) ? MaintenanceKind.Missing : MaintenanceKind.Drift,
+      requirement, detail: said.join("; "), repair: { kind: RepairKind.HarnessFile, files: files.map(({ file, expected }) => ({ file, expected })) },
+    };
   }
 
   /** The kept checks of the modules: setup removes what the package generated, and names what somebody edited. */

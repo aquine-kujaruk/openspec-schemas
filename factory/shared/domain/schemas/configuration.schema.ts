@@ -26,7 +26,7 @@ export type ArtifactsPlace = { place: "folder" } | { place: "github"; repository
 export type ProjectConfig = Overrides & Record<string, unknown> & {
   schema?: string;
   products?: Record<string, ProductEntry>;
-  implement?: { runner?: RunnerParams };
+  implement?: ImplementParams;
   /** Project-specific write protections are added to the installed layout. */
   protectedAreas?: ProtectedAreaAddition[];
   /** Areas writable while a change is in implementation. */
@@ -39,8 +39,36 @@ export type ProjectConfig = Overrides & Record<string, unknown> & {
   artifacts?: ArtifactsPlace;
 };
 
+/** What a project says of its build. */
+export type ImplementParams = {
+  runner?: RunnerParams;
+  /** How many builders work at the same time. */
+  atOnce?: number;
+  /** The model of each builder, by `<product>/<workstream>`, by workstream, by `seams`, `phase` or `step`, or by `default`. */
+  models?: Record<string, string>;
+};
+
 export const RunnerSchema = z.union([z.literal("session"), z.object({ command: z.string() })]);
 export type RunnerParams = z.infer<typeof RunnerSchema>;
+
+/** The models an order names, by its entries. A name of a model reaches a command of the project, so it holds nothing a shell reads. */
+export const OrderedModelsSchema = z.record(z.string(), z.string().regex(/^[\w.:/@[\]-]*$/));
+
+/** The entries of `--models`, such as `default=sonnet,3=haiku`. */
+export const orderedModels = (entries: string | undefined): Record<string, string> =>
+  OrderedModelsSchema.parse(Object.fromEntries((entries ?? "").split(",").filter(Boolean).map((entry) => {
+    const [key = "", ...model] = entry.split("=");
+
+    return [key.trim(), model.join("=").trim()];
+  })));
+
+/** The first entry that names a model for a builder, from its phase to every one of them; an entry left empty names none. */
+export const modelFor = (models: Record<string, string> | undefined, { phase, product, kind }: { phase?: number; product?: string; kind: string }): string | undefined =>
+  [...(phase === undefined ? [] : [String(phase)]), ...(product ? [`${product}/${kind}`] : []), kind, "default"].map((key) => models?.[key]).find(Boolean);
+
+/** The entries of an order that name neither a phase nor one of the builders. */
+export const strayModels = (models: Record<string, string>, builders: string[]): string[] =>
+  Object.keys(models).filter((key) => !/^\d+$/.test(key) && key !== "default" && !builders.includes(key));
 
 export const defineFactory = (config: ProjectConfig): ProjectConfig => config;
 

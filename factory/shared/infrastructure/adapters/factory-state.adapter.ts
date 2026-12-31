@@ -4,7 +4,7 @@ import { basename, join, resolve } from "node:path";
 import type { FactoryStateAdapterInterface } from "../adapter-interfaces/factory-state.adapter-interface.ts";
 
 export class FactoryStateAdapter implements FactoryStateAdapterInterface {
-  fileOf(root: string, change: string, name: "hold.json" | "judgements.json" | "published.json"): string {
+  fileOf(root: string, change: string, name: "hold.json" | "judgements.json" | "published.json" | "checkouts.json"): string {
     return join(this.folderOf(root), change, name);
   }
 
@@ -13,7 +13,8 @@ export class FactoryStateAdapter implements FactoryStateAdapterInterface {
     return join(this.folderOf(root), "certificates.json");
   }
 
-  private folderOf(root: string): string {
+  /** All it remembers of a checkout. */
+  folderOf(root: string): string {
     const project = resolve(root);
     const hash = createHash("sha256").update(project).digest("hex");
 

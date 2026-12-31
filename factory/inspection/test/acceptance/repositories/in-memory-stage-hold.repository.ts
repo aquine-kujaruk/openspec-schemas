@@ -1,6 +1,6 @@
 import type { StageHoldRepositoryInterface } from "../../../application/repository-interfaces/stage-hold.repository-interface.ts";
 import type { StageCertificationParams } from "../../../domain/schemas/certificate.schema.ts";
-import type { BuildingStageParams, StageRecordParams } from "../../../domain/schemas/stage-hold.schema.ts";
+import type { BuilderCheckoutParams, BuildingStageParams, StageHoldParams, StageRecordParams } from "../../../domain/schemas/stage-hold.schema.ts";
 import { certifyOver } from "../certified-product.fixture.ts";
 import { InMemoryCertificateRepository } from "./in-memory-certificate.repository.ts";
 
@@ -20,6 +20,11 @@ export class InMemoryStageHoldRepository implements StageHoldRepositoryInterface
     stages: [], harnessFindings: [], records: new Map(),
   };
   readonly certificates = new InMemoryCertificateRepository();
+  readonly opened: (BuilderCheckoutParams & { session: string })[] = [];
+  /** The checkouts whose gate was asked. */
+  readonly judged: string[] = [];
+  /** The gate of the checkout that builds a phase. */
+  gateOf: (phase: number) => Promise<StageHoldParams> = async () => ({ held: false, reasons: [] });
 
   seed(data: Seed): void {
     this.data = data;
@@ -47,6 +52,16 @@ export class InMemoryStageHoldRepository implements StageHoldRepositoryInterface
 
   async saveRecord(name: string, record: StageRecordParams): Promise<void> {
     this.data.records.set(name, record);
+  }
+
+  async checkoutsOf(session: string): Promise<BuilderCheckoutParams[]> {
+    return this.opened.filter((checkout) => checkout.session === session);
+  }
+
+  async holdIn({ checkout, phase }: BuilderCheckoutParams): Promise<StageHoldParams> {
+    this.judged.push(checkout);
+
+    return this.gateOf(phase);
   }
 
   async resetRecord(name: string): Promise<void> {

@@ -14,11 +14,21 @@ import type { MaintenanceReportAggregate } from "../../domain/aggregates/mainten
 import { MaintenanceKind } from "../../domain/schemas/maintenance-item.schema.ts";
 import { NeedKind } from "../../domain/schemas/procedure-reading.schema.ts";
 import { EquipmentInstallationService, SECTION } from "../../domain/services/equipment-installation.service.ts";
-import type { RetiredAgentReadingParams } from "../../domain/schemas/equipment-reading.schema.ts";
+import type { BuiltProjectParams } from "../../domain/schemas/builder-type.schema.ts";
+import { BuilderTypeValueObject } from "../../domain/value-objects/builder-type.value-object.ts";
+import type { HarnessFileParams, LeftCheckoutParams, RetiredAgentReadingParams } from "../../domain/schemas/equipment-reading.schema.ts";
 import { RuleChange, type RuleConformanceParams } from "../../domain/schemas/rule-conformance.schema.ts";
 
 import { InMemoryEquipmentRepository } from "./repositories/in-memory-equipment.repository.ts";
 
+const WORKSTREAM_TEXTS = { "app-domain": "How the core is built.", infrastructure: "How the resources are read." };
+const TEXTS = { ...WORKSTREAM_TEXTS, step: "Run the one command.", seams: "Write the signatures.", phase: "Build the phase." };
+const SCRIPT = "export const meta = { name: 'factory-implement' };";
+const AGENT_TYPES = ".claude/agents";
+const STEP_FILE = `${AGENT_TYPES}/factory-step.md`;
+const OLD_FILE = `${AGENT_TYPES}/factory-old.md`;
+const REVIEWER = `${AGENT_TYPES}/reviewer.md`;
+const WORKFLOW = ".claude/workflows/factory-implement.js";
 const FLOW = "Every intention that changes something enters through the plan skill.";
 const E2E = { e2e: "0.22.0", "@e2e-dev/web": "0.15.4", "@e2e-dev/acp": "0.1.0", "@agentclientprotocol/claude-agent-acp": "0.120.1" };
 const PHASES = ["plan", "implement", "verify", "archive", "feedback"];
@@ -55,6 +65,23 @@ export function createSteps() {
   let ignoreBlock = "current";
   let workingCopy: string[] = [];
   let linked = false;
+  let built: BuiltProjectParams = { declared: false, products: [] };
+  /** The files of the harness the project holds, by their path; absent in a row that says nothing of them. */
+  let harness: Map<string, string> | undefined;
+  const claudeCode: { needed?: string; found?: string } = {};
+  const leftCheckouts: LeftCheckoutParams[] = [];
+  let branchesBefore: string[] = [];
+  let heldOfBuild = false;
+
+  /** What the package ships and what the project holds under its names. */
+  const harnessFiles = (): HarnessFileParams[] => {
+    if (!harness) return [];
+    const builders = BuilderTypeValueObject.allOf(TEXTS, built).map(({ name, file }) => ({ part: "the builders" as const, file: `${AGENT_TYPES}/${name}.md`, expected: file }));
+    const shipped = [...builders, { part: "the saved workflows" as const, file: WORKFLOW, expected: SCRIPT }];
+    const others = [...harness.keys()].filter((file) => file.includes("/factory-") && !shipped.some((ship) => ship.file === file)).map((file) => ({ part: "the builders" as const, file }));
+
+    return [...shipped, ...others].map((file) => ({ ...file, held: harness!.get(file.file) }));
+  };
 
   const project = () => {
     repository.equipment = new EquipmentEntity({
@@ -63,6 +90,9 @@ export function createSteps() {
       processes: installedSchemas,
       workInstructions: PHASES,
       controls: ["guards.json"],
+      builders: TEXTS,
+      workflows: { "factory-implement": SCRIPT },
+      claudeCode: claudeCode.needed,
       command: `factory-${version}.tgz`,
       assets: ".claude/skills/setup/assets",
       agents: targets,
@@ -117,6 +147,9 @@ export function createSteps() {
         held: repository.environmentFiles.has(".env"),
         ...(linked && repository.environmentFiles.has(ORIGINAL) ? { original: ORIGINAL } : {}),
       },
+      harnessFiles: harnessFiles(),
+      claudeCode: claudeCode.found,
+      leftCheckouts,
     };
   };
 
@@ -323,6 +356,72 @@ export function createSteps() {
       heldLeftover = leftover;
       holds[leftover]!();
     },
+    projectWithProductsInstalled(products: string): void {
+      const named = /^the product (\S+)$/.exec(products)?.[1];
+      if (!named) expect(products).toBe("no product declared");
+      built = { declared: named !== undefined, products: [{ name: named ?? "", root: named ? `apps/${named}` : ".", workstreams: Object.keys(WORKSTREAM_TEXTS) }] };
+    },
+    projectHoldsHarnessFiles(held: string): void {
+      const builders = (project: BuiltProjectParams) => BuilderTypeValueObject.allOf(TEXTS, project).map(({ name, file }): [string, string] => [`${AGENT_TYPES}/${name}.md`, file]);
+      const every = () => [...builders(built), [WORKFLOW, SCRIPT]] as [string, string][];
+      const undeclared = { ...built, declared: false };
+
+      const holds: Record<string, () => [string, string][]> = {
+        "no builder and no workflow": () => [],
+        "every builder, named factory-app-domain and the like": () => builders(undeclared),
+        "every builder, factory-step edited by hand": () => [...every(), [STEP_FILE, "edited"]],
+        "every builder and a file factory-old.md": () => [...every(), [OLD_FILE, "old"]],
+        "every builder, the workflow and its own agent reviewer.md": () => [...every(), [REVIEWER, "reviewer"]],
+      };
+
+      expect(Object.keys(holds)).toContain(held);
+      harness = new Map(holds[held]!());
+    },
+    projectHoldsModels(products: string, models: string): void {
+      this.projectWithProductsInstalled(products);
+
+      built.models = models === "nothing" ? {} : Object.fromEntries(models.split(", ").map((entry) => {
+        const [, key, model] = /^(\S+?)(?:: (\S+)| left empty)$/.exec(entry)!;
+
+        return [key!, model ?? ""];
+      }));
+
+      harness = new Map();
+    },
+    packageNeedsClaudeCode(needed: string): void {
+      claudeCode.needed = needed;
+    },
+    pathHoldsClaudeCode(found: string): void {
+      claudeCode.found = found === "nothing" ? undefined : found;
+    },
+    projectWithEveryBuilder(): void {
+      this.projectWithProductsInstalled("no product declared");
+      this.projectHoldsHarnessFiles("every builder, the workflow and its own agent reviewer.md");
+    },
+    projectHoldsLeft(left: string): void {
+      const branch = "add-orders--2";
+
+      const leave = (reason: string, holdsWork: boolean) => {
+        repository.branches.set(branch, holdsWork);
+        leftCheckouts.push({ checkout: `/home/ana/.worktrees/shop/${branch}`, branch, reason });
+      };
+
+      const procedure = (body: string) => repository.procedures.set("build-a-phase", { file: "openspec/runbooks/operate/build-a-phase.md", body });
+
+      const holds: Record<string, () => unknown> = {
+        "the checkout of phase 2 of a change that is archived": () => leave("its change is archived", true),
+        "the checkout of a merged phase, holding nothing": () => leave("its phase is merged", false),
+        "the checkout of a phase that is being built": () => repository.branches.set(branch, true),
+        "a procedure whose step runs git worktree add for a phase": () => procedure("1. Cut a worktree for each phase: `git worktree add <path>`."),
+        "a rule of its own that says to run factory stage start by hand": () => repository.rules.set(".claude/rules/build.md", "Run `pnpm exec factory stage start <change> <phase>` in it."),
+        "the flow instruction the package installs": () => repository.rules.set(".claude/rules/flow.md", "Run `pnpm exec factory stage start <change> <phase>` in it."),
+      };
+
+      expect(Object.keys(holds)).toContain(left);
+      holds[left]!();
+      branchesBefore = [...repository.branches.keys()];
+      heldOfBuild = true;
+    },
 
     // Action
     async runSetupWithRepair(): Promise<void> {
@@ -418,6 +517,23 @@ export function createSteps() {
       expect(JSON.stringify(outcome!.items)).not.toContain("SECRET");
     },
     repairLeaves(repaired: string): void {
+      const { harnessFiles: files } = repository.reading;
+      const holds = (file: string) => files.find((harness) => harness.file === file)?.held;
+
+      const written: Record<string, () => void> = {
+        "factory-app-domain and the others written": () => expect(files.filter(({ held, expected }) => held !== expected || !holds(`${AGENT_TYPES}/factory-app-domain.md`))).toEqual([]),
+        "factory-implement written": () => expect(holds(WORKFLOW)).toBe(SCRIPT),
+        "factory-api-app-domain and the others written": () => expect([holds(`${AGENT_TYPES}/factory-api-app-domain.md`), files.filter(({ held, expected }) => held !== expected)]).toEqual([expect.stringContaining("apps/api"), []]),
+        "factory-step written again": () => expect(holds(STEP_FILE)).toContain(TEXTS.step),
+        "factory-old.md removed": () => expect(files.map(({ file }) => file)).not.toContain(OLD_FILE),
+        "reviewer.md as it was": () => expect(repository.repairs).toEqual([]),
+        "no checkout, its branch kept": () => expect([repository.reading.leftCheckouts, [...repository.branches.keys()]]).toEqual([[], branchesBefore]),
+        "no checkout and no branch": () => expect([repository.reading.leftCheckouts, repository.branches.size]).toEqual([[], 0]),
+      };
+
+      if (written[repaired]) return written[repaired]();
+      if (heldOfBuild) return expect([repaired, repository.repairs, [...repository.branches.keys()]]).toEqual(["as it was", [], branchesBefore]);
+
       if (heldLeftover) {
         const { reading, repairs } = repository;
 
@@ -456,6 +572,19 @@ export function createSteps() {
     projectFileIs(ownFile: string, fileAfter: string): void {
       expect(repository.files.has(EMPTY_GUARDS)).toBe(false);
       expect(repository.files.has(ownFile) ? "present" : "absent").toBe(fileAfter);
+    },
+    builderWrittenWithModel(builder: string, model: string): void {
+      const written = repository.reading.harnessFiles.find(({ file }) => file === `${AGENT_TYPES}/${builder}.md`)?.held;
+      const line = /^model: (\S+)$/m.exec(written!)?.[1];
+      expect(line).toBe(model === "no line of a model" ? undefined : model.replace("the model ", ""));
+    },
+    reportsClaudeCodeAs(report: string): void {
+      const [reported, named] = report.split(", naming ");
+      reportedAs(reported!, ({ requirement }) => requirement === "Claude Code");
+      if (named) expect(outcome!.items.find(({ requirement }) => requirement === "Claude Code")!.detail).toContain(named);
+    },
+    leftReported(report: string): void {
+      reportedAs(report, ({ requirement }) => ["phase checkouts", "a suspect runbook"].includes(requirement));
     },
   };
 }

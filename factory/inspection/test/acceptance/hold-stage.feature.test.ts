@@ -1096,4 +1096,132 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.gateDirectsTo('certify phases 1 and 3')
     })
   })
+
+  describe('Rule: The gate judges a builder in the checkout of its phase', () => {
+    // Line 337
+    test('the helper `factory-app-domain` of session `s-1` finishing while `session s-1 opened phases 1 and 2` is `allowed` over `phase 1, in its checkout`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` whose phases are 1 `app-domain` and 2 `infrastructure`
+      await steps.changeOfTwoPhases()
+      // And `session s-1 opened phases 1 and 2`
+      await steps.sessionOpenedCheckouts('session s-1 opened phases 1 and 2')
+      // And the checks of phase 1 `pass` and the checks of phase 2 `fail`
+      await steps.checksOfEachPhase('pass', 'fail')
+      // When the helper `factory-app-domain` of session `s-1` is about to finish
+      await steps.builderAboutToFinish('factory-app-domain', 's-1')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+      // And the phase judged is `phase 1, in its checkout`
+      await steps.phaseJudged('phase 1, in its checkout')
+    })
+
+    // Line 337
+    test('the helper `factory-infrastructure` of session `s-1` finishing while `session s-1 opened phases 1 and 2` is `refused` over `phase 2, in its checkout`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` whose phases are 1 `app-domain` and 2 `infrastructure`
+      await steps.changeOfTwoPhases()
+      // And `session s-1 opened phases 1 and 2`
+      await steps.sessionOpenedCheckouts('session s-1 opened phases 1 and 2')
+      // And the checks of phase 1 `pass` and the checks of phase 2 `fail`
+      await steps.checksOfEachPhase('pass', 'fail')
+      // When the helper `factory-infrastructure` of session `s-1` is about to finish
+      await steps.builderAboutToFinish('factory-infrastructure', 's-1')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+      // And the phase judged is `phase 2, in its checkout`
+      await steps.phaseJudged('phase 2, in its checkout')
+    })
+
+    // Line 337
+    test('the helper `factory-app-domain` of session `s-1` finishing while `session s-1 opened phases 1 and 2` is `refused` over `phase 1, in its checkout`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` whose phases are 1 `app-domain` and 2 `infrastructure`
+      await steps.changeOfTwoPhases()
+      // And `session s-1 opened phases 1 and 2`
+      await steps.sessionOpenedCheckouts('session s-1 opened phases 1 and 2')
+      // And the checks of phase 1 `fail` and the checks of phase 2 `pass`
+      await steps.checksOfEachPhase('fail', 'pass')
+      // When the helper `factory-app-domain` of session `s-1` is about to finish
+      await steps.builderAboutToFinish('factory-app-domain', 's-1')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+      // And the phase judged is `phase 1, in its checkout`
+      await steps.phaseJudged('phase 1, in its checkout')
+    })
+
+    // Line 337
+    test('the helper `factory-app-domain` of session `s-2` finishing while `session s-1 opened phases 1 and 2` is `allowed` over `none`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` whose phases are 1 `app-domain` and 2 `infrastructure`
+      await steps.changeOfTwoPhases()
+      // And `session s-1 opened phases 1 and 2`
+      await steps.sessionOpenedCheckouts('session s-1 opened phases 1 and 2')
+      // And the checks of phase 1 `fail` and the checks of phase 2 `fail`
+      await steps.checksOfEachPhase('fail', 'fail')
+      // When the helper `factory-app-domain` of session `s-2` is about to finish
+      await steps.builderAboutToFinish('factory-app-domain', 's-2')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+      // And the phase judged is `none`
+      await steps.phaseJudged('none')
+    })
+
+    // Line 337
+    test('the helper `factory-step` of session `s-1` finishing while `session s-1 opened phases 1 and 2` is `allowed` over `none`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` whose phases are 1 `app-domain` and 2 `infrastructure`
+      await steps.changeOfTwoPhases()
+      // And `session s-1 opened phases 1 and 2`
+      await steps.sessionOpenedCheckouts('session s-1 opened phases 1 and 2')
+      // And the checks of phase 1 `fail` and the checks of phase 2 `fail`
+      await steps.checksOfEachPhase('fail', 'fail')
+      // When the helper `factory-step` of session `s-1` is about to finish
+      await steps.builderAboutToFinish('factory-step', 's-1')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+      // And the phase judged is `none`
+      await steps.phaseJudged('none')
+    })
+
+    // Line 337
+    test('the helper `factory-seams` of session `s-1` finishing while `session s-1 opened phase 0` is `allowed` over `none`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` whose phases are 1 `app-domain` and 2 `infrastructure`
+      await steps.changeOfTwoPhases()
+      // And `session s-1 opened phase 0`
+      await steps.sessionOpenedCheckouts('session s-1 opened phase 0')
+      // And the checks of phase 1 `fail` and the checks of phase 2 `fail`
+      await steps.checksOfEachPhase('fail', 'fail')
+      // When the helper `factory-seams` of session `s-1` is about to finish
+      await steps.builderAboutToFinish('factory-seams', 's-1')
+      // Then finishing is `allowed`
+      await steps.finishVerdict('allowed')
+      // And the phase judged is `none`
+      await steps.phaseJudged('none')
+    })
+
+    // Line 337
+    test('the helper `factory-app-domain` of session `s-1` finishing while `session s-1 opened phase 1 of two changes` is `refused` over `none: it names both`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` whose phases are 1 `app-domain` and 2 `infrastructure`
+      await steps.changeOfTwoPhases()
+      // And `session s-1 opened phase 1 of two changes`
+      await steps.sessionOpenedCheckouts('session s-1 opened phase 1 of two changes')
+      // And the checks of phase 1 `pass` and the checks of phase 2 `pass`
+      await steps.checksOfEachPhase('pass', 'pass')
+      // When the helper `factory-app-domain` of session `s-1` is about to finish
+      await steps.builderAboutToFinish('factory-app-domain', 's-1')
+      // Then finishing is `refused`
+      await steps.finishVerdict('refused')
+      // And the phase judged is `none: it names both`
+      await steps.phaseJudged('none: it names both')
+    })
+  })
 })
