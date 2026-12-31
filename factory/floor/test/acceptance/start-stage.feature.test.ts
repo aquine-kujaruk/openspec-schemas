@@ -546,4 +546,62 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.startGives('phase 1 started')
     })
   })
+
+  describe('Rule: The seams and a repair are started like a phase', () => {
+    // Line 180
+    test('starting `0` of a change whose phase 2 is `ready to start` gives `the seams started, with no task`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, which read each other
+      await steps.readyChangeOfFourPhasesThatRead()
+      // And its phase 2 is `ready to start`
+      await steps.phaseTwoIs('ready to start')
+      // When the stage `0` is started
+      await steps.namedStageStarted('0')
+      // Then the start gives `the seams started, with no task`
+      await steps.startGives('the seams started, with no task')
+    })
+
+    // Line 180
+    test('starting `2 --repair` of a change whose phase 2 is `closed, with a zone that fails` gives `phase 2 started, naming the zone that fails`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, which read each other
+      await steps.readyChangeOfFourPhasesThatRead()
+      // And its phase 2 is `closed, with a zone that fails`
+      await steps.phaseTwoIs('closed, with a zone that fails')
+      // When the stage `2 --repair` is started
+      await steps.namedStageStarted('2 --repair')
+      // Then the start gives `phase 2 started, naming the zone that fails`
+      await steps.startGives('phase 2 started, naming the zone that fails')
+    })
+
+    // Line 180
+    test('starting `2 --repair` of a change whose phase 2 is `closed and certified` gives `refused: phase 2 is certified`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, which read each other
+      await steps.readyChangeOfFourPhasesThatRead()
+      // And its phase 2 is `closed and certified`
+      await steps.phaseTwoIs('closed and certified')
+      // When the stage `2 --repair` is started
+      await steps.namedStageStarted('2 --repair')
+      // Then the start gives `refused: phase 2 is certified`
+      await steps.startGives('refused: phase 2 is certified')
+    })
+
+    // Line 180
+    test('starting `2` of a change whose phase 2 is `closed, with a zone that fails` gives `refused: phase 2 is closed`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, which read each other
+      await steps.readyChangeOfFourPhasesThatRead()
+      // And its phase 2 is `closed, with a zone that fails`
+      await steps.phaseTwoIs('closed, with a zone that fails')
+      // When the stage `2` is started
+      await steps.namedStageStarted('2')
+      // Then the start gives `refused: phase 2 is closed`
+      await steps.startGives('refused: phase 2 is closed')
+    })
+  })
 })

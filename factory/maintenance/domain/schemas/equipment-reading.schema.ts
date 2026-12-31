@@ -13,9 +13,28 @@ export const RepairKind = {
   EmptyGuards: "empty-guards",
   KeptChecks: "kept-checks",
   History: "history",
+  HarnessFile: "harness-file",
+  Checkout: "checkout",
 } as const;
 
 const RepairKindSchema = z.enum(RepairKind);
+
+/** A file of the harness setup owns, `expected` as the installed command would write it and `held` as the project holds it. */
+const HarnessFileSchema = z.object({
+  part: z.enum(["the builders", "the saved workflows"]),
+  // Its path in the project identifies it.
+  file: z.string(),
+  /** Absent when the package does not ship it. */
+  expected: z.string().optional(),
+  /** Absent when the project lacks it. */
+  held: z.string().optional(),
+});
+
+export type HarnessFileParams = z.infer<typeof HarnessFileSchema>;
+
+/** The checkout of a phase nobody builds any more, and why. */
+const LeftCheckoutSchema = z.object({ checkout: z.string(), branch: z.string(), reason: z.string() });
+export type LeftCheckoutParams = z.infer<typeof LeftCheckoutSchema>;
 
 const EquipmentRepairSchema = z.discriminatedUnion("kind", [
   z.object({ kind: RepairKindSchema.extract(["Pin"]), hadPin: z.boolean() }),
@@ -29,6 +48,9 @@ const EquipmentRepairSchema = z.discriminatedUnion("kind", [
   z.object({ kind: RepairKindSchema.extract(["EmptyGuards"]), file: z.string() }),
   z.object({ kind: RepairKindSchema.extract(["KeptChecks"]), files: z.array(z.string()) }),
   z.object({ kind: RepairKindSchema.extract(["History"]) }),
+  // Each is written as expected, and removed when the package does not ship it.
+  z.object({ kind: RepairKindSchema.extract(["HarnessFile"]), files: z.array(HarnessFileSchema.pick({ file: true, expected: true })) }),
+  z.object({ kind: RepairKindSchema.extract(["Checkout"]), checkout: z.string(), branch: z.string() }),
 ]);
 
 export type EquipmentRepairParams = z.infer<typeof EquipmentRepairSchema>;
@@ -82,6 +104,11 @@ const EquipmentReadingSchema = z.object({
   scratch: z.object({ file: z.string(), expected: z.array(z.string()), text: z.string().optional() }),
   // `original` is the `.env` of the original checkout, when this one is a worktree of it.
   environmentFile: z.object({ held: z.boolean(), original: z.string().optional() }),
+  /** Every builder and saved workflow the package ships, and every other file there that bears its name. */
+  harnessFiles: z.array(HarnessFileSchema),
+  /** The version of the Claude Code on the path; absent when there is none. */
+  claudeCode: z.string().optional(),
+  leftCheckouts: z.array(LeftCheckoutSchema),
 });
 
 export type EquipmentReadingParams = z.infer<typeof EquipmentReadingSchema>;

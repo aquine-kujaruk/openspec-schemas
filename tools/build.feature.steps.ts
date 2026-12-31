@@ -428,6 +428,9 @@ export function createSteps() {
     repositoryWithoutGuide(): void {
       rmSync(join(root, "docs/upgrading.md"));
     },
+    packageAlreadyBuilt(packageStep: string): void {
+      throw new Error('PENDING: packageAlreadyBuilt')
+    },
 
     // Action
     async buildPackage(packageStep: string): Promise<void> {
@@ -439,6 +442,9 @@ export function createSteps() {
     },
     async checkFreshness(packageStep: string): Promise<void> {
       fresh = await checkFresh(packageStep, { root, out });
+    },
+    resourceEdited(resource: string): void {
+      throw new Error('PENDING: resourceEdited')
     },
 
     // Outcome
@@ -573,6 +579,15 @@ export function createSteps() {
       expect(shipped(path)).toBe(
         readFileSync(join(root, "docs/upgrading.md"), "utf8"),
       );
+    },
+    builtCommandHoldsBuilder(builder: string, held: string): void {
+      throw new Error('PENDING: builtCommandHoldsBuilder')
+    },
+    builtCommandHoldsWorkflow(workflow: string): void {
+      throw new Error('PENDING: builtCommandHoldsWorkflow')
+    },
+    freshnessReports(packageStep: string, freshness: string): void {
+      throw new Error('PENDING: freshnessReports')
     },
   };
 }

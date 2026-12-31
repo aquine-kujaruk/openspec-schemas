@@ -10,20 +10,20 @@ export class DispatchWorkOrderUseCase {
   }
 
   async execute(name: string, verdict: HandoffParams["verdict"],
-    { runner, root, sessionRoot, published }: { runner: HandoffParams["runner"]; root: string; sessionRoot: string; published: boolean }): Promise<{ status: number; said: string[] }> {
+    { root, sessionRoot, ...given }: Pick<HandoffParams, "runner" | "published" | "models" | "orderable"> & { root: string; sessionRoot: string }): Promise<{ status: number; said: string[] }> {
     const handoff = new HandoffValueObject({
-      name, verdict, published, runner,
+      name, verdict, ...given,
       approvedCheckout: this.dispatch.resolveCheckout(root),
       sessionCheckout: this.dispatch.resolveCheckout(sessionRoot),
     });
 
-    const { refusal, command, approval } = handoff;
+    const { refusal, command, approval, modelsNotice } = handoff;
     if (refusal) return { status: 1, said: refusal };
 
     if (command === null)
       return {
         status: 0,
-        said: [approval, `build ${name} in this session: follow the implement skill, starting with pnpm exec factory stage start ${name}`],
+        said: [approval, `build ${name} in this session: follow the implement skill`, ...modelsNotice],
       };
 
     const status = await this.dispatch.runDispatchCommand(command, root);
@@ -35,6 +35,7 @@ export class DispatchWorkOrderUseCase {
         status === 0
           ? `handed ${name} to: ${command}. Tell the person where it is being built and stop.`
           : `the runner failed (status ${status ?? "killed"}): ${command}. Tell the person.`,
+        ...modelsNotice,
       ],
     };
   }

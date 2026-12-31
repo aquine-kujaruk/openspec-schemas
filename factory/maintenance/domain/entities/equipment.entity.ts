@@ -7,6 +7,9 @@ export class EquipmentEntity {
   readonly processes!: string[];
   readonly workInstructions!: string[];
   readonly controls!: string[];
+  readonly builders!: Record<string, string>;
+  readonly workflows!: Record<string, string>;
+  readonly claudeCode?: string;
   readonly command!: string;
   readonly assets!: string;
   readonly agents!: string[];
@@ -27,6 +30,9 @@ export class EquipmentEntity {
       processes: installed.schemas,
       workInstructions: installed.phases,
       controls: installed.guards,
+      builders: installed.builders,
+      workflows: installed.workflows,
+      claudeCode: installed.claudeCode,
       command: installed.command,
       assets,
       agents: installed.agents,

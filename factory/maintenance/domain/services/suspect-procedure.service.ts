@@ -1,4 +1,4 @@
-import { NeedKind, type EquipmentHoldings, type EquipmentProcedureParams, type ProcedureNeedParams, type ProcedureRunParams } from "../schemas/procedure-reading.schema.ts";
+import { NeedKind, type EquipmentHoldings, type EquipmentProcedureParams, type InstructionTextParams, type ProcedureNeedParams, type ProcedureRunParams } from "../schemas/procedure-reading.schema.ts";
 
 const PNPM_OWN = new Set(
   "add install i update up upgrade remove rm uninstall un link ln unlink import rebuild rb prune fetch patch patch-commit patch-remove audit list ls outdated why licenses exec run dlx create init publish pack store setup env config get set bin root server deploy doctor approve-builds ignored-builds self-update recursive multi m cat-file cat-index find-hash help".split(
@@ -13,6 +13,8 @@ const YARN_OWN = new Set(
 );
 
 const INTERPRETERS = new Set(["node", "tsx", "bash", "sh"]);
+
+const WORKTREE = /git worktree add/;
 
 export class SuspectProcedureService {
   codeOf(body: string): string[] {
@@ -120,6 +122,16 @@ export class SuspectProcedureService {
     return has.file(need.path)
       ? undefined
       : `the repository has no file ${need.path}`;
+  }
+
+  /** The texts that tell an agent to start or merge a phase, or to cut its worktree, which the factory does now. */
+  buildsByHand(texts: InstructionTextParams[]): string[] {
+    return texts.flatMap(({ named, file, body }) => {
+      const command = /factory stage (?:start|merge)\b/.exec(body)?.[0]
+        ?? body.split(/\n\s*\n/).find((paragraph) => /\bphase/i.test(paragraph) && WORKTREE.test(paragraph))?.match(WORKTREE)?.[0];
+
+      return command ? [`${named} (${file}) tells an agent to run ${command} for a phase: the workflow factory-implement does it, so take that step out`] : [];
+    });
   }
 
   suspectsOf(

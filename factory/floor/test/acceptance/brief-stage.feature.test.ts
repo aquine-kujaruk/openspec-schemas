@@ -272,4 +272,66 @@ describe('Feature: factory/floor/brief-stage Specification', () => {
       await steps.briefOutcome('refused, naming add-refunds')
     })
   })
+
+  describe('Rule: The brief of phase 0 holds what the phases read of each other', () => {
+    // Line 91
+    test('the brief of phase 0 of a change whose phases link `the same section of the first phase` holds `that section once, under the first phase`', async () => {
+      const steps = createSteps()
+
+      // Given a change of three phases whose second and third phases link `the same section of the first phase`
+      await steps.laterPhasesLink('the same section of the first phase')
+      // When the brief of phase 0 is asked
+      await steps.askBriefOfSeams()
+      // Then it holds `that section once, under the first phase`
+      await steps.seamsBriefHolds('that section once, under the first phase')
+    })
+
+    // Line 91
+    test('the brief of phase 0 of a change whose phases link `the heading of the first phase` holds `what the first phase says before its first section`', async () => {
+      const steps = createSteps()
+
+      // Given a change of three phases whose second and third phases link `the heading of the first phase`
+      await steps.laterPhasesLink('the heading of the first phase')
+      // When the brief of phase 0 is asked
+      await steps.askBriefOfSeams()
+      // Then it holds `what the first phase says before its first section`
+      await steps.seamsBriefHolds('what the first phase says before its first section')
+    })
+
+    // Line 91
+    test('the brief of phase 0 of a change whose phases link `a section of the first and a section of the second` holds `both, each under its phase`', async () => {
+      const steps = createSteps()
+
+      // Given a change of three phases whose second and third phases link `a section of the first and a section of the second`
+      await steps.laterPhasesLink('a section of the first and a section of the second')
+      // When the brief of phase 0 is asked
+      await steps.askBriefOfSeams()
+      // Then it holds `both, each under its phase`
+      await steps.seamsBriefHolds('both, each under its phase')
+    })
+
+    // Line 91
+    test('the brief of phase 0 of a change whose phases link `the same section of the first phase` holds `no task and no delta spec`', async () => {
+      const steps = createSteps()
+
+      // Given a change of three phases whose second and third phases link `the same section of the first phase`
+      await steps.laterPhasesLink('the same section of the first phase')
+      // When the brief of phase 0 is asked
+      await steps.askBriefOfSeams()
+      // Then it holds `no task and no delta spec`
+      await steps.seamsBriefHolds('no task and no delta spec')
+    })
+
+    // Line 91
+    test('the brief of phase 0 of a change whose phases link `nothing of each other` holds `a refusal: the change has no seams`', async () => {
+      const steps = createSteps()
+
+      // Given a change of three phases whose second and third phases link `nothing of each other`
+      await steps.laterPhasesLink('nothing of each other')
+      // When the brief of phase 0 is asked
+      await steps.askBriefOfSeams()
+      // Then it holds `a refusal: the change has no seams`
+      await steps.seamsBriefHolds('a refusal: the change has no seams')
+    })
+  })
 })

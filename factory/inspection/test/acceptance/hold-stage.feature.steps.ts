@@ -6,6 +6,7 @@ import { topologyOf } from "./crossing.fixture.ts";
 import { expect } from "vitest";
 import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { RouteValueObject } from "../../../shared/domain/value-objects/route.value-object.ts";
+import { HoldBuilderUseCase } from "../../application/use-cases/hold-builder.use-case.ts";
 import { HoldStageUseCase } from "../../application/use-cases/hold-stage.use-case.ts";
 import { HoldTurnUseCase } from "../../application/use-cases/hold-turn.use-case.ts";
 import type { ZoneParams } from "../../domain/schemas/certificate.schema.ts";
@@ -69,6 +70,8 @@ export function createSteps() {
   let fails: (zone: ZoneParams) => boolean = () => false;
   const given: (() => unknown)[] = [];
   const { certificates } = repository;
+  /** What the checks of each phase of a change built in checkouts of its own come to. */
+  let builders: { checks: Record<number, string> } | undefined;
   let crossing: { products: string[]; workstream: string } | undefined;
 
   return {
@@ -171,6 +174,27 @@ export function createSteps() {
       fourPhases!.closed = ALL.filter((phase) => phase < fourPhases!.started!);
       given.push(() => certificates.stale(certificates.zonesWhere((zone) => stale[lacking]!.some((said) => zoneNamed(said)(zone)))));
     },
+    changeOfTwoPhases(): void {
+      builders = { checks: {} };
+    },
+    sessionOpenedCheckouts(opened: string): void {
+      const [, session, phases, twice] = /^session (\S+) opened phases? (\d(?: and \d)?)( of two changes)?$/.exec(opened)!;
+      const types = ["factory-seams", "factory-app-domain", "factory-infrastructure"];
+
+      for (const change of twice ? [CHANGE, "add-refunds"] : [CHANGE])
+        for (const phase of phases!.split(" and ").map(Number))
+          repository.opened.push({ session: session!, change, phase, agentType: types[phase]!, checkout: `/home/ana/.worktrees/shop/${change}--${phase}` });
+    },
+    checksOfEachPhase(one: string, two: string): void {
+      builders!.checks = { 1: one, 2: two };
+    },
+
+    /** Not a step: the checks of a workstream fail in the checkout of its phase. */
+    changeFailsIn(workstream: string): void {
+      fails = (zone) => zone.workstream === workstream;
+    },
+    /** Not a step: what the gate of a checkout answered. */
+    outcomeOf: () => outcome,
 
     // Action
     async aboutToFinish(agentKind: string): Promise<void> {
@@ -254,6 +278,20 @@ export function createSteps() {
       if (crossing) expect(new Set(ran)).toEqual(new Set([crossing.workstream.split("/")[0]]));
       if (built) expect(ran.every((product) => product === built)).toBe(true);
     },
+    async builderAboutToFinish(agentType: string, session: string): Promise<void> {
+      // The gate of each checkout is the one every other scenario tries: the phase it started and the checks of it.
+      repository.gateOf = async (phase) => {
+        const there = createSteps();
+        there.fourPhaseChangeInImplementation();
+        there.checkoutStartedPhaseWithTasks(String(phase), "all ticked");
+        if (builders!.checks[phase] === "fail") there.changeFailsIn(FOUR[phase - 1]!.id);
+        await there.aboutToFinish("helper");
+
+        return there.outcomeOf();
+      };
+
+      outcome = await new HoldBuilderUseCase(repository).execute(agentType, session);
+    },
 
     // Outcome
     finishVerdict(verdict: string): void {
@@ -301,6 +339,11 @@ export function createSteps() {
     },
     commitLeft(commit: string): void {
       expectCommit(certificates, commit);
+    },
+    phaseJudged(judged: string): void {
+      const phase = /^phase (\d), in its checkout$/.exec(judged)?.[1];
+      expect(repository.judged).toEqual(phase ? [`/home/ana/.worktrees/shop/${CHANGE}--${phase}`] : []);
+      if (judged === "none: it names both") for (const { checkout } of repository.opened) expect(outcome.reasons.join("\n")).toContain(checkout);
     },
   };
 }

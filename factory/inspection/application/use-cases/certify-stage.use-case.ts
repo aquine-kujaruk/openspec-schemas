@@ -2,6 +2,7 @@ import type { StageCertificationAggregate } from "../../domain/aggregates/stage-
 import type { ZoneCertificateEntity } from "../../domain/entities/zone-certificate.entity.ts";
 import type { StageCertificationParams, ZoneParams } from "../../domain/schemas/certificate.schema.ts";
 import { ClosingCommitValueObject } from "../../domain/value-objects/closing-commit.value-object.ts";
+import { SEAMS } from "../../../shared/domain/value-objects/route.value-object.ts";
 import type { CertificateRepositoryInterface } from "../repository-interfaces/certificate.repository-interface.ts";
 import type { ReviewCertificatesUseCase } from "./review-certificates.use-case.ts";
 
@@ -41,10 +42,11 @@ export class CertifyStageUseCase {
     const passed = await this.prove(certification.zonesToRun(number), work);
     if (!passed || pending) return;
 
-    const attests = await this.unattested(certification);
+    // The seams have no check of their own, and their issue is the one of no phase.
+    const attests = number === SEAMS ? [] : await this.unattested(certification);
     if (!attests.length && certification.isClosed(number) && !await this.records.holdsUncommitted()) return;
 
-    if (await this.write({ closes: { change, phase: number, title: certification.titleOf(number) }, attests }, work))
+    if (await this.write({ closes: { change, phase: number, title: certification.titleOf(number) }, attests }, work) && number !== SEAMS)
       work.marks.push({ phase: number, mark: await this.records.markClosed(change, number) });
   }
 

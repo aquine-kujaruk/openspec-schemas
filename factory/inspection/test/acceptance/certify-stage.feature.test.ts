@@ -780,4 +780,62 @@ describe('Feature: factory/inspection/certify-stage Specification', () => {
       await steps.certificationOutcome('refused, naming add-refunds')
     })
   })
+
+  describe('Rule: The seams are closed by a commit that attests no zone', () => {
+    // Line 215
+    test('certifying phase 0 of a change whose phases read `two sections`, in a checkout that holds `two files of signatures`, leaves `the closing commit of phase 0, attesting no zone`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` of two phases that read `two sections` of each other
+      await steps.changeWhosePhasesReadEachOther('two sections')
+      // And the checkout holds `two files of signatures` uncommitted
+      await steps.seamsCheckoutHolds('two files of signatures')
+      // When phase 0 of `add-orders` is certified
+      await steps.seamsCertified()
+      // Then it leaves `the closing commit of phase 0, attesting no zone`
+      await steps.commitLeft('the closing commit of phase 0, attesting no zone')
+    })
+
+    // Line 215
+    test('certifying phase 0 of a change whose phases read `two sections`, in a checkout that holds `nothing, with phase 0 closed before`, leaves `no new commit`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` of two phases that read `two sections` of each other
+      await steps.changeWhosePhasesReadEachOther('two sections')
+      // And the checkout holds `nothing, with phase 0 closed before` uncommitted
+      await steps.seamsCheckoutHolds('nothing, with phase 0 closed before')
+      // When phase 0 of `add-orders` is certified
+      await steps.seamsCertified()
+      // Then it leaves `no new commit`
+      await steps.commitLeft('no new commit')
+    })
+
+    // Line 215
+    test('certifying phase 0 of a change whose phases read `two sections`, in a checkout that holds `a screenshot outside every place`, leaves `no new commit, refused naming the screenshot`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` of two phases that read `two sections` of each other
+      await steps.changeWhosePhasesReadEachOther('two sections')
+      // And the checkout holds `a screenshot outside every place` uncommitted
+      await steps.seamsCheckoutHolds('a screenshot outside every place')
+      // When phase 0 of `add-orders` is certified
+      await steps.seamsCertified()
+      // Then it leaves `no new commit, refused naming the screenshot`
+      await steps.commitLeft('no new commit, refused naming the screenshot')
+    })
+
+    // Line 215
+    test('certifying phase 0 of a change whose phases read `nothing`, in a checkout that holds `nothing`, leaves `no new commit, refused: the change has no seams`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` of two phases that read `nothing` of each other
+      await steps.changeWhosePhasesReadEachOther('nothing')
+      // And the checkout holds `nothing` uncommitted
+      await steps.seamsCheckoutHolds('nothing')
+      // When phase 0 of `add-orders` is certified
+      await steps.seamsCertified()
+      // Then it leaves `no new commit, refused: the change has no seams`
+      await steps.commitLeft('no new commit, refused: the change has no seams')
+    })
+  })
 })

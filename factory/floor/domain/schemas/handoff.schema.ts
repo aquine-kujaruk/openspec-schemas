@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { RunnerSchema } from "../../../shared/domain/schemas/configuration.schema.ts";
+import { OrderedModelsSchema, RunnerSchema } from "../../../shared/domain/schemas/configuration.schema.ts";
 
 export const HandoffSchema = z.object({
   name: z.string().min(1),
@@ -13,6 +13,10 @@ export const HandoffSchema = z.object({
   approvedCheckout: z.string(),
   /** The checkout the receiving session works in. */
   sessionCheckout: z.string(),
+  /** The models the order names, by its entries; none when it is absent. */
+  models: OrderedModelsSchema.default({}),
+  /** What an order may name besides a phase and `default`. */
+  orderable: z.array(z.string()).default([]),
 });
 
 export type HandoffParams = z.input<typeof HandoffSchema>;

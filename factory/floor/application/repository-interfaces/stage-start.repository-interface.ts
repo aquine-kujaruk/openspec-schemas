@@ -1,5 +1,6 @@
 import type { RouteParams, StageMarkParams } from "../../../shared/domain/schemas/route.schema.ts";
 import type { ModuleFoldersParams } from "../../domain/schemas/stage.schema.ts";
+import type { PhaseStandingParams } from "../../domain/schemas/stage-checkout.schema.ts";
 
 /** The products a stage prepares, those of the change that build code, and where each one keeps its modules. */
 export type StagePreparation = {
@@ -7,10 +8,9 @@ export type StagePreparation = {
   lines: string[];
   owner?: string;
   modules: ModuleFoldersParams;
+  /** Its signatures alone are written: no acceptance test is generated for them. */
+  seams?: boolean;
 };
-
-/** Whether a phase is certified and, when it is not, what it lacks, a line for each part. */
-export type PhaseCertification = { number: number; certified: boolean; lacking: string[] };
 
 /** What became of the mark of a start on the issue of its phase; none in a project that keeps its changes in the folder. */
 export type Marked = "written" | "already building" | "unreachable" | "none";
@@ -24,6 +24,6 @@ export interface StageStartRepositoryInterface {
   /** The phases a closing commit of the history closed. */
   closingsOf(name: string): Promise<number[]>;
   /** What git answers of each phase now: it runs no check. */
-  certificationOf(name: string): Promise<PhaseCertification[]>;
+  certificationOf(name: string): Promise<PhaseStandingParams[]>;
   markBuilding(name: string, phase: number): Promise<Marked>;
 }

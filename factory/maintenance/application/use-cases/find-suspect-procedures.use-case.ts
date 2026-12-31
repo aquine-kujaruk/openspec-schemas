@@ -12,6 +12,14 @@ export class FindSuspectProceduresUseCase {
   async execute(root: string): Promise<string[]> {
     const holdings = await this.equipment.readHoldings(root);
 
-    return this.inspection.suspectsOf(this.equipment.listProcedures(root), holdings);
+    const procedures = this.equipment.listProcedures(root);
+
+    return [
+      ...this.inspection.suspectsOf(procedures, holdings),
+      ...this.inspection.buildsByHand([
+        ...[...procedures].map(([slug, { file, body }]) => ({ named: `the procedure ${slug}`, file, body })),
+        ...this.equipment.listOwnRules(root).map((rule) => ({ named: "the rule", ...rule })),
+      ]),
+    ];
   }
 }

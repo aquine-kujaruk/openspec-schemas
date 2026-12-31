@@ -29,6 +29,17 @@ export const StageRecordSchema = z.object({
   awaiting: StageAwaitingSchema.optional(),
 });
 
+/** The checkout a session opened for a phase, and the builder that works in it. */
+const BuilderCheckoutSchema = z.object({
+  change: z.string(),
+  phase: z.number(),
+  agentType: z.string(),
+  // The folder of its worktree identifies a checkout.
+  checkout: z.string(),
+});
+
+export type BuilderCheckoutParams = z.infer<typeof BuilderCheckoutSchema>;
+
 export type StageHoldParams = z.input<typeof StageHoldSchema>;
 export type StageRecordParams = z.infer<typeof StageRecordSchema>;
 export type StageAwaitingParams = z.infer<typeof StageAwaitingSchema>;

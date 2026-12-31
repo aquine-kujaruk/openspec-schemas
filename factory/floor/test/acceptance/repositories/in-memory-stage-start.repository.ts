@@ -1,6 +1,7 @@
 import { expect } from "vitest";
 import type { StageMarkParams } from "../../../../shared/domain/schemas/route.schema.ts";
-import type { Marked, PhaseCertification, StagePreparation, StageStartRepositoryInterface } from "../../../application/repository-interfaces/stage-start.repository-interface.ts";
+import type { Marked, StagePreparation, StageStartRepositoryInterface } from "../../../application/repository-interfaces/stage-start.repository-interface.ts";
+import type { PhaseStandingParams } from "../../../domain/schemas/stage-checkout.schema.ts";
 
 type Stage = { number: number; title: string };
 
@@ -39,8 +40,8 @@ export class InMemoryStageStartRepository implements StageStartRepositoryInterfa
     return this.closings;
   }
 
-  async certificationOf(): Promise<PhaseCertification[]> {
-    return this.closings.map((number) => ({ number, certified: !this.lacking[number], lacking: this.lacking[number] ?? [] }));
+  async certificationOf(): Promise<PhaseStandingParams[]> {
+    return this.closings.map((number) => ({ number, closed: true, certified: !this.lacking[number], lacking: this.lacking[number] ?? [] }));
   }
 
   /** Where the changes of the project live, and whether GitHub answers. */

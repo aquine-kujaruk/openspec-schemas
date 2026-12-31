@@ -1540,4 +1540,426 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.repairLeaves('as it was')
     })
   })
+
+  describe('Rule: Setup writes the builders and the saved workflows, and reports one that is absent or changed', () => {
+    // Line 469
+    test('a project with `no product declared` that holds `no builder and no workflow` has `the builders` reported `missing`, and repair leaves `factory-app-domain and the others written`', async () => {
+      const steps = createSteps()
+
+      // Given a project of the schema `clean-backend` with `no product declared` and an installed package
+      await steps.projectWithProductsInstalled('no product declared')
+      // And it holds `no builder and no workflow`
+      await steps.projectHoldsHarnessFiles('no builder and no workflow')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the builders` as `missing`
+      await steps.reportsRequirementAs('the builders', 'missing')
+      // And repair leaves `factory-app-domain and the others written`
+      await steps.repairLeaves('factory-app-domain and the others written')
+    })
+
+    // Line 469
+    test('a project with `no product declared` that holds `no builder and no workflow` has `the saved workflows` reported `missing`, and repair leaves `factory-implement written`', async () => {
+      const steps = createSteps()
+
+      // Given a project of the schema `clean-backend` with `no product declared` and an installed package
+      await steps.projectWithProductsInstalled('no product declared')
+      // And it holds `no builder and no workflow`
+      await steps.projectHoldsHarnessFiles('no builder and no workflow')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the saved workflows` as `missing`
+      await steps.reportsRequirementAs('the saved workflows', 'missing')
+      // And repair leaves `factory-implement written`
+      await steps.repairLeaves('factory-implement written')
+    })
+
+    // Line 469
+    test('a project with `the product api` that holds `every builder, named factory-app-domain and the like` has `the builders` reported `missing`, and repair leaves `factory-api-app-domain and the others written`', async () => {
+      const steps = createSteps()
+
+      // Given a project of the schema `clean-backend` with `the product api` and an installed package
+      await steps.projectWithProductsInstalled('the product api')
+      // And it holds `every builder, named factory-app-domain and the like`
+      await steps.projectHoldsHarnessFiles('every builder, named factory-app-domain and the like')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the builders` as `missing`
+      await steps.reportsRequirementAs('the builders', 'missing')
+      // And repair leaves `factory-api-app-domain and the others written`
+      await steps.repairLeaves('factory-api-app-domain and the others written')
+    })
+
+    // Line 469
+    test('a project with `no product declared` that holds `every builder, factory-step edited by hand` has `the builders` reported `drift`, and repair leaves `factory-step written again`', async () => {
+      const steps = createSteps()
+
+      // Given a project of the schema `clean-backend` with `no product declared` and an installed package
+      await steps.projectWithProductsInstalled('no product declared')
+      // And it holds `every builder, factory-step edited by hand`
+      await steps.projectHoldsHarnessFiles('every builder, factory-step edited by hand')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the builders` as `drift`
+      await steps.reportsRequirementAs('the builders', 'drift')
+      // And repair leaves `factory-step written again`
+      await steps.repairLeaves('factory-step written again')
+    })
+
+    // Line 469
+    test('a project with `no product declared` that holds `every builder and a file factory-old.md` has `the builders` reported `drift`, and repair leaves `factory-old.md removed`', async () => {
+      const steps = createSteps()
+
+      // Given a project of the schema `clean-backend` with `no product declared` and an installed package
+      await steps.projectWithProductsInstalled('no product declared')
+      // And it holds `every builder and a file factory-old.md`
+      await steps.projectHoldsHarnessFiles('every builder and a file factory-old.md')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the builders` as `drift`
+      await steps.reportsRequirementAs('the builders', 'drift')
+      // And repair leaves `factory-old.md removed`
+      await steps.repairLeaves('factory-old.md removed')
+    })
+
+    // Line 469
+    test('a project with `no product declared` that holds `every builder, the workflow and its own agent reviewer.md` has `the builders` reported `not reported`, and repair leaves `reviewer.md as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project of the schema `clean-backend` with `no product declared` and an installed package
+      await steps.projectWithProductsInstalled('no product declared')
+      // And it holds `every builder, the workflow and its own agent reviewer.md`
+      await steps.projectHoldsHarnessFiles('every builder, the workflow and its own agent reviewer.md')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the builders` as `not reported`
+      await steps.reportsRequirementAs('the builders', 'not reported')
+      // And repair leaves `reviewer.md as it was`
+      await steps.repairLeaves('reviewer.md as it was')
+    })
+
+    // Line 485
+    test('a project with `no product declared` whose `implement.models` holds `nothing` has the builder `factory-app-domain` written with `no line of a model`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `no product declared` whose configuration holds `nothing` in `implement.models`
+      await steps.projectHoldsModels('no product declared', 'nothing')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-app-domain` is written with `no line of a model`
+      await steps.builderWrittenWithModel('factory-app-domain', 'no line of a model')
+    })
+
+    // Line 485
+    test('a project with `no product declared` whose `implement.models` holds `app-domain: sonnet` has the builder `factory-app-domain` written with `the model sonnet`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `no product declared` whose configuration holds `app-domain: sonnet` in `implement.models`
+      await steps.projectHoldsModels('no product declared', 'app-domain: sonnet')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-app-domain` is written with `the model sonnet`
+      await steps.builderWrittenWithModel('factory-app-domain', 'the model sonnet')
+    })
+
+    // Line 485
+    test('a project with `no product declared` whose `implement.models` holds `default: opus` has the builder `factory-app-domain` written with `the model opus`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `no product declared` whose configuration holds `default: opus` in `implement.models`
+      await steps.projectHoldsModels('no product declared', 'default: opus')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-app-domain` is written with `the model opus`
+      await steps.builderWrittenWithModel('factory-app-domain', 'the model opus')
+    })
+
+    // Line 485
+    test('a project with `no product declared` whose `implement.models` holds `default: opus, app-domain: sonnet` has the builder `factory-app-domain` written with `the model sonnet`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `no product declared` whose configuration holds `default: opus, app-domain: sonnet` in `implement.models`
+      await steps.projectHoldsModels('no product declared', 'default: opus, app-domain: sonnet')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-app-domain` is written with `the model sonnet`
+      await steps.builderWrittenWithModel('factory-app-domain', 'the model sonnet')
+    })
+
+    // Line 485
+    test('a project with `no product declared` whose `implement.models` holds `default: opus, app-domain left empty` has the builder `factory-app-domain` written with `the model opus`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `no product declared` whose configuration holds `default: opus, app-domain left empty` in `implement.models`
+      await steps.projectHoldsModels('no product declared', 'default: opus, app-domain left empty')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-app-domain` is written with `the model opus`
+      await steps.builderWrittenWithModel('factory-app-domain', 'the model opus')
+    })
+
+    // Line 485
+    test('a project with `no product declared` whose `implement.models` holds `app-domain left empty` has the builder `factory-app-domain` written with `no line of a model`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `no product declared` whose configuration holds `app-domain left empty` in `implement.models`
+      await steps.projectHoldsModels('no product declared', 'app-domain left empty')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-app-domain` is written with `no line of a model`
+      await steps.builderWrittenWithModel('factory-app-domain', 'no line of a model')
+    })
+
+    // Line 485
+    test('a project with `the product api` whose `implement.models` holds `default: opus, app-domain: sonnet, api/app-domain: haiku` has the builder `factory-api-app-domain` written with `the model haiku`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `the product api` whose configuration holds `default: opus, app-domain: sonnet, api/app-domain: haiku` in `implement.models`
+      await steps.projectHoldsModels('the product api', 'default: opus, app-domain: sonnet, api/app-domain: haiku')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-api-app-domain` is written with `the model haiku`
+      await steps.builderWrittenWithModel('factory-api-app-domain', 'the model haiku')
+    })
+
+    // Line 485
+    test('a project with `the product api` whose `implement.models` holds `default: opus, app-domain: sonnet` has the builder `factory-api-app-domain` written with `the model sonnet`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `the product api` whose configuration holds `default: opus, app-domain: sonnet` in `implement.models`
+      await steps.projectHoldsModels('the product api', 'default: opus, app-domain: sonnet')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-api-app-domain` is written with `the model sonnet`
+      await steps.builderWrittenWithModel('factory-api-app-domain', 'the model sonnet')
+    })
+
+    // Line 485
+    test('a project with `the product api` whose `implement.models` holds `default: opus` has the builder `factory-api-app-domain` written with `the model opus`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `the product api` whose configuration holds `default: opus` in `implement.models`
+      await steps.projectHoldsModels('the product api', 'default: opus')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-api-app-domain` is written with `the model opus`
+      await steps.builderWrittenWithModel('factory-api-app-domain', 'the model opus')
+    })
+
+    // Line 485
+    test('a project with `no product declared` whose `implement.models` holds `default: opus` has the builder `factory-seams` written with `the model opus`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `no product declared` whose configuration holds `default: opus` in `implement.models`
+      await steps.projectHoldsModels('no product declared', 'default: opus')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-seams` is written with `the model opus`
+      await steps.builderWrittenWithModel('factory-seams', 'the model opus')
+    })
+
+    // Line 485
+    test('a project with `no product declared` whose `implement.models` holds `seams: sonnet` has the builder `factory-seams` written with `the model sonnet`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `no product declared` whose configuration holds `seams: sonnet` in `implement.models`
+      await steps.projectHoldsModels('no product declared', 'seams: sonnet')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-seams` is written with `the model sonnet`
+      await steps.builderWrittenWithModel('factory-seams', 'the model sonnet')
+    })
+
+    // Line 485
+    test('a project with `no product declared` whose `implement.models` holds `nothing` has the builder `factory-step` written with `no line of a model`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `no product declared` whose configuration holds `nothing` in `implement.models`
+      await steps.projectHoldsModels('no product declared', 'nothing')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-step` is written with `no line of a model`
+      await steps.builderWrittenWithModel('factory-step', 'no line of a model')
+    })
+
+    // Line 485
+    test('a project with `no product declared` whose `implement.models` holds `default: opus` has the builder `factory-step` written with `the model opus`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `no product declared` whose configuration holds `default: opus` in `implement.models`
+      await steps.projectHoldsModels('no product declared', 'default: opus')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-step` is written with `the model opus`
+      await steps.builderWrittenWithModel('factory-step', 'the model opus')
+    })
+
+    // Line 485
+    test('a project with `no product declared` whose `implement.models` holds `step: sonnet` has the builder `factory-step` written with `the model sonnet`', async () => {
+      const steps = createSteps()
+
+      // Given a project with `no product declared` whose configuration holds `step: sonnet` in `implement.models`
+      await steps.projectHoldsModels('no product declared', 'step: sonnet')
+      // When setup runs with repair
+      await steps.runSetupWithRepair()
+      // Then the builder `factory-step` is written with `the model sonnet`
+      await steps.builderWrittenWithModel('factory-step', 'the model sonnet')
+    })
+  })
+
+  describe('Rule: Setup reports a Claude Code the builders cannot run on', () => {
+    // Line 513
+    test('with Claude Code `2.1.358` on the path and `2.1.271` needed, setup reports `not reported`', async () => {
+      const steps = createSteps()
+
+      // Given an installed package that needs Claude Code `2.1.271`
+      await steps.packageNeedsClaudeCode('2.1.271')
+      // And the path holds Claude Code `2.1.358`
+      await steps.pathHoldsClaudeCode('2.1.358')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it reports Claude Code as `not reported`
+      await steps.reportsClaudeCodeAs('not reported')
+    })
+
+    // Line 513
+    test('with Claude Code `2.1.271` on the path and `2.1.271` needed, setup reports `not reported`', async () => {
+      const steps = createSteps()
+
+      // Given an installed package that needs Claude Code `2.1.271`
+      await steps.packageNeedsClaudeCode('2.1.271')
+      // And the path holds Claude Code `2.1.271`
+      await steps.pathHoldsClaudeCode('2.1.271')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it reports Claude Code as `not reported`
+      await steps.reportsClaudeCodeAs('not reported')
+    })
+
+    // Line 513
+    test('with Claude Code `2.1.200` on the path and `2.1.271` needed, setup reports `missing, naming 2.1.271`', async () => {
+      const steps = createSteps()
+
+      // Given an installed package that needs Claude Code `2.1.271`
+      await steps.packageNeedsClaudeCode('2.1.271')
+      // And the path holds Claude Code `2.1.200`
+      await steps.pathHoldsClaudeCode('2.1.200')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it reports Claude Code as `missing, naming 2.1.271`
+      await steps.reportsClaudeCodeAs('missing, naming 2.1.271')
+    })
+
+    // Line 513
+    test('with Claude Code `nothing` on the path and `2.1.271` needed, setup reports `not reported`', async () => {
+      const steps = createSteps()
+
+      // Given an installed package that needs Claude Code `2.1.271`
+      await steps.packageNeedsClaudeCode('2.1.271')
+      // And the path holds Claude Code `nothing`
+      await steps.pathHoldsClaudeCode('nothing')
+      // When setup runs without repair
+      await steps.runSetupWithoutRepair()
+      // Then it reports Claude Code as `not reported`
+      await steps.reportsClaudeCodeAs('not reported')
+    })
+  })
+
+  describe('Rule: Setup reports what a build left behind and what still builds by hand', () => {
+    // Line 532
+    test('a project that holds `the checkout of phase 2 of a change that is archived` has it reported `drift`, and repair leaves `no checkout, its branch kept`', async () => {
+      const steps = createSteps()
+
+      // Given a project with an installed package and every builder written
+      await steps.projectWithEveryBuilder()
+      // And it holds `the checkout of phase 2 of a change that is archived`
+      await steps.projectHoldsLeft('the checkout of phase 2 of a change that is archived')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it is reported `drift`
+      await steps.leftReported('drift')
+      // And repair leaves `no checkout, its branch kept`
+      await steps.repairLeaves('no checkout, its branch kept')
+    })
+
+    // Line 532
+    test('a project that holds `the checkout of a merged phase, holding nothing` has it reported `drift`, and repair leaves `no checkout and no branch`', async () => {
+      const steps = createSteps()
+
+      // Given a project with an installed package and every builder written
+      await steps.projectWithEveryBuilder()
+      // And it holds `the checkout of a merged phase, holding nothing`
+      await steps.projectHoldsLeft('the checkout of a merged phase, holding nothing')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it is reported `drift`
+      await steps.leftReported('drift')
+      // And repair leaves `no checkout and no branch`
+      await steps.repairLeaves('no checkout and no branch')
+    })
+
+    // Line 532
+    test('a project that holds `the checkout of a phase that is being built` has it reported `not reported`, and repair leaves `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project with an installed package and every builder written
+      await steps.projectWithEveryBuilder()
+      // And it holds `the checkout of a phase that is being built`
+      await steps.projectHoldsLeft('the checkout of a phase that is being built')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it is reported `not reported`
+      await steps.leftReported('not reported')
+      // And repair leaves `as it was`
+      await steps.repairLeaves('as it was')
+    })
+
+    // Line 532
+    test('a project that holds `a procedure whose step runs git worktree add for a phase` has it reported `suspect`, and repair leaves `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project with an installed package and every builder written
+      await steps.projectWithEveryBuilder()
+      // And it holds `a procedure whose step runs git worktree add for a phase`
+      await steps.projectHoldsLeft('a procedure whose step runs git worktree add for a phase')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it is reported `suspect`
+      await steps.leftReported('suspect')
+      // And repair leaves `as it was`
+      await steps.repairLeaves('as it was')
+    })
+
+    // Line 532
+    test('a project that holds `a rule of its own that says to run factory stage start by hand` has it reported `suspect`, and repair leaves `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project with an installed package and every builder written
+      await steps.projectWithEveryBuilder()
+      // And it holds `a rule of its own that says to run factory stage start by hand`
+      await steps.projectHoldsLeft('a rule of its own that says to run factory stage start by hand')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it is reported `suspect`
+      await steps.leftReported('suspect')
+      // And repair leaves `as it was`
+      await steps.repairLeaves('as it was')
+    })
+
+    // Line 532
+    test('a project that holds `the flow instruction the package installs` has it reported `not reported`, and repair leaves `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project with an installed package and every builder written
+      await steps.projectWithEveryBuilder()
+      // And it holds `the flow instruction the package installs`
+      await steps.projectHoldsLeft('the flow instruction the package installs')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it is reported `not reported`
+      await steps.leftReported('not reported')
+      // And repair leaves `as it was`
+      await steps.repairLeaves('as it was')
+    })
+  })
 })

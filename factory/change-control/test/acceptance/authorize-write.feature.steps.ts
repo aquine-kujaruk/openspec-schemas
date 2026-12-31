@@ -205,6 +205,8 @@ export function createSteps() {
       expect(authorization.refusals.map(({ reason }) => reason).join("\n")).toContain(`\`${phase}\` phase`);
     },
     refusalNamesHarnessPart(part: string): void {
+      if (part === "none") return expect(authorization.refusals).toEqual([]);
+
       expect(authorization.blockedBy?.name).toBe(part);
       expect(authorization.refusals.map(({ part }) => part)).toContain(part);
       expect(authorization.refusals.map(({ reason }) => reason).join("\n")).toContain(part);

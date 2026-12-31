@@ -10,6 +10,7 @@ const CHANGE = "add-orders";
 const SPIKE = "spikes/orders-list.html";
 const SEAM = "#### The call\n\n`GET /orders` gives the orders.\n\n##### Its errors\n\nNone.";
 const OTHER_SECTION = "#### The logs\n\nEach call is logged.";
+const WALK = "#### The walk\n\nThe orders are listed.";
 const WEB_TEXT = "The page calls [the server](#the-call).";
 const skillOf = (workstream: string) => `skills/${workstream}/SKILL.md`;
 const deltaOf = (product: string) => `## ADDED Requirements\n\n### Requirement: Orders are listed in the ${product}\n`;
@@ -31,7 +32,7 @@ export function createSteps() {
     });
 
     brief = await new BriefStageUseCase(orders).execute(change, phase, {
-      topology, skills: Object.fromEntries(["app-domain", "react-framework"].map((workstream) => [workstream, skillOf(workstream)])),
+      topology, skills: Object.fromEntries(["app-domain", "react-framework", "seams"].map((workstream) => [workstream, skillOf(workstream)])),
       modules: topology === BACKEND ? [] : ["api", "web"].map((line) => ({ line, named: true, modulesFolder: `apps/${line}/src/*` })),
     });
   };
@@ -67,11 +68,30 @@ export function createSteps() {
 
       phases = [
         { workstream: "app-domain", text: `The signatures.\n\n${SEAM}\n\n${OTHER_SECTION}` },
-        { workstream: "modules", text: `It builds on ${links[linked]}.\n\n#### The walk\n\nThe orders are listed.` },
+        { workstream: "modules", text: `It builds on ${links[linked]}.\n\n${WALK}` },
       ];
     },
     checkoutHoldsTwoPhaseChange(): void {
       phases = [{ workstream: "app-domain", done: true }, { workstream: "modules" }];
+    },
+    laterPhasesLink(linked: string): void {
+      const call = "[the call](#the-call)";
+
+      const links: Record<string, [string, string]> = {
+        "the same section of the first phase": [call, call],
+        "the heading of the first phase": [headingLink(1), headingLink(1)],
+        "a section of the first and a section of the second": [call, "[the walk](#the-walk)"],
+        "nothing of each other": ["nothing", "nothing"],
+      };
+
+      expect(Object.keys(links)).toContain(linked);
+      const [second, third] = links[linked]!;
+
+      phases = [
+        { workstream: "app-domain", text: `The signatures.\n\n${SEAM}\n\n${OTHER_SECTION}` },
+        { workstream: "infrastructure", text: `It builds on ${second}.\n\n${WALK}` },
+        { workstream: "modules", text: `It joins ${third}.` },
+      ];
     },
 
     // Action
@@ -88,6 +108,9 @@ export function createSteps() {
     },
     async askBriefOf(phase: string, change: string): Promise<void> {
       await ask(Number(phase), change);
+    },
+    async askBriefOfSeams(): Promise<void> {
+      await ask(0);
     },
 
     // Outcome
@@ -148,6 +171,30 @@ export function createSteps() {
     briefOutcome(outcome: string): void {
       if (outcome === "given") expect(briefed().change).toBe(CHANGE);
       else expect("refused" in brief ? brief.refused : "").toContain(outcome.replace(/^refused: |^refused, naming /, ""));
+    },
+    seamsBriefHolds(held: string): void {
+      if (held === "a refusal: the change has no seams") {
+        expect("refused" in brief ? brief.refused : "").toContain("the change has no seams");
+
+        return;
+      }
+
+      const { reads, specs, checks, skill } = briefed();
+      const first = { phase: 1, title: "Phase 1: Part 1" };
+      const section = { ...first, heading: "The call", text: SEAM };
+
+      const holds: Record<string, () => void> = {
+        "that section once, under the first phase": () => expect(reads).toEqual([section]),
+        "what the first phase says before its first section": () => expect(reads).toEqual([{ ...first, heading: first.title, text: "The signatures." }]),
+        "both, each under its phase": () => expect(reads).toEqual([section, { phase: 2, title: "Phase 2: Part 2", heading: "The walk", text: expect.stringContaining(WALK) }]),
+        "no task and no delta spec": () => {
+          expect([specs, checks, skill]).toEqual([[], [], skillOf("seams")]);
+          expect(briefed().toMarkdown()).not.toContain("- [ ]");
+        },
+      };
+
+      expect(Object.keys(holds)).toContain(held);
+      holds[held]!();
     },
   };
 }

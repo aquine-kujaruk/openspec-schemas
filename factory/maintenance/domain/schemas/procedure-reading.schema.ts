@@ -23,6 +23,10 @@ const EquipmentProcedureSchema = z.object({
 
 export type EquipmentProcedureParams = z.infer<typeof EquipmentProcedureSchema>;
 
+/** A text of the project that tells an agent what to do, and how to name it. */
+const InstructionTextSchema = z.object({ named: z.string(), file: z.string(), body: z.string() });
+export type InstructionTextParams = z.infer<typeof InstructionTextSchema>;
+
 export type EquipmentHoldings = {
   scripts: Set<string>;
   binaries: (name: string) => boolean;

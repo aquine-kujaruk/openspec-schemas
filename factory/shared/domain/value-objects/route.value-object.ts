@@ -5,6 +5,10 @@ import { WorkCenterValueObject } from "./work-center.value-object.ts";
 
 type Phase = PlanParams["phases"][number];
 
+/** The number of the seams, which no phase of the plan has. */
+export const SEAMS = 0;
+export const SEAMS_TITLE = "The seams";
+
 const ONLY_AGGREGATORS = "only-an-aggregator-waits";
 const IN_ORDER = "phase-follows-its-waits";
 
@@ -124,6 +128,11 @@ export class RouteValueObject {
     return this.phases.filter(({ state }) => state === "ready").map(({ number }) => number);
   }
 
+  /** Its phases read parts of each other, which are written before any of them: the seams, phase 0. */
+  static hasSeams(phases: Pick<RouteStageParams, "reads">[]): boolean {
+    return phases.some(({ reads }) => reads.length > 0);
+  }
+
   stage(number: number): RouteStageParams | undefined {
     return this.phases.find((phase) => phase.number === number);
   }
@@ -137,13 +146,15 @@ export class RouteValueObject {
     ];
   }
 
-  /** What starting the phase `asked` comes to in the checkout that started `started`; with none asked, its own phase while it is open or else the first that may start. */
-  startOf(asked: number | undefined, started: number | undefined): StageStartParams {
+  /** What starting the phase `asked` comes to in the checkout that started `started`: a closed one starts only to be repaired. With none asked, its own phase while it is open or else the first that may start. */
+  startOf(asked: number | undefined, started: number | undefined, { repair = false } = {}): StageStartParams {
     const isOpen = (number: number): boolean => this.stage(number)?.state !== StageStateSchema.enum.closed;
     const own = started !== undefined && this.stage(started) && isOpen(started) ? started : undefined;
     if (asked === undefined && this.phases.every(({ number }) => !isOpen(number))) return { start: "nothing to build" };
 
     const number = asked ?? own ?? this.mayStart[0];
+
+    if (number === SEAMS && RouteValueObject.hasSeams(this.phases)) return { start: "allowed", number };
 
     if (number === undefined) {
       const elsewhere = this.phases.filter(({ state }) => state === "building").map((phase) => phase.number).join(", ");
@@ -153,7 +164,8 @@ export class RouteValueObject {
 
     const phase = this.stage(number);
     if (!phase) return { start: "refused", reason: `the plan has no phase ${number}` };
-    if (!isOpen(number)) return { start: "refused", reason: `phase ${number} is closed` };
+    if (repair && isOpen(number)) return { start: "refused", reason: `phase ${number} is not closed: start it without --repair` };
+    if (!isOpen(number) && !repair) return { start: "refused", reason: `phase ${number} is closed` };
 
     if (own !== undefined && own !== number)
       return { start: "refused", reason: `phase ${own} is being built here: a phase built at the same time takes a worktree of its own` };

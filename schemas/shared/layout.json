@@ -50,6 +50,20 @@
     "guidance": "they change when the package is installed again"
   },
   {
+    "kind": "work instructions",
+    "name": "builders",
+    "paths": ["^\\.claude/agents/factory-"],
+    "regularExpression": true,
+    "guidance": "setup writes them from the installed command: run `pnpm exec factory equipment inspect --fix`"
+  },
+  {
+    "kind": "work instructions",
+    "name": "saved workflows",
+    "paths": ["^\\.claude/workflows/factory-"],
+    "regularExpression": true,
+    "guidance": "setup writes them from the installed command: run `pnpm exec factory equipment inspect --fix`"
+  },
+  {
     "kind": "controls",
     "name": "agent guards",
     "paths": [".claude/settings.json", ".claude/settings.local.json"],

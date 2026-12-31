@@ -668,4 +668,120 @@ describe('Feature: repository/build Specification', () => {
       await steps.builtPackagesCalled('0', 'backend')
     })
   })
+
+  describe('Rule: A built package\'s command carries the builders and the saved workflows', () => {
+    // Line 278
+    test('the command built into `backend` holds the builder `app-domain`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // When the package `backend` is built
+      await steps.buildPackage('backend')
+      // Then the built command holds the builder `app-domain`: `yes`
+      await steps.builtCommandHoldsBuilder('app-domain', 'yes')
+    })
+
+    // Line 278
+    test('the command built into `backend` holds the builder `backend-framework`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // When the package `backend` is built
+      await steps.buildPackage('backend')
+      // Then the built command holds the builder `backend-framework`: `yes`
+      await steps.builtCommandHoldsBuilder('backend-framework', 'yes')
+    })
+
+    // Line 278
+    test('the command built into `backend` holds the builder `react-framework`: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // When the package `backend` is built
+      await steps.buildPackage('backend')
+      // Then the built command holds the builder `react-framework`: `no`
+      await steps.builtCommandHoldsBuilder('react-framework', 'no')
+    })
+
+    // Line 278
+    test('the command built into `backend` holds the builder `step`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // When the package `backend` is built
+      await steps.buildPackage('backend')
+      // Then the built command holds the builder `step`: `yes`
+      await steps.builtCommandHoldsBuilder('step', 'yes')
+    })
+
+    // Line 278
+    test('the command built into `frontend` holds the builder `react-framework`: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a package manifest `frontend` listing the schemas `clean-react, spec-plan`
+      await steps.manifestListingSchemas('frontend', 'clean-react, spec-plan')
+      // When the package `frontend` is built
+      await steps.buildPackage('frontend')
+      // Then the built command holds the builder `react-framework`: `yes`
+      await steps.builtCommandHoldsBuilder('react-framework', 'yes')
+    })
+
+    // Line 291
+    test('the command built into `backend` holds the saved workflow `factory-implement` as it is written', async () => {
+      const steps = createSteps()
+
+      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // When the package `backend` is built
+      await steps.buildPackage('backend')
+      // Then the built command holds the saved workflow `factory-implement` as the repository writes it
+      await steps.builtCommandHoldsWorkflow('factory-implement')
+    })
+
+    // Line 300
+    test('`backend` is reported `stale` once `the shared text of the builders` is edited', async () => {
+      const steps = createSteps()
+
+      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // And the package `backend` is built
+      await steps.packageAlreadyBuilt('backend')
+      // When `the shared text of the builders` is edited
+      await steps.resourceEdited('the shared text of the builders')
+      // Then a freshness check reports `backend` as `stale`
+      await steps.freshnessReports('backend', 'stale')
+    })
+
+    // Line 300
+    test('`backend` is reported `stale` once `the saved workflow` is edited', async () => {
+      const steps = createSteps()
+
+      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // And the package `backend` is built
+      await steps.packageAlreadyBuilt('backend')
+      // When `the saved workflow` is edited
+      await steps.resourceEdited('the saved workflow')
+      // Then a freshness check reports `backend` as `stale`
+      await steps.freshnessReports('backend', 'stale')
+    })
+
+    // Line 300
+    test('`backend` is reported `stale` once `the skill of app-domain` is edited', async () => {
+      const steps = createSteps()
+
+      // Given a package manifest `backend` listing the schemas `clean-backend, spec-plan`
+      await steps.manifestListingSchemas('backend', 'clean-backend, spec-plan')
+      // And the package `backend` is built
+      await steps.packageAlreadyBuilt('backend')
+      // When `the skill of app-domain` is edited
+      await steps.resourceEdited('the skill of app-domain')
+      // Then a freshness check reports `backend` as `stale`
+      await steps.freshnessReports('backend', 'stale')
+    })
+  })
 })

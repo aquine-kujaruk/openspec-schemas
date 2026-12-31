@@ -1,7 +1,10 @@
 import { headingsOf, type PlanParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import type { RouteStageParams } from "../../../shared/domain/schemas/route.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
+import { SEAMS, SEAMS_TITLE } from "../../../shared/domain/value-objects/route.value-object.ts";
 import { StageBriefSchema, type StageBriefParams } from "../schemas/stage-brief.schema.ts";
+
+const SEAMS_TEXT = "Write each signature the parts below declare, exactly as they sign it, and nothing of what it does. One that has a scaffold in its skill is written from it; one that exists stays as it is.";
 
 type Phase = PlanParams["phases"][number];
 
@@ -36,6 +39,21 @@ export class StageBriefValueObject {
       reads: reads.map(({ phase, heading }) => ({ phase, title: phaseOf(phase).title, heading, text: this.cut(phaseOf(phase), heading) })),
       files: [...new Set([...written.replace(/`[^`\n]*`/g, "").matchAll(FILE_LINKED)].map(([, linked, spike]) => (linked ?? spike)!))],
       closes: StageBriefValueObject.closingOf(given.change, number),
+    });
+  }
+
+  /** What the phases read of each other, each part once, under the phase it comes from and in the order of the plan. */
+  static ofSeams({ change, plan, phases, skill }: { change: string; plan: PlanParams; phases: RouteStageParams[]; skill?: string }): StageBriefValueObject {
+    const reads = plan.phases.flatMap(({ number, title, written, ...phase }) => {
+      const read = new Set(phases.flatMap((stage) => stage.reads.filter((part) => part.phase === number).map(({ heading }) => heading)));
+
+      return [title, ...headingsOf(written).map((heading) => heading.title)].filter((heading) => read.delete(heading))
+        .map((heading) => ({ phase: number, title, heading, text: this.cut({ ...phase, number, title, written }, heading) }));
+    });
+
+    return new StageBriefValueObject({
+      change, phase: { number: SEAMS, title: SEAMS_TITLE }, skill, reads, text: SEAMS_TEXT, specs: [], files: [], checks: [],
+      closes: `pnpm exec factory stage merge ${change} ${SEAMS}`,
     });
   }
 
