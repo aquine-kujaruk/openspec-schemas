@@ -68,7 +68,7 @@ describe("Rule: A builder holds its skill and reads its brief itself", () => {
 
   it("the builder of the seams writes each signature as its brief signs it", () => {
     expect(texts.seams).toContain("Write each signature exactly as the brief signs it");
-    expect(texts.seams).toContain("render first each scaffold whose destination names no `<module>` or `<name>` and does not exist yet");
+    expect(texts.seams).toContain("Render first each of those that a signature you write imports and that does not exist yet, and no other");
   });
 });
 
