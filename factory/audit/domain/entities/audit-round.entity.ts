@@ -29,7 +29,7 @@ export class AuditRoundEntity {
 
   static open(rubric: RubricEntity, files: AuditFileParams[], settings: AuditSettingsParams): AuditRoundEntity {
     const round = new AuditRoundEntity({ id: JSON.stringify([rubric.id, settings.commit]), files, settings });
-    round.warnings.push(...rubric.missingEntities(settings.domainFiles.map((file) => file.path), settings.layout));
+    round.warnings.push(...rubric.missingEntities(settings.domainFiles.map((file) => file.path), settings.layout, settings.changed));
     round.sequence = round.inspect(rubric);
     round.pending = round.sequence.next().value ?? undefined;
 

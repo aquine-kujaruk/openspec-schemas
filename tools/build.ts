@@ -340,6 +340,8 @@ export const build = async (
     for (const file of [
       "schemas/shared/layout.json",
       "schemas/shared/harness-paths.json",
+      // The schemas read their families of fault when they load.
+      ...files(shared("verification"), "**/*.md"),
       ...new Set([...references.values()].flat().map((file) => relative(root, file))),
       ...found(["question policy", "template"]),
       ...new Set(

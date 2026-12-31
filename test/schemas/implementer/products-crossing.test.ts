@@ -1,8 +1,11 @@
 import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
 import { crossingProject } from "../../../factory/shared/test/integration/module-packages.fixture.ts";
-import { writeCrossingChange } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
+import { CHANGE, writeCrossingChange } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
+import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import { branchFromMain, inspectorOf, verdictOf, writePaidInvoice } from "../support/checkpoint-commands.ts";
 
 const decisionModel = await startDecisionModel();
 
@@ -49,17 +52,44 @@ describe("a change that crosses two products, through the command", () => {
     });
   });
 
-  it("is verified over the specs and the workstreams of both products, and not without its walk", () => {
-    writeCrossingChange(project, { done: true });
-    const unwalked = run("work-order", "inspect", "check-order");
-    const walked = run("work-order", "inspect", "check-order", "--procedure", "local-walk@local=passed");
+  describe("once every task is done", () => {
+    const { clearAll } = inspectorOf((args, input) => new ProcessAdapter().self(project.root, args, environment, input), "check-order");
 
-    expect(unwalked.status).toBe(1);
-    expect(unwalked.output).toContain("api/billing/pay-invoice · Paying an invoice");
-    expect(unwalked.output).toContain("web/billing/pay-invoice · Paying an invoice");
-    expect(unwalked.output).toMatch(/checks: failing in .*api\/app-domain.*web\/app-domain/);
-    expect(unwalked.output).not.toContain("worker/");
-    expect(unwalked.output).toContain("procedure local-walk in local: not executed");
-    expect(walked.output).not.toContain("procedure local-walk in local: not executed");
-  }, 240_000);
+    beforeAll(() => {
+      branchFromMain(project.root);
+      writeCrossingChange(project, { done: true });
+    });
+
+    it("is verified over the specs and the workstreams of both products and of no other", () => {
+      const { raised, proof, states } = verdictOf(run);
+
+      expect(states).toMatchObject({ certificates: "failed", walk: "waiting" });
+      expect(raised).toEqual(["api/app-domain", "web/app-domain", "local-walk"]);
+      expect(proof.scenarios.map(({ spec }) => spec)).toEqual(["api/billing/pay-invoice", "web/billing/pay-invoice"]);
+    }, 240_000);
+
+    it("names why the end-to-end run of the web could not start", () => {
+      writePaidInvoice(project, ["api", "web"]);
+      const { raised, states, output } = verdictOf(run);
+
+      expect(states).toMatchObject({ certificates: "failed" });
+      expect(raised, output).toEqual(["web/react-framework", "local-walk"]);
+      expect(output).toContain("the project has no end-to-end tool");
+    }, 240_000);
+
+    it("waits for the walk of its crossing, and takes it answered as a cell", () => {
+      // Two servers: a web is certified only with a browser for its end-to-end tests.
+      rmSync(join(project.root, CHANGE, "specs"), { recursive: true });
+      writeCrossingChange(project, { products: ["api", "worker"], done: true });
+      writePaidInvoice(project, ["api", "worker"]);
+      const made = run("gauge", "make");
+      expect(made.status, made.output).toBe(0);
+
+      const unwalked = verdictOf(run);
+      expect(unwalked.states, unwalked.output).toMatchObject({ certificates: "passed", scenarios: "passed", walk: "pending" });
+
+      expect(clearAll("walk")).toEqual({ status: 0, output: "taken: 1\nstill open: 0 cell(s)" });
+      expect(verdictOf(run).states).toMatchObject({ walk: "passed" });
+    }, 240_000);
+  });
 });

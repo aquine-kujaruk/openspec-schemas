@@ -7,6 +7,9 @@ import { isMainThread, parentPort, Worker, workerData } from "node:worker_thread
 type ModelData = { decisionModelRequests: Int32Array };
 
 const REFUSED_KEY = "refused";
+/** With it the model says no to what a review asks of a file, so the review raises no warning; a plan is judged as with any key. */
+export const NO_WARNING_KEY = "no-warning";
+const ASKS_FOR_A_WARNING = "Consider only the file ";
 
 /** The one question whose yes is a fault: whether a task waits for the real code of another phase. */
 const ASKS_FOR_A_FAULT = "another phase has written its real code";
@@ -23,10 +26,11 @@ function serve({ decisionModelRequests: requests }: ModelData): void {
     request.on("end", () => {
       Atomics.add(requests, 0, 1);
       const refused = request.headers.authorization === `Bearer ${REFUSED_KEY}`;
+      const warnsNothing = request.headers.authorization === `Bearer ${NO_WARNING_KEY}`;
       const { questions } = JSON.parse(body) as { questions: Record<string, { instructions: string }> };
 
       const answers = Object.fromEntries(Object.entries(questions).map(([name, { instructions }]) =>
-        [name, { type: "noul", noul: instructions.includes(ASKS_FOR_A_FAULT) ? 0.05 : 0.95 }]));
+        [name, { type: "noul", noul: (warnsNothing && instructions.startsWith(ASKS_FOR_A_WARNING)) || instructions.includes(ASKS_FOR_A_FAULT) ? 0.05 : 0.95 }]));
 
       response.writeHead(refused ? 401 : 200, { "Content-Type": "application/json" });
       response.end(JSON.stringify(refused ? { error: { type: "authentication_error", message: "Invalid credential" } } : { answers }));

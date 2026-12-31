@@ -78,6 +78,7 @@ export type DeclaredCheckpointsResponse = { declared: DeclaredCheckpointParams[]
 
 export type OwnRuleResponse = Pick<InstructionTextParams, "file" | "body">;
 export type HarnessFileResponse = HarnessFileParams;
+type CheckpointFaultsResponse = NonNullable<EquipmentReadingParams["checkpoints"]>["faults"];
 
 export type EquipmentAuthority = {
   /** What the project builds, with the model it names for each builder. */
@@ -95,6 +96,8 @@ export type EquipmentAuthority = {
   listDecisionVariables(root: string): Promise<string[]>;
   /** The checkpoints of the project and of each product, these with the folder of theirs. */
   listCheckpoints?(root: string): Promise<unknown[]>;
+  /** What is wrong with declared checkpoints, said by whoever knows the ones of the package; absent where nobody asks. */
+  checkpointFaults?(declared: DeclaredCheckpointsResponse["declared"]): Promise<CheckpointFaultsResponse>;
   /** The folder of the original checkout that stands for `root`, when `root` is in a linked worktree. */
   originalCheckout(root: string): string | undefined;
   /** Copies a file with its mode, and fails when `into` exists. */
@@ -116,6 +119,8 @@ export interface EquipmentAdapterInterface {
   readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]): Promise<EquipmentNotesParams>;
   listProcedures(root: string): Map<string, EquipmentProcedureParams>;
   readCheckpoints(root: string, env?: MaintenanceOptions["env"]): Promise<DeclaredCheckpointsResponse>;
+  /** Undefined where nobody knows the checkpoints of the package. */
+  readCheckpointFaults(declared: DeclaredCheckpointsResponse["declared"]): Promise<CheckpointFaultsResponse | undefined>;
   /** The rules of the harness the project wrote itself. */
   listOwnRules(root: string): OwnRuleResponse[];
   readHoldings(root: string): Promise<EquipmentHoldings>;

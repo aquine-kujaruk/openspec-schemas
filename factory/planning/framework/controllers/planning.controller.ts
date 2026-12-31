@@ -22,7 +22,7 @@ import { ReadingArtifactAdapter } from "../../infrastructure/adapters/reading-ar
 import { DecisionJudgeAdapter } from "../../infrastructure/adapters/decision-judge.adapter.ts";
 import { WorkOrderAssessmentRepositoryImplementation } from "../../infrastructure/repository-implementations/work-order-assessment.repository-implementation.ts";
 import type { RaisedResponse } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
-import { NotValidatable } from "../../domain/exceptions/planning.exceptions.ts";
+import { NotValidatable, PhaseUnknown } from "../../domain/exceptions/planning.exceptions.ts";
 import { ValidateSaga } from "../sagas/validate.saga.ts";
 import { DomainException } from "../../../shared/domain/exceptions/domain.exceptions.ts";
 import { FetchArtifactsUseCase } from "../../application/use-cases/fetch-artifacts.use-case.ts";
@@ -40,6 +40,9 @@ import type { VerdictParams } from "../../domain/schemas/work-order-assessment.s
 const runtime = new ProcessAdapter();
 
 const IN_THE_FOLDER = "the artifacts of this project live in openspec/changes/: nothing is read from or written to GitHub";
+
+/** A finding of verification and the file it names. */
+const FINDING = /^(?<finding>[^@\s]+)@(?<file>\S.*)$/;
 
 /** The issues an archived change was written to, and the address of its plan. */
 type ArchivedPublication = { issues: number[]; url: string };
@@ -161,10 +164,22 @@ export class PlanningController extends BaseController {
     }
 
     const [phase] = options("--phase");
-    const feedback = new RaiseFeedbackUseCase(this.signals(root));
-    await feedback.execute(name, { source, says, phase: phase === undefined ? undefined : Number(phase), questions: options("--ask") });
+    const findings = options("--finding").map((given) => FINDING.exec(given)?.groups);
 
-    return { lines: [`taken in: ${source} about ${name}`] };
+    if (args.includes("--finding") && (!findings.length || findings.includes(undefined) || phase === undefined)) {
+      return { failure: { kind: "invalid", message: "Give each finding with its file, --finding <finding>@<file>, and the phase that owns those files with --phase <number>: each one becomes a task of that phase." } };
+    }
+
+    const feedback = new RaiseFeedbackUseCase(this.signals(root));
+
+    return this.answered("invalid", PhaseUnknown, async () => {
+      await feedback.execute(name, {
+        source, says, phase: args.includes("--phase") ? Number(phase) : undefined, questions: options("--ask"),
+        findings: findings.flatMap((given) => given ? [{ finding: given.finding!, file: given.file! }] : []),
+      });
+
+      return { lines: [`taken in: ${source} about ${name}`] };
+    });
   }
 
   static async validate(request: CliRequest): Promise<ControllerResult> {

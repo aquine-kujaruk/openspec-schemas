@@ -37,8 +37,10 @@ const listed = (paths: Iterable<string>): string => [...new Set(paths)].sort().j
 const isOf = ({ place }: ReadProduct, path: string): boolean =>
   place !== undefined && matches(path, place.files) && !matches(path, place.leftOut);
 
+/** A family names a layer, or a folder of its files as a row of the rubric does. */
 const isPlacedIn = (product: ReadProduct, layers: string[], path: string): boolean =>
-  product.layers.some(({ layer, patterns }) => layers.includes(layer) && matches(path, patterns));
+  product.layers.some(({ layer, patterns }) =>
+    matches(path, layers.includes(layer) ? patterns : patterns.filter((pattern) => layers.some((folder) => pattern.includes(`/${folder}/`)))));
 
 /** The plan without its open questions and its feedback, with every task box empty. */
 const judgedPlan = (text: string): string => {

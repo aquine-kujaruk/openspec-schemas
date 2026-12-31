@@ -105,7 +105,7 @@ it("gives the warning of a product and the cause of another that has no key", as
   const cause = `${UNSET} is not set`;
 
   const start = vi.fn((_root: string, args: string[]) => args.includes("api")
-    ? { status: 0, output: `model: slow\n${warning}\n1 warnings; 1 of 9 core files judged (touched since the last pass)` }
+    ? { status: 0, output: `model: slow\n${warning}\n1 warnings; 1 of 9 core files judged (changed by the branch)` }
     : { status: 2, output: cause });
 
   const audited = async () => [{ name: "api", rubrics: [RUBRIC] }, { name: "web", rubrics: [RUBRIC] }];
@@ -116,7 +116,19 @@ it("gives the warning of a product and the cause of another that has no key", as
     warnings: [{ row: "S03", question: "A use case — it decides nothing", rubric: RUBRIC, file: PAY, line: 12, certainty: 0.91 }],
   });
 
-  expect(start).toHaveBeenCalledWith(root, ["line", "audit", "--product", "api"], expect.anything(), undefined, Infinity);
+  expect(start).toHaveBeenCalledWith(root, ["line", "audit", "--changed", "--product", "api"], expect.anything(), undefined, Infinity);
+});
+
+it("gives a warning of the inventory with no line and no certainty, and takes no other line for one", async () => {
+  const output = [
+    "model: slow — asked again", "S27 src/billing — A bounded context with a domain has no entity", "incomplete: the model failed — no answer",
+    "1 warnings; 0 of 9 core files judged (changed by the branch)", "skipped as cross-file (for the human reviewer): S01",
+  ].join("\n");
+
+  const { runs } = project({ start: () => ({ status: 0, output }), audited: async () => [{ rubrics: [RUBRIC] }] });
+  const { warnings } = await runs.audit(CHANGE);
+
+  expect(warnings).toEqual([{ row: "S27", question: "A bounded context with a domain has no entity", rubric: RUBRIC, file: "src/billing" }]);
 });
 
 it("gives each cause of an incomplete review once, and the rubric that holds the row of a warning", async () => {

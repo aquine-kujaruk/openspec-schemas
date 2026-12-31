@@ -1,5 +1,6 @@
 import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
+import { PhaseUnknown } from "../exceptions/planning.exceptions.ts";
 import { PlanTextSchema, type PlanFeedbackParams, type PlanTextParams } from "../schemas/plan-text.schema.ts";
 
 /** The sections that follow the open questions, whichever of them a plan has. */
@@ -44,6 +45,11 @@ export class PlanTextEntity {
   }
 
   withFeedback({ source, says, phase, questions = [], findings = [], reopens = [] }: PlanFeedbackParams): PlanTextEntity {
+    const numbers = this.document().phases.map(({ number }) => number);
+
+    if (phase !== undefined && !numbers.includes(phase))
+      throw new PhaseUnknown(`the feedback names a phase the plan does not have; its phases are: ${numbers.join(", ") || "none"}`);
+
     const lines = this.text.split("\n");
     if (phase !== undefined && findings.length) PlanTextEntity.addRepairs(lines, phase, findings);
 

@@ -9,6 +9,10 @@ const planOf = (owner: string) => new PlanTextEntity({
 const tasksOf = ({ text }: PlanTextEntity) => text.split("\n").filter((line) => line.startsWith("- ["));
 
 describe("feedback on a phase", () => {
+  it.each([[2, "with a finding", [{ finding: "interleaving-1", file: "orders.ts" }]], [2, "alone", []], [Number.NaN, "that is no number", []]])("is refused for phase %d %s, naming the phases of the plan", (phase, _title, findings) => {
+    expect(() => planOf("").withFeedback({ source: "the verify phase", says: "it stands", phase, findings })).toThrow("a phase the plan does not have; its phases are: 1");
+  });
+
   it.each([["names its workstream", "adapters: "], ["names no workstream", ""]])("unchecks every task of a phase that %s", (_title, owner) => {
     const plan = planOf(owner).withFeedback({ source: "the person", says: "do it again", phase: 1, reopens: [1] });
 

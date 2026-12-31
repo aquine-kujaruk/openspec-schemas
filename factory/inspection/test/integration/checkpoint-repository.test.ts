@@ -183,6 +183,14 @@ describe("the cells", () => {
     expect(await cellsOf("input-boundary")).toEqual([[ROUTES, "holds", ROUTES], [JOURNEY, "holds", JOURNEY]]);
   });
 
+  it("are of a folder of a layer when a row of the rubric names one", async () => {
+    const [product] = SAID.products;
+    const asked = (question: string, layer: string) => ({ question, asks: `${question}?`, layers: [layer] });
+    const families = [family("rubric", "changed-files", [asked("S01", "framework/handlers"), asked("S02", "framework"), asked("S03", "framework/controllers")])];
+
+    expect(await cellsOf("rubric", { products: [{ ...product!, families }] })).toEqual([[ROUTES, "S01", ROUTES], [ROUTES, "S02", ROUTES]]);
+  });
+
   it("are one per step where it may be walked, and one per screen of the product", async () => {
     expect(await cellsOf("walk-step", {}, "walk")).toEqual([
       ["pay@local step 1", "holds", `${PLAN} .`], ["pay@local step 2", "holds", `${PLAN} .`], ["refund@sandbox step 1", "holds", `${PLAN} .`, "optional"],

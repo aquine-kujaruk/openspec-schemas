@@ -10,7 +10,7 @@ import type { CatalogSchema } from "./engineering/infrastructure/adapter-interfa
 import { CatalogAdapter } from "./engineering/infrastructure/adapters/catalog.adapter.ts";
 import { PlantAdapter } from "./engineering/infrastructure/adapters/plant.adapter.ts";
 import { PlantRepositoryImplementation } from "./engineering/infrastructure/repository-implementations/plant.repository-implementation.ts";
-import { resolveConfig } from "./shared/domain/schemas/configuration.schema.ts";
+import { resolveConfig, type DeclaredCheckpointParams } from "./shared/domain/schemas/configuration.schema.ts";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import * as path from "node:path";
@@ -164,6 +164,22 @@ export async function dropRecords(root: string, name: string): Promise<void> {
   new CheckpointFileAdapter(root).remove(name);
 }
 
+/** What the branch changed against its base, but the feedback a verification raises. */
+export async function changedPaths(root: string): Promise<string[]> {
+  const { CheckpointFileAdapter } = await import("./inspection/infrastructure/adapters/checkpoint-file.adapter.ts");
+
+  return new CheckpointFileAdapter(root).changedPaths();
+}
+
+/** What is wrong with the checkpoints a project declares, beside the ones the schemas of the package ship. */
+export async function checkpointFaults(declared: DeclaredCheckpointParams[]) {
+  const { CheckpointRouteValueObject } = await import("./inspection/domain/value-objects/checkpoint-route.value-object.ts");
+  const definitions = await Promise.all(schema.schemaNames().map((name) => schema.loadSchema(name)));
+  const shipped = new Map(definitions.flatMap(({ definition }) => definition.checkpoints ?? []).map((checkpoint) => [checkpoint.name, checkpoint]));
+
+  return CheckpointRouteValueObject.from({ shipped: [...shipped.values()], declared }).faults;
+}
+
 const drawingProjection = new ProjectDrawingsUseCase(
   new DrawingProjectionRepositoryImplementation(documents, new DrawingProjectionAdapter(documents)),
 );
@@ -211,7 +227,7 @@ export async function judgements(layer: string, dir: string) {
 BaseController.register({
   graph, schema, products, project, schemaYaml, sdkLoadSchema, listProducts, loadValidationProcess, topologyOf,
   builtProject, buildingWorkOrders, stageStarts, routeOf, markClosed, refusedCommit, isKeptCheck, archiveOrder, publishArchived, knownOrder, findings,
-  projectDrawings, dropRecords, gaugeLayout, inImplementation,
+  projectDrawings, dropRecords, changedPaths, checkpointFaults, gaugeLayout, inImplementation,
   exampleFile, examples, expectFile, rules, test, judgementCases,
   sdkArchitecture, sdkExampleArchitecture, sdkExamples, sdkExpectations, sdkRuleIds,
   assess, recordFeedback, judgements,

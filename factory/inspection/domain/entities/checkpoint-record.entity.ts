@@ -368,7 +368,8 @@ export class CheckpointRecordEntity {
     const defects = [
       ...lacking.map((cause): NewDefect => ({ cell: name, expected: { path: name, quote: "the review of the rubric is complete" }, observed: cause, verdict: "stands" })),
       ...warnings.map(({ row, question, rubric, file, line, certainty }): NewDefect => ({
-        cell: row, file, line, expected: { path: rubric, quote: question }, observed: `the decision model answers that ${file} breaks ${row}, with certainty ${certainty}`, verdict: "not judged",
+        cell: row, file, line, expected: { path: rubric, quote: question }, verdict: "not judged",
+        observed: certainty === undefined ? `the files of ${file} break ${row}` : `the decision model answers that ${file} breaks ${row}, with certainty ${certainty}`,
       })),
     ];
 
