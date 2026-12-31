@@ -964,6 +964,7 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
 
     return {
       validator,
+      topology: await this.topologyOf(root, name, named),
       artifacts: definition.artifacts.map(({ generates }) => generates),
       records: definition.records.map(({ generates }) => generates),
       workstreams: builds.flatMap(({ workstreams }) => workstreams),
@@ -974,6 +975,30 @@ export class CatalogAdapter<Validator> implements CatalogAdapterInterface {
         runs: builds.find(({ line }) => line === name)?.runs,
       }])),
     };
+  };
+
+  /** The workstreams each one of a change waits for, as the project leaves them, each named after its product when the change builds several. */
+  topologyOf = async (root: string, name: string, named: string[] = []): Promise<Record<string, string[]>> => {
+    const config = await this.products.readProjectConfig(root);
+    const crosses = named.length > 1;
+
+    const parts = await Promise.all((named.length ? [...new Set(named)] : [undefined]).map(async (line) => {
+      const entry = line === undefined ? undefined : config?.products?.[line];
+      // One the project does not declare, or a legacy one, is what validation reports.
+      if (crosses && (!entry || isLegacy(entry))) return [];
+
+      const { workstreams, defaults } = await this.schema.loadDefinition(crosses && entry && !isLegacy(entry) ? entry.schema : name);
+      if (!workstreams.length) return [];
+
+      // A change that names none of several products is read with the defaults of its schema.
+      const known = entry ? !isLegacy(entry) : line === undefined && !config?.products;
+      const configured = known ? (await this.products.productOf(root, line)).config.workstreams : defaults.workstreams;
+      const idOf = (workstream: string) => new WorkCenterValueObject({ line: crosses ? line : undefined, workstream }).id;
+
+      return workstreams.map((workstream) => [idOf(workstream), (configured?.[workstream]?.dependsOn ?? []).map(idOf)] as const);
+    }));
+
+    return Object.fromEntries(parts.flat());
   };
 
   /** What a product brings to a change of several: its workstreams after its name and whether it runs, which is having an entry that starts it. */

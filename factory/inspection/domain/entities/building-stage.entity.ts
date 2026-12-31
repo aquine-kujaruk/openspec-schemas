@@ -14,22 +14,31 @@ export class BuildingStageEntity {
   readonly pendingFeedback?: boolean;
   readonly owner?: string;
   readonly helper!: boolean;
+  readonly started?: number;
+  readonly route!: BuildingStageParams["route"];
   readonly phases!: Phase[];
 
   constructor(props: BuildingStageParams) {
     validateSchema(this, BuildingStageSchema, props);
   }
 
+  private get startedPhase(): Phase | undefined {
+    return this.phases.find(({ number }) => number === this.started);
+  }
+
+  /** The phase this checkout started or, once every task of it is done, the first of its route that may start. */
   get nextPhase(): Phase | undefined {
-    return this.phases.find(({ tasks }) => tasks.some(({ done }) => !done));
+    const own = this.startedPhase;
+
+    return own?.tasks.some(({ done }) => !done) ? own : this.phases.find(({ number }) => this.route.mayStart.includes(number));
   }
 
   get feedbackNotice(): string {
     return `${this.name} has pending feedback. Review it with factory feedback manage ${this.name}.`;
   }
 
-  phaseToInspect(started?: string): Phase | undefined {
-    return this.phases.find(({ title }) => title === started) ?? this.nextPhase;
+  get phaseToInspect(): Phase | undefined {
+    return this.startedPhase ?? this.nextPhase;
   }
 
   /** The workstreams to check and the kinds of test to run, each kind once per product, by one of its workstreams. */
@@ -97,9 +106,11 @@ export class BuildingStageEntity {
     return findings.map((finding) => finding.split("\n")[0]!);
   }
 
-  /** What a record keeps of the previous one: its owner and a wait that still holds. */
-  private carried({ owner, awaiting }: StageRecordParams): Pick<StageRecordParams, "owner" | "awaiting"> {
+  /** What a record keeps of the previous one: its phase, its owner and a wait that still holds. */
+  private carried({ phase, number, owner, awaiting }: StageRecordParams): Pick<StageRecordParams, "phase" | "number" | "owner" | "awaiting"> {
     return {
+      phase,
+      ...(number === undefined ? {} : { number }),
       ...(owner ? { owner } : {}),
       ...(this.isAwaiting(awaiting) ? { awaiting } : {}),
     };
@@ -113,13 +124,15 @@ export class BuildingStageEntity {
     return !this.helper && !this.nextPhase;
   }
 
-  private continuation(started?: string): string {
+  private get continuation(): string {
     const next = this.nextPhase;
     if (!next) return `${this.name}: verify the change with factory work-order inspect ${this.name}`;
 
     const task = next.tasks.find(({ done }) => !done)?.text;
 
-    return `${this.name}: ${next.title === started || !started ? "continue" : "start"} ${next.title}${task ? ` — ${task}` : ""}`;
+    const step = next.number === this.started ? `continue ${next.title}` : `start ${next.title} with factory stage start ${this.name} ${next.number}`;
+
+    return `${this.name}: ${step}${task ? ` — ${task}` : ""}`;
   }
 
   /** While a helper builds the phase, a failure is refused to the main agent once and then let pass: undefined when the failure is judged as usual. */
@@ -145,19 +158,19 @@ export class BuildingStageEntity {
     const standing = this.helper && awaiting?.waitsOn === "a helper" ? undefined : awaiting;
 
     const record: StageRecordParams = {
-      phase: previous.phase, failures: 0, waitingFor: "the agent", findings: [], ...kept, ...(standing ? { awaiting: standing } : {}),
+      failures: 0, waitingFor: "the agent", findings: [], ...kept, ...(standing ? { awaiting: standing } : {}),
     };
 
     if (this.helper) return { record, refused: [], handed: [] };
     if (standing) return { record, refused: [], handed: [this.awaitingNotice(standing)] };
 
-    return { record, refused: [this.continuation(previous.phase)], handed: [] };
+    return { record, refused: [this.continuation], handed: [] };
   }
 
   failed(previous: StageRecordParams, findings: string[]): { record: StageRecordParams; refused: string[]; handed: string[]; escalated: boolean } {
     const failures = previous.failures + 1;
     const exhausted = failures >= ATTEMPTS;
-    const record: StageRecordParams = { ...this.carried(previous), phase: previous.phase, failures, findings, waitingFor: exhausted ? "the person" : "the agent" };
+    const record: StageRecordParams = { ...this.carried(previous), failures, findings, waitingFor: exhausted ? "the person" : "the agent" };
 
     if (exhausted) return {
       record, refused: [], escalated: true,

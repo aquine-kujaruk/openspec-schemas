@@ -23,8 +23,8 @@ describe("clean-backend builds through the clean core", () => {
       "app-domain": { dependsOn: [] },
       infrastructure: { dependsOn: [] },
       adapters: { dependsOn: [] },
-      modules: { dependsOn: ["app-domain", "infrastructure", "adapters"] },
-      "backend-framework": { dependsOn: [] },
+      modules: { dependsOn: ["app-domain", "infrastructure", "adapters", "backend-framework"] },
+      "backend-framework": { dependsOn: ["app-domain", "infrastructure", "adapters"] },
     });
   });
 
@@ -65,16 +65,14 @@ describe("clean-react joins its workstreams to the core's", () => {
     expect(d.defaults.workstreams[workstream]!.dependsOn).toContain(dependency);
   });
 
-  it.each([["app-domain"], ["infrastructure"], ["adapters"], ["modules"]])(
-    "react and %s may run at the same time",
-    async (other) => {
-      const d = await loadDefinition("clean-react");
-      expect(d.defaults.workstreams["react-framework"]!.dependsOn).toEqual([]);
-      expect(d.defaults.workstreams[other]!.dependsOn).not.toContain(
-        "react-framework",
-      );
-    },
-  );
+  it("react waits for the core, the last workstream for react, and the core for nothing", async () => {
+    const { defaults: { workstreams } } = await loadDefinition("clean-react");
+    const core = ["app-domain", "infrastructure", "adapters"];
+
+    expect(workstreams["react-framework"]!.dependsOn).toEqual(core);
+    expect(workstreams.modules!.dependsOn).toEqual([...core, "react-framework"]);
+    for (const id of core) expect(workstreams[id]!.dependsOn, id).toEqual([]);
+  });
 
   it.each([
     ["ui", "react-framework"],

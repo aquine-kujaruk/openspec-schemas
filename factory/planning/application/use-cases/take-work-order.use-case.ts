@@ -21,10 +21,10 @@ export class TakeWorkOrderUseCase {
     await this.plans.updateIssue(number, text, this.selection.claimed(labels));
     const fetched = await new FetchArtifactsUseCase(this.plans).execute(String(number));
 
-    if ("incoming" in fetched) {
+    if (fetched.incoming) {
       await this.plans.updateIssue(number, text, labels);
 
-      return { taken: null, reason: `this checkout holds another version of ${taken}; the one in GitHub is in ${fetched.incoming}` };
+      return { taken: null, reason: `this checkout holds another version of ${taken}; the one in GitHub is in ${fetched.incoming.folder}` };
     }
 
     return { taken, plan: number };

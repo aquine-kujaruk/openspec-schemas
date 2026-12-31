@@ -10,6 +10,9 @@ import { OperationValueObject } from "../value-objects/operation.value-object.ts
 import { FeedbackValueObject } from "../value-objects/feedback.value-object.ts";
 import { DrawingRevisionValueObject } from "../value-objects/drawing-revision.value-object.ts";
 
+/** Where each product that has module packages keeps its modules. */
+type ModulePackages = { line: string; scope: string; modulesFolder: string }[];
+
 type ClosedWorkOrder = {
   readonly name: string;
   readonly process: string;
@@ -40,7 +43,8 @@ export class WorkOrderAggregate {
       process,
       lines,
       plan: new PlanEntity({
-        stages: document.phases.map(({ title, proves, tasks }) => new StageEntity({
+        stages: document.phases.map(({ number, title, proves, tasks }) => new StageEntity({
+          number,
           title,
           proves,
           operations: tasks.map(({ text, done, workstream }) => new OperationValueObject({ text, done, workCenter: workstream })),
@@ -72,12 +76,44 @@ export class WorkOrderAggregate {
     this.currentPlan = new PlanEntity({ ...this.plan, releasedOn: day });
   }
 
-  startNextStage(): StageEntity {
+  /** The stage to start: only a released plan gives one. */
+  stageNumbered(number: number): StageEntity {
     this.requireRelease();
-    const next = this.plan.stages.find((stage) => !stage.complete);
-    if (!next) throw new WorkOrderException("nothing to build");
 
-    return next;
+    const stage = this.plan.stageNumbered(number);
+    if (!stage) throw new WorkOrderException(`the plan has no phase ${number}`);
+
+    return stage;
+  }
+
+  /** The modules a stage touches in each product that has module packages, by the scope of its packages. */
+  moduleChecksOf(stage: StageEntity, packages: ModulePackages): { scope: string; modules: string[] }[] {
+    const built = stage.linesBuilt(this.lines);
+
+    return packages
+      .filter(({ line }) => !this.crosses || built.includes(line))
+      .map(({ line, scope, modulesFolder }) => ({ scope, modules: stage.modulesTouched(modulesFolder, this.drawings, this.crosses ? line : undefined) }));
+  }
+
+  /** The drawings of the products a stage builds whose modules it touches. */
+  drawingsOf(stage: StageEntity, packages: ModulePackages): string[] {
+    const lines = this.crosses ? stage.linesBuilt(this.lines) : [undefined];
+
+    return lines.flatMap((line) => {
+      const folder = packages.find((held) => !line || held.line === line)?.modulesFolder ?? "";
+      const touched = stage.modulesTouched(folder, this.drawings, line);
+
+      return this.drawings.filter((path) => (!line || path.startsWith(`${line}/`)) && touched.includes(path.split("/").at(-2) ?? ""));
+    });
+  }
+
+  private get drawings(): string[] {
+    return this.revisions.map(({ drawing }) => drawing);
+  }
+
+  /** A change of one product keeps its modules as they are read; in one of several each drawing is under its product. */
+  private get crosses(): boolean {
+    return this.lines.length > 1;
   }
 
   close(day: string): ClosedWorkOrder {

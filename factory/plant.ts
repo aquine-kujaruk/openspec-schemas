@@ -52,7 +52,7 @@ const catalog = new CatalogAdapter<Validator>(
   validatorModuleResponseSchema<Validator["ready"], NonNullable<Validator["judgements"]>>(),
 );
 
-export const { schema, products, project, loadValidationProcess } = catalog;
+export const { schema, products, project, loadValidationProcess, topologyOf } = catalog;
 export const schemaYaml = { schemaFiles: catalog.schemaFiles, emitSchema: catalog.emitSchema };
 
 export const sdkLoadSchema = schema.loadSchema;
@@ -86,6 +86,9 @@ export const knownOrder = async (...given: Parameters<Planning["knownOrder"]>) =
 export const findings = async (...given: Parameters<Planning["findings"]>) => (await planning()).findings(...given);
 export const publishArchived = async (...given: Parameters<Planning["publishArchived"]>) => (await planning()).publishArchived(...given);
 export const archiveOrder = async (...given: Parameters<Floor["archiveOrder"]>) => (await floor()).archiveOrder(...given);
+
+export const stageStarts = async (...given: Parameters<Floor["stageStarts"]>) => (await floor()).stageStarts(...given);
+export const routeOf = async (...given: Parameters<Floor["routeOf"]>) => (await floor()).routeOf(...given);
 
 /** Nothing is being built where no change is open, so the floor is not even loaded. */
 export async function buildingWorkOrders(root: string): ReturnType<Floor["buildingWorkOrders"]> {
@@ -204,8 +207,8 @@ export async function judgements(layer: string, dir: string) {
 }
 
 BaseController.register({
-  graph, schema, products, project, schemaYaml, sdkLoadSchema, listProducts, loadValidationProcess,
-  buildingWorkOrders, archiveOrder, publishArchived, knownOrder, findings,
+  graph, schema, products, project, schemaYaml, sdkLoadSchema, listProducts, loadValidationProcess, topologyOf,
+  buildingWorkOrders, stageStarts, routeOf, archiveOrder, publishArchived, knownOrder, findings,
   projectDrawings, readEvidence, digestOf, writeEvidence, certificateFiles, gaugeLayout, inImplementation,
   exampleFile, examples, expectFile, rules, test, judgementCases,
   sdkArchitecture, sdkExampleArchitecture, sdkExamples, sdkExpectations, sdkRuleIds,

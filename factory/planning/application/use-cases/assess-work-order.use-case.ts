@@ -61,6 +61,7 @@ export class AssessWorkOrderUseCase {
       records: schema.records,
       consolidated: this.records.listStanding(root),
       workstreams: schema.workstreams,
+      topology: schema.topology,
       spikes: schema.spikes,
       products: schema.products,
     };

@@ -12,4 +12,8 @@ export class PlanEntity {
   constructor(props: PlanParams) {
     validateSchema(this, PlanSchema, props);
   }
+
+  stageNumbered(number: number): StageEntity | undefined {
+    return this.stages.find((stage) => stage.number === number);
+  }
 }

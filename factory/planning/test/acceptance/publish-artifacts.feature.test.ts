@@ -165,10 +165,82 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       // Then the publication is `written`
       await steps.publicationIs('written')
     })
+
+    // Line 47
+    test('with phase 1 changed `in GitHub` and phase 2 changed `here`, publishing writes `phase 2` and leaves phase 1 `as GitHub holds it`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And since then a task of phase 1 was ticked `in GitHub`
+      await steps.phaseOneTickedIn('in GitHub')
+      // And since then a task of phase 2 was ticked `here`
+      await steps.phaseTwoTickedIn('here')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then it writes `phase 2`
+      await steps.publicationWrote('phase 2')
+      // And phase 1 is left `as GitHub holds it` in GitHub
+      await steps.phaseOneLeft('as GitHub holds it')
+    })
+
+    // Line 47
+    test('with phase 1 changed `here` and phase 2 changed `here`, publishing writes `phase 1, phase 2` and leaves phase 1 `as it is written here`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And since then a task of phase 1 was ticked `here`
+      await steps.phaseOneTickedIn('here')
+      // And since then a task of phase 2 was ticked `here`
+      await steps.phaseTwoTickedIn('here')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then it writes `phase 1, phase 2`
+      await steps.publicationWrote('phase 1, phase 2')
+      // And phase 1 is left `as it is written here` in GitHub
+      await steps.phaseOneLeft('as it is written here')
+    })
+
+    // Line 47
+    test('with phase 1 changed `nowhere` and phase 2 changed `here`, publishing writes `phase 2` and leaves phase 1 `as GitHub holds it`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And since then a task of phase 1 was ticked `nowhere`
+      await steps.phaseOneTickedIn('nowhere')
+      // And since then a task of phase 2 was ticked `here`
+      await steps.phaseTwoTickedIn('here')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then it writes `phase 2`
+      await steps.publicationWrote('phase 2')
+      // And phase 1 is left `as GitHub holds it` in GitHub
+      await steps.phaseOneLeft('as GitHub holds it')
+    })
+
+    // Line 47
+    test('with phase 1 changed `in GitHub and here` and phase 2 changed `here`, publishing writes `nothing` and leaves phase 1 `as GitHub holds it`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And since then a task of phase 1 was ticked `in GitHub and here`
+      await steps.phaseOneTickedIn('in GitHub and here')
+      // And since then a task of phase 2 was ticked `here`
+      await steps.phaseTwoTickedIn('here')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then it writes `nothing`
+      await steps.publicationWrote('nothing')
+      // And phase 1 is left `as GitHub holds it` in GitHub
+      await steps.phaseOneLeft('as GitHub holds it')
+    })
   })
 
   describe('Rule: Publishing mentions nobody and links nothing by accident', () => {
-    // Line 53
+    // Line 68
     test('``@by:person`` reads as ``@by:person`` and mentions `nobody`', async () => {
       const steps = createSteps()
 
@@ -180,7 +252,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueReadsAndMentions('`@by:person`', 'nobody')
     })
 
-    // Line 53
+    // Line 68
     test('`pull request #12` reads as `pull request #12` and mentions `nobody`', async () => {
       const steps = createSteps()
 
@@ -194,7 +266,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: The plan\'s issue says whether it is approved', () => {
-    // Line 69
+    // Line 84
     test('a plan whose approval is `missing` is marked `plan`', async () => {
       const steps = createSteps()
 
@@ -206,7 +278,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueMarked('plan')
     })
 
-    // Line 69
+    // Line 84
     test('a plan whose approval is `recorded` is marked `plan, approved`', async () => {
       const steps = createSteps()
 
@@ -220,7 +292,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: The plan\'s issue is found by the modules its specs belong to', () => {
-    // Line 85
+    // Line 100
     test('a change with the specs `api/orders/get-order` is marked `spec:api/orders`', async () => {
       const steps = createSteps()
 
@@ -234,7 +306,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueMarkedWithModules('spec:api/orders')
     })
 
-    // Line 85
+    // Line 100
     test('a change with the specs `api/orders/get-order, api/orders/list-orders` is marked `spec:api/orders`', async () => {
       const steps = createSteps()
 
@@ -248,7 +320,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueMarkedWithModules('spec:api/orders')
     })
 
-    // Line 85
+    // Line 100
     test('a change with the specs `api/orders/get-order, web/orders/read-orders` is marked `spec:api/orders, spec:web/orders`', async () => {
       const steps = createSteps()
 
@@ -262,7 +334,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueMarkedWithModules('spec:api/orders, spec:web/orders')
     })
 
-    // Line 85
+    // Line 100
     test('a change with the specs `api/refunds/ask-refund` is marked `spec:api/refunds`', async () => {
       const steps = createSteps()
 
@@ -276,7 +348,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.issueMarkedWithModules('spec:api/refunds')
     })
 
-    // Line 85
+    // Line 100
     test('a change with the specs `glossary` is marked `none`', async () => {
       const steps = createSteps()
 
@@ -292,7 +364,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: A change is published as one issue whose sub-issues are its phases and its specs', () => {
-    // Line 105
+    // Line 120
     test('a change with `2` phase(s) and `orders/list-orders` whose artifacts live in `GitHub` leaves `1` plan issue(s), `2` phase(s) and `1` spec(s)', async () => {
       const steps = createSteps()
 
@@ -308,7 +380,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.specsStandAlone('orders/list-orders')
     })
 
-    // Line 105
+    // Line 120
     test('a change with `1` phase(s) and `orders/list-orders, orders/get-order` whose artifacts live in `GitHub` leaves `1` plan issue(s), `1` phase(s) and `2` spec(s)', async () => {
       const steps = createSteps()
 
@@ -324,7 +396,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.specsStandAlone('orders/list-orders, orders/get-order')
     })
 
-    // Line 105
+    // Line 120
     test('a change with `0` phase(s) and `orders/list-orders` whose artifacts live in `GitHub` leaves `1` plan issue(s), `0` phase(s) and `1` spec(s)', async () => {
       const steps = createSteps()
 
@@ -340,7 +412,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.specsStandAlone('orders/list-orders')
     })
 
-    // Line 105
+    // Line 120
     test('a change with `2` phase(s) and `orders/list-orders` whose artifacts live in `the local folder` leaves `0` plan issue(s), `0` phase(s) and `0` spec(s)', async () => {
       const steps = createSteps()
 
@@ -358,7 +430,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: The plan\'s issue links its phases and its specs', () => {
-    // Line 125
+    // Line 140
     test('the plan of a change with `2` phase(s) and `orders/list-orders` links `Phase 1: Step 1, Phase 2: Step 2, Spec: orders/list-orders`', async () => {
       const steps = createSteps()
 
@@ -372,7 +444,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.listStandsBefore('Decisions')
     })
 
-    // Line 125
+    // Line 140
     test('the plan of a change with `0` phase(s) and `orders/list-orders` links `Spec: orders/list-orders`', async () => {
       const steps = createSteps()
 
@@ -388,7 +460,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: A link of a published change leads to what it names', () => {
-    // Line 142
+    // Line 157
     test('the link `specs/orders/list-orders/spec.md` in `the plan` leads to `the issue of the delta spec`', async () => {
       const steps = createSteps()
 
@@ -404,7 +476,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('specs/orders/list-orders/spec.md')
     })
 
-    // Line 142
+    // Line 157
     test('the link `#phase-2-step-2` in `the plan` leads to `the issue of phase 2`', async () => {
       const steps = createSteps()
 
@@ -420,7 +492,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('#phase-2-step-2')
     })
 
-    // Line 142
+    // Line 157
     test('the link `#phase-1-step-1` in `phase 2` leads to `the issue of phase 1`', async () => {
       const steps = createSteps()
 
@@ -436,7 +508,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('#phase-1-step-1')
     })
 
-    // Line 142
+    // Line 157
     test('the link `plan.md` in `phase 2` leads to `the issue of the plan`', async () => {
       const steps = createSteps()
 
@@ -452,7 +524,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('plan.md')
     })
 
-    // Line 142
+    // Line 157
     test('the link `../pay-orders/plan.md` in `the plan` leads to `the issue of the plan pay-orders`', async () => {
       const steps = createSteps()
 
@@ -468,7 +540,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('../pay-orders/plan.md')
     })
 
-    // Line 142
+    // Line 157
     test('the link `../ship-orders/plan.md` in `the plan` leads to `nowhere new`', async () => {
       const steps = createSteps()
 
@@ -484,7 +556,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('../ship-orders/plan.md')
     })
 
-    // Line 142
+    // Line 157
     test('the link `../../../docs/orders.md` in `the plan` leads to `docs/orders.md on main`', async () => {
       const steps = createSteps()
 
@@ -500,7 +572,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('../../../docs/orders.md')
     })
 
-    // Line 142
+    // Line 157
     test('the link `https://example.com/orders` in `the plan` leads to `nowhere new`', async () => {
       const steps = createSteps()
 
@@ -516,7 +588,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.linkGivenBack('https://example.com/orders')
     })
 
-    // Line 142
+    // Line 157
     test('the link `#nowhere` in `the plan` leads to `nowhere new`', async () => {
       const steps = createSteps()
 
@@ -534,7 +606,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: A file that is not in GitHub is named and not linked', () => {
-    // Line 167
+    // Line 182
     test('the picture `spikes/orders.png`, which is `pushed`, is shown as `an image`', async () => {
       const steps = createSteps()
 
@@ -548,7 +620,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.missingFromGithub('nothing')
     })
 
-    // Line 167
+    // Line 182
     test('the picture `spikes/orders.png`, which is `only here`, is shown as `its name`', async () => {
       const steps = createSteps()
 
@@ -564,7 +636,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
   })
 
   describe('Rule: A published delta spec names the standing spec it goes to', () => {
-    // Line 184
+    // Line 199
     test('the delta spec `api/orders/list-orders`, published `while open` with `api/orders/list-orders` on the default branch, says `a link`', async () => {
       const steps = createSteps()
 
@@ -580,7 +652,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.standingSaid('a link')
     })
 
-    // Line 184
+    // Line 199
     test('the delta spec `orders/list-orders`, published `while open` with `orders/list-orders` on the default branch, says `a link`', async () => {
       const steps = createSteps()
 
@@ -596,7 +668,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.standingSaid('a link')
     })
 
-    // Line 184
+    // Line 199
     test('the delta spec `api/orders/list-orders`, published `while open` with `none` on the default branch, says `text, not in GitHub yet`', async () => {
       const steps = createSteps()
 
@@ -612,7 +684,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.standingSaid('text, not in GitHub yet')
     })
 
-    // Line 184
+    // Line 199
     test('the delta spec `api/orders/list-orders`, published `while open` with `web/orders/list-orders` on the default branch, says `text, not in GitHub yet`', async () => {
       const steps = createSteps()
 
@@ -628,7 +700,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.standingSaid('text, not in GitHub yet')
     })
 
-    // Line 184
+    // Line 199
     test('the delta spec `api/orders/list-orders`, published `as it is archived` with `none` on the default branch, says `a link`', async () => {
       const steps = createSteps()
 
@@ -642,6 +714,72 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.specNamesStanding('api/orders/list-orders', 'openspec/specs/api/orders/list-orders/spec.md')
       // And that name is `a link`
       await steps.standingSaid('a link')
+    })
+  })
+
+  describe('Rule: The issue of a phase says when the phase is closed', () => {
+    // Line 220
+    test('publishing phase 1 with its tasks `all ticked` on an issue marked `building` leaves it marked `closed`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And the issue of phase 1 is marked `building`
+      await steps.phaseOneIssueMarked('building')
+      // And since then the tasks of phase 1 were left `all ticked` here
+      await steps.phaseOneTasksLeft('all ticked')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then the issue of phase 1 is left marked `closed`
+      await steps.phaseOneIssueLeft('closed')
+    })
+
+    // Line 220
+    test('publishing phase 1 with its tasks `one pending` on an issue marked `building` leaves it marked `building`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And the issue of phase 1 is marked `building`
+      await steps.phaseOneIssueMarked('building')
+      // And since then the tasks of phase 1 were left `one pending` here
+      await steps.phaseOneTasksLeft('one pending')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then the issue of phase 1 is left marked `building`
+      await steps.phaseOneIssueLeft('building')
+    })
+
+    // Line 220
+    test('publishing phase 1 with its tasks `one pending` on an issue marked `closed` leaves it marked `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And the issue of phase 1 is marked `closed`
+      await steps.phaseOneIssueMarked('closed')
+      // And since then the tasks of phase 1 were left `one pending` here
+      await steps.phaseOneTasksLeft('one pending')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then the issue of phase 1 is left marked `nothing`
+      await steps.phaseOneIssueLeft('nothing')
+    })
+
+    // Line 220
+    test('publishing phase 1 with its tasks `all ticked` on an issue marked `nothing` leaves it marked `closed`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And the issue of phase 1 is marked `nothing`
+      await steps.phaseOneIssueMarked('nothing')
+      // And since then the tasks of phase 1 were left `all ticked` here
+      await steps.phaseOneTasksLeft('all ticked')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then the issue of phase 1 is left marked `closed`
+      await steps.phaseOneIssueLeft('closed')
     })
   })
 })

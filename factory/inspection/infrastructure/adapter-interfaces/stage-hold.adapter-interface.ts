@@ -6,6 +6,7 @@ export type BuildingRecord = BuildingStageParams;
 /** The hold record as read back from the factory state: its owner session and the wait its main agent declared stay in it. */
 export const GateRecordResponseSchema = StageRecordSchema.pick({
   phase: true,
+  number: true,
   failures: true,
   waitingFor: true,
   findings: true,

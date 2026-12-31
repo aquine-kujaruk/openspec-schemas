@@ -146,4 +146,308 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.productsHoldTests('api, web')
     })
   })
+
+  describe('Rule: A stage is started by its phase, once what it waits for is closed', () => {
+    // Line 76
+    test('starting `1` with `none` closed gives `phase 1 started`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And every task of the phases `none` is ticked
+      await steps.numberedPhasesTicked('none')
+      // When the stage `1` is started
+      await steps.namedStageStarted('1')
+      // Then the start gives `phase 1 started`
+      await steps.startGives('phase 1 started')
+    })
+
+    // Line 76
+    test('starting `2` with `none` closed gives `phase 2 started`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And every task of the phases `none` is ticked
+      await steps.numberedPhasesTicked('none')
+      // When the stage `2` is started
+      await steps.namedStageStarted('2')
+      // Then the start gives `phase 2 started`
+      await steps.startGives('phase 2 started')
+    })
+
+    // Line 76
+    test('starting `3` with `none` closed gives `refused: it waits for phases 1 and 2`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And every task of the phases `none` is ticked
+      await steps.numberedPhasesTicked('none')
+      // When the stage `3` is started
+      await steps.namedStageStarted('3')
+      // Then the start gives `refused: it waits for phases 1 and 2`
+      await steps.startGives('refused: it waits for phases 1 and 2')
+    })
+
+    // Line 76
+    test('starting `3` with `1` closed gives `refused: it waits for phase 2`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And every task of the phases `1` is ticked
+      await steps.numberedPhasesTicked('1')
+      // When the stage `3` is started
+      await steps.namedStageStarted('3')
+      // Then the start gives `refused: it waits for phase 2`
+      await steps.startGives('refused: it waits for phase 2')
+    })
+
+    // Line 76
+    test('starting `3` with `1, 2` closed gives `phase 3 started`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And every task of the phases `1, 2` is ticked
+      await steps.numberedPhasesTicked('1, 2')
+      // When the stage `3` is started
+      await steps.namedStageStarted('3')
+      // Then the start gives `phase 3 started`
+      await steps.startGives('phase 3 started')
+    })
+
+    // Line 76
+    test('starting `4` with `1, 2` closed gives `refused: it waits for phase 3`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And every task of the phases `1, 2` is ticked
+      await steps.numberedPhasesTicked('1, 2')
+      // When the stage `4` is started
+      await steps.namedStageStarted('4')
+      // Then the start gives `refused: it waits for phase 3`
+      await steps.startGives('refused: it waits for phase 3')
+    })
+
+    // Line 76
+    test('starting `1` with `1, 2` closed gives `refused: phase 1 is closed`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And every task of the phases `1, 2` is ticked
+      await steps.numberedPhasesTicked('1, 2')
+      // When the stage `1` is started
+      await steps.namedStageStarted('1')
+      // Then the start gives `refused: phase 1 is closed`
+      await steps.startGives('refused: phase 1 is closed')
+    })
+
+    // Line 76
+    test('starting `7` with `none` closed gives `refused: the plan has no phase 7`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And every task of the phases `none` is ticked
+      await steps.numberedPhasesTicked('none')
+      // When the stage `7` is started
+      await steps.namedStageStarted('7')
+      // Then the start gives `refused: the plan has no phase 7`
+      await steps.startGives('refused: the plan has no phase 7')
+    })
+
+    // Line 76
+    test('starting `no phase` with `none` closed gives `phase 1 started`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And every task of the phases `none` is ticked
+      await steps.numberedPhasesTicked('none')
+      // When the stage `no phase` is started
+      await steps.namedStageStarted('no phase')
+      // Then the start gives `phase 1 started`
+      await steps.startGives('phase 1 started')
+    })
+
+    // Line 76
+    test('starting `no phase` with `1` closed gives `phase 2 started`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And every task of the phases `1` is ticked
+      await steps.numberedPhasesTicked('1')
+      // When the stage `no phase` is started
+      await steps.namedStageStarted('no phase')
+      // Then the start gives `phase 2 started`
+      await steps.startGives('phase 2 started')
+    })
+
+    // Line 76
+    test('starting `no phase` with `1, 2, 3, 4` closed gives `nothing to build`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And every task of the phases `1, 2, 3, 4` is ticked
+      await steps.numberedPhasesTicked('1, 2, 3, 4')
+      // When the stage `no phase` is started
+      await steps.namedStageStarted('no phase')
+      // Then the start gives `nothing to build`
+      await steps.startGives('nothing to build')
+    })
+  })
+
+  describe('Rule: A checkout builds one phase of a change at a time', () => {
+    // Line 102
+    test('with phase `1` started here and its tasks `pending`, starting `2` gives `refused: phase 1 is being built here`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And this checkout started phase `1`, whose tasks are `pending`
+      await steps.checkoutStartedPhaseWithTasks('1', 'pending')
+      // When the stage `2` is started
+      await steps.namedStageStarted('2')
+      // Then the start gives `refused: phase 1 is being built here`
+      await steps.startGives('refused: phase 1 is being built here')
+    })
+
+    // Line 102
+    test('with phase `1` started here and its tasks `pending`, starting `1` gives `phase 1 started`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And this checkout started phase `1`, whose tasks are `pending`
+      await steps.checkoutStartedPhaseWithTasks('1', 'pending')
+      // When the stage `1` is started
+      await steps.namedStageStarted('1')
+      // Then the start gives `phase 1 started`
+      await steps.startGives('phase 1 started')
+    })
+
+    // Line 102
+    test('with phase `1` started here and its tasks `all ticked`, starting `2` gives `phase 2 started`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And this checkout started phase `1`, whose tasks are `all ticked`
+      await steps.checkoutStartedPhaseWithTasks('1', 'all ticked')
+      // When the stage `2` is started
+      await steps.namedStageStarted('2')
+      // Then the start gives `phase 2 started`
+      await steps.startGives('phase 2 started')
+    })
+  })
+
+  describe('Rule: Starting a stage writes nothing in the change', () => {
+    // Line 120
+    test('a phase started in `this checkout` leaves the change\'s files `as they were` and the change in implementation here: `yes`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // When phase 1 is started in `this checkout`
+      await steps.phaseStartedIn('this checkout')
+      // Then the files of the change are `as they were`
+      await steps.changeFilesAre('as they were')
+      // And the change is in implementation in this checkout: `yes`
+      await steps.inImplementationHere('yes')
+    })
+
+    // Line 120
+    test('a phase started in `another checkout of the repository` leaves the change\'s files `as they were` and the change in implementation here: `no`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // When phase 1 is started in `another checkout of the repository`
+      await steps.phaseStartedIn('another checkout of the repository')
+      // Then the files of the change are `as they were`
+      await steps.changeFilesAre('as they were')
+      // And the change is in implementation in this checkout: `no`
+      await steps.inImplementationHere('no')
+    })
+  })
+
+  describe('Rule: A start is marked on the issue of its phase', () => {
+    // Line 137
+    test('starting phase `1` with its changes in `GitHub`, GitHub `answering` and its issue marked `nothing` gives `phase 1 started, its mark written` and leaves the issue marked `building`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And the project keeps its changes in `GitHub` and GitHub is `answering`
+      await steps.changesPlaceAndGithub('GitHub', 'answering')
+      // And the issue of phase 1 is marked `nothing`
+      await steps.phaseOneIssueMarked('nothing')
+      // When the stage `1` is started
+      await steps.namedStageStarted('1')
+      // Then the start gives `phase 1 started, its mark written`
+      await steps.startGives('phase 1 started, its mark written')
+      // And the issue of phase 1 is left marked `building`
+      await steps.phaseOneIssueLeft('building')
+    })
+
+    // Line 137
+    test('starting phase `1` with its changes in `GitHub`, GitHub `answering` and its issue marked `building` gives `phase 1 started, already marked` and leaves the issue marked `building`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And the project keeps its changes in `GitHub` and GitHub is `answering`
+      await steps.changesPlaceAndGithub('GitHub', 'answering')
+      // And the issue of phase 1 is marked `building`
+      await steps.phaseOneIssueMarked('building')
+      // When the stage `1` is started
+      await steps.namedStageStarted('1')
+      // Then the start gives `phase 1 started, already marked`
+      await steps.startGives('phase 1 started, already marked')
+      // And the issue of phase 1 is left marked `building`
+      await steps.phaseOneIssueLeft('building')
+    })
+
+    // Line 137
+    test('starting phase `1` with its changes in `GitHub`, GitHub `not answering` and its issue marked `nothing` gives `phase 1 started, its mark not written` and leaves the issue marked `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And the project keeps its changes in `GitHub` and GitHub is `not answering`
+      await steps.changesPlaceAndGithub('GitHub', 'not answering')
+      // And the issue of phase 1 is marked `nothing`
+      await steps.phaseOneIssueMarked('nothing')
+      // When the stage `1` is started
+      await steps.namedStageStarted('1')
+      // Then the start gives `phase 1 started, its mark not written`
+      await steps.startGives('phase 1 started, its mark not written')
+      // And the issue of phase 1 is left marked `nothing`
+      await steps.phaseOneIssueLeft('nothing')
+    })
+
+    // Line 137
+    test('starting phase `1` with its changes in `the folder`, GitHub `answering` and its issue marked `nothing` gives `phase 1 started, with no mark` and leaves the issue marked `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And the project keeps its changes in `the folder` and GitHub is `answering`
+      await steps.changesPlaceAndGithub('the folder', 'answering')
+      // And the issue of phase 1 is marked `nothing`
+      await steps.phaseOneIssueMarked('nothing')
+      // When the stage `1` is started
+      await steps.namedStageStarted('1')
+      // Then the start gives `phase 1 started, with no mark`
+      await steps.startGives('phase 1 started, with no mark')
+      // And the issue of phase 1 is left marked `nothing`
+      await steps.phaseOneIssueLeft('nothing')
+    })
+  })
 })

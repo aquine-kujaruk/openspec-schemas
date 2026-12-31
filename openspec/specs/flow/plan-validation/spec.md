@@ -953,26 +953,6 @@ Validation SHALL report a change as not ready when a task has no text before it 
   | 5     | a paragraph | not ready |
   | 1     | no text     | not ready |
 
-### Requirement: The drawing of a plan chains no phase but the last
-
-`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
-
-In a change whose phases name workstreams, validation SHALL report it as not ready when a drawing of its plan has a solid arrow from one phase to another that is not the last of its product.
-
-#### Scenario Outline: a drawing with the arrow `<arrow>` between three phases is reported `<readiness>`
-
-- **GIVEN** a ready change of three phases whose plan draws `<arrow>` <!-- planDraws -->
-- **WHEN** the change is validated <!-- validateChange -->
-- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
-
-##### Examples:
-
-  | arrow      | readiness |
-  | ---------- | --------- |
-  | P1 --> P3  | ready     |
-  | P1 --> P2  | not ready |
-  | P1 -.-> P2 | ready     |
-
 ### Requirement: A link of a change leads somewhere
 
 `@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
@@ -1045,9 +1025,9 @@ Validation SHALL ask the decision model, for each text of a phase and the tasks 
 
 ### Requirement: The decision model is not asked where the form allows it
 
-`@by:agent` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:agent -->
 
-Validation SHALL NOT ask the decision model about the task that closes a phase, about a task marked `@unchanged`, or whether the last phase of a product waits for another.
+Validation SHALL NOT ask the decision model about the task that closes a phase, about a task marked `@unchanged`, or whether a phase that waits for others in its route waits for another.
 
 #### Scenario Outline: `<part>` is asked `<asked>`
 
@@ -1174,3 +1154,126 @@ When validation needs the decision model and cannot reach it, it SHALL report th
   | 3       | 0    | refusing the key              | not ready | the key refused and 3 judgements          |
   | 3       | 0    | out of allowance              | not ready | the allowance used up and 3 judgements    |
   | 3       | 0    | not answering                 | not ready | no answer and 3 judgements                |
+
+### Requirement: The drawing of a plan draws the waits of its phases
+
+From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:person -->
+
+In a change whose phases name workstreams, validation SHALL report it as not ready when a drawing of its plan and its route disagree on whether one phase waits for another, directly or through others: a solid arrow, or a chain of them, from one phase to another says that the second waits for the first. The finding SHALL name the wait the drawing lacks, or the arrow no wait backs. A plan with no drawing of its phases SHALL NOT be reported by this rule.
+
+#### Scenario Outline: a drawing with the arrows `<arrows>` is reported `<readiness>`
+
+- **GIVEN** a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `<arrows>` <!-- threePhasePlanDraws -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | arrows                            | readiness |
+  | --------------------------------- | --------- |
+  | P1 --> P2, P2 --> P3              | ready     |
+  | P1 --> P2, P1 --> P3, P2 --> P3   | ready     |
+  | P1 --> P3, P2 --> P3              | not ready |
+  | P1 --> P2                         | not ready |
+  | P1 --> P2, P2 --> P3, P3 --> P1   | not ready |
+  | P1 -.-> P2, P2 --> P3             | not ready |
+  | no drawing                        | ready     |
+
+### Requirement: A dotted arrow of the drawing is a signature its phase links
+
+From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:agent -->
+
+Validation SHALL report a change as not ready when a drawing of its plan has a dotted arrow from one phase to another and the text of the second links nothing of the first.
+
+#### Scenario Outline: a dotted arrow from phase 1 to phase 2, whose text links `<linked>`, is reported `<readiness>`
+
+- **GIVEN** a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `<arrows>` <!-- threePhasePlanDraws -->
+- **AND** the text of phase 2 links `<linked>` <!-- phaseTwoLinks -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | arrows                                                  | linked                  | readiness |
+  | ------------------------------------------------------- | ----------------------- | --------- |
+  | P1 --> P2, P2 --> P3, P1 -. the repository .-> P2       | the heading of phase 1  | ready     |
+  | P1 --> P2, P2 --> P3, P1 -. the repository .-> P2       | a section of phase 1    | ready     |
+  | P1 --> P2, P2 --> P3, P1 -. the repository .-> P2       | nothing of phase 1      | not ready |
+
+### Requirement: Only a phase that joins others says what it waits for
+
+From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:person -->
+
+A phase MAY carry, under its heading, one line `**Waits for**` that links the heading of each phase it waits for, or says `nothing`. Validation SHALL report the change as not ready when that line stands in a phase whose workstream waits for no other in the topology of its schema, when it links something that is no phase of the plan, or when the waits of the plan make a circle. The finding SHALL name the phase and the repair.
+
+#### Scenario Outline: the phase of `<phase>` with the line `<line>` makes the change `<readiness>`
+
+- **GIVEN** a ready change of the products `api` and `web` whose phases are, in order, `api/app-domain`, `api/modules`, `web/app-domain`, `web/modules` and one that names no workstream <!-- readyCrossingChangeWithFivePhases -->
+- **AND** the phase `<phase>` carries the line `<line>` <!-- phaseCarriesWaitLine -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | phase                      | line                                  | readiness |
+  | -------------------------- | ------------------------------------- | --------- |
+  | web/modules                | none                                  | ready     |
+  | web/modules                | Waits for api/modules                 | ready     |
+  | web/app-domain             | Waits for api/modules                 | not ready |
+  | web/modules                | Waits for a section of api/modules    | not ready |
+  | the one with no workstream | Waits for nothing                     | ready     |
+
+#### Scenario Outline: the lines `<first>` and `<second>` together make the change `<readiness>`
+
+- **GIVEN** a ready change of the products `api` and `web` whose phases are, in order, `api/app-domain`, `api/modules`, `web/app-domain`, `web/modules` and one that names no workstream <!-- readyCrossingChangeWithFivePhases -->
+- **AND** the phase `api/modules` carries the line `<first>` and the phase `web/modules` the line `<second>` <!-- twoPhasesCarryWaitLines -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | first                 | second                | readiness |
+  | --------------------- | --------------------- | --------- |
+  | none                  | Waits for api/modules | ready     |
+  | Waits for web/modules | Waits for api/modules | not ready |
+
+### Requirement: A phase is written after the phases it waits for
+
+From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:agent -->
+
+Validation SHALL report a change as not ready when a phase of its plan is written before a phase it waits for, so that the order of the plan is an order in which it can be built.
+
+#### Scenario Outline: a plan whose phases are written `<order>` is reported `<readiness>`
+
+- **GIVEN** a change whose phases build, in this order, `<order>` <!-- phasesWrittenInOrder -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | order                                  | readiness |
+  | -------------------------------------- | --------- |
+  | app-domain, backend-framework, modules | ready     |
+  | infrastructure, app-domain, modules    | ready     |
+  | backend-framework, app-domain, modules | not ready |
+  | app-domain, modules, backend-framework | not ready |
+
+### Requirement: A change keeps no stage in its metadata
+
+From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:agent -->
+
+Validation SHALL report a change as not ready while its `.openspec.yaml` holds `x-stage`, which releases before this one wrote there, and SHALL say to delete that line and start the phase again.
+
+#### Scenario Outline: a change whose metadata holds `<held>` is reported `<readiness>`
+
+- **GIVEN** a ready change whose `.openspec.yaml` holds `<held>` <!-- metadataHolds -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+- **AND** `<findings>` finding(s) of the rule `stage-state-left-the-change` are listed <!-- stageStateFindings -->
+
+##### Examples:
+
+  | held                         | readiness | findings |
+  | ---------------------------- | --------- | -------- |
+  | no stage                     | ready     | 0        |
+  | x-stage: "Phase 1: The core" | not ready | 1        |

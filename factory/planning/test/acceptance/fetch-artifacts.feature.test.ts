@@ -77,10 +77,82 @@ describe('Feature: factory/planning/fetch-artifacts Specification', () => {
       // Then the files are `the ones written here` and the incoming version is `in a temporary folder`
       await steps.filesAndIncoming('the ones written here', 'in a temporary folder')
     })
+
+    // Line 40
+    test('with phase 1 changed `in GitHub` and phase 2 changed `here`, fetching leaves phase 1 `as GitHub holds it`, phase 2 `as written here` and the incoming version `not written`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And since then a task of phase 1 was ticked `in GitHub`
+      await steps.phaseOneTickedIn('in GitHub')
+      // And since then a task of phase 2 was ticked `here`
+      await steps.phaseTwoTickedIn('here')
+      // When the change is fetched by `add-orders`
+      await steps.fetchChangeByName('add-orders')
+      // Then phase 1 is `as GitHub holds it` and phase 2 is `as written here`
+      await steps.phasesAre('as GitHub holds it', 'as written here')
+      // And the incoming version is `not written`
+      await steps.incomingIs('not written')
+    })
+
+    // Line 40
+    test('with phase 1 changed `in GitHub` and phase 2 changed `in GitHub`, fetching leaves phase 1 `as GitHub holds it`, phase 2 `as GitHub holds it` and the incoming version `not written`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And since then a task of phase 1 was ticked `in GitHub`
+      await steps.phaseOneTickedIn('in GitHub')
+      // And since then a task of phase 2 was ticked `in GitHub`
+      await steps.phaseTwoTickedIn('in GitHub')
+      // When the change is fetched by `add-orders`
+      await steps.fetchChangeByName('add-orders')
+      // Then phase 1 is `as GitHub holds it` and phase 2 is `as GitHub holds it`
+      await steps.phasesAre('as GitHub holds it', 'as GitHub holds it')
+      // And the incoming version is `not written`
+      await steps.incomingIs('not written')
+    })
+
+    // Line 40
+    test('with phase 1 changed `in GitHub` and phase 2 changed `nowhere`, fetching leaves phase 1 `as GitHub holds it`, phase 2 `as it was` and the incoming version `not written`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And since then a task of phase 1 was ticked `in GitHub`
+      await steps.phaseOneTickedIn('in GitHub')
+      // And since then a task of phase 2 was ticked `nowhere`
+      await steps.phaseTwoTickedIn('nowhere')
+      // When the change is fetched by `add-orders`
+      await steps.fetchChangeByName('add-orders')
+      // Then phase 1 is `as GitHub holds it` and phase 2 is `as it was`
+      await steps.phasesAre('as GitHub holds it', 'as it was')
+      // And the incoming version is `not written`
+      await steps.incomingIs('not written')
+    })
+
+    // Line 40
+    test('with phase 1 changed `in GitHub and here` and phase 2 changed `in GitHub`, fetching leaves phase 1 `as written here`, phase 2 `as GitHub holds it` and the incoming version `of phase 1, in a temporary folder`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And since then a task of phase 1 was ticked `in GitHub and here`
+      await steps.phaseOneTickedIn('in GitHub and here')
+      // And since then a task of phase 2 was ticked `in GitHub`
+      await steps.phaseTwoTickedIn('in GitHub')
+      // When the change is fetched by `add-orders`
+      await steps.fetchChangeByName('add-orders')
+      // Then phase 1 is `as written here` and phase 2 is `as GitHub holds it`
+      await steps.phasesAre('as written here', 'as GitHub holds it')
+      // And the incoming version is `of phase 1, in a temporary folder`
+      await steps.incomingIs('of phase 1, in a temporary folder')
+    })
   })
 
   describe('Rule: Fetching an unknown change writes nothing', () => {
-    // Line 46
+    // Line 61
     test('fetching `add-refunds` fails because `add-refunds has no issue`', async () => {
       const steps = createSteps()
 
@@ -92,7 +164,7 @@ describe('Feature: factory/planning/fetch-artifacts Specification', () => {
       await steps.nothingWrittenBecause('add-refunds has no issue')
     })
 
-    // Line 46
+    // Line 61
     test('fetching `12` fails because `issue 12 holds no plan`', async () => {
       const steps = createSteps()
 
@@ -106,7 +178,7 @@ describe('Feature: factory/planning/fetch-artifacts Specification', () => {
   })
 
   describe('Rule: A change published in the former layout is fetched whole', () => {
-    // Line 62
+    // Line 77
     test('a change whose spec was published in `the sub-issue of phase 1` is fetched `identical to published` and published again leaves `1` spec sub-issue(s)', async () => {
       const steps = createSteps()
 
@@ -120,7 +192,7 @@ describe('Feature: factory/planning/fetch-artifacts Specification', () => {
       await steps.republishedLeavesSpecIssues('add-orders', '1')
     })
 
-    // Line 62
+    // Line 77
     test('a change whose spec was published in `the plan issue` is fetched `identical to published` and published again leaves `1` spec sub-issue(s)', async () => {
       const steps = createSteps()
 

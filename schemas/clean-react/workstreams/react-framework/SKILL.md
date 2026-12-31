@@ -15,7 +15,7 @@ description: Build the react-framework workstream of the implementer: the React 
 
 Each module is one family of views over the same data, named after what those views show (`orders`, `invoices`), never after a layer and never one module for the whole app. The shell with its navigation and quick actions, the router and the notices live in `shared`: a module does not own them and does not import another module. A page that shows data of two families reaches the second through its own module's adapters or through `shared`.
 
-The work comes in two parts of one phase. The first, the screens against stubs, needs nothing from the core and may be built beside it; the second, the real controllers, starts once the phases of the core are closed. Take the plan's tasks in order.
+The work comes in two parts of one phase. The phase starts with the phases of the core closed. The first part is the screens against stubs, with their end-to-end tests; the second, the real controllers, follows with no wait between. Take the plan's tasks in order.
 
 ## Screens, against stubs
 
@@ -89,7 +89,7 @@ await browser.goto("/orders");
 await expect(screen.getByRole("region", { name: "Orders" })).toContainText("could not load");
 ```
 
-The in-memory adapters take the set of operations that fail, and the instance module builds it from `globalThis.failingOperations`, which only the end-to-end test sets (see `framework.examples.md`, the instance module `invoice.adapter.ts`). Write the failure tests with the page, never against a stub.
+The in-memory adapters take the set of operations that fail, and the instance module builds it from `globalThis.failingOperations`, which only the end-to-end test sets (see `framework.examples.md`, the static `instance` of `InvoiceAdapter` in `invoice.adapter.ts`: nothing may follow the class of an adapter file). Write the failure tests with the page, never against a stub.
 
 ## End to end
 

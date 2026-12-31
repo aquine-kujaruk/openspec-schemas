@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
-import { change, delta } from "../support/factory-fixtures.ts";
+import { change, delta, startHere } from "../support/factory-fixtures.ts";
 
 const decisionModel = await startDecisionModel();
 
@@ -71,20 +71,14 @@ describe("Rule: The command's own tests are generated from its specs as changes 
       deltas: { "architecture/modules": delta() },
     });
     counts.readyNotStarted = scenarios(cwd);
-    writeFileSync(
-      join(cwd, "openspec/changes/probe/.openspec.yaml"),
-      "schema: spec-plan\ncreated: 2026-11-13\nx-stage: 'Phase 1: Step 1 works'\n",
-    );
+    startHere(cwd, "probe", "Phase 1: Step 1 works");
     counts.inImplementation = scenarios(cwd);
     change(cwd, "probe", {
       schema: "spec-plan",
       deltas: { "architecture/modules": delta() },
       parts: { phases: [false, false], proves: ["architecture/modules"] },
     });
-    writeFileSync(
-      join(cwd, "openspec/changes/probe/.openspec.yaml"),
-      "schema: spec-plan\ncreated: 2026-11-13\nx-stage: 'Phase 1: Step 1 works'\n",
-    );
+    startHere(cwd, "probe", "Phase 1: Step 1 works");
     counts.provedLater = scenarios(cwd);
   }, 600_000); // Runs the repository generator five times.
 

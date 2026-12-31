@@ -2,24 +2,31 @@ import { CHANGES } from "../../../shared/infrastructure/adapter-interfaces/opens
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { RunnerParams } from "../../../shared/domain/schemas/configuration.schema.ts";
+import type { TopologyParams } from "../../../shared/domain/schemas/route.schema.ts";
+import { RouteValueObject } from "../../../shared/domain/value-objects/route.value-object.ts";
+import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
+import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
-import type { PlantEngineering, PlantFindings, PlantKnownOrder, PlantProducts } from "../../../plant-types.ts";
+import type { PlantEngineering, PlantFindings, PlantKnownOrder, PlantProducts, PlantStageStarts } from "../../../plant-types.ts";
 import { ArchiveWorkOrderUseCase } from "../../application/use-cases/archive-work-order.use-case.ts";
 import { DispatchWorkOrderUseCase } from "../../application/use-cases/dispatch-work-order.use-case.ts";
 import { ListBuildingWorkOrdersUseCase } from "../../application/use-cases/list-building-work-orders.use-case.ts";
+import type { Marked } from "../../application/repository-interfaces/stage-start.repository-interface.ts";
+import { BriefStageUseCase } from "../../application/use-cases/brief-stage.use-case.ts";
+import { RouteWorkOrderUseCase } from "../../application/use-cases/route-work-order.use-case.ts";
+import { StageBriefValueObject } from "../../domain/value-objects/stage-brief.value-object.ts";
 import { StartStageUseCase } from "../../application/use-cases/start-stage.use-case.ts";
-import { StageStartAdapter } from "../../infrastructure/adapters/stage-start.adapter.ts";
 import { DispatchRepositoryImplementation } from "../../infrastructure/repository-implementations/dispatch.repository-implementation.ts";
-import { StageStartRepositoryImplementation } from "../../infrastructure/repository-implementations/stage-start.repository-implementation.ts";
 import { WorkOrderRepositoryImplementation } from "../../infrastructure/repository-implementations/work-order.repository-implementation.ts";
 
 const runtime = new ProcessAdapter();
-const { self } = runtime;
-
 const fileSystem = new FileSystemAdapter();
+
+const PHASE = /^[1-9]\d*$/;
+const NUMBERED = "Name the change and the number of its phase.";
 
 export class FloorController extends BaseController {
   static async buildingWorkOrders(request: CliRequest): Promise<ControllerResult> {
@@ -64,31 +71,37 @@ export class FloorController extends BaseController {
 
   static async implement(request: CliRequest): Promise<ControllerResult> {
     const root = request.workingDirectory;
-    const [requested] = request.args;
+    const [requested, phase] = request.args;
     const order = this.activeOrder(root, requested, "Name the change to implement.");
     if ("failure" in order) return order;
     const { name } = order;
+
+    if (phase !== undefined && !PHASE.test(phase)) return { failure: { kind: "invalid", message: NUMBERED } };
 
     const findings = await this.findings(name);
     const preparation = findings.length ? { code: false, lines: [], modulePackages: [] } : { ...await this.preparation(root, name), ...this.sessionOwner() };
 
     const start = new StartStageUseCase(
-      new WorkOrderRepositoryImplementation(this.orders(root)),
-      new StageStartRepositoryImplementation(this.starting(root)),
+      new WorkOrderRepositoryImplementation(this.orders(root)), await this.plant<PlantStageStarts>("stageStarts")(root, { marked: true }),
     );
 
-    const data = await start.execute(name, findings, preparation);
+    const data = await start.execute(name, findings, {
+      topology: findings.length ? {} : await this.topology(root, name), preparation, ...(phase === undefined ? {} : { phase: Number(phase) }),
+    });
 
     if (data.state === "started") {
       const products = this.orders(root).readChange(root, name)?.products ?? [];
 
-      const checks = data.moduleChecks.flatMap(({ scope, modules }) => modules.map((module) =>
-        'check after each task: pnpm exec vp run --filter "...@' + scope + "/" + module + '" check',
-      ));
-
       return {
         data,
-        lines: [`in implementation: ${name}${products.length ? ` (product${products.length > 1 ? "s" : ""} ${products.join(", ")})` : ""} — ${data.phase}`, `read the phase in ${CHANGES}/${name}/plan.md under "### ${data.phase}": each task sits after the text that says why`, ...data.tasks.map((task) => `- [ ] ${task}`), ...checks],
+        lines: [
+          `in implementation: ${name}${products.length ? ` (product${products.length > 1 ? "s" : ""} ${products.join(", ")})` : ""} — ${data.phase}`,
+          `read the phase with \`pnpm exec factory stage brief ${name} ${data.number}\`, or in ${CHANGES}/${name}/plan.md under "### ${data.phase}": each task sits after the text that says why`,
+          ...data.tasks.map((task) => `- [ ] ${task}`),
+          ...StageBriefValueObject.commandsOf(data.moduleChecks).map((command) => `check after each task: ${command}`),
+          `may start now, each in a worktree of its own: ${data.mayStart.map((number) => `phase ${number}`).join(", ") || "no other phase"}`,
+          ...this.markLines(data.marked),
+        ],
       };
     }
 
@@ -96,11 +109,48 @@ export class FloorController extends BaseController {
 
     if (data.state === "nothing to build") return { data, lines: [`every task of ${name} is done: the verify phase is next`] };
 
+    if (data.state === "waits") {
+      return { data, failure: { kind: "broken", message: `phase ${data.number} of ${name} waits for ${data.waitsFor.map((number) => `phase ${number}`).join(", ")}: close them first` } };
+    }
+
+    if (data.state === "refused") return { data, failure: { kind: "broken", message: `${name}: ${data.reason}` } };
+
     return {
       data,
       lines: [`${data.state}: ${name}`, ...data.findings.map((finding) => `- ${finding}`)],
       failure: { kind: "broken", message: "" },
     };
+  }
+
+  static async route(request: CliRequest): Promise<ControllerResult> {
+    const root = request.workingDirectory;
+    const [name] = request.args.filter((arg) => !arg.startsWith("--"));
+    if (!name) return { failure: { kind: "invalid", message: "Name the change whose route is asked." } };
+
+    const route = new RouteWorkOrderUseCase(
+      new WorkOrderRepositoryImplementation(this.orders(root)), await this.plant<PlantStageStarts>("stageStarts")(root, { marked: true }),
+    );
+
+    const data = await route.execute(name, await this.topology(root, name));
+
+    return data
+      ? { data, lines: request.args.includes("--json") ? [JSON.stringify(data)] : RouteValueObject.toLines(data) }
+      : { failure: { kind: "invalid", message: `this checkout holds no change called ${name}` } };
+  }
+
+  static async brief(request: CliRequest): Promise<ControllerResult> {
+    const root = request.workingDirectory;
+    const [name, phase] = request.args.filter((arg) => !arg.startsWith("--"));
+    if (!name || !phase || !PHASE.test(phase)) return { failure: { kind: "invalid", message: NUMBERED } };
+
+    const topology = await this.topology(root, name);
+    const workstreams = Object.keys(topology).map((id) => WorkCenterValueObject.named(id).workstream);
+    const skills = Object.fromEntries(workstreams.map((workstream) => [workstream, `${HarnessAdapter.paths.agents.claude.skills}/implement/references/workstreams/${workstream}/SKILL.md`]));
+    const { modulePackages } = await this.preparation(root, name);
+    const brief = new BriefStageUseCase(new WorkOrderRepositoryImplementation(this.orders(root)));
+    const data = await brief.execute(name, Number(phase), { topology, skills, modulePackages });
+
+    return "refused" in data ? { failure: { kind: "invalid", message: data.refused } } : { data, lines: [request.args.includes("--json") ? JSON.stringify(data) : data.toMarkdown().trimEnd()] };
   }
 
   private static process() {
@@ -124,8 +174,11 @@ export class FloorController extends BaseController {
     return new ChangeFilesValueObject({ change: name, files: orders.changeFiles(name) }).isRecordedIn(orders.publishedState(name));
   }
 
-  private static starting(root: string): StageStartAdapter {
-    return new StageStartAdapter(root, (args) => self(root, args));
+  /** What each workstream of the change waits for; nothing for a change this checkout does not hold. */
+  private static async topology(root: string, name: string): Promise<TopologyParams> {
+    const change = this.orders(root).readChange(root, name);
+
+    return change?.schema ? this.plant<PlantEngineering["topologyOf"]>("topologyOf")(root, change.schema, change.products) : {};
   }
 
   private static orders(root: string): OpenSpecAdapter {
@@ -170,5 +223,14 @@ export class FloorController extends BaseController {
     const session = runtime.environment().CLAUDE_CODE_SESSION_ID;
 
     return session ? { owner: session } : {};
+  }
+
+  /** What a start says became of the mark on the issue of its phase; nothing where no issue holds it. */
+  private static markLines(marked: Marked): string[] {
+    if (marked === "none") return [];
+    if (marked === "written") return ["its issue is marked building"];
+    if (marked === "already building") return ["its issue was already marked building: it was started before, here or in another checkout"];
+
+    return ["its issue is not marked building: GitHub did not answer, or the change is not published from this checkout"];
   }
 }

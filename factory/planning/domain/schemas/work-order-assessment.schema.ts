@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PlanParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import type { TopologyParams } from "../../../shared/domain/schemas/route.schema.ts";
 import type { ConsolidatedParams } from "../../../shared/domain/schemas/standing-record.schema.ts";
 
 import { OutageReasonSchema } from "../../../shared/domain/schemas/decision-outage.schema.ts";
@@ -52,6 +53,8 @@ export type Candidate = {
   consolidated: ConsolidatedParams;
   /** The workstreams a task may name, each after its product when the change builds several: `api/app-domain`. */
   workstreams: string[];
+  /** The workstreams each one of them waits for, by its schema. */
+  topology: TopologyParams;
   /** The workstreams that build the approved spikes: one per web product of the change. */
   spikes: string[];
   /** The products the project declares, by name. */

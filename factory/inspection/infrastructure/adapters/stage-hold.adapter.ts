@@ -136,9 +136,8 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
     const path = this.path(name);
 
     if (existsSync(path)) return GateRecordResponseSchema.parse(JSON.parse(readFileSync(path, "utf8")));
-    const phase = this.orders.readStage(this.root, name);
 
-    return phase ? { phase, failures: 0, waitingFor: "the agent", findings: [] } : undefined;
+    return undefined;
   }
 
   async writeRecord(name: string, record: GateRecordResponse): Promise<void> {
@@ -147,7 +146,6 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
   }
 
   async removeRecord(name: string): Promise<void> {
-    this.orders.writeStage(this.root, name, undefined);
     rmSync(this.path(name), { force: true });
   }
 

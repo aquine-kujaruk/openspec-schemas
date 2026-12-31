@@ -12,7 +12,7 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { parse, parseDocument } from "yaml";
 
 import {
-  CHANGES, PLAN_FILES, STAGE_KEY, VERIFIED_KEY, PublishedStateResponseSchema, type ChangeFileResponse, type PublishedStateResponse, ChangeDeclarationsResponseSchema, ChangeMetadataResponseSchema, FeedbackResponseSchema, WorkOrderRecordSchema, type ArtifactReference, type ChangeParams,
+  CHANGES, PLAN_FILES, VERIFIED_KEY, PublishedStateResponseSchema, type ChangeFileResponse, type PublishedStateResponse, ChangeDeclarationsResponseSchema, ChangeMetadataResponseSchema, StartedPhaseResponseSchema, type StartedPhaseResponse, FeedbackResponseSchema, WorkOrderRecordSchema, type ArtifactReference, type ChangeParams,
   type OpenSpecAdapterInterface, type RaisedResponse, type StartedChangeResponse, type WorkOrderRecordParams,
 } from "../adapter-interfaces/openspec.adapter-interface.ts";
 
@@ -94,17 +94,23 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
   }
 
   isStarted(root: string, name: string): boolean {
-    return this.readStage(root, name) !== undefined;
+    return this.startedPhase(root, name) !== undefined;
   }
 
-  readStage(root: string, name: string): string | undefined {
-    const yaml = this.readArtifact({ root, path: join(CHANGES, name, ".openspec.yaml") });
-
-    return this.changeMetadata(yaml, name)[STAGE_KEY];
+  /** The phase this checkout started, from the record its gate keeps outside the repository. */
+  private startedPhase(root: string, name: string): StartedPhaseResponse | undefined {
+    return this.keptState(new FactoryStateAdapter().fileOf(root, name, "hold.json"), StartedPhaseResponseSchema, `the started phase of ${name}`);
   }
 
-  writeStage(root: string, name: string, phase: string | undefined): void {
-    this.writeMetadata(root, name, STAGE_KEY, phase);
+  /** What a checkout keeps of a change outside the repository; undefined when it keeps nothing. */
+  private keptState<Kept>(file: string, schema: { parse(record: unknown): Kept }, what: string): Kept | undefined {
+    if (!existsSync(file)) return undefined;
+
+    try {
+      return schema.parse(JSON.parse(readFileSync(file, "utf8")));
+    } catch (cause) {
+      throw new ValidationException(what, cause);
+    }
   }
 
   readVerification(root: string, name: string): string | undefined {
@@ -114,16 +120,12 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
   }
 
   writeVerification(root: string, name: string, digest: string | undefined): void {
-    this.writeMetadata(root, name, VERIFIED_KEY, digest);
-  }
-
-  private writeMetadata(root: string, name: string, key: typeof STAGE_KEY | typeof VERIFIED_KEY, value: string | undefined): void {
     this.updateArtifact({ root, path: join(CHANGES, name, ".openspec.yaml") }, (yaml) => {
-      if (value === undefined && yaml === undefined) return null;
+      if (digest === undefined && yaml === undefined) return null;
       const document = parseDocument(yaml ?? "{}");
 
-      if (value === undefined) document.delete(key);
-      else document.set(key, value);
+      if (digest === undefined) document.delete(VERIFIED_KEY);
+      else document.set(VERIFIED_KEY, digest);
 
       return document.toString();
     });
@@ -139,7 +141,9 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
   }
 
   readChange(root: string, name: string): ChangeParams | undefined {
-    return this.readChangeAt(join(root, CHANGES, name), name);
+    const change = this.readChangeAt(join(root, CHANGES, name), name);
+
+    return change && { ...change, stage: this.startedPhase(root, name)?.phase };
   }
 
   readArchivedChange(root: string, name: string): ChangeParams | undefined {
@@ -274,13 +278,8 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
 
   publishedState(name: string): PublishedStateResponse | null {
     const file = new FactoryStateAdapter().fileOf(this.root, name, "published.json");
-    if (!existsSync(file)) return null;
 
-    try {
-      return PublishedStateResponseSchema.parse(JSON.parse(readFileSync(file, "utf8")));
-    } catch (cause) {
-      throw new ValidationException(`published state of ${name}`, cause);
-    }
+    return this.keptState(file, PublishedStateResponseSchema, `published state of ${name}`) ?? null;
   }
 
   savePublishedState(name: string, state: PublishedStateResponse): void {
@@ -325,7 +324,12 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
       return left.length ? `${JSON.stringify(left, null, 2)}\n` : null;
     });
 
-    rmSync(new FactoryStateAdapter().fileOf(this.root, name, "hold.json"), { force: true });
+    const started = this.startedPhase(this.root, name);
+    if (!started) return;
+
+    // What the feedback settled is judged anew, and the phase stays started.
+    const hold = new FactoryStateAdapter().fileOf(this.root, name, "hold.json");
+    replaceFile(hold, `${JSON.stringify({ ...started, failures: 0, waitingFor: "the agent", findings: [] }, null, 2)}\n`, dirname(hold));
   }
 
   async readOrder(name: string): Promise<WorkOrderRecordParams | null> {
@@ -430,7 +434,6 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
       plan: this.readArtifact({ root: dir, path: "plan.md" }),
       deltaSpecs: this.listArtifacts(dir, "specs/**/*.md"),
       products: [product ?? []].flat(),
-      stage: metadata[STAGE_KEY],
       linked: linked ?? [],
     };
   }

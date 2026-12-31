@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RouteSchema } from "../../../shared/domain/schemas/route.schema.ts";
 
 export const StageHoldSchema = z.object({
   held: z.boolean(),
@@ -18,6 +19,8 @@ const StageAwaitingSchema = z.object({
 
 export const StageRecordSchema = z.object({
   phase: z.string().optional(),
+  /** The number of that phase; absent in a record written before phases were started by it. */
+  number: z.number().optional(),
   failures: z.number(),
   waitingFor: z.enum(["the agent", "the person"]),
   findings: z.array(z.string()),
@@ -38,7 +41,12 @@ export const BuildingStageSchema = z.object({
   owner: z.string().optional(),
   /** The agent finishing its work on the stage is a helper of the main one. */
   helper: z.boolean(),
+  /** The number of the phase this checkout started. */
+  started: z.number().optional(),
+  /** The phases of its route that may start now. */
+  route: RouteSchema.pick({ mayStart: true }),
   phases: z.array(z.object({
+    number: z.number(),
     title: z.string(),
     tasks: z.array(z.object({ done: z.boolean(), text: z.string().optional(), workstream: z.string().optional() })),
   })),

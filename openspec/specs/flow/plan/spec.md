@@ -814,9 +814,9 @@ The plan instruction SHALL tell the agent to write three kinds of text and to ke
 
 ### Requirement: A change has one phase per workstream and a last one that joins them
 
-`@by:person` [`@origin:2026-12-26-plan-form-is-checked`](https://github.com/aquine-kujaruk/openspec-schemas/issues/478)
+From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:person -->
 
-The plan instruction of a schema with workstreams SHALL tell the agent to write one phase per workstream the change touches, one per workstream of each product in a change of several, and, while planning, to split the change in two when a workstream would need two phases, because they are two different things. Once the plan is approved, it SHALL tell the agent that what a workstream still needs joins its phase, because the number of changes no longer moves. It SHALL say that the phases are built in parallel, each in memory, once the signatures they share are written; that each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework; and that the last phase joins the parts and holds every test that needs two workstreams, the test of a web product's adapter against an API the same change alters included.
+The plan instruction of a schema with workstreams SHALL tell the agent to write one phase per workstream the change touches, one per workstream of each product in a change of several, and, while planning, to split the change in two when a workstream would need two phases, because they are two different things. Once the plan is approved, it SHALL tell the agent that what a workstream still needs joins its phase, because the number of changes no longer moves. It SHALL say that the phases that wait for nothing are built at once, each in memory, once the signatures they share are written; that the phase of the framework waits for the core of its product and the last phase for every other, and that such a phase starts once the phases it waits for are closed; that a wait the schema cannot know, on a phase of another product or of a phase that names no workstream, is written in a line under the heading of the phase; that a solid arrow of the drawing is a wait and a dotted one a signature; that each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework; and that the last phase joins the parts and holds every test that needs two workstreams, the test of a web product's adapter against an API the same change alters included.
 
 #### Scenario Outline: the plan instruction of `<schema>` says `<teaching>`
 
@@ -826,21 +826,27 @@ The plan instruction of a schema with workstreams SHALL tell the agent to write 
 
 ##### Examples:
 
-  | schema        | teaching                                                            |
-  | ------------- | ------------------------------------------------------------------- |
-  | clean-backend | one phase per workstream, and two of one workstream are two changes |
-  | clean-backend | the phases are built in parallel, in memory, over shared signatures |
-  | clean-backend | each phase starts from its tests                                    |
-  | clean-backend | the last phase joins the parts                                      |
-  | clean-react   | one phase per workstream, and two of one workstream are two changes |
-  | clean-react   | the phases are built in parallel, in memory, over shared signatures |
-  | clean-react   | each phase starts from its tests                                    |
-  | clean-react   | the last phase joins the parts                                      |
-  | clean-backend | a change of several products has one phase per workstream of each |
-  | clean-backend | once approved, what a workstream still needs joins its phase |
-  | clean-react | a change of several products has one phase per workstream of each |
-  | clean-react | once approved, what a workstream still needs joins its phase |
-  | clean-react | the test against an API the change alters goes in the last phase |
+  | schema        | teaching                                                                     |
+  | ------------- | ---------------------------------------------------------------------------- |
+  | clean-backend | one phase per workstream, and two of one workstream are two changes          |
+  | clean-backend | the phases that wait for nothing are built at once, over shared signatures   |
+  | clean-backend | the framework waits for the core, and the last phase for every other         |
+  | clean-backend | a wait the schema cannot know is written under the heading of the phase      |
+  | clean-backend | a solid arrow of the drawing is a wait                                       |
+  | clean-backend | each phase starts from its tests                                             |
+  | clean-backend | the last phase joins the parts                                               |
+  | clean-react   | one phase per workstream, and two of one workstream are two changes          |
+  | clean-react   | the phases that wait for nothing are built at once, over shared signatures   |
+  | clean-react   | the framework waits for the core, and the last phase for every other         |
+  | clean-react   | a wait the schema cannot know is written under the heading of the phase      |
+  | clean-react   | a solid arrow of the drawing is a wait                                       |
+  | clean-react   | each phase starts from its tests                                             |
+  | clean-react   | the last phase joins the parts                                               |
+  | clean-backend | a change of several products has one phase per workstream of each            |
+  | clean-backend | once approved, what a workstream still needs joins its phase                 |
+  | clean-react   | a change of several products has one phase per workstream of each            |
+  | clean-react   | once approved, what a workstream still needs joins its phase                 |
+  | clean-react   | the test against an API the change alters goes in the last phase             |
 
 ### Requirement: Nothing waits for the person with a machine on
 

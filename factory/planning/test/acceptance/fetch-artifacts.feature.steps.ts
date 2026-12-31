@@ -41,6 +41,35 @@ export function createSteps() {
   let failure: unknown;
 
   const planText = async () => (await checkout.listFiles(name)).find(({ path }) => path === "plan.md")?.text;
+
+  /** Whether a row says GitHub's version was not left beside the files, checked. */
+  const nothingLeft = (incoming: string): boolean => {
+    if (incoming !== "not written") return false;
+
+    expect(checkout.incoming.size).toBe(0);
+
+    return true;
+  };
+
+  /** What GitHub's version of the only piece both sides changed was left as. */
+  const incomingFiles = (piece: string) => {
+    expect(result?.incoming?.pieces).toEqual([piece]);
+
+    return checkout.incoming.get(result!.incoming!.folder);
+  };
+
+  const ticked = (side: string) => (phase: number) => `- [x] app-domain: build step ${phase} ${side}\n`;
+
+  const tickIn = async (phase: number, where: string): Promise<void> => {
+    expect(["in GitHub", "here", "nowhere", "in GitHub and here"]).toContain(where);
+    const pending = `- [ ] app-domain: build step ${phase}\n`;
+    if (where.includes("GitHub")) checkout.edit(github.issues.find((issue) => issue.phase === phase)!.number, (body) => body.replace(pending, ticked("there")(phase)));
+    if (!/\bhere$/.test(where)) return;
+
+    const files = await checkout.listFiles(name);
+    checkout.seed(name, files.map((file) => ({ ...file, text: file.text.replace(pending, ticked("here")(phase)) })));
+  };
+
   const sorted = (files: { path: string; text: string }[]) => [...files].sort((left, right) => left.path.localeCompare(right.path));
 
   return {
@@ -66,6 +95,12 @@ export function createSteps() {
       if (local === "yes") checkout.seed(name, filesOf(name, "Orders are listed by customer."));
       else expect(local).toBe("no");
     },
+    async phaseOneTickedIn(first: string): Promise<void> {
+      await tickIn(1, first);
+    },
+    async phaseTwoTickedIn(second: string): Promise<void> {
+      await tickIn(2, second);
+    },
     issueWithoutPlan(): void {
       github.issues.push({ number: 12, id: 120, phase: null, spec: null, title: "A bug", body: "It fails.", open: true, labels: [], dropped: false });
     },
@@ -89,6 +124,9 @@ export function createSteps() {
         failure = cause;
       }
     },
+    async fetchChangeByName(change: string): Promise<void> {
+      result = await fetch.execute(change);
+    },
 
     // Outcome
     async fetchedFilesAre(change: string, files: string): Promise<void> {
@@ -106,16 +144,28 @@ export function createSteps() {
 
       expect(await planText()).toContain(expected[files]);
 
-      if (incoming === "not written") {
-        expect(checkout.incoming.size).toBe(0);
-
-        return;
-      }
+      if (nothingLeft(incoming)) return;
 
       expect(incoming).toBe("in a temporary folder");
-      expect(result && "incoming" in result).toBe(true);
-      if (!result || !("incoming" in result)) return;
-      expect(checkout.incoming.get(result.incoming)?.find(({ path }) => path === "plan.md")?.text).toContain("Orders are listed by date.");
+      expect(incomingFiles("plan.md")?.find(({ path }) => path === "plan.md")?.text).toContain("Orders are listed by date.");
+    },
+    async phasesAre(one: string, two: string): Promise<void> {
+      const lines: Record<string, (phase: number) => string> = {
+        "as GitHub holds it": ticked("there"),
+        "as written here": ticked("here"),
+        "as it was": (phase) => `- [ ] app-domain: build step ${phase}\n`,
+      };
+
+      expect(Object.keys(lines)).toEqual(expect.arrayContaining([one, two]));
+      const text = await planText();
+      expect(text).toContain(lines[one]!(1));
+      expect(text).toContain(lines[two]!(2));
+    },
+    incomingIs(incoming: string): void {
+      if (nothingLeft(incoming)) return;
+
+      expect(incoming).toBe("of phase 1, in a temporary folder");
+      expect(incomingFiles("phase 1")).toEqual([expect.objectContaining({ path: "phase-1.md", text: expect.stringContaining(ticked("there")(1)) })]);
     },
     async nothingWrittenBecause(reason: string): Promise<void> {
       expect(String(failure)).toContain(reason);

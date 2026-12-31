@@ -17,7 +17,7 @@ schema: <schema of the change>
 
 ## How the parts join
 
-<!-- What each phase does, in one or two sentences, and how they join, with a drawing in Mermaid when there are several: a solid arrow only to the last phase of a product. -->
+<!-- What each phase does, in one or two sentences, and how they join, with a drawing in Mermaid when there are several: a solid arrow for each phase that waits for another, a dotted one for a signature the second uses. -->
 
 <!-- The delta specs, linked, and when the change is done. No task, no signature, no path: 800 words at most up to here. -->
 
@@ -30,6 +30,8 @@ schema: <schema of the change>
 ## Phases
 
 ### Phase 1: <what this phase leaves working>
+
+<!-- Only for a wait the schema cannot know, on a phase of another product or in a phase that names no workstream: **Waits for** [Phase <n>: <title>](#phase-<n>-<title-in-lower-case-with-hyphens>), or **Waits for** nothing. -->
 
 <What whoever builds this has to understand first: the context, the decision and why. One idea per paragraph, 80 words at most.>
 

@@ -138,8 +138,31 @@ describe("the issues of a change", () => {
     const published = roundTrip("add-orders", files(plan([phase(1)])));
     const held = published.issues.map((issue, index) => ({ ...issue, number: 46 + index, id: index, open: true, labels: [] }));
 
-    expect(() => published.requireUnedited(held, null)).not.toThrow();
-    expect(() => published.requireUnedited([{ ...held[0]!, body: `${held[0]!.body} edited` }], null)).toThrow(/#46 changed/);
+    expect(published.settle(held, null)).toEqual({ both: [], left: [] });
+    const { both } = published.settle([{ ...held[0]!, body: `${held[0]!.body} edited` }], null);
+    expect(() => published.requireMerged(both)).toThrow(/#46 changed/);
+  });
+
+  it("reads a state that kept no piece: a checkout changed nothing while its files are the ones it recorded", () => {
+    const held = (issues: ReturnType<typeof roundTrip>["issues"]) => issues.map((issue, index) => ({ ...issue, number: 46 + index, id: index, open: true, labels: [] }));
+    const published = roundTrip("add-orders", files(plan([phase(1), phase(2)])));
+    const { pieces: _pieces, ...state } = published.recordedAs(held(published.issues));
+    const edited = held(published.issues).map((issue) => issue.number === 47 ? { ...issue, body: issue.body.replace("build it", "build it well") } : issue);
+    const changed = roundTrip("add-orders", files(plan([phase(1), `${phase(2)}\nMore.\n`])));
+
+    expect(published.settle(edited, state)).toEqual({ both: [], left: [edited[1]] });
+    expect(changed.settle(edited, state)).toEqual({ both: [edited[1]], left: [] });
+
+    const { updated, incoming } = ChangeIssuesValueObject.fromIssues(edited).mergedInto(published.files, edited, state);
+    expect([updated, incoming]).toEqual([["phase 1"], []]);
+  });
+
+  it("leaves the issue of a phase only GitHub has, and does not take it for one this checkout dropped", () => {
+    const published = roundTrip("add-orders", files(plan([phase(1)])));
+    const held = published.issues.map((issue, index) => ({ ...issue, number: 46 + index, id: index, open: true, labels: [] }));
+    const added = { ...held[1]!, phase: 2, number: 50 };
+
+    expect(published.settle([...held, added], published.recordedAs(held))).toEqual({ both: [], left: [added] });
   });
 
   it("says the name it was archived under, and is open when only its plan says so", () => {

@@ -38,6 +38,7 @@ export { sdkLoadSchema as loadSchema } from "./plant.ts";
 export { node } from "./shared/domain/schemas/platform.schema.ts";
 export { operationsOf } from "./shared/domain/schemas/plan-document.schema.ts";
 export { productSpecPath } from "./shared/infrastructure/adapters/process.adapter.ts";
+export { RouteValueObject } from "./shared/domain/value-objects/route.value-object.ts";
 export { restrictedGlobals } from "./inspection/infrastructure/adapters/lint.adapter.ts";
 export { restrictedImports } from "./inspection/infrastructure/adapters/lint.adapter.ts";
 export { sdkRuleIds as ruleIds } from "./plant.ts";

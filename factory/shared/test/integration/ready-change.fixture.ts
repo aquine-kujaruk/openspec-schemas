@@ -1,7 +1,16 @@
+import { startHere } from "../../../../test/schemas/support/factory-fixtures.ts";
 import type { modulePackageProject } from "./module-packages.fixture.ts";
 
 export const CHANGE = "openspec/changes/check-order/";
 const PHASE = "Phase 1: Pay the invoice";
+
+/** The delta spec of every change written here. */
+const payInvoice = (purpose: string) => [
+  "## Purpose", purpose, "## ADDED Requirements", "### Requirement: Invoices are paid",
+  "`@by:person`", "An invoice SHALL be paid.",
+  "#### Scenario: Paying an invoice",
+  "- **GIVEN** an unpaid invoice <!-- unpaidInvoice -->\n- **WHEN** the invoice is paid <!-- paidInvoice -->\n- **THEN** the invoice is paid <!-- invoiceIsPaid -->",
+].join("\n\n") + "\n";
 
 type Options = { proves?: string; spec?: string; path: string; done?: boolean; started?: boolean };
 
@@ -9,7 +18,8 @@ type Options = { proves?: string; spec?: string; path: string; done?: boolean; s
 export function writeReadyChange(project: ReturnType<typeof modulePackageProject>, { proves, spec = proves!, path, done = false, started = false }: Options) {
   const tick = done ? "x" : " ";
 
-  project.write(CHANGE + ".openspec.yaml", "schema: clean-backend\ncreated: 2026-12-01\nx-product: api\n" + (started ? `x-stage: "${PHASE}"\n` : ""));
+  project.write(CHANGE + ".openspec.yaml", "schema: clean-backend\ncreated: 2026-12-01\nx-product: api\n");
+  if (started) startHere(project.root, "check-order", PHASE);
 
   project.write(CHANGE + "plan.md", [
     "---\nname: check-order\napproved_at: 2026-12-01\n---",
@@ -18,12 +28,7 @@ export function writeReadyChange(project: ReturnType<typeof modulePackageProject
     `- [${tick}] app-domain: write \`` + path + `\`\n- [${tick}] verify with \`pnpm run test\``,
   ].join("\n\n") + "\n");
 
-  project.write(CHANGE + "specs/" + spec + "/spec.md", [
-    "## Purpose", "Pay an invoice.", "## ADDED Requirements", "### Requirement: Invoices are paid",
-    "`@by:person`", "An invoice SHALL be paid.",
-    "#### Scenario: Paying an invoice",
-    "- **GIVEN** an unpaid invoice <!-- unpaidInvoice -->\n- **WHEN** the invoice is paid <!-- paidInvoice -->\n- **THEN** the invoice is paid <!-- invoiceIsPaid -->",
-  ].join("\n\n") + "\n");
+  project.write(CHANGE + "specs/" + spec + "/spec.md", payInvoice("Pay an invoice."));
 }
 
 /** What a change of the products `api` and `web` is written with: the workstream its first phase builds, or none; how the walk of its crossing is tagged, or null for none; its ticked tasks and its products. */
@@ -59,10 +64,23 @@ export function writeCrossingChange(project: Pick<ReturnType<typeof modulePackag
   ].join("\n\n") + "\n");
 
   for (const product of products.filter((name) => !PLAIN.includes(name)))
-    project.write(`${CHANGE}specs/${product}/billing/pay-invoice/spec.md`, [
-      "## Purpose", `Pay an invoice in the ${product}, so that whoever owes it can settle it from its page.`, "## ADDED Requirements", "### Requirement: Invoices are paid",
-      "`@by:person`", "An invoice SHALL be paid.",
-      "#### Scenario: Paying an invoice",
-      "- **GIVEN** an unpaid invoice <!-- unpaidInvoice -->\n- **WHEN** the invoice is paid <!-- paidInvoice -->\n- **THEN** the invoice is paid <!-- invoiceIsPaid -->",
-    ].join("\n\n") + "\n");
+    project.write(`${CHANGE}specs/${product}/billing/pay-invoice/spec.md`, payInvoice(`Pay an invoice in the ${product}, so that whoever owes it can settle it from its page.`));
+}
+
+const FOUR_PHASES = ["app-domain", "infrastructure", "backend-framework", "modules"];
+
+/** Writes a ready change, `check-order`, of the product `api`, with a phase for each of four workstreams. */
+export function writeFourPhaseChange(project: Pick<ReturnType<typeof modulePackageProject>, "write">) {
+  project.write(CHANGE + ".openspec.yaml", "schema: clean-backend\ncreated: 2026-12-30\nx-product: api\n");
+
+  project.write(CHANGE + "plan.md", [
+    "---\nname: check-order\napproved_at: 2026-12-30\n---",
+    "# Check order", "Pay an invoice.", "## Phases",
+    ...FOUR_PHASES.flatMap((workstream, index) => [
+      `### Phase ${index + 1}: Part ${index + 1}`, "An unpaid invoice is paid once.",
+      `- [ ] ${workstream}: write \`InvoiceEntity\`\n- [ ] verify with \`pnpm run test\``,
+    ]),
+  ].join("\n\n") + "\n");
+
+  project.write(CHANGE + "specs/billing/pay-invoice/spec.md", payInvoice("Pay an invoice."));
 }

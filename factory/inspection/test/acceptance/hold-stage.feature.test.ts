@@ -752,4 +752,146 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.finishVerdict('allowed')
     })
   })
+
+  describe('Rule: The gate judges the phase its checkout started', () => {
+    // Line 258
+    test('with phase `1` started here and the phases `none` closed, a passing gate directs the `main` agent to `continue phase 1`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `1`
+      await steps.checkoutStartedPhase('1')
+      // And every task of the phases `none` is ticked
+      await steps.numberedPhasesTicked('none')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate directs the agent to `continue phase 1`
+      await steps.gateDirectsTo('continue phase 1')
+    })
+
+    // Line 258
+    test('with phase `2` started here and the phases `none` closed, a passing gate directs the `main` agent to `continue phase 2`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `2`
+      await steps.checkoutStartedPhase('2')
+      // And every task of the phases `none` is ticked
+      await steps.numberedPhasesTicked('none')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate directs the agent to `continue phase 2`
+      await steps.gateDirectsTo('continue phase 2')
+    })
+
+    // Line 258
+    test('with phase `1` started here and the phases `1` closed, a passing gate directs the `main` agent to `start phase 2`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `1`
+      await steps.checkoutStartedPhase('1')
+      // And every task of the phases `1` is ticked
+      await steps.numberedPhasesTicked('1')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate directs the agent to `start phase 2`
+      await steps.gateDirectsTo('start phase 2')
+    })
+
+    // Line 258
+    test('with phase `2` started here and the phases `2` closed, a passing gate directs the `main` agent to `start phase 1`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `2`
+      await steps.checkoutStartedPhase('2')
+      // And every task of the phases `2` is ticked
+      await steps.numberedPhasesTicked('2')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate directs the agent to `start phase 1`
+      await steps.gateDirectsTo('start phase 1')
+    })
+
+    // Line 258
+    test('with phase `2` started here and the phases `1, 2` closed, a passing gate directs the `main` agent to `start phase 3`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `2`
+      await steps.checkoutStartedPhase('2')
+      // And every task of the phases `1, 2` is ticked
+      await steps.numberedPhasesTicked('1, 2')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate directs the agent to `start phase 3`
+      await steps.gateDirectsTo('start phase 3')
+    })
+
+    // Line 258
+    test('with phase `3` started here and the phases `1, 2, 3` closed, a passing gate directs the `main` agent to `start phase 4`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `3`
+      await steps.checkoutStartedPhase('3')
+      // And every task of the phases `1, 2, 3` is ticked
+      await steps.numberedPhasesTicked('1, 2, 3')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate directs the agent to `start phase 4`
+      await steps.gateDirectsTo('start phase 4')
+    })
+
+    // Line 258
+    test('with phase `4` started here and the phases `1, 2, 3, 4` closed, a passing gate directs the `main` agent to `verify the change`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `4`
+      await steps.checkoutStartedPhase('4')
+      // And every task of the phases `1, 2, 3, 4` is ticked
+      await steps.numberedPhasesTicked('1, 2, 3, 4')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate directs the agent to `verify the change`
+      await steps.gateDirectsTo('verify the change')
+    })
+
+    // Line 275
+    test('with phase `1` started here, the gate of the `helper` agent runs the checks of `app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `1`
+      await steps.checkoutStartedPhase('1')
+      // When the `helper` agent is about to finish
+      await steps.aboutToFinish('helper')
+      // Then the checks run are those of `app-domain`
+      await steps.checksRunAreOf('app-domain')
+    })
+
+    // Line 275
+    test('with phase `2` started here, the gate of the `helper` agent runs the checks of `infrastructure`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `2`
+      await steps.checkoutStartedPhase('2')
+      // When the `helper` agent is about to finish
+      await steps.aboutToFinish('helper')
+      // Then the checks run are those of `infrastructure`
+      await steps.checksRunAreOf('infrastructure')
+    })
+  })
 })

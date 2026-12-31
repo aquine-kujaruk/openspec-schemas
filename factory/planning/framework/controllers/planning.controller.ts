@@ -72,8 +72,11 @@ export class PlanningController extends BaseController {
     return this.inGithub(root, async (plans) => {
       const data = await new FetchArtifactsUseCase(plans).execute(reference);
 
-      if ("incoming" in data) {
-        return { data, failure: { kind: "broken", message: `${reference} changed in GitHub and here: the files stay as they are and the version in GitHub is in ${data.incoming}. Merge it into them and run \`pnpm exec factory artifact publish <change> --merged\`.` } };
+      if (data.incoming) {
+        const { pieces, folder } = data.incoming;
+        const updated = data.updated.length ? ` Updated: ${data.updated.join(", ")}.` : "";
+
+        return { data, failure: { kind: "broken", message: `${pieces.join(", ")} of ${reference} changed in GitHub and here: what is here stays as it is and the version in GitHub is in ${folder}.${updated} Merge it and run \`pnpm exec factory artifact publish <change> --merged\`.` } };
       }
 
       const lines = data.files.length
@@ -222,7 +225,7 @@ export class PlanningController extends BaseController {
 
   private static publishing(
     { args, workingDirectory: root }: CliRequest,
-    operation: (plans: PlanIssuesRepositoryImplementation, name: string) => Promise<{ plan: number; written: number[]; closed: number[]; missing: string[] }>,
+    operation: (plans: PlanIssuesRepositoryImplementation, name: string) => Promise<{ plan: number; written: number[]; closed: number[]; left: number[]; missing: string[] }>,
   ): Promise<ControllerResult> | ControllerResult {
     const order = this.activeOrder(root, args.find((arg) => !arg.startsWith("--")), "Name the change to publish.");
     if ("failure" in order) return order;
@@ -232,6 +235,7 @@ export class PlanningController extends BaseController {
       const numbers = (list: number[]) => list.map((number) => `#${number}`).join(", ") || "none";
 
       const lines = [`published: ${order.name} as ${await github.issueUrl(data.plan)}`, `written: ${numbers(data.written)}; closed: ${numbers(data.closed)}`];
+      if (data.left.length) lines.push(`left as GitHub holds them: ${numbers(data.left)} changed only there; \`pnpm exec factory artifact fetch ${order.name}\` brings them`);
       if (data.missing.length) lines.push(`not in GitHub, so named without a link: ${data.missing.join(", ")}; commit and push them, then publish again`);
 
       return { data, lines };

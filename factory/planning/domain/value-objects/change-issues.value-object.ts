@@ -3,8 +3,10 @@ import type { PublishedStateParams } from "../../../shared/domain/schemas/change
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
 import { PlanningException } from "../exceptions/planning.exceptions.ts";
+import type { KeptPiecesParams, MergedPiecesParams } from "../schemas/change-pieces.schema.ts";
 import { ChangeIssuesSchema, type ChangeFileParams, type ChangeIssuesParams, type IssueTextParams, type PublishedIssueParams, type SurroundingsParams } from "../schemas/change-issues.schema.ts";
 import { ChangeLinksValueObject } from "./change-links.value-object.ts";
+import { ChangePiecesValueObject } from "./change-pieces.value-object.ts";
 import { PlanPiecesValueObject } from "./plan-pieces.value-object.ts";
 
 const BODY_LIMIT = 65_536;
@@ -15,6 +17,7 @@ const SPEC_FILE = "/spec.md";
 const PLAN_LABEL = "plan";
 const APPROVED_LABEL = "approved";
 const BUILDING_LABEL = "building";
+const CLOSED_LABEL = "closed";
 const ARCHIVED_LABEL = "archived";
 const MODULE_LABEL = "spec:";
 const LABEL_LIMIT = 50;
@@ -107,12 +110,69 @@ export class ChangeIssuesValueObject {
       throw new PlanningException(`the issues of ${this.change} do not give its files back as they are: its files stay here`);
   }
 
-  /** What a checkout records once these issues are written under `numbers`, in their order. */
-  recordedAs(numbers: number[]): PublishedStateParams {
+  /** What a checkout records once these issues are written on `holders`, in their order; what it left as GitHub holds it stays as it was kept. */
+  recordedAs(holders: PublishedIssueParams[], left: PublishedIssueParams[] = [], state: PublishedStateParams | null = null): PublishedStateParams {
+    const { fingerprints } = new ChangePiecesValueObject({ files: this.files });
+    const kept = ChangeIssuesValueObject.keptPieces(state);
+    const own = Object.keys(fingerprints);
+    const issues: PublishedStateParams["issues"] = {};
+    const pieces: NonNullable<PublishedStateParams["pieces"]> = {};
+
+    for (const [index, issue] of this.issues.entries()) {
+      const { number } = holders[index]!;
+      if (left.some((other) => other.number === number)) continue;
+
+      issues[number] = ChangeFilesValueObject.fingerprintOf(issue.body);
+      for (const piece of ChangeIssuesValueObject.heldBy(issue, own)) pieces[piece] = { issue: number, text: fingerprints[piece]! };
+    }
+
+    for (const issue of left) {
+      const before = state?.issues[issue.number];
+      if (before !== undefined) issues[issue.number] = before;
+
+      for (const [piece, text] of Object.entries(kept ?? fingerprints))
+        if (ChangeIssuesValueObject.heldBy(issue, [piece]).length) pieces[piece] = { issue: issue.number, text };
+    }
+
+    return { files: new ChangeFilesValueObject({ change: this.change, files: this.files }).fingerprint, issues, pieces };
+  }
+
+  /** What a checkout records once it fetched these issues: each one as GitHub holds it, except a piece that waits to be merged, which stays as it was kept. */
+  fetchedAs(published: PublishedIssueParams[], state: PublishedStateParams | null, unmerged: string[]): PublishedStateParams {
+    const waiting = published.filter((issue) => ChangeIssuesValueObject.heldBy(issue, unmerged).length);
+    const kept = ChangeIssuesValueObject.keptPieces(state);
+    const { fingerprints } = new ChangePiecesValueObject({ files: this.files });
+
+    const issues = published.flatMap((issue) => {
+      const text = waiting.includes(issue) ? state?.issues[issue.number] : ChangeFilesValueObject.fingerprintOf(issue.body);
+
+      return text === undefined ? [] : [[issue.number, text] as const];
+    });
+
+    const pieces = published.flatMap((issue) => ChangeIssuesValueObject.heldBy(issue, Object.keys(fingerprints)).flatMap((piece) => {
+      const text = unmerged.includes(piece) ? kept?.[piece] : fingerprints[piece];
+
+      return text === undefined ? [] : [[piece, { issue: issue.number, text }] as const];
+    }));
+
     return {
       files: new ChangeFilesValueObject({ change: this.change, files: this.files }).fingerprint,
-      issues: Object.fromEntries(this.issues.map(({ body }, index) => [numbers[index]!, ChangeFilesValueObject.fingerprintOf(body)])),
+      issues: Object.fromEntries(issues),
+      pieces: Object.fromEntries(pieces),
     };
+  }
+
+  /** The ones of these pieces an issue holds: the plan's also holds the records. */
+  private static heldBy({ phase, spec }: Identity, pieces: string[]): string[] {
+    if (spec !== null) return pieces.filter((piece) => piece === spec);
+    if (phase !== null) return pieces.filter((piece) => piece === ChangePiecesValueObject.phaseNamed(phase));
+
+    return pieces.filter((piece) => !piece.startsWith(SPECS) && !ChangePiecesValueObject.isPhase(piece));
+  }
+
+  /** The fingerprint of each piece a checkout kept; undefined in a state written before they were kept. */
+  static keptPieces(state: PublishedStateParams | null): KeptPiecesParams | undefined {
+    return state?.pieces && Object.fromEntries(Object.entries(state.pieces).map(([piece, { text }]) => [piece, text]));
   }
 
   /** The same issues, with the plan's list and every link of their texts leading to the ones `holders` already hold. */
@@ -137,8 +197,11 @@ export class ChangeIssuesValueObject {
     });
   }
 
-  /** Refuses to overwrite a published issue somebody edited since this checkout last saw it. */
-  requireUnedited(published: PublishedIssueParams[], state: PublishedStateParams | null): void {
+  /**
+   * The published issues somebody edited since this checkout last saw them: the ones it changed too, which only a merge settles, and the
+   * ones to leave as GitHub holds them.
+   */
+  settle(published: PublishedIssueParams[], state: PublishedStateParams | null): { both: PublishedIssueParams[]; left: PublishedIssueParams[] } {
     // A publication cut short leaves the plan without its links, so both of its texts are this checkout's.
     const own = [...this.issues, ...this.linkedTo(published).issues];
 
@@ -146,6 +209,14 @@ export class ChangeIssuesValueObject {
       state?.issues[before.number] !== ChangeFilesValueObject.fingerprintOf(before.body)
       && !own.some((issue) => ChangeIssuesValueObject.holdsSame(issue, before) && issue.body === before.body));
 
+    const changed = this.changedHere(state);
+    const isBoth = (issue: PublishedIssueParams) => ChangeIssuesValueObject.heldBy(issue, changed).length > 0;
+
+    return { both: edited.filter(isBoth), left: edited.filter((issue) => !isBoth(issue)) };
+  }
+
+  /** Refuses to go on over these issues, which GitHub changed. */
+  requireMerged(edited: PublishedIssueParams[]): void {
     if (!edited.length) return;
 
     const numbers = edited.map(({ number }) => `#${number}`).join(", ");
@@ -155,23 +226,31 @@ export class ChangeIssuesValueObject {
     );
   }
 
+  /** The pieces this checkout changed since it last published or fetched; every one when it kept none and its files are not the ones it recorded. */
+  private changedHere(state: PublishedStateParams | null): string[] {
+    const kept = ChangeIssuesValueObject.keptPieces(state);
+    if (!kept && new ChangeFilesValueObject({ change: this.change, files: this.files }).isRecordedIn(state)) return [];
+
+    return new ChangePiecesValueObject({ files: this.files, kept }).changed;
+  }
+
   /** The published issues of the phases and the delta specs this change no longer has. */
   leftIn(published: PublishedIssueParams[]): PublishedIssueParams[] {
     return published.filter((before) => !this.issues.some((issue) => ChangeIssuesValueObject.holdsSame(issue, before)));
   }
 
-  /** True when no issue differs from what this checkout last published or fetched. */
-  isRecordedIn(published: PublishedIssueParams[], state: PublishedStateParams | null): boolean {
-    return state !== null
-      && Object.keys(state.issues).length === published.length
-      && published.every(({ number, body }) => state.issues[number] === ChangeFilesValueObject.fingerprintOf(body));
-  }
+  /** `local` with every piece only these issues changed, over what the checkout kept. */
+  mergedInto(local: ChangeFileParams[], published: PublishedIssueParams[], state: PublishedStateParams | null): MergedPiecesParams {
+    const here = new ChangePiecesValueObject({ files: local });
+    const there = new ChangePiecesValueObject({ files: this.files });
+    if (!local.length) return { files: this.files, updated: Object.keys(there.fingerprints), incoming: [] };
 
-  /** True when writing these files over `local` loses nothing this checkout wrote. */
-  canReplace(local: ChangeFileParams[], state: PublishedStateParams | null): boolean {
-    return !local.length
-      || ChangeIssuesValueObject.same(local, this.files)
-      || new ChangeFilesValueObject({ change: this.change, files: local }).isRecordedIn(state);
+    const recorded = new ChangeFilesValueObject({ change: this.change, files: local }).isRecordedIn(state) ? here.fingerprints : undefined;
+    const unedited = published.every(({ number, body }) => state?.issues[number] === ChangeFilesValueObject.fingerprintOf(body)) ? there.fingerprints : undefined;
+
+    const kept = ChangeIssuesValueObject.keptPieces(state) ?? recorded ?? unedited;
+
+    return new ChangePiecesValueObject({ files: local, kept }).mergedWith(there);
   }
 
   /** The name the change was archived under; null while it is open. */
@@ -193,6 +272,18 @@ export class ChangeIssuesValueObject {
       ...this.modules.map((module) => `${MODULE_LABEL}${module}`.slice(0, LABEL_LIMIT)),
       ...kept,
     ];
+  }
+
+  /** The labels of the issue of a phase: `closed` exactly when none of its tasks is pending, `building` only while one is, and the ones it holds. */
+  phaseLabels({ phase }: Identity, current: string[]): string[] {
+    const plan = this.files.find(({ path }) => path === PLAN);
+    const tasks = phase === null || !plan ? [] : parsePlan(plan.text).phases[phase - 1]?.tasks ?? [];
+    if (!tasks.length) return current;
+
+    const closed = tasks.every(({ done }) => done);
+    const kept = current.filter((label) => label !== CLOSED_LABEL && !(closed && label === BUILDING_LABEL));
+
+    return closed ? [...kept, CLOSED_LABEL] : kept;
   }
 
   /** The modules of the delta specs: the path of each one without its use case. */

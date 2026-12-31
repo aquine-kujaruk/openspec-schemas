@@ -138,6 +138,11 @@ export function createSteps() {
     retired[0]!.section = { file: INSTRUCTION_FILE, text };
   };
 
+  /** The report of the only item a row speaks of, or that there is none. */
+  const reportedAs = (report: string, isAbout: (item: MaintenanceReportAggregate["items"][number]) => boolean): void => {
+    expect(outcome!.items.filter(isAbout).map((item) => item.report)).toEqual(report === "not reported" ? [] : [report]);
+  };
+
   return {
     // Context
     skillsNameCommandVersion(skillsVersion: string): void {
@@ -333,11 +338,7 @@ export function createSteps() {
       expect(repository.defaultSchema).toBe(defaultAfter);
     },
     reportsRequirementAs(requirement: string, report: string): void {
-      const related = outcome!.items.filter((item) => requirement === "the key of a runbook"
-        ? item.detail.startsWith("the key ")
-        : item.requirement === requirement);
-
-      expect(related.map((item) => item.report)).toEqual(report === "not reported" ? [] : [report]);
+      reportedAs(report, (item) => requirement === "the key of a runbook" ? item.detail.startsWith("the key ") : item.requirement === requirement);
     },
     setupExitStatus(status: string): void {
       expect(outcome!.status, JSON.stringify(outcome!.items)).toBe(Number(status));
@@ -382,10 +383,7 @@ export function createSteps() {
       }
     },
     reportsDecisionModelKeyAs(report: string): void {
-      const reported = outcome!.items.filter(({ requirement, detail }) =>
-        requirement === "the key of the decision model" || detail.startsWith("the key "));
-
-      expect(reported.map((item) => item.report)).toEqual(report === "not reported" ? [] : [report]);
+      reportedAs(report, ({ requirement, detail }) => requirement === "the key of the decision model" || detail.startsWith("the key "));
     },
     findingSays(detail: string): void {
       const said = outcome!.items.find(({ requirement }) => requirement === "the key of the decision model")?.detail;
