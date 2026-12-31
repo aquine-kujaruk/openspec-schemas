@@ -125,9 +125,14 @@ export class CheckpointRecordEntity {
     return this.stands?.state === PASSED ? this.stands : undefined;
   }
 
-  /** The findings that stand in its last round, none of them once something it reads moved. */
+  /** What its last round found, none of it once something it reads moved. */
+  get findings(): CheckpointDefectParams[] {
+    return this.current ? [] : CheckpointRecordEntity.ofLastRound(this.stands);
+  }
+
+  /** The findings that stand. */
   get standing(): CheckpointDefectParams[] {
-    return this.current ? [] : CheckpointRecordEntity.ofLastRound(this.stands).filter(({ verdict }) => verdict === "stands");
+    return this.findings.filter(({ verdict }) => verdict === "stands");
   }
 
   /** The decision model has to be asked: nobody did, what it read moved, or it could not answer. */

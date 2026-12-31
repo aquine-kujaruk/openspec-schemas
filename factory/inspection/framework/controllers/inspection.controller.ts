@@ -361,7 +361,8 @@ export class InspectionController extends BaseController {
 
     return this.answered("invalid", QualityException, async () => {
       const data = await inspect.execute(order.name, { checkOnly: args.includes("--check"), proved: optionValues(args, "--proved") });
-      const json = args.includes("--json") ? [JSON.stringify(data)] : undefined;
+      // What proves each scenario and task is long and in the evidence file, so the data leaves it out.
+      const json = args.includes("--json") ? [JSON.stringify({ ...data, proof: undefined })] : undefined;
 
       if ("refused" in data) return { data, lines: json ?? this.faultLines(data.refused), failure: { kind: "invalid", message: "" } };
 

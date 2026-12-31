@@ -8,7 +8,7 @@ type ModelData = { decisionModelRequests: Int32Array };
 
 const REFUSED_KEY = "refused";
 /** With it the model says no to what a review asks of a file, so the review raises no warning; a plan is judged as with any key. */
-export const NO_WARNING_KEY = "no-warning";
+const NO_WARNING_KEY = "no-warning";
 const ASKS_FOR_A_WARNING = "Consider only the file ";
 
 /** The one question whose yes is a fault: whether a task waits for the real code of another phase. */
@@ -42,7 +42,8 @@ function serve({ decisionModelRequests: requests }: ModelData): void {
 
 /**
  * A decision model on this machine: it finds no fault in any plan, and answers 401 to the key `refused`. It serves from a thread of
- * its own, so a test that waits for the command to end still gets its answers. `environment` points the command at it.
+ * its own, so a test that waits for the command to end still gets its answers. `environment` points the command at it, and
+ * `withNoWarning` does so with the key that makes a review raise no warning.
  */
 export async function startDecisionModel() {
   const requests = new Int32Array(new SharedArrayBuffer(4));
@@ -54,6 +55,7 @@ export async function startDecisionModel() {
   return {
     endpoint,
     environment: { OPEN_CODE_API_KEY: "a-test-key", FACTORY_DECISIONS_ENDPOINT: endpoint },
+    withNoWarning: { OPEN_CODE_API_KEY: NO_WARNING_KEY, FACTORY_DECISIONS_ENDPOINT: endpoint },
     asked: () => Atomics.load(requests, 0),
     stop: async () => void (await worker.terminate()),
   };

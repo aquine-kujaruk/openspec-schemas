@@ -57,6 +57,14 @@ describe("the reading of a checkpoint", () => {
     expect(readingOf(verification, "tasks")).toMatchObject({ state: "failed", standing: 1, commit: undefined });
     expect(readingOf(verification, "audit")).toMatchObject({ state: "passed", kept: true, commit: "c01", families: [] });
   });
+
+  it("holds each finding of its last round with its verdict, and none once a commit attests it", () => {
+    const warned = foundIn(cell!, { finding: "audit-1", verdict: "not judged" });
+    const kept = answeredIn(CHANGE, "audit", [], { state: "inspecting", round: 2, findings: [{ ...warned, round: 1 }, { ...warned, finding: "audit-2", round: 2 }] });
+
+    expect(readingOf(verified({ audit: { kept } }), "audit")?.findings).toEqual([{ ...warned, finding: "audit-2", round: 2 }]);
+    expect(readingOf(verified(), "audit")?.findings).toEqual([]);
+  });
 });
 
 describe("where a finding is raised", () => {

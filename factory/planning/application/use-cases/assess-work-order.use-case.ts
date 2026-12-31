@@ -64,6 +64,7 @@ export class AssessWorkOrderUseCase {
       topology: schema.topology,
       spikes: schema.spikes,
       products: schema.products,
+      checkpointFaults: schema.checkpointFaults,
     };
 
     const judged = await this.judge(root, change, schema.validator.judgements?.(candidate) ?? []);

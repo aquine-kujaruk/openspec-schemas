@@ -49,7 +49,7 @@ export class VerificationAggregate {
       return [{
         name, kind: run.kind, state: waits ? WAITING : record.state, kept: record.current && !record.ran,
         commit: record.current ? record.attested?.commit : undefined, note, waitsFor, moved: record.moved,
-        open: this.open[name] ?? 0, standing: record.standing.length, families: "families" in run ? run.families : [], mayRun: mayRun.includes(name),
+        open: this.open[name] ?? 0, standing: record.standing.length, findings: record.findings, families: "families" in run ? run.families : [], mayRun: mayRun.includes(name),
       }];
     });
   }

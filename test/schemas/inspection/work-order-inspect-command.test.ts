@@ -32,9 +32,10 @@ it("exits 0 once every checkpoint is attested, and attests each with a commit of
 it("gives the same verdict as JSON, and with --check writes nothing", () => {
   const before = project.commits();
   const { status, output } = project.inspect("--check", "--json");
-  const { change, verdict, checkpoints } = JSON.parse(output);
+  const { change, verdict, checkpoints, ...rest } = JSON.parse(output);
 
   expect(status, output).toBe(0);
+  expect(rest).toEqual({ raised: [] });
   expect({ change, verdict }).toEqual({ change: "check-order", verdict: "verified" });
   expect(new Set(checkpoints.map(({ state }: { state: string }) => state))).toEqual(new Set(["passed"]));
   expect(project.commits()).toBe(before);

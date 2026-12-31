@@ -2,6 +2,49 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Verification runs in stages
+
+A change is now verified by its checkpoints. Each one proves one thing, waits for others and is attested on its own, by a commit that holds no file. After a repair, only the checkpoints that read what you repaired run again. [How a change is verified](flow.md#how-a-change-is-verified) lists them.
+
+The `verify` skill starts a saved workflow, `factory-verify`. It gives each family of fault to a finder of its own, has another agent try to refute each finding, and walks the procedures of the plan on the real app. Nobody records the result of a walk by hand any more.
+
+| Command | What it does |
+| --- | --- |
+| `factory work-order inspect <change> [--check] [--json]` | runs the checkpoints a command can run and says whether the change is verified. `--check` runs nothing and writes nothing |
+| `factory checkpoint brief <change> <checkpoint> [--family <family>] [--part <number>] [--json]` | gives an inspector the questions of one family that have no answer yet |
+| `factory checkpoint answer <change> <checkpoint> --from <file>` | takes what an inspector hands in, as JSON; `--from -` reads the standard input |
+| `factory line audit --changed` | reviews against the rubric only the files the branch changed |
+| `factory feedback manage <change> take … --phase <n> --finding <finding>@<file>` | makes each finding a task of the phase that owns its file, and leaves ticked the tasks that were done |
+
+`work-order inspect` exits with status 0 only when the change is verified, 1 when it is not, and 2 when it could not judge it, because the change is missing or a checkpoint is badly declared.
+
+This breaks a project until setup writes the new workflow and its agent types. Do this once:
+
+1. Run `pnpm exec factory equipment inspect --fix` and commit what it writes. It reports as `missing` the workflow `factory-verify` and the agent types `factory-finder`, `factory-refuter` and `factory-walker`.
+2. In each open change, delete the line `x-verified` from its `.openspec.yaml` and verify the change again. Validation reports it until then (`verdict-left-the-change`). A verdict is no longer written in the change: the commits hold it.
+3. Remove `--procedure` from every script that calls `work-order inspect`. The option is gone, and the command exits with status 2 when it gets it. A walk is answered step by step with `checkpoint answer <change> walk --from <file>`.
+4. Give every checkout and cloud environment that verifies the key `OPEN_CODE_API_KEY`. The review of the rubric is now the checkpoint `audit`: without the key it fails, and the change is not verified. A warning of that review now counts too, unless another agent refutes it.
+5. Merge the branch of a change with its commits intact. A squash or a rebase removes the commits that attest its checkpoints, and they all run again.
+
+You may add checkpoints of your own, each with a command that passes when it exits with status 0:
+
+```ts
+verification: {
+  checkpoints: [
+    {
+      name: 'scan',
+      run: 'pnpm exec sonar-scanner -Dsonar.qualitygate.wait=true',
+      reads: ['code'],
+      waitsFor: ['certificates'],
+      keys: ['SONAR_TOKEN'],
+      minutes: 15,
+    },
+  ],
+},
+```
+
+It goes in `factory.config.ts`, which is yours: no agent writes it. When a checkpoint is badly declared, `equipment inspect` reports it as `missing`, validation reports the change as not ready (`checkpoint-is-well-declared`) and `work-order inspect` exits with status 2. The three say what is wrong and what to write, and `--fix` leaves it as it is.
+
 ## A test in an ignored path opens to a started change
 
 In a product with module packages, the write guard refused every test outside the declared kinds, even one in a path the product lists under `ignore` in `factory.config.ts`. It now lets an agent write that test, and what supports it, while a change is in implementation: any change, or one of that product when the project declares its products. With no change started it refuses it and sends the agent to the `plan` phase.

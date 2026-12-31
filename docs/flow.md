@@ -6,9 +6,9 @@ A change goes through five skills, each calling the command:
 | --- | --- | --- |
 | `plan` | Picks the schema the intention calls for, opens a change with it, writes its plan and delta specs while asking the person, ends with the person's approval and hands the change to the implementation | `factory process list`, `factory work-order validate <change>`, `factory work-order dispatch <change>` |
 | `implement` | Starts the saved workflow `factory-implement`: a builder and a checkout for each pending phase, at once the ones that may be built now, each closed by a commit that says what passed and merged as it is, then verifies the change | `factory stage open <change>`, `factory stage brief <change> <phase>`, `factory module check <module> --workstream <workstream>`, `factory stage merge <change> <phase>`, `factory stage drop <change>` |
-| `verify` | Reads what the closing commits attest, runs only what none does or what changed since, and writes the evidence | `factory work-order inspect <change>` |
-| `archive` | Consolidates the change's specs, decisions and procedures and archives it | `factory work-order standardize [change]` |
-| `feedback` | Takes a correction back into the change it is about | `factory feedback manage <change>` |
+| `verify` | Proves again what a merge left stale and starts the saved workflow `factory-verify`, which inspects the change checkpoint by checkpoint and returns the verdict. A commit with no file attests each checkpoint that passes, and only what changed since is asked again | `factory stage certify <change>`, `factory work-order inspect <change>`, `factory checkpoint brief <change> <checkpoint>`, `factory checkpoint answer <change> <checkpoint>` |
+| `archive` | Reads each checkpoint from the commit that attests it and, while they all hold, consolidates the change's specs, decisions and procedures and archives it. It runs no checkpoint | `factory work-order standardize [change]` |
+| `feedback` | Takes a correction back into the change it is about. Each finding of verification becomes a task of the phase that owns its file, and only that phase and the ones that wait for it reopen | `factory feedback manage <change>` |
 
 The signatures the phases of a change read of each other are its phase 0: one builder writes them and they are merged before any other phase opens. The builders start every short, rule-fixed file (schemas, entities, value objects, exception families, repository interfaces, adapter interfaces, in-memory repositories and the shared bases) from a scaffold kept in the `## scaffolds` section of its layer's examples, rendered with `pnpm dlx ejs@7.0.2`; the first render on a machine needs the network.
 
@@ -36,6 +36,8 @@ Validation holds this form, and a plan that breaks it is not ready. These rules 
 | `drawing-draws-the-route` | a wait the drawing of the plan lacks, or a solid arrow no wait backs, in a plan whose phases name workstreams |
 | `seam-arrow-is-linked` | a dotted arrow to a phase whose text links nothing of the other |
 | `stage-state-left-the-change` | `x-stage` in the metadata of a change |
+| `verdict-left-the-change` | `x-verified` in the metadata of a change: remove the line and verify the change again |
+| `checkpoint-is-well-declared` | a checkpoint the project declares badly in `factory.config.ts`, which only the person corrects |
 | `link-leads-somewhere` | a link, in the plan or a delta spec, to a file or a heading that does not exist |
 | `screen-is-pictured` | a screen the person did not decline that embeds no picture the change holds |
 | `tags-are-hidden` | a tag in sight, in the plan or in a delta spec, except the one above a removed requirement, which stays in a code span. Only in a plan created from 2026-12-28 on |
@@ -49,7 +51,7 @@ Two things stay out of reach. The model cannot tell whether a whole phase reads 
 
 Some judgements are closed questions: whether a task is one step, whether the basis of an agent's decision holds, whether a file breaks a row of the rubric. The factory asks them to a decision model, Jev on OpenCode Go. Its key is `OPEN_CODE_API_KEY`, read from the environment or from the project's `.env`, which git ignores. A project changes any of this under `review` in `factory.config.ts`: `review.keyVariable`, `review.model` and `review.endpoint`, the address, which has to speak the same request.
 
-A judgement that was not made never passes. When the key is not set or is refused, the allowance is used up or no answer comes, validation prints `not ready` with one finding, `decision-model-answers`, that names the cause and counts the judgements left. Verification prints `not verified` for a product whose schema has a rubric. The limits are measured with this model: a file breaks a row of the rubric from 0.53 (`review.threshold`), and the basis of an agent's decision holds from 70 %. The answers a change already keeps are read without the model, and a plan with nothing to judge does not need it.
+A judgement that was not made never passes. When the key is not set or is refused, the allowance is used up or no answer comes, validation prints `not ready` with one finding, `decision-model-answers`, that names the cause and counts the judgements left. Verification fails the checkpoint `audit`, and so the change, for a product whose schema has a rubric. The limits are measured with this model: a file breaks a row of the rubric from 0.53 (`review.threshold`), and the basis of an agent's decision holds from 70 %. The answers a change already keeps are read without the model, and a plan with nothing to judge does not need it.
 
 `factory equipment inspect` reports a checkout that cannot reach the key, and with `--fix` brings the `.env` of the original checkout into a worktree that has none. A cloud environment has no such file: the person adds the variable to that environment.
 
@@ -150,6 +152,55 @@ export default {
 With no model named, a builder runs on the model of the session. Whoever orders a build may name others for that build alone, which win: `factory work-order dispatch <change> --models default=sonnet,api/app-domain=opus,3=haiku`. A command runner receives them in place of `{models}`.
 
 In a session with no workflow tool, the skill runs the same round by hand, with the same commands and the same builders.
+
+## How a change is verified
+
+A change is verified when all its checkpoints hold. A checkpoint holds while a commit attests that it passed and nothing it reads changed since. The package ships seven:
+
+| Checkpoint | What it proves | Waits for | Who answers it |
+| --- | --- | --- | --- |
+| `certificates` | what each phase built still passes its rules and tests, and so does the whole product | nothing | the command |
+| `tasks` | each ticked task changed what it names | nothing | the command |
+| `scenarios` | each scenario has a test that passes | `certificates` | the command |
+| `tests-prove-plan` | those tests would fail if the code were wrong | `scenarios` | finders |
+| `code-follows-plan` | the code does what the plan and the specs say, in the cases no test tries too | `certificates` | finders |
+| `walk` | the procedures of the plan reach their results on the real app | `certificates` | one walker |
+| `audit` | the files the change touched break no row of the rubric | `certificates` | the decision model |
+
+The workflow `factory-verify` runs them in this order:
+
+1. It asks `factory work-order inspect` for the verdict. The command runs what a command can run and says which checkpoints may be inspected now.
+2. It starts one finder per family of fault, all at once. A family is a kind of defect, such as two actions at the same time or a test that proves nothing. The command cuts it into questions, one per file, scenario or step, and takes an answer only when it names the line that was read.
+3. It asks a family again while its last pass found something new, four passes at most.
+4. It gives each finding, and each warning of `audit`, to another agent that tries to refute it. A finding stands unless it is not reproduced, the plan says otherwise or it repeats another.
+5. It asks for the verdict again, goes on with what may run then, and returns the last one.
+
+A finding that stands is raised as feedback on the phase that owns its file. After the repair, only the checkpoints that read that file are asked again, and only about what changed and what was found. When a round moves nothing, the workflow stops and says what stayed open. The answers are kept in the checkout, so starting it again goes on from there.
+
+`factory work-order inspect` exits with status 0 when the change is verified, 1 when it is not and 2 when it could not judge it. `implement.models` also takes `finder`, `refuter` and `walker`.
+
+### Checkpoints of your own
+
+A project adds its own under `verification.checkpoints` in `factory.config.ts`. In a project with several products, one product may declare its own in its entry, and its command runs in the folder of that product.
+
+```ts
+export default {
+  verification: {
+    checkpoints: [{ name: "scan", run: "pnpm exec sonar-scanner", reads: ["code"], keys: ["SONAR_TOKEN"] }],
+  },
+};
+```
+
+| Field | What it says | When it is left out |
+| --- | --- | --- |
+| `name` | its name, in lower-case words joined by dashes, which no other checkpoint has | it is required |
+| `run` | the command. It passes with status 0, and otherwise fails with the end of its output | it is required |
+| `reads` | what makes it run again when it changes: any of `certificates`, `specs`, `plan`, `procedures`, `tests`, `code`, `changes`, `rubric` and `product` | `product`, every file of the products |
+| `waitsFor` | the checkpoints that have to hold before it runs | `certificates` |
+| `keys` | the variables of the environment it needs. When one is missing it fails, naming it, and does not start | none |
+| `minutes` | how long it may take before it is stopped and fails | 15 |
+
+It counts for the verdict like any other. One badly declared stops validation and verification until you correct it.
 
 ## Runs at the same time
 

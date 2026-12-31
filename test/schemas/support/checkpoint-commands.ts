@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { expect } from "vitest";
 import { FactoryStateAdapter } from "../../../factory/shared/infrastructure/adapters/factory-state.adapter.ts";
 import { PACKAGE_ROOT, ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
-import { NO_WARNING_KEY, startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
-import { CHANGE, payInvoice } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
+import { startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
+import { CHANGE } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
 import { addTwoModules } from "../../../factory/shared/test/integration/module-packages.fixture.ts";
 import { certifiableProject, ENTITY, INVOICE_TEST, testOf } from "./certify-commands.ts";
 import { commitAll, startHere } from "./factory-fixtures.ts";
@@ -63,11 +63,11 @@ export const clear = ({ cell, files: [file] }: Cell) => ({ cell, answer: "clear"
 /** What `work-order inspect` says of the change, with the state of each checkpoint by its name. */
 export function verdictOf(run: (...args: string[]) => { output: string }) {
   const { output } = run("work-order", "inspect", NAME, "--json");
-  const { checkpoints, raised, proof } = JSON.parse(output) as {
-    checkpoints: { name: string; state: string }[]; raised: { names: string }[]; proof: { scenarios: { spec: string }[] };
+  const { checkpoints, raised, evidence } = JSON.parse(output) as {
+    checkpoints: { name: string; state: string }[]; raised: { names: string }[]; evidence: string;
   };
 
-  return { states: Object.fromEntries(checkpoints.map(({ name, state }) => [name, state])), raised: raised.map(({ names }) => names), proof, output };
+  return { states: Object.fromEntries(checkpoints.map(({ name, state }) => [name, state])), raised: raised.map(({ names }) => names), evidence, output };
 }
 
 /** Commits what a folder holds on `main` and leaves it on a branch of its own, where what comes next is what the change did. */
@@ -99,11 +99,12 @@ export function writePaidInvoice({ root, write }: { root: string; write(path: st
 export async function verifiableProject() {
   const decisionModel = await startDecisionModel();
   const project = certifiableProject();
-  const environment = { ...process.env, ...decisionModel.environment, OPEN_CODE_API_KEY: NO_WARNING_KEY };
+  const environment = { ...process.env, ...decisionModel.withNoWarning };
   const run = (...args: string[]) => new ProcessAdapter().self(project.root, args, environment);
 
+  const written = project.read(`${CHANGE}specs/billing/pay-invoice/spec.md`);
   rmSync(join(project.root, CHANGE, "specs"), { recursive: true });
-  project.write(SPEC, payInvoice("Pay an invoice, so that whoever owes it can settle it from the command line."));
+  project.write(SPEC, written.replace("\nPay an invoice.\n", "\nPay an invoice, so that whoever owes it can settle it from the command line.\n"));
   project.git("branch", "--move", "main");
   project.git("checkout", "--quiet", "-b", NAME);
 

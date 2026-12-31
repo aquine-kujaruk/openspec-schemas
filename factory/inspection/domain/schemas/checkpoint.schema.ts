@@ -116,6 +116,8 @@ const CheckpointReadingSchema = z.object({
   moved: z.array(ReadingNameSchema),
   open: z.number(),
   standing: z.number(),
+  /** What its last round found and still speaks of what it reads, each with its verdict. */
+  findings: z.array(CheckpointDefectSchema),
   families: z.array(z.string()),
   mayRun: z.boolean(),
 });
