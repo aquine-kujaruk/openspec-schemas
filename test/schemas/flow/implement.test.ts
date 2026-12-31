@@ -457,6 +457,7 @@ describe("Rule: Verification is run by a saved workflow of the package", () => {
 
   it("a step nobody could try stays open, and is neither clear nor refuted", () => {
     expect(read("schemas/shared/builders/walker.md")).toContain("hand in nothing for it, neither `clear` nor a finding");
+    expect(read("schemas/shared/builders/walker.md")).toContain("serve on that data and on no other");
     expect(read("schemas/shared/builders/refuter.md")).toContain("nobody has seen that step work, so that finding stands");
     expect(skill).toContain("a step nobody tried stays open, and never counts as clear");
   });

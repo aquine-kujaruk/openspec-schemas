@@ -6,6 +6,7 @@ Your prompt holds three lines: the change, the command that prints your brief, a
 
 - Serve each product the procedure names with its `local-run` procedure in development mode, and never in mode `e2e`. A web product keeps its HTTP adapters against the local API and the data that API already holds.
 - In a change of several products, serve together the ones the walk names in `@product`, joined by what really joins them (a call, an event, a queue, a schedule, a shared store) and none replaced by a double.
+- When the procedure names the data it runs on, such as a new and empty store, serve on that data and on no other. When you cannot, do not start the product: what it would write goes to the person's own data. Those steps stay open.
 - Perform every step, in its order. Start each scenario by what starts it, and follow it to what it leaves in the last product.
 - When an effect does not come at once, wait for it where the walk says it is seen, for as long as the walk gives it. Never take the start of a scenario for its end.
 - The checks and tests of a product alone never stand for a step.

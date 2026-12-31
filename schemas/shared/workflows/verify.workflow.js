@@ -30,7 +30,9 @@ const VERDICT = record({
   refused: list(record({ checkpoint: text, fault: text, repair: text })),
 }, [])
 const FAMILIES = record({ families: list(record({ family: text, open: number, parts: list(number) })), refused: text }, [])
-const TAKEN = record({ taken: number, open: number, blocked: text }, ['taken', 'open'])
+const TAKEN = record({ taken: number, open: number })
+// A walker also says what kept it from trying a step.
+const WALKED = record({ ...TAKEN.properties, blocked: text }, TAKEN.required)
 
 const { change } = args
 
@@ -58,7 +60,7 @@ const closed = new Set()
 const leftIn = ({ checkpoints }) => checkpoints
   .filter(({ name, state, mayRun, open, findings }) => mayRun && !(state === 'failed' && closed.has(name)) && (open > 0 || unjudged({ findings }).length > 0))
 
-// What kept an inspector from looking at its cells, which stay open.
+// What kept the walker from trying its steps, which stay open.
 const blocked = new Set()
 
 /** One family until the command shows no open cell, or until an ask hands in nothing. */
@@ -72,7 +74,7 @@ const askFamily = async (checkpoint, { family, open, parts }) => {
     const asked = walks ? left.parts.slice(0, 1) : left.parts
     const handed = await parallel(asked.map((part) => () => agent(
       told(name, `--family ${family} --part ${part}`),
-      { agentType: walks ? 'factory-walker' : 'factory-finder', schema: TAKEN, phase: title, label: `${name}: ${family} ${part}` },
+      { agentType: walks ? 'factory-walker' : 'factory-finder', schema: walks ? WALKED : TAKEN, phase: title, label: `${name}: ${family} ${part}` },
     )))
     for (const answer of handed) if (answer?.blocked) blocked.add(answer.blocked)
     if (!handed.some((answer) => answer?.taken > 0)) return
