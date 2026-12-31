@@ -260,11 +260,11 @@ export function parseHandedIn(text: string): HandedInParams {
 
   const handed: Record<"answers" | "findings" | "verdicts", object[]> = { answers: [], findings: [], verdicts: [] };
 
-  for (const { file, line: written, place, quote, ...entry } of entriesOf(text)) {
+  for (const { file, line: written, place, quote, answer, ...entry } of entriesOf(text)) {
     const line = written === undefined ? undefined : Number(written);
 
     if (entry.finding !== undefined) handed.verdicts.push(entry);
-    else if (entry.answer !== undefined) handed.answers.push({ ...entry, seen: file && line !== undefined ? { file, line } : undefined });
+    else if (answer !== undefined && answer !== "finding") handed.answers.push({ ...entry, answer, seen: file && line !== undefined ? { file, line } : undefined });
     else handed.findings.push({ ...entry, file, line, expected: place && quote ? { path: place, quote } : undefined });
   }
 

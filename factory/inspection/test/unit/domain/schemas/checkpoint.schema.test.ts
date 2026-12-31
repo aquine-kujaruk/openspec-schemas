@@ -37,6 +37,10 @@ describe("parseHandedIn", () => {
     expect(parseHandedIn(JSON.stringify({ answers: [CLEAR] }))).toEqual({ answers: [CLEAR] });
   });
 
+  it("takes as a finding the entry that answers `finding`", () => {
+    expect(parseHandedIn("cell: walk > first\nanswer: finding\nobserved: it is lost")).toEqual({ answers: [], verdicts: [], findings: [{ cell: "walk > first", observed: "it is lost" }] });
+  });
+
   it("leaves out what an answer saw when it names no line, so that it is refused for it", () => {
     expect(parseHandedIn("cell: walk > first\nanswer: clear\nfile: src/pay.ts").answers).toEqual([{ cell: "walk > first", answer: "clear" }]);
   });
