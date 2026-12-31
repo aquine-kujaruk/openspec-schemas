@@ -81,14 +81,20 @@ export function createSteps() {
     standingRuleGives(rule: string): void {
       determinateRule = rule === "one specified outcome";
     },
+    feedbackNeedsDecisions(open: string): void {
+      decisions = Number(open);
+    },
+    changeOfFivePhases(): void {
+      throw new Error('PENDING: changeOfFivePhases')
+    },
     phasesDoneBefore(doneBefore: string): void {
       done = doneBefore === "none" ? [] : doneBefore.split(", ").map(Number);
     },
     feedbackNamesPhase(phase: string): void {
       named = Number(phase);
     },
-    feedbackNeedsDecisions(open: string): void {
-      decisions = Number(open);
+    everyTaskTicked(): void {
+      throw new Error('PENDING: everyTaskTicked')
     },
 
     // Action
@@ -118,6 +124,12 @@ export function createSteps() {
     takeReviewerFinding(): void {
       action = PlanTextEntity.repairAction(approvedScope, determinateRule);
     },
+    takeInFeedbackAbout(source: string): void {
+      throw new Error('PENDING: takeInFeedbackAbout')
+    },
+    takeInFindingsOnPhaseTwo(findings: string): void {
+      throw new Error('PENDING: takeInFindingsOnPhaseTwo')
+    },
 
     // Outcome
     activeChangesAfter(activeAfter: string): void {
@@ -129,16 +141,22 @@ export function createSteps() {
     reviewerFindingAction(next: string): void {
       expect(action).toBe(next);
     },
-    async phasesDoneAfter(doneAfter: string): Promise<void> {
-      const still = completedPhases(await repository.readPlan(about));
-      expect(still.join(", ") || "none").toBe(doneAfter);
-    },
     async planListsOpenQuestions(change: string, open: string): Promise<void> {
       await sectionHolds(change, "Open questions", open);
     },
     async validationReportsChange(readiness: string): Promise<void> {
       const verdict = await validate.execute(about);
       expect(verdict.ready ? "ready" : "not ready", JSON.stringify(verdict)).toBe(readiness);
+    },
+    async phasesDoneAfter(doneAfter: string): Promise<void> {
+      const still = completedPhases(await repository.readPlan(about));
+      expect(still.join(", ") || "none").toBe(doneAfter);
+    },
+    phaseTwoHoldsNewTasks(added: string): void {
+      throw new Error('PENDING: phaseTwoHoldsNewTasks')
+    },
+    phaseFourUnchecked(unchecked: string): void {
+      throw new Error('PENDING: phaseFourUnchecked')
     },
   };
 }

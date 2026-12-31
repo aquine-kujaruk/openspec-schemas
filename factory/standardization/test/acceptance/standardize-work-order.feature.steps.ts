@@ -215,10 +215,6 @@ export function createSteps() {
 
   return {
     // Context
-    activeChangeEvidence(change: string, verdict: string): void {
-      expect(["verified", "not verified", "absent", "verified before the code changed"]).toContain(verdict);
-      planned(change, verdict as Verdict);
-    },
     consolidatedDecisionsBefore(before: string): void {
       for (const slug of withoutNone(before)) standing.set(slug, ORIGIN);
     },
@@ -343,6 +339,9 @@ export function createSteps() {
       expect(operation).toBe("adds");
       this.verifiedChangeLivingInAdds(change, place, kind);
     },
+    activeChangeCheckpoints(change: string, checkpoints: string): void {
+      throw new Error('PENDING: activeChangeCheckpoints')
+    },
 
     // Action
     async archiveChange(change: string, date: string): Promise<void> {
@@ -355,12 +354,6 @@ export function createSteps() {
     },
 
     // Outcome
-    async changePlace(change: string, place: string): Promise<void> {
-      const row = report.find((entry) => entry.change === change);
-      expect(row?.place, row?.reason).toBe(place);
-      expect((await repository.listOrders()).some((order) => order.name === change)).toBe(place === "still active");
-      if (place === "archived") expect(repository.readClosedPlan(row!.archivedAs!)).toBeDefined();
-    },
     async consolidatedDecisionsAfter(after: string): Promise<void> {
       const { standing: { decisions } } = await repository.listStanding();
       expect([...decisions.keys()].sort().join(", ") || "none", report.map((entry) => entry.reason).join("\n")).toBe(after);
@@ -393,6 +386,12 @@ export function createSteps() {
       const row = report.find((entry) => entry.change === change);
       const text = blockAt(repository.readClosedPlan(row!.archivedAs!) ?? "", "Decision", slug);
       expect(text.match(/^- Alternative /gm) ?? []).toHaveLength(Number(archivedAlternatives));
+    },
+    async changePlace(change: string, place: string): Promise<void> {
+      const row = report.find((entry) => entry.change === change);
+      expect(row?.place, row?.reason).toBe(place);
+      expect((await repository.listOrders()).some((order) => order.name === change)).toBe(place === "still active");
+      if (place === "archived") expect(repository.readClosedPlan(row!.archivedAs!)).toBeDefined();
     },
     feedbackNamesBlock(slug: string): void {
       expect(repository.recordedFindings).toMatchObject([{ name: last, block: slug }]);
@@ -472,6 +471,9 @@ export function createSteps() {
     },
     tagLineHolds(origin: string): void {
       expect(tagLine).toMatch(new RegExp(`(?:^|\\. )<!-- @origin:${origin}[^>]* -->$`));
+    },
+    recordsKept(records: string): void {
+      throw new Error('PENDING: recordsKept')
     },
   };
 }

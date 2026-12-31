@@ -422,6 +422,9 @@ export function createSteps() {
       branchesBefore = [...repository.branches.keys()];
       heldOfBuild = true;
     },
+    projectWhereState(state: string): void {
+      throw new Error('PENDING: projectWhereState')
+    },
 
     // Action
     async runSetupWithRepair(): Promise<void> {
