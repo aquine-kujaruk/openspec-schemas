@@ -9,10 +9,10 @@ import { createRequire } from "node:module";
 import { ChangeContentsValueObject } from "../../domain/value-objects/change-contents.value-object.ts";
 import { tmpdir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { parse, parseDocument } from "yaml";
+import { parse } from "yaml";
 
 import {
-  CHANGES, PLAN_FILES, VERIFIED_KEY, PublishedStateResponseSchema, type ChangeFileResponse, type PublishedStateResponse, ChangeDeclarationsResponseSchema, ChangeMetadataResponseSchema, StartedPhaseResponseSchema, type StartedPhaseResponse, FeedbackResponseSchema, WorkOrderRecordSchema, type ArtifactReference, type ChangeParams,
+  CHANGES, PLAN_FILES, PublishedStateResponseSchema, type ChangeFileResponse, type PublishedStateResponse, ChangeDeclarationsResponseSchema, ChangeMetadataResponseSchema, StartedPhaseResponseSchema, type StartedPhaseResponse, FeedbackResponseSchema, WorkOrderRecordSchema, type ArtifactReference, type ChangeParams,
   type OpenSpecAdapterInterface, type RaisedResponse, type StartedChangeResponse, type WorkOrderRecordParams,
 } from "../adapter-interfaces/openspec.adapter-interface.ts";
 
@@ -111,24 +111,6 @@ export class OpenSpecAdapter implements OpenSpecAdapterInterface {
     } catch (cause) {
       throw new ValidationException(what, cause);
     }
-  }
-
-  readVerification(root: string, name: string): string | undefined {
-    const yaml = this.readArtifact({ root, path: join(CHANGES, name, ".openspec.yaml") });
-
-    return this.changeMetadata(yaml, name)[VERIFIED_KEY];
-  }
-
-  writeVerification(root: string, name: string, digest: string | undefined): void {
-    this.updateArtifact({ root, path: join(CHANGES, name, ".openspec.yaml") }, (yaml) => {
-      if (digest === undefined && yaml === undefined) return null;
-      const document = parseDocument(yaml ?? "{}");
-
-      if (digest === undefined) document.delete(VERIFIED_KEY);
-      else document.set(VERIFIED_KEY, digest);
-
-      return document.toString();
-    });
   }
 
   listStarted(root: string): StartedChangeResponse[] {
