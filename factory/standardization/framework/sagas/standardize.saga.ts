@@ -10,8 +10,6 @@ type Closed = { change: string; place: "archived" | "still active"; archivedAs?:
 type StandardizationOperations = {
   standardize: StandardizeWorkOrderUseCase;
   listOrders(): Promise<ClosingOrder[]>;
-  readCertificate(name: string): Promise<{ verdict: string; digest: string } | null>;
-  currentDigest(name: string): Promise<string>;
   validate(name: string): Promise<ArchiveFinding[]>;
   raise(name: string, block: string, message: string): Promise<void>;
   /** Archives the change in GitHub and gives its issues, the plan's first, and the plan's address; null when it lives in the folder. */
@@ -33,11 +31,7 @@ const closingLine = (issues: number[]): string => issues.map((issue, index) => `
 const standardize = setup({
   types: {} as { input: Input; context: Context; output: Closed },
   actors: {
-    inspect: fromPromise(async ({ input }: { input: Input }) => {
-      const { name } = input.order;
-
-      return input.standardize.certificateHold(await input.readCertificate(name), () => input.currentDigest(name));
-    }),
+    inspect: fromPromise(({ input }: { input: Input }) => input.standardize.certificateHold(input.order.name)),
     validate: fromPromise(async ({ input }: { input: Input }) => {
       const { name } = input.order;
       const findings = await input.validate(name);
@@ -55,6 +49,7 @@ const standardize = setup({
     archive: fromPromise(({ input }: { input: Input }) => input.archive(input.order.name, input.origin)),
     stamp: fromPromise(({ input }: { input: Context }) => input.standardize.stampRequirements(input.deltas, originOf(input))),
     remove: fromPromise(({ input }: { input: Context }) => input.removeArchived(input.origin)),
+    drop: fromPromise(({ input }: { input: Input }) => input.standardize.dropRecords(input.order.name)),
     undo: fromPromise(({ input }: { input: Context }) => input.standardize.undo(input.edits)),
   },
 }).createMachine({
@@ -128,11 +123,13 @@ const standardize = setup({
         src: "stamp",
         onDone: [
           { guard: ({ context }) => context.publication !== null, target: "removing" },
-          { target: "done" },
+          { target: "dropping" },
         ],
       },
     },
-    removing: { invoke: { ...sagaStep(), src: "remove", onDone: "done" } },
+    removing: { invoke: { ...sagaStep(), src: "remove", onDone: "dropping" } },
+    // The change is archived: records left in the checkout undo nothing, and nobody reads them again.
+    dropping: { invoke: { src: "drop", input: ({ context }) => context, onDone: "done", onError: "done" } },
     compensating: {
       invoke: {
         src: "undo",

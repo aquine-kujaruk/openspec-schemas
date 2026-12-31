@@ -6,7 +6,7 @@ import { CheckpointRecordSchema } from "../../domain/schemas/checkpoint.schema.t
 export const CheckpointRecordResponseSchema = CheckpointRecordSchema;
 export type CheckpointRecordResponse = z.infer<typeof CheckpointRecordResponseSchema>;
 
-/** What a change and its products say, loaded once from the plan, the delta specs, the configuration and the schemas. */
+/** What a change and its products say, loaded once from the plan, the delta specs, the configuration and the schemas. Every path and pattern starts at the root of the project. */
 export type CheckpointProjectResponse = {
   shipped: CheckpointDeclaration[];
   declared: DeclaredCheckpointParams[];

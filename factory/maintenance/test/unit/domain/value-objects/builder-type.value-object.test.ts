@@ -30,6 +30,27 @@ describe("the builders of a project", () => {
     expect(fileOf("step")).toContain("\ntools: Bash\n");
   });
 
+  it.each(["finder", "refuter"])("give the %s no tool that writes a file and none of a connector", (kind) => {
+    const [front] = fileOf(kind).split("\n---\n");
+
+    expect(front!.split("\n").slice(3)).toEqual(["tools: Read, Glob, Grep, Bash", "disallowedTools: mcp__*", "omitClaudeMd: true"]);
+    expect(front).toContain("Started by the workflow factory-verify.");
+  });
+
+  it("leave the walker every tool of the session, those of the connected servers too", () => {
+    const [front] = fileOf("walker").split("\n---\n");
+
+    expect(front!.split("\n").slice(3)).toEqual(["omitClaudeMd: true"]);
+    expect(front).toContain("Started by the workflow factory-verify.");
+  });
+
+  it("are the three of verification too, when the package carries their texts", () => {
+    const texts = { finder: "Look.", refuter: "Judge.", walker: "Walk." };
+
+    expect(BuilderTypeValueObject.allOf(texts, { declared: false, products: [] }).map(({ name }) => name))
+      .toEqual(["factory-finder", "factory-refuter", "factory-walker"]);
+  });
+
   it("say the product they build and its folder before their text", () => {
     expect(fileOf("app-domain", { product: { name: "api", root: "apps/api" } })).toMatch(/---\n\nYou build the product `api`, in the folder `apps\/api` of the checkout\.\n\nIts text\.\n$/);
   });

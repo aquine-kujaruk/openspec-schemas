@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anchorOf, deltaRequirementsOf, isRequirementTagLine, parsePlan, tagsOf, withTagsShown } from "../../../../domain/schemas/plan-document.schema.ts";
+import { anchorOf, deltaRequirementsOf, isRequirementTagLine, parsePlan, stepsOf, tagsOf, withTagsShown } from "../../../../domain/schemas/plan-document.schema.ts";
 import { indexStanding } from "../../../../domain/schemas/standing-record.schema.ts";
 
 const LINKED = "[@origin:2026-12-08-add-orders](https://example.test/issues/46)";
@@ -169,6 +169,22 @@ describe("a block written inside a phase", () => {
     expect(parsePlan("# A\n\nWhat.\n\n## Architecture decisions\n\n### Decision: a · A\n\nHow.\n").opening).not.toContain("How.");
     expect(plan.phases[0]!.text).toMatch(/^\nWhy it is counted in cents\.[\s\S]*as approved\.\n\n$/);
     expect(plan.phases[1]!.text.trim()).toBe("- [ ] modules: join them");
+  });
+});
+
+describe("the steps of a procedure", () => {
+  const WALK = [
+    "#### Procedure: pay · Paying", "**Requires**", "1. A card.", "**Steps**", "1. Open it.", "```bash\n2. not a step\n```", "2. Pay.", "   It is long.",
+    "**Verification**", "1. It is paid.", "#### Procedure: refund · Refunding", "**Steps** 1. Refund.",
+  ].join("\n");
+
+  it("are the numbered items of its steps, each with its line in the plan", () => {
+    expect(stepsOf(WALK, "pay")).toEqual([{ text: "Open it.", line: 5 }, { text: "Pay.", line: 9 }]);
+    expect(stepsOf(WALK, "refund")).toEqual([{ text: "Refund.", line: 14 }]);
+  });
+
+  it("are none for a procedure the plan does not hold", () => {
+    expect(stepsOf(WALK, "deploy")).toEqual([]);
   });
 });
 

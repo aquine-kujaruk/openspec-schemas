@@ -10,6 +10,7 @@ import {
   type ClosingOrderFixture,
 } from "./repositories/in-memory-standardization.repository.ts";
 
+import { namesIn } from "./archived-changes.fixture.ts";
 import { InMemoryArchiveRepository } from "./repositories/in-memory-archive.repository.ts";
 
 const ORIGIN = "2026-11-01-add-money";
@@ -17,11 +18,21 @@ const MONEY = "2026-11-20-add-money";
 const SPEC = "orders/list-orders";
 const SPIKE = "spikes/orders.html";
 const DECISION_TAGS = ["@applies:domain", "@enforced:review"];
-type Verdict = "verified" | "not verified" | "absent" | "verified before the code changed";
+const CHECKPOINTS = ["certificates", "tasks", "scenarios", "tests-prove-plan", "code-follows-plan", "walk", "audit"];
+
+/** The checkpoints that do not hold, and what the checkout keeps, by how a row tells them. */
+const TOLD: Record<string, { lacking: string[]; records: string[] }> = {
+  "all passed on the files as they are": { lacking: [], records: CHECKPOINTS },
+  "all passed, and a source file changed since": { lacking: ["certificates", "code-follows-plan", "walk", "audit"], records: CHECKPOINTS },
+  "one failed": { lacking: ["code-follows-plan"], records: CHECKPOINTS },
+  "attested by no commit": { lacking: CHECKPOINTS, records: [] },
+};
+
 type Decision = { slug: string; tags: string[] };
 
 type Planned = {
-  verdict: Verdict;
+  lacking: string[];
+  records: string[];
   decisions: Decision[];
   procedures: string[];
   drawings: Record<string, string>;
@@ -57,16 +68,12 @@ const blockAt = (text: string, kind: "Decision" | "Procedure" | "Requirement", s
   text.split(/^### /m).slice(1)
     .find((block) => block.startsWith(`${kind}: ${slug} `) || block.startsWith(`${kind}: ${slug}\n`)) ?? "";
 
-const withoutNone = (names: string): string[] => names === "none" ? [] : names.split(", ");
-
 export function createSteps() {
   const repository = new InMemoryStandardizationRepository();
 
   const close = new StandardizeSaga({
     standardize: new StandardizeWorkOrderUseCase(repository),
     listOrders: repository.listOrders.bind(repository),
-    readCertificate: repository.findCertificate.bind(repository),
-    currentDigest: repository.currentDigest.bind(repository),
     validate: repository.validateWorkOrder.bind(repository),
     raise: repository.recordFinding.bind(repository),
     publish: async (name, origin) => {
@@ -98,13 +105,13 @@ export function createSteps() {
   let last = "";
   let tagLine = "";
 
-  const planned = (name: string, verdict: Verdict = "verified"): Planned => {
+  const planned = (name: string, { lacking, records } = TOLD["all passed on the files as they are"]!): Planned => {
     last = name;
     const current = changes.get(name);
     if (current) return current;
 
     const order: Planned = {
-      verdict, decisions: [], procedures: [], drawings: {}, deltas: 0, phases: 1,
+      lacking, records, decisions: [], procedures: [], drawings: {}, deltas: 0, phases: 1,
       created: `2026-11-${String(10 + changes.size).padStart(2, "0")}`,
     };
 
@@ -157,8 +164,8 @@ export function createSteps() {
       name,
       created: order.created,
       products: order.products ?? [],
-      verdict: order.verdict === "verified" || order.verdict === "verified before the code changed" ? "verified" : undefined,
-      verifiedDigest: order.verdict === "verified before the code changed" ? "previous code" : undefined,
+      lacking: order.lacking,
+      records: order.records,
       findings: standingFindings(order.decisions),
       deltas: order.written,
       plan: [
@@ -215,12 +222,8 @@ export function createSteps() {
 
   return {
     // Context
-    activeChangeEvidence(change: string, verdict: string): void {
-      expect(["verified", "not verified", "absent", "verified before the code changed"]).toContain(verdict);
-      planned(change, verdict as Verdict);
-    },
     consolidatedDecisionsBefore(before: string): void {
-      for (const slug of withoutNone(before)) standing.set(slug, ORIGIN);
+      for (const slug of namesIn(before)) standing.set(slug, ORIGIN);
     },
     verifiedChangeDecisionTagged(change: string, slug: string, tag: string): void {
       addDecision(planned(change), slug, "product", "money", tag, tag === "@adds" ? undefined : ORIGIN);
@@ -272,14 +275,14 @@ export function createSteps() {
       planned(change).deltas = Number(deltas);
     },
     verifiedChangesInOrder(verified: string): void {
-      for (const name of withoutNone(verified)) planned(name);
+      for (const name of namesIn(verified)) planned(name);
     },
     unverifiedChanges(unverified: string): void {
-      for (const name of withoutNone(unverified)) planned(name, "not verified");
+      for (const name of namesIn(unverified)) planned(name, TOLD["one failed"]);
     },
     projectDeclaresProducts(products: string): void {
-      expect(withoutNone(products)).not.toHaveLength(0);
-      declared = withoutNone(products);
+      expect(namesIn(products)).not.toHaveLength(0);
+      declared = namesIn(products);
     },
     verifiedChangeOfProductAddsDecisionIn(
       change: string, product: string, slug: string, area: string, topic: string,
@@ -290,7 +293,7 @@ export function createSteps() {
       addDecision(order, slug, area, topic);
     },
     verifiedChangeOfProductsAddsDecision(change: string, named: string, slug: string, tag: string, area: string, topic: string): void {
-      const products = withoutNone(named);
+      const products = namesIn(named);
       expect(declared).toEqual(expect.arrayContaining(products));
       const order = planned(change);
       order.products = products;
@@ -343,6 +346,10 @@ export function createSteps() {
       expect(operation).toBe("adds");
       this.verifiedChangeLivingInAdds(change, place, kind);
     },
+    activeChangeCheckpoints(change: string, checkpoints: string): void {
+      expect(Object.keys(TOLD)).toContain(checkpoints);
+      planned(change, TOLD[checkpoints]);
+    },
 
     // Action
     async archiveChange(change: string, date: string): Promise<void> {
@@ -355,12 +362,6 @@ export function createSteps() {
     },
 
     // Outcome
-    async changePlace(change: string, place: string): Promise<void> {
-      const row = report.find((entry) => entry.change === change);
-      expect(row?.place, row?.reason).toBe(place);
-      expect((await repository.listOrders()).some((order) => order.name === change)).toBe(place === "still active");
-      if (place === "archived") expect(repository.readClosedPlan(row!.archivedAs!)).toBeDefined();
-    },
     async consolidatedDecisionsAfter(after: string): Promise<void> {
       const { standing: { decisions } } = await repository.listStanding();
       expect([...decisions.keys()].sort().join(", ") || "none", report.map((entry) => entry.reason).join("\n")).toBe(after);
@@ -394,6 +395,12 @@ export function createSteps() {
       const text = blockAt(repository.readClosedPlan(row!.archivedAs!) ?? "", "Decision", slug);
       expect(text.match(/^- Alternative /gm) ?? []).toHaveLength(Number(archivedAlternatives));
     },
+    async changePlace(change: string, place: string): Promise<void> {
+      const row = report.find((entry) => entry.change === change);
+      expect(row?.place, row?.reason).toBe(place);
+      expect((await repository.listOrders()).some((order) => order.name === change)).toBe(place === "still active");
+      if (place === "archived") expect(repository.readClosedPlan(row!.archivedAs!)).toBeDefined();
+    },
     feedbackNamesBlock(slug: string): void {
       expect(repository.recordedFindings).toMatchObject([{ name: last, block: slug }]);
     },
@@ -417,10 +424,10 @@ export function createSteps() {
       expect(repository.gaugeCount()).toBe(changes.get(last)!.deltas);
     },
     changesArchivedInOrder(archived: string): void {
-      expect(report.filter((entry) => entry.place === "archived").map((entry) => entry.change)).toEqual(withoutNone(archived));
+      expect(report.filter((entry) => entry.place === "archived").map((entry) => entry.change)).toEqual(namesIn(archived));
     },
     async changesStillActive(active: string): Promise<void> {
-      expect((await repository.listOrders()).map((entry) => entry.name).sort()).toEqual(withoutNone(active));
+      expect((await repository.listOrders()).map((entry) => entry.name).sort()).toEqual(namesIn(active));
     },
     changePlaceAndLine(place: string, line: string): void {
       const [row] = report;
@@ -472,6 +479,11 @@ export function createSteps() {
     },
     tagLineHolds(origin: string): void {
       expect(tagLine).toMatch(new RegExp(`(?:^|\\. )<!-- @origin:${origin}[^>]* -->$`));
+    },
+    recordsKept(records: string): void {
+      expect(repository.recordsOf(last)).toEqual(records === "all" ? CHECKPOINTS : []);
+      const { lacking } = changes.get(last)!;
+      for (const checkpoint of lacking) expect(report[0]?.reason).toContain(checkpoint);
     },
   };
 }

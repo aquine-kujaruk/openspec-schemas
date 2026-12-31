@@ -60,6 +60,20 @@ describe("a closing commit", () => {
     expect(readBack(only)?.attests).toHaveLength(2);
   });
 
+  it("attests a checkpoint on two readings named by their id, and names no zone", () => {
+    const checkpoint = { change: "add-orders", name: "code-follows-plan", reads: { plan: "a1b2", specs: "c3d4" } };
+    const message = new ClosingCommitValueObject({ ...props, closes: undefined, attests: [], checkpoint }).messageOver(0);
+
+    expect(message).toBe([
+      "chore(add-orders): checkpoint code-follows-plan passed", "",
+      "Factory-Checkpoint: add-orders code-follows-plan", "Factory-Reads: plan=a1b2", "Factory-Reads: specs=c3d4",
+      "Factory-Rules: 9.0.0", "Factory-Node: 22", "Factory-Tree: 9c1f", "",
+    ].join("\n"));
+
+    expect(readBack(message)).toMatchObject({ checkpoint, attests: [] });
+    expect(readBack(message)?.closes).toBeUndefined();
+  });
+
   it("is not a commit that names a trailer in its text and not at its end", () => {
     expect(readBack("docs: explain\n\nFactory-Tree: 9c1f\n\nThat line is an example.\n")).toBeUndefined();
   });

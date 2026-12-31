@@ -1,4 +1,5 @@
-import { join } from "node:path";
+import { join, matchesGlob } from "node:path";
+import { CHANGES } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { capture } from "../../../shared/infrastructure/adapters/process.adapter.ts";
@@ -12,12 +13,22 @@ const { existsSync, readFileSync, readdirSync, rmSync, statSync } = new FileSyst
 
 export type CheckpointFileResources = Pick<CheckpointFileAdapterInterface, "project">;
 
+/** What a verification raises, which it writes and clears itself: were it a change of the branch, a verdict would undo itself. */
+const RAISED = `${CHANGES}/*/feedback.json`;
+
+/** For who only removes records: they are found by the name of the change. */
+const NO_CHANGE: CheckpointFileResources = {
+  async project(change) {
+    throw new QualityException(`nothing says here what the change ${change} is`, { cause: change });
+  },
+};
+
 /** The records of the checkpoints, in what the factory remembers of a checkout and never in the project. */
 export class CheckpointFileAdapter implements CheckpointFileAdapterInterface {
   private readonly root: string;
   private readonly resources: CheckpointFileResources;
 
-  constructor(root: string, resources: CheckpointFileResources) {
+  constructor(root: string, resources: CheckpointFileResources = NO_CHANGE) {
     this.root = root;
     this.resources = resources;
   }
@@ -60,7 +71,7 @@ export class CheckpointFileAdapter implements CheckpointFileAdapterInterface {
     // With nothing to compare, no path would look like a change that touched no file.
     if (!changed) throw new QualityException("git cannot say what this branch changed: it finds no commit in common with main", { cause: this.root });
 
-    return changed;
+    return changed.filter((path) => !matchesGlob(path, RAISED));
   }
 
   linesOf(file: string): number | undefined {

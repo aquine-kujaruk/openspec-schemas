@@ -10,8 +10,8 @@ import { dirname, join, relative } from "node:path";
 import { parse, parseAllDocuments, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 
-import { BuilderTypeValueObject, CompilationRecordSchema, DeclaredCheckpointRecordSchema, DEFAULTS, DeploymentLockRecordSchema, EquipmentManifestSchema, GuardsFileRecordSchema, InstalledRecordSchema, PackageVersionRecordSchema, RepairKind, RETIRED_KEY,
-  SchemaConfigurationRecordSchema, SECTION, TargetsRecordSchema, VerificationRecordSchema, VersionLockSchema, type DeclaredCheckpointsResponse, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type HarnessFileResponse, type OwnRuleResponse, type RetiredAgentReadingResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
+import { BuilderTypeValueObject, CompilationRecordSchema, declaredCheckpointsOf, DeclaredCheckpointRecordSchema, DEFAULTS, DeploymentLockRecordSchema, EquipmentManifestSchema, GuardsFileRecordSchema, InstalledRecordSchema, PackageVersionRecordSchema, RepairKind, RETIRED_KEY,
+  SchemaConfigurationRecordSchema, SECTION, TargetsRecordSchema, VersionLockSchema, type DeclaredCheckpointsResponse, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type HarnessFileResponse, type OwnRuleResponse, type RetiredAgentReadingResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 const runtime = new ProcessAdapter();
 const { capture } = runtime;
@@ -44,9 +44,6 @@ const fromYAML = (path: string): unknown => parse(text(path) ?? "") ?? {};
 
 type DeclaresCheckpoints = { verification?: unknown };
 
-const checkpointsOf = ({ verification }: DeclaresCheckpoints): unknown[] =>
-  VerificationRecordSchema.parse(verification ?? {}).checkpoints ?? [];
-
 type ProjectProducts = {
   legacyProducts(root: string): Promise<Array<{ name: string }>>;
   readProjectConfig(root: string): Promise<DeclaresCheckpoints & { products?: Record<string, DeclaresCheckpoints & { root: string }>; artifacts?: { place: string } } | undefined>;
@@ -74,14 +71,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
 
         return [...new Set(configured.length ? configured : [DEFAULTS.keyVariable])];
       },
-      listCheckpoints: async (root) => {
-        const config = await products.readProjectConfig(root) ?? {};
-
-        const ofProducts = Object.values(config.products ?? {}).flatMap((product) =>
-          checkpointsOf(product).map((checkpoint) => typeof checkpoint === "object" ? { ...checkpoint, root: product.root } : checkpoint));
-
-        return [...checkpointsOf(config), ...ofProducts];
-      },
+      listCheckpoints: async (root) => declaredCheckpointsOf(await products.readProjectConfig(root) ?? {}),
       originalCheckout: (root) => {
         const git = (...args: string[]) => {
           const result = capture("git", args, { cwd: root });

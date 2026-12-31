@@ -72,6 +72,8 @@ const LINKED_TAG = /\[(`?@[^\]`]+`?)\]\([^()\s]*\)/g;
 const FENCE = /^\s*(`{3,}|~{3,})/;
 const TASK = /^\s*[-*] \[([ xX])\] (.*)$/;
 const ITEM = /^(?:[-*]|\d+\.) (.*)$/;
+/** What opens each part of a procedure. */
+const PART = /^\*\*(When|Requires|Steps|Verification)\*\*\s*/;
 /** A block is one level under what holds it: a section of the plan, or a phase. */
 const BLOCK = /^(###|####) (Decision|Procedure|Screen): (\S+)(?: · (.*))?$/;
 const BLOCK_SECTIONS: Record<string, string> = { "architecture decisions": "Decision", procedures: "Procedure", screens: "Screen" };
@@ -97,8 +99,8 @@ export const withoutLinks = (line: string): string => line.replace(LINKED_TAG, "
 export const anchorOf = (heading: string): string =>
   heading.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "").replaceAll(" ", "-");
 
-/** The headings of a text outside its fenced code, each with its level, its anchor and the line it stands on. */
-export const headingsOf = (text: string): { title: string; anchor: string; level: number; line: number }[] => {
+/** The lines of a text outside its fenced code, each with its place in it. */
+const linesOutsideCode = (text: string): { written: string; line: number }[] => {
   let fence: string | undefined;
 
   return text.split("\n").flatMap((written, line) => {
@@ -111,9 +113,33 @@ export const headingsOf = (text: string): { title: string; anchor: string; level
       return [];
     }
 
-    const heading = fence ? null : /^(#{1,6}) (.+)$/.exec(written);
+    return fence ? [] : [{ written, line }];
+  });
+};
+
+/** The headings of a text outside its fenced code, each with its level, its anchor and the line it stands on. */
+export const headingsOf = (text: string): { title: string; anchor: string; level: number; line: number }[] =>
+  linesOutsideCode(text).flatMap(({ written, line }) => {
+    const heading = /^(#{1,6}) (.+)$/.exec(written);
 
     return heading ? [{ title: heading[2]!.trim(), anchor: anchorOf(heading[2]!), level: heading[1]!.length, line }] : [];
+  });
+
+/** The numbered steps of a procedure of the plan, each with the number of its line, counted from one. */
+export const stepsOf = (plan: string, slug: string): { text: string; line: number }[] => {
+  const headings = headingsOf(plan);
+  const index = headings.findIndex(({ title }) => /^Procedure: (\S+)/.exec(title)?.[1] === slug);
+  if (index < 0) return [];
+
+  const end = headings[index + 1]?.line ?? Infinity;
+  let label = "";
+
+  return linesOutsideCode(plan).filter(({ line }) => line > headings[index]!.line && line < end).flatMap(({ written, line }) => {
+    const labelled = PART.exec(written);
+    if (labelled) label = labelled[1]!;
+    const step = label === "Steps" ? /^\d+\. (.+)$/.exec(written.slice(labelled?.[0].length ?? 0)) : null;
+
+    return step ? [{ text: step[1]!.trim(), line: line + 1 }] : [];
   });
 };
 

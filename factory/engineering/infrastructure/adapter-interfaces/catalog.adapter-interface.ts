@@ -1,5 +1,5 @@
 import { z } from "zod";
-
+import { CheckpointDeclarationSchema, FamilyDeclarationSchema } from "../../../shared/domain/schemas/line-types.schema.ts";
 
 import type {
   Check,
@@ -126,6 +126,8 @@ const DefinitionResponseSchema = z.object({
   settings: z.custom<NonNullable<SchemaDefinition["settings"]>>((value) => value instanceof z.ZodType).optional(),
   exampleSettings: z.record(z.string(), z.unknown()).optional(),
   checks: z.array(CheckResponseSchema).optional(),
+  checkpoints: z.array(CheckpointDeclarationSchema).optional(),
+  families: z.array(FamilyDeclarationSchema).optional(),
   spike: z.object({ workstream: z.string() }).optional(),
 });
 
@@ -188,7 +190,12 @@ const withSettings = <Shape extends z.ZodRawShape>(known: z.ZodObject<Shape>) =>
     return { ...config, settings };
   });
 
-const ProductEntryResponseSchema = withSettings(OverridesResponseSchema.extend({ root: z.string().min(1), schema: z.string().min(1), legacy: z.literal(false).optional() }));
+/** Taken as it was written: whoever reads the checkpoints it declares names each fault. */
+const VerificationResponseSchema = z.custom<NonNullable<ProjectConfig["verification"]>>((value) => typeof value === "object" && value !== null).optional();
+
+const ProductEntryResponseSchema = withSettings(OverridesResponseSchema.extend({
+  root: z.string().min(1), schema: z.string().min(1), legacy: z.literal(false).optional(), verification: VerificationResponseSchema,
+}));
 
 export const ProjectConfigModuleResponseSchema = z.object({
   default: withSettings(OverridesResponseSchema.extend({
@@ -206,6 +213,7 @@ export const ProjectConfigModuleResponseSchema = z.object({
     restrictedAreas: z.array(guidance).optional(),
     committableAreas: z.array(guidance.omit({ guidance: true })).optional(),
     language: z.string().optional(),
+    verification: VerificationResponseSchema,
     artifacts: z.discriminatedUnion("place", [
       z.strictObject({ place: z.literal("folder") }),
       z.strictObject({ place: z.literal("github"), repository: z.string().regex(/^[^/\s]+\/[^/\s]+$/).optional() }),

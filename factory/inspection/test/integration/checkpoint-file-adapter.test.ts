@@ -1,5 +1,5 @@
 import { execFile, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
@@ -114,7 +114,7 @@ it("removes the records and their folder, and leaves what else the checkout keep
   expect(readdirSync(dirname(hold))).toEqual(["hold.json"]);
 });
 
-it("names what the branch changed against main, and refuses to answer with no main to compare with", () => {
+it("names what the branch changed against main but what a verification raised, and refuses to answer with no main to compare with", () => {
   const { root, files } = temporaryFolder();
 
   const git = (...args: string[]) => {
@@ -132,6 +132,8 @@ it("names what the branch changed against main, and refuses to answer with no ma
   writeFileSync(join(root, "pay.ts"), "2\n");
   git("commit", "--quiet", "--all", "-m", "pay");
   writeFileSync(join(root, "new.ts"), "1\n");
+  mkdirSync(join(root, "openspec/changes", CHANGE), { recursive: true });
+  writeFileSync(join(root, "openspec/changes", CHANGE, "feedback.json"), "[]\n");
 
   expect(files.changedPaths().sort()).toEqual(["new.ts", "pay.ts"]);
 });

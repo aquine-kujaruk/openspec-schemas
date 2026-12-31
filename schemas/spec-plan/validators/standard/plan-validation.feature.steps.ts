@@ -746,6 +746,12 @@ export function createSteps() {
       expect(held).toMatch(/^(?:no stage|x-stage: ".+")$/);
       metadataLine = held === "no stage" ? "" : `${held}\n`;
     },
+    readyChangeWithMetadata(metadata: string): void {
+      throw new Error('PENDING: readyChangeWithMetadata')
+    },
+    projectCheckpointThat(declared: string): void {
+      throw new Error('PENDING: projectCheckpointThat')
+    },
 
     // Action
     async validateChange(): Promise<void> {

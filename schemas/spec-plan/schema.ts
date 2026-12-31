@@ -1,5 +1,6 @@
 import { DEFAULTS as review } from "factory/sdk";
 import { node } from "factory/sdk";
+import { checkpoints } from "../shared/verification/checkpoints.ts";
 import type {
   ArtifactDefinition,
   FactoryConfig,
@@ -189,4 +190,5 @@ export default {
   validator: "standard",
   questions: "ask-on-commitment",
   defaults,
+  checkpoints,
 } satisfies SchemaDefinition;

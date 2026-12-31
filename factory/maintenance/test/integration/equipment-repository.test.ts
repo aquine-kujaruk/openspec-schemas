@@ -74,8 +74,8 @@ function packFactory(): void {
   expect(packed.status, packed.stderr).toBe(0);
 }
 
-function repository(overrides: Partial<EquipmentAuthority> = {}) {
-  return new EquipmentRepositoryImplementation(new EquipmentAdapter({
+function resources(overrides: Partial<EquipmentAuthority> = {}) {
+  return new EquipmentAdapter({
     readProcedures: () => new Map(),
     readBuilt: async () => NOTHING_BUILT,
     worktrees: () => new WorktreeAdapter(root),
@@ -97,8 +97,10 @@ function repository(overrides: Partial<EquipmentAuthority> = {}) {
     pinnedVersion: (command, manifest, lock) => installation.pinnedVersion(command, manifest, lock),
     readRules: async () => [],
     ...overrides,
-  }));
+  });
 }
+
+const repository = (overrides?: Partial<EquipmentAuthority>) => new EquipmentRepositoryImplementation(resources(overrides));
 
 it("returns no equipment when an agent does not hold the package manifest", () => {
   expect(repository().findEquipment(root)).toBeNull();
@@ -297,6 +299,18 @@ it("reads the rule conformance the command reports", async () => {
   const record = { rule: "code-breathes", change: "added", files: ["src/a.ts"] };
 
   expect(await repository({ readRules: async () => [record] }).inferRuleConformance(root)).toEqual([record]);
+});
+
+it("reads the checkpoints the configuration declares and the variables they lack, and tells apart what cannot be read", async () => {
+  const read = { declared: [{ name: "scan", run: "pnpm scan", keys: ["SCAN_TOKEN"] }], unset: [{ checkpoint: "scan", variable: "SCAN_TOKEN" }] };
+  const readCheckpoints = vi.fn(async () => read);
+  const equipment = new EquipmentRepositoryImplementation(Object.assign(resources(), { readCheckpoints }));
+
+  expect(await equipment.readCheckpoints(root, {})).toEqual(read);
+  expect(readCheckpoints).toHaveBeenCalledWith(root, {});
+
+  readCheckpoints.mockRejectedValue(new Error("it is no configuration"));
+  await expect(equipment.readCheckpoints(root)).rejects.toBeInstanceOf(MaintenanceException);
 });
 
 /** The adapter as the command composes it: a real git and file system, over products that read their key from `variable`. */

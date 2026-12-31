@@ -7,7 +7,7 @@ import { ValidateWorkOrderUseCase } from "../../application/use-cases/validate-w
 import { PlanTextEntity } from "../../domain/entities/plan-text.entity.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import { isAbsolute, relative, resolve } from "node:path";
-import type { PlantEngineering, PlantProducts } from "../../../plant-types.ts";
+import type { PlantEngineering, PlantProducts, PlantRouteOf } from "../../../plant-types.ts";
 import { OpenSpecAdapter, SOURCES } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 
@@ -108,8 +108,7 @@ export class PlanningController extends BaseController {
       return { failure: { kind: "invalid", message: "Name the change and supply the feedback source, subject and findings." } };
     }
 
-    const repository = new FeedbackRepositoryImplementation(this.documents(request.workingDirectory));
-    new RecordFeedbackUseCase(repository).execute(request.workingDirectory, name, { source, names, findings });
+    new RecordFeedbackUseCase(this.signals(request.workingDirectory)).execute(request.workingDirectory, name, { source, names, findings });
 
     return { lines: [`raised: ${source} about ${name}`] };
   }
@@ -162,7 +161,7 @@ export class PlanningController extends BaseController {
     }
 
     const [phase] = options("--phase");
-    const feedback = new RaiseFeedbackUseCase(new FeedbackRepositoryImplementation(this.documents(root)));
+    const feedback = new RaiseFeedbackUseCase(this.signals(root));
     await feedback.execute(name, { source, says, phase: phase === undefined ? undefined : Number(phase), questions: options("--ask") });
 
     return { lines: [`taken in: ${source} about ${name}`] };
@@ -276,6 +275,12 @@ export class PlanningController extends BaseController {
 
   private static documents(root: string): OpenSpecAdapter {
     return new OpenSpecAdapter(root);
+  }
+
+  private static signals(root: string): FeedbackRepositoryImplementation {
+    return new FeedbackRepositoryImplementation(this.documents(root), {
+      routeOf: async (name) => await this.plant<PlantRouteOf>("routeOf")(root, name) ?? undefined,
+    });
   }
 
   private static readingAdapter(root: string): ReadingArtifactAdapter {

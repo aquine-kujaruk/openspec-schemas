@@ -47,8 +47,6 @@ export const DeploymentLockRecordSchema = z.object({
 export const GuardsFileRecordSchema = z.strictObject({ hooks: z.record(z.string(), z.array(z.unknown())).optional() });
 
 export const SchemaConfigurationRecordSchema = z.object({ schema: z.string().optional() });
-/** What `verification` holds in the configuration, before each checkpoint is parsed with the folder of its product. */
-export const VerificationRecordSchema = z.object({ checkpoints: z.array(z.unknown()).optional() });
 export const DeclaredCheckpointRecordSchema = DeclaredCheckpointSchema;
 export const PackageVersionRecordSchema = z.object({ version: z.string() });
 
@@ -68,6 +66,7 @@ import type { WorktreeAdapterInterface } from "../../../shared/infrastructure/ad
 import type { BuiltProjectParams } from "../../domain/schemas/builder-type.schema.ts";
 
 export { BuilderTypeValueObject } from "../../domain/value-objects/builder-type.value-object.ts";
+export { declaredCheckpointsOf } from "../../../shared/domain/schemas/configuration.schema.ts";
 export { DEFAULTS, RETIRED_KEY } from "../../../shared/domain/schemas/review.schema.ts";
 export { RepairKind } from "../../domain/schemas/equipment-reading.schema.ts";
 export { SECTION } from "../../domain/services/equipment-installation.service.ts";

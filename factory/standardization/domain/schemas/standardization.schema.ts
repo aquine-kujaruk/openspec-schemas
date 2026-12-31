@@ -16,4 +16,5 @@ export const StandardizationSchema = z.object({
 export type StandardizationParams = z.input<typeof StandardizationSchema>;
 export type StandingChange = { path: string; before: string | null; after: string | null };
 export type ArchiveFinding = { rule: string; message: string; block?: string };
-export type Certificate = { verdict: string; digest: string };
+/** What verification says of a change, and the checkpoints that do not hold. */
+export type Certificate = { verdict: "verified" | "not verified"; lacking: string[] };

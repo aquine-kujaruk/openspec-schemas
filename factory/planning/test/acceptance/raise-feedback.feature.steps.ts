@@ -19,7 +19,13 @@ const completedPhases = (plan: string): number[] =>
     return tasks.length && tasks.every((task) => /^- \[[xX]\]/.test(task)) ? [index + 1] : [];
   });
 
-const planOf = (name: string, phases: boolean[], previousEntries: number): string =>
+const FIVE = ["app-domain", "infrastructure", "adapters", "backend-framework", "modules"];
+const CORE = FIVE.slice(0, 3);
+
+/** The tasks of a phase, as its plan lists them. */
+const tasksOf = (plan: string, phase: number): string[] => listItems(section(plan, "Phases").split(/^### Phase /m)[phase] ?? "");
+
+const planOf = (name: string, phases: boolean[], previousEntries: number, workstreams: string[] = []): string =>
   [
     `---\nname: ${name}\napproved_at: 2026-11-12\n---`,
     `# ${name}`,
@@ -34,8 +40,8 @@ const planOf = (name: string, phases: boolean[], previousEntries: number): strin
 
       return [
         `### Phase ${i + 1}: Step ${i + 1} works`,
-        task(`app-domain: build step ${i + 1}`),
-        task("modules: verify the phase"),
+        task(`${workstreams[i] ?? "app-domain"}: build step ${i + 1}`),
+        task(`${workstreams[i] ?? "modules"}: verify the phase`),
       ].join("\n\n");
     }),
     "## Feedback",
@@ -59,6 +65,9 @@ export function createSteps() {
   let approvedScope = false;
   let determinateRule = false;
   let action: string;
+  let found: { finding: string; file: string }[] = [];
+
+  const seedFive = () => repository.seed(about, planOf(about, FIVE.map((_workstream, index) => done.includes(index + 1)), entries, FIVE));
 
   const sectionHolds = async (change: string, title: string, entries: string): Promise<void> => {
     expect(change).toBe(about);
@@ -81,14 +90,20 @@ export function createSteps() {
     standingRuleGives(rule: string): void {
       determinateRule = rule === "one specified outcome";
     },
+    feedbackNeedsDecisions(open: string): void {
+      decisions = Number(open);
+    },
+    changeOfFivePhases(): void {
+      repository.seedTopology({ "backend-framework": CORE, modules: FIVE.slice(0, 4) });
+    },
     phasesDoneBefore(doneBefore: string): void {
       done = doneBefore === "none" ? [] : doneBefore.split(", ").map(Number);
     },
     feedbackNamesPhase(phase: string): void {
       named = Number(phase);
     },
-    feedbackNeedsDecisions(open: string): void {
-      decisions = Number(open);
+    everyTaskTicked(): void {
+      done = FIVE.map((_workstream, index) => index + 1);
     },
 
     // Action
@@ -118,6 +133,15 @@ export function createSteps() {
     takeReviewerFinding(): void {
       action = PlanTextEntity.repairAction(approvedScope, determinateRule);
     },
+    async takeInFeedbackAbout(source: string): Promise<void> {
+      seedFive();
+      await pull.execute(about, { source, says: "the list must come newest first", phase: named });
+    },
+    async takeInFindingsOnPhaseTwo(findings: string): Promise<void> {
+      seedFive();
+      found = Array.from({ length: Number(findings) }, (_item, i) => ({ finding: `interleaving-${i + 1}`, file: `src/orders/infrastructure/order-${i + 1}.repository.ts` }));
+      await pull.execute(about, { source: "the verify phase", says: "the findings of phase 2 stand", phase: 2, findings: found });
+    },
 
     // Outcome
     activeChangesAfter(activeAfter: string): void {
@@ -129,16 +153,34 @@ export function createSteps() {
     reviewerFindingAction(next: string): void {
       expect(action).toBe(next);
     },
-    async phasesDoneAfter(doneAfter: string): Promise<void> {
-      const still = completedPhases(await repository.readPlan(about));
-      expect(still.join(", ") || "none").toBe(doneAfter);
-    },
     async planListsOpenQuestions(change: string, open: string): Promise<void> {
       await sectionHolds(change, "Open questions", open);
     },
     async validationReportsChange(readiness: string): Promise<void> {
       const verdict = await validate.execute(about);
       expect(verdict.ready ? "ready" : "not ready", JSON.stringify(verdict)).toBe(readiness);
+    },
+    async phasesDoneAfter(doneAfter: string): Promise<void> {
+      const still = completedPhases(await repository.readPlan(about));
+      expect(still.join(", ") || "none").toBe(doneAfter);
+    },
+    async phaseTwoHoldsNewTasks(added: string): Promise<void> {
+      const [built, ...rest] = tasksOf(await repository.readPlan(about), 2);
+      const verifying = rest.pop();
+
+      expect([built, verifying]).toEqual(["- [x] infrastructure: build step 2", "- [ ] infrastructure: verify the phase"]);
+      expect(rest).toHaveLength(Number(added));
+
+      expect(rest).toEqual(found.map(({ finding, file }) =>
+        `- [ ] infrastructure: repair \`${file}\` so that the finding \`${finding}\` no longer holds, with a test that fails without the repair`));
+    },
+    async phaseFourUnchecked(unchecked: string): Promise<void> {
+      const plan = await repository.readPlan(about);
+      const pending = tasksOf(plan, 4).filter((task) => task.startsWith("- [ ]"));
+
+      expect(pending).toHaveLength(Number(unchecked));
+      expect(pending).toEqual(["- [ ] backend-framework: verify the phase"]);
+      expect(completedPhases(plan)).toEqual([1, 3]);
     },
   };
 }
