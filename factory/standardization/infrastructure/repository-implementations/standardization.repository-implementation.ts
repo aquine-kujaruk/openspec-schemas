@@ -1,14 +1,25 @@
 import type { DeltaSpec, StandardizationRepositoryInterface } from "../../application/repository-interfaces/standardization.repository-interface.ts";
 import { indexStanding } from "../../../shared/domain/schemas/standing-record.schema.ts";
 import { DECISIONS, PROCEDURES, SPECIFICATIONS, type OpenSpecAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import type { ChangeVerdictAdapterInterface } from "../adapter-interfaces/archived-plan.adapter-interface.ts";
 
 const DELTAS = "specs/";
 
 export class StandardizationRepositoryImplementation implements StandardizationRepositoryInterface {
   private readonly resource: OpenSpecAdapterInterface;
+  private readonly verdicts: ChangeVerdictAdapterInterface;
 
-  constructor(resource: OpenSpecAdapterInterface) {
+  constructor(resource: OpenSpecAdapterInterface, verdicts: ChangeVerdictAdapterInterface) {
     this.resource = resource;
+    this.verdicts = verdicts;
+  }
+
+  verdictOf(name: string) {
+    return this.verdicts.verdictOf(name);
+  }
+
+  dropRecords(name: string): Promise<void> {
+    return this.verdicts.dropRecords(name);
   }
 
   readPlan(name: string): Promise<string> {

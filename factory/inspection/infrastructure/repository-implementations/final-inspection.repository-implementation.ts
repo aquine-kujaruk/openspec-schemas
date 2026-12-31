@@ -1,5 +1,4 @@
 import type { FinalInspectionRepositoryInterface } from "../../application/repository-interfaces/final-inspection.repository-interface.ts";
-import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import type { GaugeReportParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import type { FinalInspectionAdapterInterface } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
@@ -36,24 +35,12 @@ export class FinalInspectionRepositoryImplementation implements FinalInspectionR
     });
   }
 
-  certifyChange(name: string) {
-    return this.records.certify(name);
-  }
-
   checkFreshness() {
     return this.records.runEach(["gauge", "make", "--check"]);
   }
 
   findWorkstream(file: string, line?: string) {
     return this.records.findWorkstream(file, line);
-  }
-
-  runAudit() {
-    return this.records.audit();
-  }
-
-  readDigest(name: string) {
-    return this.records.digest(name);
   }
 
   async changedPaths() {
@@ -70,11 +57,5 @@ export class FinalInspectionRepositoryImplementation implements FinalInspectionR
 
   async presentPaths(paths: string[]) {
     return this.records.presentPaths(paths);
-  }
-
-  saveCertificate(certificate: QualityCertificateAggregate) {
-    const { change, verdict, digest, scenarios, failing, review, procedures, e2e, tasks } = certificate;
-
-    return this.records.save({ change, verdict, digest, scenarios, failing, review, procedures, e2e, tasks });
   }
 }

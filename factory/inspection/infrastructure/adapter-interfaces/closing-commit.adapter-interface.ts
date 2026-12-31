@@ -17,6 +17,8 @@ export type CloseMarkResponse = "written" | "unreachable" | "none";
 
 type Proved = {
   closes?: { change: string; phase: number; title: string };
+  /** The checkpoint of a change it attests, with the id of each reading; `attests` is empty then. */
+  checkpoint?: { change: string; name: string; reads: Record<string, string> };
   attests: { subject: { product?: string; module?: string; name: string }; passed: RememberedResponse["passed"] }[];
   rules: string;
   node: string;
@@ -28,6 +30,8 @@ export type ClosingResponse = Proved & { id: string };
 export interface ClosingCommitAdapterInterface {
   /** The tree of every file git does not ignore; undefined where there is no repository. */
   checkoutTree(): string | undefined;
+  /** The tree of the last commit; undefined before the first one. */
+  headTree(): string | undefined;
   /** The commits of the history that name a trailer of the factory, newest first. */
   attesting(): ClosingResponse[];
   /** The paths that differ between two commits or trees; undefined when one of them is gone. */
@@ -37,7 +41,7 @@ export interface ClosingCommitAdapterInterface {
   uncommitted(): string[];
   /** What the commit guard says of those files. */
   refusedOf(files: string[]): Promise<string[]>;
-  /** Stages those files and commits; with none, the commit holds no file. */
+  /** Stages those files and commits; with none, the commit holds no file, whatever the person staged. */
   commit(closing: Proved & { tree: string }, files: string[]): { id: string; tree: string };
   /** What this checkout remembers of each subject. */
   remembered(): Record<string, RememberedResponse>;
