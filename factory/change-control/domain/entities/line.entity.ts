@@ -11,6 +11,7 @@ export class LineEntity {
   readonly acceptance!: string;
   readonly legacy!: boolean;
   readonly tests?: ModuleRootsParams;
+  readonly ignore?: string[];
 
   constructor(props: LineParams) {
     validateSchema(this, LineSchema, props);
@@ -33,6 +34,11 @@ export class LineEntity {
     if (ModuleRootsValueObject.configuresOwnRunner(path)) return false;
 
     return ModuleRootsValueObject.namesTest(path) && !ModuleRootsValueObject.of(this.tests).kindOf(path);
+  }
+
+  /** Whether `path` is a test of no kind of this line in a path it ignores: not the product's, so it only needs a change. */
+  leavesOut(path: string): boolean {
+    throw new Error(`leavesOut is not built yet: ${path}`);
   }
 
   private within(path: string, folder: string): boolean {
