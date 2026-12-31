@@ -9,8 +9,8 @@ The `implement` skill no longer builds in the session you talk to. It starts a s
 | Command | What it does |
 | --- | --- |
 | `factory stage open <change> [<phase>] [--models <entries>] [--json]` | makes a checkout for each phase that may be built now, installs it, brings the `.env` and starts the phase there. The signatures the phases share are phase 0, and it goes first |
-| `factory stage merge <change> <phase> [--json]` | takes a closed and certified phase into the change, its commits as they are, and removes its checkout |
-| `factory stage drop <change> [<phase>] [--raise <phase>] [--json]` | puts the open checkouts away with their work on their branches, and leaves feedback on a phase |
+| `factory stage merge <change> <phase> [--json]` | takes a closed and certified phase into the change, its commits as they are, and removes its checkout. It refuses one whose builder raised a question |
+| `factory stage drop <change> [<phase>] [--raise <phase>] [--json]` | puts the open checkouts away with their work on their branches, takes to the change what their builders raised, and leaves feedback on a phase |
 
 This breaks a project until setup writes the builders: `equipment inspect` reports them as `missing` and `stage open` refuses. Do this once:
 
