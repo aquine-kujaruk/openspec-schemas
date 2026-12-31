@@ -81,8 +81,20 @@ export class CheckpointRecordEntity {
     return cells.filter(({ optional }) => !optional);
   }
 
-  /** The open cells of a family, cut in parts that one inspector reads, each of whole units. */
-  static partsOf(cells: CellParams[]): CellParams[][] {
+  /**
+   * What each part of a family still leaves open, cut so that one inspector reads it, each of whole units. The cut is of the cells
+   * its pass asks, answered or not, so that a part is the same for whoever asks for it late.
+   */
+  partsOf(family: string, cells: CellParams[], open: CellParams[]): CellParams[][] {
+    const { working } = this;
+    const pass = this.passOf(family, cells);
+    const answered = new Set(working.cells.filter((answer) => answer.pass === pass).map(({ cell }) => cell));
+    const asked = cells.filter((cell) => cell.family === family && (open.includes(cell) || answered.has(cell.cell)));
+
+    return CheckpointRecordEntity.cut(asked).map((part) => part.filter((cell) => open.includes(cell)));
+  }
+
+  private static cut(cells: CellParams[]): CellParams[][] {
     const parts: CellParams[][] = [];
 
     for (const asked of new Set(cells.map(({ unit }) => unit))) {

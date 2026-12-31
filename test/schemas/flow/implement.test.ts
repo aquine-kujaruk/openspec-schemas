@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BuilderTypeValueObject } from "../../../factory/maintenance/domain/value-objects/builder-type.value-object.ts";
 import { build, BUILT, CHANGE, checkoutOf, DROP, NOT_CERTIFIED, NOT_CLOSED, opened, STALE } from "../support/implement-workflow.ts";
-import { askedOf, INSPECT, verify } from "../support/verify-workflow.ts";
+import { askedOf, INSPECT, judgedBy, verify } from "../support/verify-workflow.ts";
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const BUILDER = "schemas/shared/builders/builder.md";
@@ -392,7 +392,7 @@ describe("Rule: Verification is run by a saved workflow of the package", () => {
   it("the saved workflow of verification `starts one refuter per batch of findings, never one per finding`", async () => {
     const { refuters } = await run();
 
-    expect(refuters.map(({ prompt }) => prompt.match(/"finding":/g)!.length)).toEqual([8, 1, 2]);
+    expect(refuters.map(({ prompt }) => judgedBy(prompt).length)).toEqual([8, 1, 2]);
   });
 
   it("the saved workflow of verification `starts the walk with the agent type of the walker`", async () => {

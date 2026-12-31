@@ -11,7 +11,7 @@ The `verify` skill starts a saved workflow, `factory-verify`. It gives each fami
 | Command | What it does |
 | --- | --- |
 | `factory work-order inspect <change> [--check] [--json]` | runs the checkpoints a command can run and says whether the change is verified. `--check` runs nothing and writes nothing |
-| `factory checkpoint brief <change> <checkpoint> [--family <family>] [--part <number>] [--json]` | gives an inspector the questions of one family that have no answer yet |
+| `factory checkpoint brief <change> <checkpoint> [--family <family>] [--part <number>] [--finding <finding>] [--json]` | gives an inspector the questions of one family that have no answer yet, or whoever judges them the findings it names |
 | `factory checkpoint answer <change> <checkpoint> --from <file>` | takes what an inspector hands in, as JSON; `--from -` reads the standard input |
 | `factory line audit --changed` | reviews against the rubric only the files the branch changed |
 | `factory feedback manage <change> take … --phase <n> --finding <finding>@<file>` | makes each finding a task of the phase that owns its file, and leaves ticked the tasks that were done |

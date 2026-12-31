@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askedOf, CHANGE, INSPECT, verify } from "../support/verify-workflow.ts";
+import { askedOf, CHANGE, INSPECT, judgedBy, verify } from "../support/verify-workflow.ts";
 
 const CHECK = `work-order inspect ${CHANGE} --check --json`;
 
@@ -90,8 +90,8 @@ describe("The saved workflow factory-verify", () => {
   it("judges the warnings of the audit with nothing to brief", async () => {
     const { refuters, commands, result } = await verify({ checkpoints: { audit: { kind: "audit", warnings: 9 } } });
 
-    expect(refuters.map(({ prompt }) => prompt.split("\n").length - 4)).toEqual([8, 1]);
-    expect(refuters.every(({ prompt }) => prompt.split("\n")[1] === `pnpm exec factory checkpoint answer ${CHANGE} audit --from -`)).toBe(true);
+    expect(refuters.map(({ prompt }) => judgedBy(prompt).length)).toEqual([8, 1]);
+    expect(refuters[1]!.prompt).toBe([CHANGE, `pnpm exec factory checkpoint brief ${CHANGE} audit --finding audit-9`, `pnpm exec factory checkpoint answer ${CHANGE} audit --from -`].join("\n"));
     expect(commands).toEqual([INSPECT, INSPECT]);
     expect(result).toMatchObject({ verdict: "verified" });
   });

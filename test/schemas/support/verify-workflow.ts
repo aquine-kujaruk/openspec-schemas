@@ -10,12 +10,11 @@ const CELLS_IN_A_PART = 60;
 /** opens: the cells open at first, then the ones left after each ask; past the last one nobody hands in anything. raises: the findings of each ask. */
 type Family = { opens: number[]; raises?: number[] };
 type Checkpoint = { kind?: "inspection" | "walk" | "audit"; waitsFor?: string; families?: Record<string, Family>; warnings?: number };
-type Finding = { finding: string; family: string; cell: string; file: string; line: number; expected: { path: string; quote: string }; observed: string; verdict: string };
 
-const findingOf = (family: string, number: number): Finding => ({
-  finding: `${family}-${number}`, family, cell: `${family} · src/order.ts · late`, file: "src/order.ts", line: 4,
-  expected: { path: "plan.md", quote: "an order is sent once" }, observed: "it is sent twice", verdict: "not judged",
-});
+const findingOf = (family: string, number: number) => ({ finding: `${family}-${number}`, verdict: "not judged" });
+
+/** The findings a refuter was asked to judge. */
+export const judgedBy = (prompt: string): string[] => [...prompt.matchAll(/--finding (\S+)/g)].map(([, finding]) => finding!);
 
 /** One checkpoint as the command keeps it while its inspectors answer. */
 const kept = (name: string, { kind = "inspection", waitsFor, families = {}, warnings = 0 }: Checkpoint) => {
@@ -31,7 +30,7 @@ const kept = (name: string, { kind = "inspection", waitsFor, families = {}, warn
     get state() { return state; },
     /** A failed one opens the cell of what stood for the round after its repair. */
     get open() { return state === "failed" ? 1 : open(); },
-    families: () => ({ families: Object.keys(asked).map((family) => ({ family, open: openOf(family), parts: partsOf(family) })) }),
+    families: () => ({ families: Object.keys(asked).map((family) => ({ family, open: openOf(family), parts: Array.from({ length: partsOf(family) }, (_part, index) => index + 1) })) }),
     /** An ask is over once each of its parts was answered; a walk is asked for one part alone. */
     answer(family: string) {
       const own = asked[family]!;
@@ -90,12 +89,12 @@ export async function verify({ checkpoints, judge = () => "refuted", ...given }:
 
   const { result, calls, together } = await runWorkflow(script, { change: CHANGE }, ({ prompt, agentType }) => {
     if (agentType === "factory-step") return step(prompt.slice(COMMAND.length));
-    const [, command = "", , , ...findings] = prompt.split("\n");
+    const [, command = ""] = prompt.split("\n");
     const [, , , , , , checkpoint, , family] = command.split(" ");
     if (agentType !== "factory-refuter") return named(checkpoint).answer(family!);
 
     const { findings: held } = named(checkpoint);
-    const judged = findings.map((line) => (JSON.parse(line) as Finding).finding).filter((finding) => judge(finding));
+    const judged = judgedBy(prompt).filter((finding) => judge(finding));
     for (const finding of held) if (judged.includes(finding.finding)) finding.verdict = judge(finding.finding)!;
 
     return { taken: judged.length, open: 0 };

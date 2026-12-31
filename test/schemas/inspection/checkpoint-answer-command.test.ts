@@ -51,6 +51,14 @@ it("says of a checkpoint with every cell answered which findings nobody judged y
   expect(status, output).toBe(1);
   expect(output).toMatch(/^- tests-prove-plan: inspecting, 1 finding\(s\) not judged$/m);
   expect(output.split("\n").at(-1)).toContain("factory-verify");
+
+  const brief = project.run("checkpoint", "brief", project.name, CHECKPOINT, "--finding", "hollow-test-1");
+  expect(brief.status, brief.output).toBe(0);
+  expect(brief.output).toContain(`hollow-test-1, not judged: ${cell} at ${file}:1`);
+  expect(brief.output).toContain("- seen: It proves nothing.");
+
+  const { checkpoints } = JSON.parse(project.inspect("--check", "--json").output) as { checkpoints: { name: string; findings: unknown[] }[] };
+  expect(checkpoints.find(({ name }) => name === CHECKPOINT)?.findings).toEqual([{ finding: "hollow-test-1", verdict: "not judged" }]);
 }, 120_000);
 
 it.each([

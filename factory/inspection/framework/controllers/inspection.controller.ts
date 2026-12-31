@@ -62,7 +62,7 @@ import type { GaugeRunAdapterInterface } from "../../infrastructure/adapter-inte
 
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
 import type { CheckpointRepositoryInterface } from "../../application/repository-interfaces/checkpoint.repository-interface.ts";
-import { CheckpointKindSchema, HandedInSchema, type CheckpointBriefParams, type CheckpointFaultParams, type CheckpointReadingParams, type HandedInParams, type VerdictParams } from "../../domain/schemas/checkpoint.schema.ts";
+import { CheckpointKindSchema, HandedInSchema, type CheckpointBriefParams, type CheckpointDefectParams, type CheckpointFaultParams, type CheckpointReadingParams, type HandedInParams, type VerdictParams } from "../../domain/schemas/checkpoint.schema.ts";
 import { CheckpointRouteValueObject } from "../../domain/value-objects/checkpoint-route.value-object.ts";
 import { InspectSaga } from "../sagas/inspect.saga.ts";
 import type { StageHoldValueObject } from "../../domain/value-objects/stage-hold.value-object.ts";
@@ -81,6 +81,9 @@ const SCOPES = ["--workstream", "--layer", "--module", "--whole"];
 
 /** The number every process gives its standard input. */
 const STANDARD_INPUT = 0;
+
+/** The characters of a note that the verdict holds as data. */
+const NOTE_SHOWN = 600;
 
 /** Who raises what a verification finds. */
 const RAISES = "the verify phase";
@@ -361,26 +364,41 @@ export class InspectionController extends BaseController {
 
     return this.answered("invalid", QualityException, async () => {
       const data = await inspect.execute(order.name, { checkOnly: args.includes("--check"), proved: optionValues(args, "--proved") });
-      // What proves each scenario and task is long and in the evidence file, so the data leaves it out.
-      const json = args.includes("--json") ? [JSON.stringify({ ...data, proof: undefined })] : undefined;
+      const asData = args.includes("--json");
 
-      if ("refused" in data) return { data, lines: json ?? this.faultLines(data.refused), failure: { kind: "invalid", message: "" } };
+      if ("refused" in data) return { data, lines: asData ? [JSON.stringify(data)] : this.faultLines(data.refused), failure: { kind: "invalid", message: "" } };
 
-      return this.toldAs(data, data.verdict === "verified", json ?? this.verdictLines(data));
+      return this.toldAs(data, data.verdict === "verified", asData ? [JSON.stringify(this.verdictData(data))] : this.verdictLines(data));
     });
+  }
+
+  /**
+   * The verdict as an agent reads it, which sees only so much of what a command prints: each finding by its name, whose brief tells it
+   * whole, the start of each note, and nothing of the proof, which the evidence keeps.
+   */
+  private static verdictData({ proof: _proof, checkpoints, raised, ...verdict }: VerdictParams) {
+    return {
+      ...verdict,
+      checkpoints: checkpoints.map(({ note, findings, ...reading }) => ({
+        ...reading, findings: findings.map(({ finding, verdict: judged }) => ({ finding, verdict: judged })),
+        ...(note === undefined ? {} : { note: note.length > NOTE_SHOWN ? `${note.slice(0, NOTE_SHOWN)}…` : note }),
+      })),
+      raised: raised.map(({ findings, ...on }) => ({ ...on, findings: findings.map(({ finding }) => finding) })),
+    };
   }
 
   static briefCheckpoint(request: CliRequest): Promise<ControllerResult> {
     const { args } = request;
     const [family] = optionValues(args, "--family");
     const [part] = optionValues(args, "--part");
+    const findings = optionValues(args, "--finding");
 
     return this.checkpointAnswered(request, async (name, checkpoint, checkpoints, route) => {
-      if ((args.includes("--family") && !family) || (args.includes("--part") && !/^[1-9]\d*$/.test(part ?? "")))
-        return { failure: { kind: "invalid", message: "Name the family with --family <family> and its part with --part <number>, counted from 1." } };
+      if ((args.includes("--family") && !family) || (args.includes("--part") && !/^[1-9]\d*$/.test(part ?? "")) || (args.includes("--finding") && !findings.length))
+        return { failure: { kind: "invalid", message: "Name the family with --family <family> and its part with --part <number>, counted from 1, or each finding to judge with --finding <finding>." } };
 
       const brief = new BriefCheckpointUseCase(checkpoints);
-      const data = await brief.execute(name, checkpoint, { family, ...(part ? { part: Number(part) } : {}) });
+      const data = await brief.execute(name, checkpoint, { family, ...(part ? { part: Number(part) } : {}), ...(findings.length ? { findings } : {}) });
       const json = args.includes("--json") ? [JSON.stringify(data)] : undefined;
 
       if ("refused" in data) {
@@ -389,7 +407,7 @@ export class InspectionController extends BaseController {
         return { data, lines, failure: { kind: "invalid", message: "" } };
       }
 
-      return { data, lines: json ?? ("families" in data ? data.families.map((each) => `${each.family}: ${each.open} open cell(s) in ${each.parts} part(s)`) : this.briefLines(data)) };
+      return { data, lines: json ?? this.toldBrief(data) };
     });
   }
 
@@ -440,6 +458,22 @@ export class InspectionController extends BaseController {
     if ("families" in run && family && !run.families.includes(family)) return `name one of: ${run.families.join(", ")}`;
 
     return `see where it stands with \`pnpm exec factory work-order inspect ${change}\``;
+  }
+
+  private static toldBrief(data: Exclude<Awaited<ReturnType<BriefCheckpointUseCase["execute"]>>, { refused: string }>): string[] {
+    if ("families" in data) return data.families.map(({ family, open, parts }) => `${family}: ${open} open cell(s) in ${parts.length} part(s)`);
+    if ("cells" in data) return this.briefLines(data);
+    const placeOf = ({ cell, file, line }: CheckpointDefectParams) => `${cell}${file ? ` at ${[file, line].filter(Boolean).join(":")}` : ""}`;
+
+    return [
+      `${data.checkpoint} of ${data.change}: ${data.findings.length} finding(s) to judge`,
+      ...data.findings.flatMap((found) => [
+        "", `${found.finding}, ${found.verdict}: ${placeOf(found)}`,
+        `- expected, in ${found.expected.path}: ${found.expected.quote}`, `- seen: ${found.observed}`,
+      ]),
+      ...(data.others.length ? ["", "others in the same files:", ...data.others.map((found) => `- ${found.finding}, ${found.verdict}: ${placeOf(found)}: ${found.observed}`)] : []),
+      "", `hand in the verdicts with: ${data.answers}`,
+    ];
   }
 
   private static briefLines({ change, checkpoint, family, part, parts, round, pass, text, reads, changed, cells, found, answers }: CheckpointBriefParams): string[] {

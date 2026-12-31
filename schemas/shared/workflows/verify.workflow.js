@@ -17,21 +17,18 @@ const flag = { type: 'boolean' }
 const list = (items) => ({ type: 'array', items })
 const record = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required })
 
-const FINDING = record({
-  finding: text, family: text, cell: text, file: text, line: number, expected: record({ path: text, quote: text }), observed: text,
-  round: number, pass: number, verdict: { enum: ['not judged', 'stands', 'refuted'] }, reason: text, proof: text,
-}, ['finding', 'cell', 'expected', 'observed', 'verdict'])
+const FINDING = record({ finding: text, verdict: { enum: ['not judged', 'stands', 'refuted'] } })
 const CHECKPOINT = record({
   name: text, kind: text, state: text, kept: flag, commit: text, note: text, waitsFor: list(text), moved: list(text),
   open: number, standing: number, findings: list(FINDING), families: list(text), mayRun: flag,
 }, ['name', 'kind', 'state', 'open', 'findings', 'mayRun'])
-const RAISED = record({ names: text, phase: number, findings: list(record({ finding: text, says: text, file: text }, ['finding', 'says'])) }, ['names', 'findings'])
+const RAISED = record({ names: text, phase: number, findings: list(text) }, ['names', 'findings'])
 // Without a verdict, what the command refused: a checkpoint badly declared.
 const VERDICT = record({
   change: text, verdict: { enum: ['verified', 'not verified'] }, checkpoints: list(CHECKPOINT), raised: list(RAISED), evidence: text,
   refused: list(record({ checkpoint: text, fault: text, repair: text })),
 }, [])
-const FAMILIES = record({ families: list(record({ family: text, open: number, parts: number })), refused: text }, [])
+const FAMILIES = record({ families: list(record({ family: text, open: number, parts: list(number) })), refused: text }, [])
 const TAKEN = record({ taken: number, open: number })
 
 const { change } = args
@@ -40,7 +37,9 @@ const factory = (command, schema, phase) =>
   agent(`pnpm exec factory ${command}`, { agentType: 'factory-step', schema, phase, label: command })
 
 const inspect = (...options) => factory(['work-order inspect', change, ...options, '--json'].join(' '), VERDICT, 'Judge')
-const answers = (checkpoint) => `pnpm exec factory checkpoint answer ${change} ${checkpoint} --from -`
+/** All an inspector is told: the change, the command that prints its brief and the one that takes what it hands in. */
+const told = (checkpoint, asked) =>
+  [change, `pnpm exec factory checkpoint brief ${change} ${checkpoint} ${asked}`, `pnpm exec factory checkpoint answer ${change} ${checkpoint} --from -`].join('\n')
 
 const familiesOf = async ({ name, title }) =>
   (await factory(`checkpoint brief ${change} ${name} --json`, FAMILIES, title))?.families ?? []
@@ -59,10 +58,10 @@ const askFamily = async (checkpoint, { family, open, parts }) => {
   let left = { open, parts }
 
   for (let ask = 1; ask <= ASKS && left.open > 0; ask++) {
-    // The walker drives the one real app, so it takes one part at a time: once answered, the next is the first again.
-    const asked = Array.from({ length: walks ? 1 : left.parts }, (_, index) => index + 1)
+    // The walker drives the one real app, so it takes one part at a time.
+    const asked = walks ? left.parts.slice(0, 1) : left.parts
     const handed = await parallel(asked.map((part) => () => agent(
-      [change, `pnpm exec factory checkpoint brief ${change} ${name} --family ${family} --part ${part}`, answers(name)].join('\n'),
+      told(name, `--family ${family} --part ${part}`),
       { agentType: walks ? 'factory-walker' : 'factory-finder', schema: TAKEN, phase: title, label: `${name}: ${family} ${part}` },
     )))
     if (!handed.some((answer) => answer?.taken > 0)) return
@@ -90,7 +89,7 @@ const refute = (checkpoints) => parallel(checkpoints.flatMap((checkpoint) => {
   const batches = Array.from({ length: Math.ceil(findings.length / BATCH) }, (_, index) => findings.slice(index * BATCH, (index + 1) * BATCH))
 
   return batches.map((batch, index) => () => agent(
-    [change, answers(checkpoint.name), '', 'The findings to judge:', ...batch.map((finding) => JSON.stringify(finding))].join('\n'),
+    told(checkpoint.name, batch.map(({ finding }) => `--finding ${finding}`).join(' ')),
     { agentType: 'factory-refuter', schema: TAKEN, phase: 'Refute', label: `${checkpoint.name}: batch ${index + 1}` },
   ))
 }))

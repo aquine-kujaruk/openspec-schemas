@@ -223,8 +223,58 @@ describe('Feature: factory/inspection/brief-checkpoint Specification', () => {
     })
   })
 
-  describe('Rule: A later round opens only what changed and what was found', () => {
+  describe('Rule: Whoever judges a finding reads it in a brief', () => {
     // Line 79
+    test('the brief of the finding `interleaving-1` of `code-follows-plan` is `that finding whole, with the other of its file`', async () => {
+      const steps = createSteps()
+
+      // Given a built change where code-follows-plan has two findings in one file and one in another, and audit has one warning
+      await steps.findingsNotJudged()
+      // When the brief of the finding `interleaving-1` of `code-follows-plan` is asked for
+      await steps.askBriefOfFinding('interleaving-1', 'code-follows-plan')
+      // Then the answer is `that finding whole, with the other of its file`
+      await steps.briefAnswerIs('that finding whole, with the other of its file')
+    })
+
+    // Line 79
+    test('the brief of the finding `audit-1` of `audit` is `that finding whole, with no other`', async () => {
+      const steps = createSteps()
+
+      // Given a built change where code-follows-plan has two findings in one file and one in another, and audit has one warning
+      await steps.findingsNotJudged()
+      // When the brief of the finding `audit-1` of `audit` is asked for
+      await steps.askBriefOfFinding('audit-1', 'audit')
+      // Then the answer is `that finding whole, with no other`
+      await steps.briefAnswerIs('that finding whole, with no other')
+    })
+
+    // Line 79
+    test('the brief of the finding `interleaving-9` of `code-follows-plan` is `refused: this round has no finding interleaving-9`', async () => {
+      const steps = createSteps()
+
+      // Given a built change where code-follows-plan has two findings in one file and one in another, and audit has one warning
+      await steps.findingsNotJudged()
+      // When the brief of the finding `interleaving-9` of `code-follows-plan` is asked for
+      await steps.askBriefOfFinding('interleaving-9', 'code-follows-plan')
+      // Then the answer is `refused: this round has no finding interleaving-9`
+      await steps.briefAnswerIs('refused: this round has no finding interleaving-9')
+    })
+
+    // Line 79
+    test('the brief of the finding `certificates-1` of `certificates` is `refused: a command runs it`', async () => {
+      const steps = createSteps()
+
+      // Given a built change where code-follows-plan has two findings in one file and one in another, and audit has one warning
+      await steps.findingsNotJudged()
+      // When the brief of the finding `certificates-1` of `certificates` is asked for
+      await steps.askBriefOfFinding('certificates-1', 'certificates')
+      // Then the answer is `refused: a command runs it`
+      await steps.briefAnswerIs('refused: a command runs it')
+    })
+  })
+
+  describe('Rule: A later round opens only what changed and what was found', () => {
+    // Line 97
     test('after round 1 closed with `no finding`, and `nothing changed`, round 2 opens `0` of 16 cells and lists `0` finding(s) as found', async () => {
       const steps = createSteps()
 
@@ -240,7 +290,7 @@ describe('Feature: factory/inspection/brief-checkpoint Specification', () => {
       await steps.briefListsFound('0')
     })
 
-    // Line 79
+    // Line 97
     test('after round 1 closed with `one finding that stood, in one cell`, and `nothing changed`, round 2 opens `1` of 16 cells and lists `1` finding(s) as found', async () => {
       const steps = createSteps()
 
@@ -256,7 +306,7 @@ describe('Feature: factory/inspection/brief-checkpoint Specification', () => {
       await steps.briefListsFound('1')
     })
 
-    // Line 79
+    // Line 97
     test('after round 1 closed with `one finding that stood, in one cell`, and `the use case file of that cell changed`, round 2 opens `4` of 16 cells and lists `1` finding(s) as found', async () => {
       const steps = createSteps()
 
@@ -272,7 +322,7 @@ describe('Feature: factory/inspection/brief-checkpoint Specification', () => {
       await steps.briefListsFound('1')
     })
 
-    // Line 79
+    // Line 97
     test('after round 1 closed with `one finding that stood and one refuted`, and `the use case file of the first changed`, round 2 opens `4` of 16 cells and lists `2` finding(s) as found', async () => {
       const steps = createSteps()
 
@@ -288,7 +338,7 @@ describe('Feature: factory/inspection/brief-checkpoint Specification', () => {
       await steps.briefListsFound('2')
     })
 
-    // Line 79
+    // Line 97
     test('after round 1 closed with `no finding`, and `a domain file that two of the use case files import changed`, round 2 opens `8` of 16 cells and lists `0` finding(s) as found', async () => {
       const steps = createSteps()
 
@@ -304,7 +354,7 @@ describe('Feature: factory/inspection/brief-checkpoint Specification', () => {
       await steps.briefListsFound('0')
     })
 
-    // Line 79
+    // Line 97
     test('after round 1 closed with `no finding`, and `a file of the product that none of the four reaches changed`, round 2 opens `0` of 16 cells and lists `0` finding(s) as found', async () => {
       const steps = createSteps()
 

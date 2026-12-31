@@ -24,10 +24,10 @@ After a repair, verify again in the same way. Only what the repair reaches is as
 Run the same commands by hand, one helper per brief, and repeat until no checkpoint that may run has an open cell or a finding `not judged`:
 
 1. `pnpm exec factory work-order inspect <change> --json`. Take each checkpoint with `mayRun` that has open cells, and leave for the round after the repair one that closed as failed in this verification.
-2. `pnpm exec factory checkpoint brief <change> <checkpoint> --json` for each. It gives its families, their open cells and their parts.
+2. `pnpm exec factory checkpoint brief <change> <checkpoint> --json` for each. It gives its families, how many cells each has open and the numbers of the parts that hold them.
 3. One helper `factory-finder` per family and part, all at once. Its prompt is three lines: the change, `pnpm exec factory checkpoint brief <change> <checkpoint> --family <family> --part <number>` and `pnpm exec factory checkpoint answer <change> <checkpoint> --from -`. For the checkpoint `walk`, one helper `factory-walker` and never two at once.
 4. Ask for the brief again. A family that raised something new, or that was left with cells to answer, shows open cells: start a helper for it again.
-5. `pnpm exec factory work-order inspect <change> --check --json`. Give the findings `not judged` of each checkpoint, those of `audit` too, to helpers `factory-refuter`, eight at most to each one. Its prompt holds the change, the command `checkpoint answer` of that checkpoint and the findings.
+5. `pnpm exec factory work-order inspect <change> --check --json`. Give the findings `not judged` of each checkpoint, those of `audit` too, to helpers `factory-refuter`, eight at most to each one. Its prompt is three lines too: the change, `pnpm exec factory checkpoint brief <change> <checkpoint> --finding <finding>`, with one `--finding` for each, and the command `checkpoint answer` of that checkpoint.
 
 Whoever raised a finding never judges it.
 

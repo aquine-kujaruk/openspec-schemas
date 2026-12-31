@@ -179,6 +179,17 @@ const CheckpointBriefSchema = z.object({
 
 export type CheckpointBriefParams = z.infer<typeof CheckpointBriefSchema>;
 
+/** What a refuter reads: the findings it judges, and the others of the same files. */
+const FindingsBriefSchema = z.object({
+  change: z.string(),
+  checkpoint: z.string(),
+  findings: z.array(CheckpointDefectSchema),
+  others: z.array(CheckpointDefectSchema),
+  answers: z.string(),
+});
+
+export type FindingsBriefParams = z.infer<typeof FindingsBriefSchema>;
+
 /** What a finder or a refuter hands in: a finding answers its cell, so `answers` holds only the others. */
 export const HandedInSchema = z.object({
   answers: z.array(z.object({
