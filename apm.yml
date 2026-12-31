@@ -6,7 +6,7 @@ targets:
 - claude
 dependencies:
   apm:
-  - aquine-kujaruk/openspec-schemas/backend#packages-v10.0.0
+  - aquine-kujaruk/openspec-schemas/backend#packages-v11.0.0
   mcp: []
 includes: auto
 scripts: {}
