@@ -1,6 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { StandardizeSaga } from "../../../factory/standardization/framework/sagas/standardize.saga.ts";
 import { StandardizeWorkOrderUseCase } from "../../../factory/standardization/application/use-cases/standardize-work-order.use-case.ts";
+import type { Certificate } from "../../../factory/standardization/domain/schemas/standardization.schema.ts";
 
 const name = "add-orders";
 const existing = "openspec/runbooks/operate/orders.md";
@@ -19,6 +20,8 @@ const setup = () => {
       if (text === null) files.delete(path);
       else files.set(path, text);
     }),
+    verdictOf: vi.fn<() => Promise<Certificate>>().mockResolvedValue({ verdict: "verified", lacking: [] }),
+    dropRecords: vi.fn(async () => {}),
   };
   const standardize = new StandardizeWorkOrderUseCase(resources);
   vi.spyOn(standardize, "execute").mockResolvedValue([
@@ -28,8 +31,6 @@ const setup = () => {
   const operations = {
     standardize,
     listOrders: async () => [{ name, created: "2026-11-01", products: [] }],
-    readCertificate: vi.fn<() => Promise<{ verdict: string; digest: string } | null>>().mockResolvedValue({ verdict: "verified", digest: "digest" }),
-    currentDigest: async () => "digest",
     validate: vi.fn(async () => []),
     raise: vi.fn(async () => {}),
     publish: vi.fn<() => Promise<{ issues: number[]; url: string } | null>>().mockResolvedValue(null),
@@ -42,17 +43,27 @@ const setup = () => {
   return { saga: new StandardizeSaga(operations), operations, resources, files };
 };
 
-it("archives after standardizing and remakes the gauges", async () => {
-  const { saga, operations, files } = setup();
+it("archives after standardizing, drops the records of its checkpoints and remakes the gauges", async () => {
+  const { saga, operations, resources, files } = setup();
   operations.archive.mockImplementation(async () => {
     expect([...files]).toEqual([[existing, "after"], [created, "new"]]);
+    expect(resources.dropRecords).not.toHaveBeenCalled();
 
     return { success: true, output: "" };
   });
 
   await expect(saga.execute(name)).resolves.toEqual([{ change: name, place: "archived", archivedAs: `2026-11-28-${name}` }]);
+  expect(resources.dropRecords).toHaveBeenCalledExactlyOnceWith(name);
   expect(operations.makeGauges).toHaveBeenCalledOnce();
   expect(operations.removeArchived).not.toHaveBeenCalled();
+});
+
+it("keeps a change archived when its records cannot be dropped", async () => {
+  const { saga, resources, files } = setup();
+  resources.dropRecords.mockRejectedValue(new Error("no such folder"));
+
+  await expect(saga.execute(name)).resolves.toMatchObject([{ change: name, place: "archived" }]);
+  expect([...files]).toEqual([[existing, "after"], [created, "new"]]);
 });
 
 it("stamps what it merged with a link and takes the archived change out of the repository when GitHub holds it", async () => {
@@ -74,11 +85,14 @@ it("stamps what it merged with a link and takes the archived change out of the r
   expect(operations.removeArchived).toHaveBeenCalledExactlyOnceWith(`2026-11-28-${name}`);
 });
 
-it("leaves a work order with no certificate active", async () => {
-  const { saga, operations, files } = setup();
-  operations.readCertificate.mockResolvedValue(null);
+it("leaves active a work order with a checkpoint that does not hold, and names it", async () => {
+  const { saga, operations, resources, files } = setup();
+  resources.verdictOf.mockResolvedValue({ verdict: "not verified", lacking: ["walk"] });
 
-  await expect(saga.execute(name)).resolves.toMatchObject([{ change: name, place: "still active" }]);
+  await expect(saga.execute(name)).resolves.toEqual([
+    { change: name, place: "still active", reason: "a checkpoint does not hold: walk: verify it again" },
+  ]);
+  expect(resources.dropRecords).not.toHaveBeenCalled();
   expect(operations.validate).not.toHaveBeenCalled();
   expect(operations.archive).not.toHaveBeenCalled();
   expect([...files]).toEqual([[existing, "before"]]);
@@ -103,7 +117,7 @@ it.each(["archive", "apply", "inspect", "validate", "plan"] as const)("preserves
     files.set(path, text!);
     throw failure;
   });
-  if (edge === "inspect") operations.readCertificate.mockRejectedValue(failure);
+  if (edge === "inspect") resources.verdictOf.mockRejectedValue(failure);
   if (edge === "validate") operations.validate.mockRejectedValue(failure);
   if (edge === "plan") vi.mocked(operations.standardize.execute).mockRejectedValue(failure);
 

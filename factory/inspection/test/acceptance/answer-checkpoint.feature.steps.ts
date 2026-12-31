@@ -30,8 +30,12 @@ export function createSteps() {
       checkpoints.hold("certificates");
       checkpoints.seed({ cells: { [CODE]: cells }, lines: { [PAY_INVOICE]: 40 } });
     },
+    checkpointThatWaits(): void {
+      checkpoints.seed({ cells: { [CODE]: cells }, lines: { [PAY_INVOICE]: 40 } });
+    },
     checkpointWithOneFinding(): void {
       const refuted = foundIn(cells[1]!, { finding: `${FAMILY}-2`, verdict: "refuted", reason: "not reproduced", proof: "it was paid twice and kept once" });
+      checkpoints.hold("certificates");
       checkpoints.seed({ cells: { [CODE]: cells } });
       checkpoints.kept.set(CODE, answeredIn(CHANGE, CODE, cells, { findings: [foundIn(cells[0]!), refuted] }));
     },
@@ -67,7 +71,7 @@ export function createSteps() {
     // Outcome
     handingIs(taken: string): void {
       const refused = /^refused: (.*)$/.exec(taken)?.[1];
-      expect(outcome.refused.map((line) => line.slice(line.lastIndexOf(": ") + 2))).toEqual(refused ? [refused] : []);
+      expect(outcome.refused.map((line) => line.split(": ").at(-1)))).toEqual(refused ? [refused] : []);
       expect(outcome.taken > 0).toBe(!refused);
     },
     cellsStayOpen(open: string): void {

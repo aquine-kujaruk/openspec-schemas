@@ -17,6 +17,7 @@ export const HANDED: Record<string, (cells: string[]) => HandedInParams> = {
   "one finding with its file, line, what was expected and what was seen": ([cell]) => ({ findings: [whole(cell!)] }),
   "one finding that quotes no place of the plan or of a spec": ([cell]) => ({ findings: [{ ...whole(cell!), expected: undefined }] }),
   "an answer for a cell of another family": () => ({ answers: [clearAt("spec-gap · An invoice is paid · question-1", 12)] }),
+  nothing: () => ({}),
 };
 
 /** What a verdict comes with, by how a row tells it. */

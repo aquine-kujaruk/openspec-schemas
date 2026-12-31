@@ -115,10 +115,38 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
       // And `3` cell(s) stay open
       await steps.cellsStayOpen('3')
     })
+
+    // Line 28
+    test('handing in `three answers clear, each naming a line of that file` while the checkpoint waits for another is `refused: it waits for certificates`, and `3` cells stay open', async () => {
+      const steps = createSteps()
+
+      // Given a checkpoint with 3 open cells that waits for one that does not hold
+      await steps.checkpointThatWaits()
+      // When an inspector hands in `three answers clear, each naming a line of that file`
+      await steps.inspectorHandsIn('three answers clear, each naming a line of that file')
+      // Then it is `refused: it waits for certificates`
+      await steps.handingIs('refused: it waits for certificates')
+      // And `3` cell(s) stay open
+      await steps.cellsStayOpen('3')
+    })
+
+    // Line 28
+    test('handing in `nothing` while the checkpoint waits for another is `refused: it waits for certificates`, and `3` cells stay open', async () => {
+      const steps = createSteps()
+
+      // Given a checkpoint with 3 open cells that waits for one that does not hold
+      await steps.checkpointThatWaits()
+      // When an inspector hands in `nothing`
+      await steps.inspectorHandsIn('nothing')
+      // Then it is `refused: it waits for certificates`
+      await steps.handingIs('refused: it waits for certificates')
+      // And `3` cell(s) stay open
+      await steps.cellsStayOpen('3')
+    })
   })
 
   describe('Rule: A finding stands unless it is refuted for a reason the command admits', () => {
-    // Line 34
+    // Line 45
     test('a finding judged `stands` with `the steps that reproduce it` is `taken` and counts as `standing`', async () => {
       const steps = createSteps()
 
@@ -132,7 +160,7 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
       await steps.findingCountsAs('standing')
     })
 
-    // Line 34
+    // Line 45
     test('a finding judged `stands` with `nothing` is `refused: it says not how it is seen` and counts as `not judged`', async () => {
       const steps = createSteps()
 
@@ -146,7 +174,7 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
       await steps.findingCountsAs('not judged')
     })
 
-    // Line 34
+    // Line 45
     test('a finding judged `refuted` with `not reproduced, with what was tried` is `taken` and counts as `refuted`', async () => {
       const steps = createSteps()
 
@@ -160,7 +188,7 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
       await steps.findingCountsAs('refuted')
     })
 
-    // Line 34
+    // Line 45
     test('a finding judged `refuted` with `the plan says otherwise, quoting the phase` is `taken` and counts as `refuted`', async () => {
       const steps = createSteps()
 
@@ -174,7 +202,7 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
       await steps.findingCountsAs('refuted')
     })
 
-    // Line 34
+    // Line 45
     test('a finding judged `refuted` with `it repeats another finding, which it names` is `taken` and counts as `refuted`', async () => {
       const steps = createSteps()
 
@@ -188,7 +216,7 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
       await steps.findingCountsAs('refuted')
     })
 
-    // Line 34
+    // Line 45
     test('a finding judged `refuted` with `it serves no approved scenario` is `refused: that is no reason to refute` and counts as `not judged`', async () => {
       const steps = createSteps()
 
@@ -202,7 +230,7 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
       await steps.findingCountsAs('not judged')
     })
 
-    // Line 34
+    // Line 45
     test('a finding judged `refuted` with `no reason` is `refused: that is no reason to refute` and counts as `not judged`', async () => {
       const steps = createSteps()
 
@@ -218,7 +246,7 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
   })
 
   describe('Rule: A family is asked again until a pass finds nothing new', () => {
-    // Line 56
+    // Line 67
     test('a family whose passes raised `0` new finding(s) is `done` and the checkpoint `passed`', async () => {
       const steps = createSteps()
 
@@ -234,7 +262,7 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
       await steps.checkpointReportedAs('passed')
     })
 
-    // Line 56
+    // Line 67
     test('a family whose passes raised `2` new finding(s) is `to be asked again` and the checkpoint `inspecting`', async () => {
       const steps = createSteps()
 
@@ -250,7 +278,7 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
       await steps.checkpointReportedAs('inspecting')
     })
 
-    // Line 56
+    // Line 67
     test('a family whose passes raised `2, 1` new finding(s) is `to be asked again` and the checkpoint `inspecting`', async () => {
       const steps = createSteps()
 
@@ -266,7 +294,7 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
       await steps.checkpointReportedAs('inspecting')
     })
 
-    // Line 56
+    // Line 67
     test('a family whose passes raised `2, 1, 0` new finding(s) is `done` and the checkpoint `passed`', async () => {
       const steps = createSteps()
 
@@ -282,7 +310,7 @@ describe('Feature: factory/inspection/answer-checkpoint Specification', () => {
       await steps.checkpointReportedAs('passed')
     })
 
-    // Line 56
+    // Line 67
     test('a family whose passes raised `2, 1, 1, 1` new finding(s) is `never dry` and the checkpoint `failed`', async () => {
       const steps = createSteps()
 

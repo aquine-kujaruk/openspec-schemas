@@ -14,13 +14,17 @@ export class AnswerCheckpointUseCase {
   }
 
   async execute(change: string, checkpoint: string, handed: HandedInParams): Promise<{ taken: number; refused: string[]; open: number }> {
-    const declaration = CheckpointRouteValueObject.from(await this.checkpoints.declaredFor(change)).checkpoints.find(({ name }) => name === checkpoint);
+    const route = CheckpointRouteValueObject.from(await this.checkpoints.declaredFor(change));
+    const declaration = route.checkpoints.find(({ name }) => name === checkpoint);
     if (!declaration) return { taken: 0, refused: ["there is no such checkpoint"], open: 0 };
 
     const work = await this.briefing.workOf(change, declaration);
     if (!work.takesVerdicts) return { taken: 0, refused: ["a command runs it"], open: 0 };
 
     const { cells, changed } = work.isInspected ? await this.briefing.tableOf(work) : { cells: [], changed: [] };
+    const waiting = await this.briefing.waitOf(change, declaration, route);
+    if (waiting) return { taken: 0, refused: [waiting], open: CheckpointRecordEntity.required(work.openCells(cells, changed)).length };
+
     const named = [...(handed.answers ?? []).flatMap(({ seen }) => seen?.file ?? []), ...(handed.findings ?? []).flatMap(({ file }) => file ?? [])];
     const lines = await this.checkpoints.linesOf(change, declaration, [...new Set(named)]);
     let outcome = { taken: 0, refused: [] as string[], open: 0 };

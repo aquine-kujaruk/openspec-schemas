@@ -26,8 +26,8 @@ export class BriefCheckpointUseCase {
     if (!declaration) return { refused: "there is no such checkpoint" };
     if (!("families" in declaration.run)) return { refused: "a command runs it" };
 
-    const lacking = await this.unheld(change, route.checkpoints.filter(({ name }) => declaration.waitsFor.includes(name)));
-    if (lacking.length) return { refused: `it waits for ${lacking.join(", ")}` };
+    const waiting = await this.waitOf(change, declaration, route);
+    if (waiting) return { refused: waiting };
 
     const family = families.find(({ name }) => name === asked.family);
     if (asked.family && (!family || !declaration.run.families.includes(family.name))) return { refused: "the checkpoint has no such family" };
@@ -52,10 +52,12 @@ export class BriefCheckpointUseCase {
     };
   }
 
-  private async unheld(change: string, awaited: CheckpointDeclaration[]): Promise<string[]> {
-    const works = await Promise.all(awaited.map((declaration) => this.workOf(change, declaration)));
+  /** Which checkpoints it waits for that do not hold; undefined when each one does. */
+  async waitOf(change: string, { waitsFor }: CheckpointDeclaration, { checkpoints }: CheckpointRouteValueObject): Promise<string | undefined> {
+    const works = await Promise.all(checkpoints.filter(({ name }) => waitsFor.includes(name)).map((awaited) => this.workOf(change, awaited)));
+    const lacking = works.filter(({ current }) => !current).map(({ declaration }) => declaration.name);
 
-    return works.filter(({ current }) => !current).map(({ declaration }) => declaration.name);
+    return lacking.length ? `it waits for ${lacking.join(", ")}` : undefined;
   }
 
   /** A checkpoint as it is found now. */
