@@ -73,7 +73,6 @@ export const CHANGES = "openspec/changes";
 export const SPECIFICATIONS = harnessPaths.specifications;
 /** The files of a change that are published, beside its delta specs. */
 export const PLAN_FILES = ["plan.md", ".openspec.yaml", "feedback.json"] as const;
-export const VERIFIED_KEY = "x-verified";
 export const DECISIONS = harnessPaths.decisions;
 export const PROCEDURES = harnessPaths.procedures;
 
@@ -92,7 +91,6 @@ export const ChangeMetadataResponseSchema = z.object({
   skip_specs: z.boolean().optional(),
   created: z.union([z.string(), z.date()]).optional(),
   "x-product": z.union([z.string(), z.array(z.string())]).optional(),
-  [VERIFIED_KEY]: z.string().min(1).optional(),
   "x-linked": z.array(z.string()).optional(),
 });
 
