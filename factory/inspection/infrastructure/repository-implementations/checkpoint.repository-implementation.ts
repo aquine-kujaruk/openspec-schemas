@@ -25,8 +25,6 @@ const READ_BY_DEFAULT: ReadingName[] = ["product"];
 const PATH_READINGS: ReadingName[] = ["tests", "code", "product"];
 /** How a zone is while the commit that attests it holds. */
 const HOLDING: StageCertificationResponse["unowned"][number]["state"][] = ["current"];
-/** The layers that hold what enters a product. */
-const ENTRY_LAYERS = ["handlers", "e2e"];
 /** Where a step may be walked. */
 const WALKED = ["local", "sandbox"];
 const LEFT_OUT_SECTIONS = ["open questions", "feedback"];
@@ -319,16 +317,13 @@ export class CheckpointRepositoryImplementation implements CheckpointRepositoryI
   }
 
   private unitsOf(read: ReadChange, product: ReadProduct, over: FamilyDeclaration["over"], layers: string[]): Unit[] {
-    const placed = (within: string[]) => read.changed
-      .filter((path) => isPlacedIn(product, within, path) && this.files.linesOf(path) !== undefined)
-      .map((path) => ({ unit: path, files: [path] }));
-
     // The product is walked, so what changes in any of its files opens these again.
     switch (over) {
       case "requirements": return read.specs.flatMap((spec) => askedIn(spec).requirements);
       case "scenarios": return read.specs.flatMap((spec) => askedIn(spec).scenarios);
-      case "changed-files": return placed(layers);
-      case "entries": return placed(ENTRY_LAYERS);
+      case "changed-files":
+      case "entries": return read.changed.filter((path) => isPlacedIn(product, layers, path) && this.files.linesOf(path) !== undefined)
+        .map((path) => ({ unit: path, files: [path] }));
       case "screens": return read.screens.filter((screen) => !screen.product || screen.product === product.name)
         .map(({ slug, spike }) => ({ unit: slug, files: [read.plan.path, ...(spike ? [spike] : []), product.root] }));
       case "steps": return read.procedures.flatMap(({ slug, environments, declined, steps }) =>

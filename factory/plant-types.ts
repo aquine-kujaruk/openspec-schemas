@@ -18,8 +18,9 @@ export type PlantKnownOrder = PlantModule["knownOrder"];
 export type PlantFindings = PlantModule["findings"];
 
 export type PlantInspection = Pick<PlantModule,
-  "certificateFiles" | "digestOf" | "exampleFile" | "examples" | "gaugeLayout" | "inImplementation" |
-  "projectDrawings" | "readEvidence" | "rules" | "test"
+  "exampleFile" | "examples" | "gaugeLayout" | "inImplementation" | "projectDrawings" | "rules" | "test"
 >;
+
+export type PlantDropRecords = PlantModule["dropRecords"];
 
 export type PlantRecordFeedback = PlantModule["recordFeedback"];

@@ -66,6 +66,12 @@ export class ClosingCommitAdapter implements ClosingCommitAdapterInterface {
     return undefined;
   }
 
+  headTree(): string | undefined {
+    const { status, stdout } = this.git(["rev-parse", "--verify", "--quiet", "HEAD^{tree}"]);
+
+    return status === 0 ? stdout.trim() : undefined;
+  }
+
   attesting(): ClosingResponse[] {
     if (this.history) return this.history;
     const { status, stdout } = this.git(["log", `--format=%H%x1f%T%x1f%B%x1e`, "--extended-regexp", `--grep=${TRAILER}`]);
@@ -81,9 +87,10 @@ export class ClosingCommitAdapter implements ClosingCommitAdapterInterface {
 
   private static closingOf(commit: { id: string; tree: string; message: string }): ClosingResponse {
     const closes = ClosingCommitValueObject.closedBy(commit.message);
-    const { attests, rules, node } = ClosingCommitValueObject.read(commit) ?? { attests: [], rules: "", node: "" };
+    const said = ClosingCommitValueObject.read(commit);
+    const { attests, rules, node } = said ?? { attests: [], rules: "", node: "" };
 
-    return { id: commit.id, ...(closes ? { closes } : {}), attests, rules, node };
+    return { id: commit.id, ...(closes ? { closes } : {}), ...(said?.checkpoint ? { checkpoint: said.checkpoint } : {}), attests, rules, node };
   }
 
   changed(from: string, until: string): string[] | undefined {
@@ -122,7 +129,8 @@ export class ClosingCommitAdapter implements ClosingCommitAdapterInterface {
 
   commit(closing: Parameters<ClosingCommitAdapterInterface["commit"]>[0], files: string[]): { id: string; tree: string } {
     if (files.length) this.told(["--literal-pathspecs", "add", "--all", "--pathspec-from-file=-", "--pathspec-file-nul"], files.join("\0"));
-    this.told(["commit", "--allow-empty", "--quiet", "--cleanup=verbatim", "--file=-"], new ClosingCommitValueObject(closing).messageOver(files.length));
+    // With no file, `--only` leaves out what the person staged.
+    this.told(["commit", ...(files.length ? [] : ["--only"]), "--allow-empty", "--quiet", "--cleanup=verbatim", "--file=-"], new ClosingCommitValueObject(closing).messageOver(files.length));
     this.history = undefined;
 
     const [id, tree] = this.told(["show", "--no-patch", "--format=%H %T", "HEAD"]).trim().split(" ");

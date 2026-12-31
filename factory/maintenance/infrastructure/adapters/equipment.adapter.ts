@@ -10,8 +10,8 @@ import { dirname, join, relative } from "node:path";
 import { parse, parseAllDocuments, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 
-import { BuilderTypeValueObject, CompilationRecordSchema, DEFAULTS, DeploymentLockRecordSchema, EquipmentManifestSchema, GuardsFileRecordSchema, InstalledRecordSchema, PackageVersionRecordSchema, RepairKind, RETIRED_KEY,
-  SchemaConfigurationRecordSchema, SECTION, TargetsRecordSchema, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type HarnessFileResponse, type OwnRuleResponse, type RetiredAgentReadingResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
+import { BuilderTypeValueObject, CompilationRecordSchema, declaredCheckpointsOf, DeclaredCheckpointRecordSchema, DEFAULTS, DeploymentLockRecordSchema, EquipmentManifestSchema, GuardsFileRecordSchema, InstalledRecordSchema, PackageVersionRecordSchema, RepairKind, RETIRED_KEY,
+  SchemaConfigurationRecordSchema, SECTION, TargetsRecordSchema, VersionLockSchema, type DeclaredCheckpointsResponse, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type HarnessFileResponse, type OwnRuleResponse, type RetiredAgentReadingResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 const runtime = new ProcessAdapter();
 const { capture } = runtime;
@@ -42,9 +42,11 @@ const manifest = (root: string) => EquipmentManifestSchema.parse(JSON.parse(text
 
 const fromYAML = (path: string): unknown => parse(text(path) ?? "") ?? {};
 
+type DeclaresCheckpoints = { verification?: unknown };
+
 type ProjectProducts = {
   legacyProducts(root: string): Promise<Array<{ name: string }>>;
-  readProjectConfig(root: string): Promise<{ products?: Record<string, { root: string }>; artifacts?: { place: string } } | undefined>;
+  readProjectConfig(root: string): Promise<DeclaresCheckpoints & { products?: Record<string, DeclaresCheckpoints & { root: string }>; artifacts?: { place: string } } | undefined>;
   projectProducts(root: string): Promise<{ name: string; root: string; config: { platform: { name: string }; modulePackages: boolean; modules: string; review: { keyVariable: string } } }[]>;
 };
 
@@ -69,6 +71,7 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
 
         return [...new Set(configured.length ? configured : [DEFAULTS.keyVariable])];
       },
+      listCheckpoints: async (root) => declaredCheckpointsOf(await products.readProjectConfig(root) ?? {}),
       originalCheckout: (root) => {
         const git = (...args: string[]) => {
           const result = capture("git", args, { cwd: root });
@@ -444,6 +447,21 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       pendingApprovals: pending.status === 0 && /unapproved/.test(pending.stdout),
       typeCheckerVersion: tool ? PackageVersionRecordSchema.parse(JSON.parse(tool)).version : undefined,
     };
+  }
+
+  async readCheckpoints(root: string, env = this.authority.environment()): Promise<DeclaredCheckpointsResponse> {
+    const held = this.authority.loadEnv(root, env);
+
+    try {
+      const declared = DeclaredCheckpointRecordSchema.array().parse(await this.authority.listCheckpoints?.(root) ?? []);
+
+      return {
+        declared,
+        unset: declared.flatMap(({ name, keys = [] }) => keys.filter((key) => !held[key]).map((variable) => ({ checkpoint: name, variable }))),
+      };
+    } catch (cause) {
+      throw new MaintenanceException("Unable to read the checkpoints that factory.config.ts declares under verification.checkpoints", { cause });
+    }
   }
 
   listProcedures(root: string) {

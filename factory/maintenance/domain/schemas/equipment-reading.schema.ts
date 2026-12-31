@@ -85,6 +85,12 @@ export type RetiredAgentReadingParams = z.infer<typeof RetiredAgentReadingSchema
 
 const ForeignExecutorReadingSchema = z.object({ file: z.string(), executor: z.string() });
 
+/** What the checkpoints the project declares lack: what is wrong with each, and the variables they need that the environment lacks. */
+const DeclaredCheckpointsReadingSchema = z.object({
+  faults: z.array(z.object({ checkpoint: z.string(), fault: z.string(), repair: z.string() })),
+  unset: z.array(z.object({ checkpoint: z.string(), variable: z.string() })),
+});
+
 const EquipmentReadingSchema = z.object({
   pinned: z.string().optional(),
   links: z.array(z.object({ schema: z.string(), path: z.string(), holds: z.boolean(), ownFolder: z.boolean() })),
@@ -109,6 +115,8 @@ const EquipmentReadingSchema = z.object({
   /** The version of the Claude Code on the path; absent when there is none. */
   claudeCode: z.string().optional(),
   leftCheckouts: z.array(LeftCheckoutSchema),
+  /** Absent when the project declares none. */
+  checkpoints: DeclaredCheckpointsReadingSchema.optional(),
 });
 
 export type EquipmentReadingParams = z.infer<typeof EquipmentReadingSchema>;

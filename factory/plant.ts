@@ -20,14 +20,12 @@ import { DrawingProjectionAdapter } from "./inspection/infrastructure/adapters/d
 import { GaugeRunAdapter } from "./inspection/infrastructure/adapters/gauge-run.adapter.ts";
 import { GherkinAdapter } from "./inspection/infrastructure/adapters/gherkin.adapter.ts";
 import { LintAdapter } from "./inspection/infrastructure/adapters/lint.adapter.ts";
-import { QualityCertificateFileAdapter } from "./inspection/infrastructure/adapters/quality-certificate-file.adapter.ts";
 import { RubricEvidenceAdapter } from "./inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
-import type { InspectionCertificateRecordResponse } from "./inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts";
 import { DrawingProjectionRepositoryImplementation } from "./inspection/infrastructure/repository-implementations/drawing-projection.repository-implementation.ts";
 import * as paths from "./shared/infrastructure/adapters/process.adapter.ts";
 import { EnvironmentAdapter } from "./shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter } from "./shared/infrastructure/adapters/openspec.adapter.ts";
-import { CHANGES, DECISIONS, PROCEDURES } from "./shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import { DECISIONS, PROCEDURES } from "./shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, ProcessAdapter } from "./shared/infrastructure/adapters/process.adapter.ts";
 import { indexStanding } from "./shared/domain/schemas/standing-record.schema.ts";
 import { BaseController } from "./shared/framework/router/index.ts";
@@ -160,29 +158,10 @@ export const test = new GaugeRunAdapter({
 
 });
 
-export const certificateFiles = (root: string) => new QualityCertificateFileAdapter(root, CHANGES, async (name) => {
-  const lines = documents.readChange(root, name)?.products ?? [];
-  if (lines.length > 1) return (await Promise.all(lines.map((line) => products.productOf(root, line)))).map(({ root: folder }) => folder);
-
-  const [named] = lines;
-  const legacy = named && (await products.legacyProducts(root)).find(({ name }) => name === named);
-  if (legacy) return [legacy.root];
-
-  const product = await products.productOf(root, named);
-
-  return product.name ? [product.root] : products.productRoots(product.config);
-});
-
-export function digestOf(root: string, name: string): Promise<string> {
-  return certificateFiles(root).digestOf(name);
-}
-
-export function readEvidence(root: string, name: string) {
-  return certificateFiles(root).readEvidence(name);
-}
-
-export function writeEvidence(root: string, record: InspectionCertificateRecordResponse): void {
-  certificateFiles(root).writeEvidence(record);
+/** Removes what a checkout keeps of the checkpoints of a change. */
+export async function dropRecords(root: string, name: string): Promise<void> {
+  const { CheckpointFileAdapter } = await import("./inspection/infrastructure/adapters/checkpoint-file.adapter.ts");
+  new CheckpointFileAdapter(root).remove(name);
 }
 
 const drawingProjection = new ProjectDrawingsUseCase(
@@ -232,7 +211,7 @@ export async function judgements(layer: string, dir: string) {
 BaseController.register({
   graph, schema, products, project, schemaYaml, sdkLoadSchema, listProducts, loadValidationProcess, topologyOf,
   builtProject, buildingWorkOrders, stageStarts, routeOf, markClosed, refusedCommit, isKeptCheck, archiveOrder, publishArchived, knownOrder, findings,
-  projectDrawings, readEvidence, digestOf, writeEvidence, certificateFiles, gaugeLayout, inImplementation,
+  projectDrawings, dropRecords, gaugeLayout, inImplementation,
   exampleFile, examples, expectFile, rules, test, judgementCases,
   sdkArchitecture, sdkExampleArchitecture, sdkExamples, sdkExpectations, sdkRuleIds,
   assess, recordFeedback, judgements,

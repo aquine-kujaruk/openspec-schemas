@@ -97,144 +97,8 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
     })
   })
 
-  describe('Rule: The rubric review runs only where its key is configured', () => {
-    // Line 50
-    test('with the review key `configured` the review is `run` and the change is `verified`', async () => {
-      const steps = createSteps()
-
-      // Given a built change with `3` scenario(s)
-      await steps.builtChangeWithScenarios('3')
-      // And `3` of them pass their acceptance test
-      await steps.scenariosPassing('3')
-      // And every check of its workstreams passes
-      await steps.everyCheckPasses()
-      // And the project's review key is `configured`
-      await steps.reviewKeyIs('configured')
-      // And the review run is `complete`
-      await steps.reviewRunIs('complete')
-      // When the change is verified
-      await steps.verifyChange()
-      // Then the evidence records the review as `run`
-      await steps.evidenceRecordsReviewAs('run')
-      // And the change is reported `verified`
-      await steps.changeReportedAs('verified')
-    })
-
-    // Line 50
-    test('with the review key `absent` the review is `incomplete` and the change is `not verified`', async () => {
-      const steps = createSteps()
-
-      // Given a built change with `3` scenario(s)
-      await steps.builtChangeWithScenarios('3')
-      // And `3` of them pass their acceptance test
-      await steps.scenariosPassing('3')
-      // And every check of its workstreams passes
-      await steps.everyCheckPasses()
-      // And the project's review key is `absent`
-      await steps.reviewKeyIs('absent')
-      // And the review run is `not run`
-      await steps.reviewRunIs('not run')
-      // When the change is verified
-      await steps.verifyChange()
-      // Then the evidence records the review as `incomplete`
-      await steps.evidenceRecordsReviewAs('incomplete')
-      // And the change is reported `not verified`
-      await steps.changeReportedAs('not verified')
-    })
-
-    // Line 50
-    test('with the review key `configured` the review is `incomplete` and the change is `not verified`', async () => {
-      const steps = createSteps()
-
-      // Given a built change with `3` scenario(s)
-      await steps.builtChangeWithScenarios('3')
-      // And `3` of them pass their acceptance test
-      await steps.scenariosPassing('3')
-      // And every check of its workstreams passes
-      await steps.everyCheckPasses()
-      // And the project's review key is `configured`
-      await steps.reviewKeyIs('configured')
-      // And the review run is `incomplete`
-      await steps.reviewRunIs('incomplete')
-      // When the change is verified
-      await steps.verifyChange()
-      // Then the evidence records the review as `incomplete`
-      await steps.evidenceRecordsReviewAs('incomplete')
-      // And the change is reported `not verified`
-      await steps.changeReportedAs('not verified')
-    })
-
-    // Line 50
-    test('with the review key `refused` the review is `incomplete` and the change is `not verified`', async () => {
-      const steps = createSteps()
-
-      // Given a built change with `3` scenario(s)
-      await steps.builtChangeWithScenarios('3')
-      // And `3` of them pass their acceptance test
-      await steps.scenariosPassing('3')
-      // And every check of its workstreams passes
-      await steps.everyCheckPasses()
-      // And the project's review key is `refused`
-      await steps.reviewKeyIs('refused')
-      // And the review run is `incomplete`
-      await steps.reviewRunIs('incomplete')
-      // When the change is verified
-      await steps.verifyChange()
-      // Then the evidence records the review as `incomplete`
-      await steps.evidenceRecordsReviewAs('incomplete')
-      // And the change is reported `not verified`
-      await steps.changeReportedAs('not verified')
-    })
-  })
-
-  describe('Rule: A review warning is recorded and fails nothing', () => {
-    // Line 73
-    test('`2` review warning(s) leave the change `verified`', async () => {
-      const steps = createSteps()
-
-      // Given a built change with `3` scenario(s)
-      await steps.builtChangeWithScenarios('3')
-      // And `3` of them pass their acceptance test
-      await steps.scenariosPassing('3')
-      // And every check of its workstreams passes
-      await steps.everyCheckPasses()
-      // And the project's review key is `configured`
-      await steps.reviewKeyIs('configured')
-      // And the review raises `2` warning(s)
-      await steps.reviewRaisesWarnings('2')
-      // When the change is verified
-      await steps.verifyChange()
-      // Then the evidence lists `2` review warning(s)
-      await steps.evidenceListsWarnings('2')
-      // And the change is reported `verified`
-      await steps.changeReportedAs('verified')
-    })
-
-    // Line 73
-    test('`0` review warning(s) leave the change `verified`', async () => {
-      const steps = createSteps()
-
-      // Given a built change with `3` scenario(s)
-      await steps.builtChangeWithScenarios('3')
-      // And `3` of them pass their acceptance test
-      await steps.scenariosPassing('3')
-      // And every check of its workstreams passes
-      await steps.everyCheckPasses()
-      // And the project's review key is `configured`
-      await steps.reviewKeyIs('configured')
-      // And the review raises `0` warning(s)
-      await steps.reviewRaisesWarnings('0')
-      // When the change is verified
-      await steps.verifyChange()
-      // Then the evidence lists `0` review warning(s)
-      await steps.evidenceListsWarnings('0')
-      // And the change is reported `verified`
-      await steps.changeReportedAs('verified')
-    })
-  })
-
   describe('Rule: A procedure is exercised only in the environments where that is safe', () => {
-    // Line 94
+    // Line 50
     test('a procedure tagged for `local` is recorded as `executed`', async () => {
       const steps = createSteps()
 
@@ -248,7 +112,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsProcedureAs('local', 'executed')
     })
 
-    // Line 94
+    // Line 50
     test('a procedure tagged for `sandbox` is recorded as `executed`', async () => {
       const steps = createSteps()
 
@@ -262,7 +126,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsProcedureAs('sandbox', 'executed')
     })
 
-    // Line 94
+    // Line 50
     test('a procedure tagged for `prod` is recorded as `reviewed only`', async () => {
       const steps = createSteps()
 
@@ -276,7 +140,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsProcedureAs('prod', 'reviewed only')
     })
 
-    // Line 106
+    // Line 62
     test('a procedure in `sandbox` probed `declined` with outcome `none` is recorded as `declined` and the change is `verified`', async () => {
       const steps = createSteps()
 
@@ -294,7 +158,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 106
+    // Line 62
     test('a procedure in `sandbox` probed `declined` with outcome `passed` is recorded as `executed` and the change is `verified`', async () => {
       const steps = createSteps()
 
@@ -312,7 +176,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 106
+    // Line 62
     test('a procedure in `sandbox` probed `2026-11-16` with outcome `none` is recorded as `not executed` and the change is `not verified`', async () => {
       const steps = createSteps()
 
@@ -332,7 +196,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: A scenario is matched to the test generated from its spec, where generation writes it', () => {
-    // Line 126
+    // Line 82
     test('verifying in `a project`, the scenarios of `orders/get-order` are read from `test/acceptance/orders/get-order.feature.test.ts`', async () => {
       const steps = createSteps()
 
@@ -346,7 +210,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.scenariosReadFromTest('test/acceptance/orders/get-order.feature.test.ts')
     })
 
-    // Line 126
+    // Line 82
     test('verifying in `the command\'s repository`, the scenarios of `architecture/domain` are read from `schemas/shared/cores/clean-core/workstreams/app-domain/domain.feature.test.ts`', async () => {
       const steps = createSteps()
 
@@ -360,7 +224,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.scenariosReadFromTest('schemas/shared/cores/clean-core/workstreams/app-domain/domain.feature.test.ts')
     })
 
-    // Line 126
+    // Line 82
     test('verifying in `the command\'s repository`, the scenarios of `factory/quality/inspect-work-order` are read from `test/acceptance/quality/inspect-work-order.feature.test.ts`', async () => {
       const steps = createSteps()
 
@@ -374,7 +238,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.scenariosReadFromTest('test/acceptance/quality/inspect-work-order.feature.test.ts')
     })
 
-    // Line 126
+    // Line 82
     test('verifying in `a project`, the scenarios of `factory/quality/audit` are read from `test/acceptance/quality/audit.feature.test.ts`', async () => {
       const steps = createSteps()
 
@@ -388,7 +252,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.scenariosReadFromTest('test/acceptance/quality/audit.feature.test.ts')
     })
 
-    // Line 126
+    // Line 82
     test('verifying in `a project`, the scenarios of `api/orders/get-order` are read from `test/acceptance/orders/get-order.feature.test.ts`', async () => {
       const steps = createSteps()
 
@@ -404,7 +268,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: A spec no test is generated from is proved by the person\'s word', () => {
-    // Line 146
+    // Line 102
     test('in `the command\'s repository`, `flow/plan` with `0` generated test(s) and the person\'s word `none` is `unproved`', async () => {
       const steps = createSteps()
 
@@ -422,7 +286,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 146
+    // Line 102
     test('in `the command\'s repository`, `flow/plan` with `0` generated test(s) and the person\'s word `proved` is `proved by the person\'s word`', async () => {
       const steps = createSteps()
 
@@ -440,7 +304,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 146
+    // Line 102
     test('in `a project`, `orders/get-order` with `0` generated test(s) and the person\'s word `proved` is `unproved`', async () => {
       const steps = createSteps()
 
@@ -460,7 +324,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: Verify proves the product works as a whole', () => {
-    // Line 166
+    // Line 122
     test('on a `web` product, `nothing fails` makes the change `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -476,7 +340,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 166
+    // Line 122
     test('on a `web` product, `no-unused-files names src/orders/framework/ui/orders-list/old-row.component.tsx` makes the change `not verified`, feedback on `react-framework`', async () => {
       const steps = createSteps()
 
@@ -492,7 +356,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('react-framework')
     })
 
-    // Line 166
+    // Line 122
     test('on a `web` product, `duplication-below-threshold names src/orders/domain/entities/order.entity.ts` makes the change `not verified`, feedback on `app-domain`', async () => {
       const steps = createSteps()
 
@@ -508,7 +372,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('app-domain')
     })
 
-    // Line 166
+    // Line 122
     test('on a `web` product, `the end-to-end test cancel-order fails` makes the change `not verified`, feedback on `the change`', async () => {
       const steps = createSteps()
 
@@ -524,7 +388,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('the change')
     })
 
-    // Line 166
+    // Line 122
     test('on a `node` product, `no-unused-files names src/orders/infrastructure/adapter-interfaces/order.adapter-interface.ts` makes the change `not verified`, feedback on `infrastructure`', async () => {
       const steps = createSteps()
 
@@ -540,7 +404,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('infrastructure')
     })
 
-    // Line 166
+    // Line 122
     test('on a `node` product, `nothing fails, and it has no end-to-end tests` makes the change `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -556,7 +420,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 166
+    // Line 122
     test('on a `node` product, `the end-to-end test create-order fails` makes the change `not verified`, feedback on `the change`', async () => {
       const steps = createSteps()
 
@@ -572,7 +436,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('the change')
     })
 
-    // Line 183
+    // Line 139
     test('the end-to-end test `cancel-order` `passes` is recorded `passed`', async () => {
       const steps = createSteps()
 
@@ -586,7 +450,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsE2e('cancel-order', 'passed')
     })
 
-    // Line 183
+    // Line 139
     test('the end-to-end test `cancel-order` `fails` is recorded `failed`', async () => {
       const steps = createSteps()
 
@@ -600,7 +464,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsE2e('cancel-order', 'failed')
     })
 
-    // Line 183
+    // Line 139
     test('the end-to-end test `create-order` `passes` is recorded `passed`', async () => {
       const steps = createSteps()
 
@@ -614,7 +478,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.evidenceRecordsE2e('create-order', 'passed')
     })
 
-    // Line 183
+    // Line 139
     test('the end-to-end test `create-order` `fails` is recorded `failed`', async () => {
       const steps = createSteps()
 
@@ -630,7 +494,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: A delta that only removes requirements needs no acceptance test', () => {
-    // Line 202
+    // Line 158
     test('a removal with `nothing` needs `0` acceptance tests', async () => {
       const steps = createSteps()
 
@@ -646,7 +510,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 202
+    // Line 158
     test('a removal with `an addition` needs `1` acceptance tests', async () => {
       const steps = createSteps()
 
@@ -662,7 +526,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 202
+    // Line 158
     test('a removal with `a change` needs `1` acceptance tests', async () => {
       const steps = createSteps()
 
@@ -678,7 +542,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 202
+    // Line 158
     test('a removal with `a rename` needs `1` acceptance tests', async () => {
       const steps = createSteps()
 
@@ -696,7 +560,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: Repository suites prove each changed scenario by name', () => {
-    // Line 222
+    // Line 178
     test('Repository assertion passing produces passed', async () => {
       const steps = createSteps()
 
@@ -710,7 +574,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 222
+    // Line 178
     test('Repository assertion failed produces failed', async () => {
       const steps = createSteps()
 
@@ -724,7 +588,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 222
+    // Line 178
     test('Repository assertion skipped produces failed', async () => {
       const steps = createSteps()
 
@@ -738,7 +602,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 222
+    // Line 178
     test('Repository assertion absent produces missing', async () => {
       const steps = createSteps()
 
@@ -752,7 +616,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 222
+    // Line 178
     test('Repository assertion other requirement produces missing', async () => {
       const steps = createSteps()
 
@@ -766,7 +630,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 222
+    // Line 178
     test('Repository assertion other title produces missing', async () => {
       const steps = createSteps()
 
@@ -781,50 +645,8 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
     })
   })
 
-  describe('Rule: Verify leaves its evidence outside the change', () => {
-    // Line 243
-    test('verifying a change `verified` records `the digest of the code` and writes `0` file(s) into the change', async () => {
-      const steps = createSteps()
-
-      // Given a built change with `3` scenario(s)
-      await steps.builtChangeWithScenarios('3')
-      // And `3` of them pass their acceptance test
-      await steps.scenariosPassing('3')
-      // And every check of its workstreams passes
-      await steps.everyCheckPasses()
-      // When the change is verified
-      await steps.verifyChange()
-      // Then the change is reported `verified`
-      await steps.changeReportedAs('verified')
-      // And its metadata records `the digest of the code`
-      await steps.metadataRecords('the digest of the code')
-      // And verify wrote `0` file(s) into the change's folder
-      await steps.filesWrittenIntoChange('0')
-    })
-
-    // Line 243
-    test('verifying a change `not verified` records `no verification` and writes `0` file(s) into the change', async () => {
-      const steps = createSteps()
-
-      // Given a built change with `3` scenario(s)
-      await steps.builtChangeWithScenarios('3')
-      // And `2` of them pass their acceptance test
-      await steps.scenariosPassing('2')
-      // And every check of its workstreams passes
-      await steps.everyCheckPasses()
-      // When the change is verified
-      await steps.verifyChange()
-      // Then the change is reported `not verified`
-      await steps.changeReportedAs('not verified')
-      // And its metadata records `no verification`
-      await steps.metadataRecords('no verification')
-      // And verify wrote `0` file(s) into the change's folder
-      await steps.filesWrittenIntoChange('0')
-    })
-  })
-
   describe('Rule: Verify proves each ticked task by what it changes', () => {
-    // Line 269
+    // Line 205
     test('a ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts`` whose paths are `changed` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -838,7 +660,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 269
+    // Line 205
     test('a ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts`` whose paths are `unchanged` makes the change `not verified`', async () => {
       const steps = createSteps()
 
@@ -852,7 +674,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 269
+    // Line 205
     test('a ticked task `write `MoneyValueObject` in `src/orders/money.value-object.ts`` whose paths are `absent` makes the change `not verified`', async () => {
       const steps = createSteps()
 
@@ -866,7 +688,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 269
+    // Line 205
     test('a ticked task `write `src/mcp/router.ts` following `src/api/router.ts`` whose paths are `the first changed, the second not` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -880,7 +702,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 269
+    // Line 205
     test('a ticked task `write `src/mcp/router.ts` following `src/api/router.ts`` whose paths are `both unchanged` makes the change `not verified`', async () => {
       const steps = createSteps()
 
@@ -894,7 +716,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 269
+    // Line 205
     test('a ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads` whose paths are `gone, never in the base` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -908,7 +730,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 269
+    // Line 205
     test('a ticked task `delete `src/desk/system-map.stub.ts`, which nothing reads` whose paths are `still present` makes the change `not verified`', async () => {
       const steps = createSteps()
 
@@ -922,7 +744,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('not verified')
     })
 
-    // Line 269
+    // Line 205
     test('a ticked task `confirm `.vercel/output/config.json` holds the redirect` whose paths are `ignored by git` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -936,7 +758,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 269
+    // Line 205
     test('a ticked task `add the plugin to `~/.claude/settings.json`` whose paths are `outside the repository` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -950,7 +772,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 269
+    // Line 205
     test('a ticked task `check `src/orders/adapter.ts` with `pnpm vitest run test/orders` @unchanged` whose paths are `unchanged` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -964,7 +786,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 269
+    // Line 205
     test('a ticked task `follow `S29/spelled-names`` whose paths are `absent` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -978,7 +800,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.changeReportedAs('verified')
     })
 
-    // Line 269
+    // Line 205
     test('a ticked task `write the page under `spikes/`` whose paths are `absent` makes the change `verified`', async () => {
       const steps = createSteps()
 
@@ -994,7 +816,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: A change of several products is verified by each product and by its crossing', () => {
-    // Line 296
+    // Line 232
     test('in a change of `api, web` where `nothing` fails, the change is `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -1012,7 +834,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 296
+    // Line 232
     test('in a change of `api, web` where `nothing` fails, the change is `not verified`, feedback on `local-walk`', async () => {
       const steps = createSteps()
 
@@ -1030,7 +852,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('local-walk')
     })
 
-    // Line 296
+    // Line 232
     test('in a change of `api, web` where `nothing` fails, the change is `not verified`, feedback on `local-walk` #2', async () => {
       const steps = createSteps()
 
@@ -1048,7 +870,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('local-walk')
     })
 
-    // Line 296
+    // Line 232
     test('in a change of `api, web` where `the check of api/app-domain` fails, the change is `not verified`, feedback on `api/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1066,7 +888,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('api/app-domain')
     })
 
-    // Line 296
+    // Line 232
     test('in a change of `api, web` where `the check of web/app-domain` fails, the change is `not verified`, feedback on `web/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1084,7 +906,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('web/app-domain')
     })
 
-    // Line 296
+    // Line 232
     test('in a change of `api, web` where `a scenario of web` fails, the change is `not verified`, feedback on `web/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1102,7 +924,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('web/app-domain')
     })
 
-    // Line 296
+    // Line 232
     test('in a change of `web, admin` where `a scenario of admin` fails, the change is `not verified`, feedback on `admin/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1120,7 +942,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('admin/app-domain')
     })
 
-    // Line 296
+    // Line 232
     test('in a change of `web, admin` where `the whole check of web, on a file both have` fails, the change is `not verified`, feedback on `web/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1138,7 +960,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('web/app-domain')
     })
 
-    // Line 296
+    // Line 232
     test('in a change of `web, admin` where `the whole check of admin, on a file both have` fails, the change is `not verified`, feedback on `admin/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1156,7 +978,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('admin/app-domain')
     })
 
-    // Line 296
+    // Line 232
     test('in a change of `web, admin` where `the generated tests of admin` fails, the change is `not verified`, feedback on `admin/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1174,7 +996,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('admin/app-domain')
     })
 
-    // Line 296
+    // Line 232
     test('in a change of `api, web, admin, notifier` where `nothing` fails, the change is `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -1192,7 +1014,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 296
+    // Line 232
     test('in a change of `api, web, admin, notifier` where `the check of notifier/app-domain` fails, the change is `not verified`, feedback on `notifier/app-domain`', async () => {
       const steps = createSteps()
 
@@ -1210,7 +1032,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('notifier/app-domain')
     })
 
-    // Line 319
+    // Line 255
     test('a change whose walks are `walk-web passed, walk-admin passed` is `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -1226,7 +1048,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 319
+    // Line 255
     test('a change whose walks are `walk-web passed, walk-admin not executed` is `not verified`, feedback on `walk-admin`', async () => {
       const steps = createSteps()
 
@@ -1242,7 +1064,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('walk-admin')
     })
 
-    // Line 319
+    // Line 255
     test('a change whose walks are `walk-web failed, walk-admin passed` is `not verified`, feedback on `walk-web`', async () => {
       const steps = createSteps()
 
@@ -1260,7 +1082,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: Verify runs nothing a commit that still holds covers', () => {
-    // Line 338
+    // Line 274
     test('verifying a built change whose zones are `all current` runs `nothing` and reports it `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -1278,7 +1100,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 338
+    // Line 274
     test('verifying a built change whose zones are `stale for infrastructure of billing, whose tests pass` runs `the rules of infrastructure and the integration tests of billing` and reports it `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -1296,7 +1118,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 338
+    // Line 274
     test('verifying a built change whose zones are `stale for infrastructure of billing, where an integration test fails` runs `the rules of infrastructure and the integration tests of billing` and reports it `not verified`, feedback on `infrastructure`', async () => {
       const steps = createSteps()
 
@@ -1314,7 +1136,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.feedbackRaisedOn('infrastructure')
     })
 
-    // Line 338
+    // Line 274
     test('verifying a built change whose zones are `attested by no commit for the whole-product checks, which pass` runs `the whole-product checks` and reports it `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
@@ -1334,7 +1156,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
   })
 
   describe('Rule: A scenario is proved by the commit that ran its test', () => {
-    // Line 359
+    // Line 295
     test('a scenario whose test is `listed as passed` by a commit whose zone is `current` is `passed`, and its acceptance test runs `0` time(s)', async () => {
       const steps = createSteps()
 
@@ -1350,7 +1172,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.acceptanceTestRuns('0')
     })
 
-    // Line 359
+    // Line 295
     test('a scenario whose test is `not listed` by a commit whose zone is `current` is `missing`, and its acceptance test runs `0` time(s)', async () => {
       const steps = createSteps()
 
@@ -1366,7 +1188,7 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.acceptanceTestRuns('0')
     })
 
-    // Line 359
+    // Line 295
     test('a scenario whose test is `listed as passed` by a commit whose zone is `stale` is `passed`, and its acceptance test runs `1` time(s)', async () => {
       const steps = createSteps()
 
@@ -1380,6 +1202,878 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
       await steps.scenarioProofIs('passed')
       // And its acceptance test runs `1` time(s)
       await steps.acceptanceTestRuns('1')
+    })
+  })
+
+  describe('Rule: A change is verified only when every checkpoint is attested and still holds', () => {
+    // Line 314
+    test('a built change whose checkpoints are `all passed on the files as they are` is reported `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And its checkpoints are `all passed on the files as they are`
+      await steps.checkpointsAre('all passed on the files as they are')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 314
+    test('a built change whose checkpoints are `all passed, and a source file of billing changed since` is reported `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And its checkpoints are `all passed, and a source file of billing changed since`
+      await steps.checkpointsAre('all passed, and a source file of billing changed since')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 314
+    test('a built change whose checkpoints are `all passed but tests-prove-plan, which no commit attests` is reported `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And its checkpoints are `all passed but tests-prove-plan, which no commit attests`
+      await steps.checkpointsAre('all passed but tests-prove-plan, which no commit attests')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 314
+    test('a built change whose checkpoints are `all passed but code-follows-plan, which holds a standing finding` is reported `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And its checkpoints are `all passed but code-follows-plan, which holds a standing finding`
+      await steps.checkpointsAre('all passed but code-follows-plan, which holds a standing finding')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 314
+    test('a built change whose checkpoints are `all passed but a checkpoint of the project, whose command fails` is reported `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And its checkpoints are `all passed but a checkpoint of the project, whose command fails`
+      await steps.checkpointsAre('all passed but a checkpoint of the project, whose command fails')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 314
+    test('a built change whose checkpoints are `all passed but audit, which holds a warning that stands` is reported `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And its checkpoints are `all passed but audit, which holds a warning that stands`
+      await steps.checkpointsAre('all passed but audit, which holds a warning that stands')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+  })
+
+  describe('Rule: A checkpoint runs once what it waits for holds, and only when what it reads moved', () => {
+    // Line 335
+    test('verifying after `nothing changed` runs `nothing` and leaves `every checkpoint` as kept', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every checkpoint of the package passed on the files as they were
+      await steps.everyCheckpointPassed()
+      // And `nothing changed` since then
+      await steps.editSince('nothing changed')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the command runs `nothing`
+      await steps.commandRuns('nothing')
+      // And it leaves `every checkpoint` as kept
+      await steps.checkpointsKept('every checkpoint')
+    })
+
+    // Line 335
+    test('verifying after `a task of the plan was ticked` runs `nothing` and leaves `every checkpoint` as kept', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every checkpoint of the package passed on the files as they were
+      await steps.everyCheckpointPassed()
+      // And `a task of the plan was ticked` since then
+      await steps.editSince('a task of the plan was ticked')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the command runs `nothing`
+      await steps.commandRuns('nothing')
+      // And it leaves `every checkpoint` as kept
+      await steps.checkpointsKept('every checkpoint')
+    })
+
+    // Line 335
+    test('verifying after `a test file of billing changed and certified` runs `certificates, scenarios` and leaves `tasks` as kept', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every checkpoint of the package passed on the files as they were
+      await steps.everyCheckpointPassed()
+      // And `a test file of billing changed and certified` since then
+      await steps.editSince('a test file of billing changed and certified')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the command runs `certificates, scenarios`
+      await steps.commandRuns('certificates, scenarios')
+      // And it leaves `tasks` as kept
+      await steps.checkpointsKept('tasks')
+    })
+
+    // Line 335
+    test('verifying after `a source file of billing changed, and its tests fail now` runs `certificates` and leaves `tasks` as kept', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every checkpoint of the package passed on the files as they were
+      await steps.everyCheckpointPassed()
+      // And `a source file of billing changed, and its tests fail now` since then
+      await steps.editSince('a source file of billing changed, and its tests fail now')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the command runs `certificates`
+      await steps.commandRuns('certificates')
+      // And it leaves `tasks` as kept
+      await steps.checkpointsKept('tasks')
+    })
+
+    // Line 335
+    test('verifying after `a step of the walk in the plan changed` runs `tasks` and leaves `certificates, scenarios, tests-prove-plan` as kept', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every checkpoint of the package passed on the files as they were
+      await steps.everyCheckpointPassed()
+      // And `a step of the walk in the plan changed` since then
+      await steps.editSince('a step of the walk in the plan changed')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the command runs `tasks`
+      await steps.commandRuns('tasks')
+      // And it leaves `certificates, scenarios, tests-prove-plan` as kept
+      await steps.checkpointsKept('certificates, scenarios, tests-prove-plan')
+    })
+
+    // Line 335
+    test('verifying after `a step of the walk changed in a plan git ignores` runs `tasks` and leaves `certificates, scenarios, tests-prove-plan` as kept', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every checkpoint of the package passed on the files as they were
+      await steps.everyCheckpointPassed()
+      // And `a step of the walk changed in a plan git ignores` since then
+      await steps.editSince('a step of the walk changed in a plan git ignores')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the command runs `tasks`
+      await steps.commandRuns('tasks')
+      // And it leaves `certificates, scenarios, tests-prove-plan` as kept
+      await steps.checkpointsKept('certificates, scenarios, tests-prove-plan')
+    })
+
+    // Line 335
+    test('verifying after `a commit that changes a document outside a product was added` runs `nothing` and leaves `every checkpoint` as kept', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every checkpoint of the package passed on the files as they were
+      await steps.everyCheckpointPassed()
+      // And `a commit that changes a document outside a product was added` since then
+      await steps.editSince('a commit that changes a document outside a product was added')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the command runs `nothing`
+      await steps.commandRuns('nothing')
+      // And it leaves `every checkpoint` as kept
+      await steps.checkpointsKept('every checkpoint')
+    })
+
+    // Line 353
+    test('with `none` holding, the checkpoints that may run now are `certificates, tasks`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And the checkpoints that hold are `none`
+      await steps.checkpointsHeld('none')
+      // When the change is verified only to check
+      await steps.verifyOnlyToCheck()
+      // Then the checkpoints that may run now are `certificates, tasks`
+      await steps.checkpointsMayRun('certificates, tasks')
+    })
+
+    // Line 353
+    test('with `certificates, tasks` holding, the checkpoints that may run now are `scenarios, code-follows-plan, walk, audit`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And the checkpoints that hold are `certificates, tasks`
+      await steps.checkpointsHeld('certificates, tasks')
+      // When the change is verified only to check
+      await steps.verifyOnlyToCheck()
+      // Then the checkpoints that may run now are `scenarios, code-follows-plan, walk, audit`
+      await steps.checkpointsMayRun('scenarios, code-follows-plan, walk, audit')
+    })
+
+    // Line 353
+    test('with `certificates, tasks, scenarios` holding, the checkpoints that may run now are `tests-prove-plan, code-follows-plan, walk, audit`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And the checkpoints that hold are `certificates, tasks, scenarios`
+      await steps.checkpointsHeld('certificates, tasks, scenarios')
+      // When the change is verified only to check
+      await steps.verifyOnlyToCheck()
+      // Then the checkpoints that may run now are `tests-prove-plan, code-follows-plan, walk, audit`
+      await steps.checkpointsMayRun('tests-prove-plan, code-follows-plan, walk, audit')
+    })
+
+    // Line 353
+    test('with `every one but walk` holding, the checkpoints that may run now are `walk`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And the checkpoints that hold are `every one but walk`
+      await steps.checkpointsHeld('every one but walk')
+      // When the change is verified only to check
+      await steps.verifyOnlyToCheck()
+      // Then the checkpoints that may run now are `walk`
+      await steps.checkpointsMayRun('walk')
+    })
+  })
+
+  describe('Rule: The command runs what a command can run and leaves an inspection to its inspectors', () => {
+    // Line 372
+    test('a checkpoint of kind `command` whose record is `missing, and its command passes` is reported `passed` when verified `to verify`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And a checkpoint of kind `command` whose record is `missing, and its command passes`
+      await steps.checkpointOfKindWithRecord('command', 'missing, and its command passes')
+      // When the change is verified `to verify`
+      await steps.changeVerifiedHow('to verify')
+      // Then that checkpoint is reported `passed`
+      await steps.checkpointReportedAs('passed')
+    })
+
+    // Line 372
+    test('a checkpoint of kind `command` whose record is `missing, and its command fails` is reported `failed` when verified `to verify`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And a checkpoint of kind `command` whose record is `missing, and its command fails`
+      await steps.checkpointOfKindWithRecord('command', 'missing, and its command fails')
+      // When the change is verified `to verify`
+      await steps.changeVerifiedHow('to verify')
+      // Then that checkpoint is reported `failed`
+      await steps.checkpointReportedAs('failed')
+    })
+
+    // Line 372
+    test('a checkpoint of kind `command` whose record is `missing` is reported `pending` when verified `only to check`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And a checkpoint of kind `command` whose record is `missing`
+      await steps.checkpointOfKindWithRecord('command', 'missing')
+      // When the change is verified `only to check`
+      await steps.changeVerifiedHow('only to check')
+      // Then that checkpoint is reported `pending`
+      await steps.checkpointReportedAs('pending')
+    })
+
+    // Line 372
+    test('a checkpoint of kind `inspection` whose record is `missing` is reported `pending` when verified `to verify`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And a checkpoint of kind `inspection` whose record is `missing`
+      await steps.checkpointOfKindWithRecord('inspection', 'missing')
+      // When the change is verified `to verify`
+      await steps.changeVerifiedHow('to verify')
+      // Then that checkpoint is reported `pending`
+      await steps.checkpointReportedAs('pending')
+    })
+
+    // Line 372
+    test('a checkpoint of kind `inspection` whose record is `answered in every cell, no finding` is reported `passed` when verified `to verify`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And a checkpoint of kind `inspection` whose record is `answered in every cell, no finding`
+      await steps.checkpointOfKindWithRecord('inspection', 'answered in every cell, no finding')
+      // When the change is verified `to verify`
+      await steps.changeVerifiedHow('to verify')
+      // Then that checkpoint is reported `passed`
+      await steps.checkpointReportedAs('passed')
+    })
+
+    // Line 372
+    test('a checkpoint of kind `inspection` whose record is `answered in every cell, one finding that stands` is reported `failed` when verified `to verify`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And a checkpoint of kind `inspection` whose record is `answered in every cell, one finding that stands`
+      await steps.checkpointOfKindWithRecord('inspection', 'answered in every cell, one finding that stands')
+      // When the change is verified `to verify`
+      await steps.changeVerifiedHow('to verify')
+      // Then that checkpoint is reported `failed`
+      await steps.checkpointReportedAs('failed')
+    })
+
+    // Line 372
+    test('a checkpoint of kind `inspection` whose record is `answered in every cell, one finding not judged` is reported `inspecting` when verified `to verify`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And a checkpoint of kind `inspection` whose record is `answered in every cell, one finding not judged`
+      await steps.checkpointOfKindWithRecord('inspection', 'answered in every cell, one finding not judged')
+      // When the change is verified `to verify`
+      await steps.changeVerifiedHow('to verify')
+      // Then that checkpoint is reported `inspecting`
+      await steps.checkpointReportedAs('inspecting')
+    })
+
+    // Line 372
+    test('a checkpoint of kind `inspection` whose record is `answered in all cells but one` is reported `inspecting` when verified `to verify`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And a checkpoint of kind `inspection` whose record is `answered in all cells but one`
+      await steps.checkpointOfKindWithRecord('inspection', 'answered in all cells but one')
+      // When the change is verified `to verify`
+      await steps.changeVerifiedHow('to verify')
+      // Then that checkpoint is reported `inspecting`
+      await steps.checkpointReportedAs('inspecting')
+    })
+
+    // Line 372
+    test('a checkpoint of kind `walk` whose record is `missing` is reported `pending` when verified `to verify`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And a checkpoint of kind `walk` whose record is `missing`
+      await steps.checkpointOfKindWithRecord('walk', 'missing')
+      // When the change is verified `to verify`
+      await steps.changeVerifiedHow('to verify')
+      // Then that checkpoint is reported `pending`
+      await steps.checkpointReportedAs('pending')
+    })
+  })
+
+  describe('Rule: The exit status of the command is its verdict', () => {
+    // Line 396
+    test('verifying `every checkpoint of add-orders holds` prints `verified: add-orders` and exits with status `0`', async () => {
+      const steps = createSteps()
+
+      // Given a project where `every checkpoint of add-orders holds`
+      await steps.projectWhere('every checkpoint of add-orders holds')
+      // When the change add-orders is verified
+      await steps.verifyAddOrders()
+      // Then the command prints `verified: add-orders`
+      await steps.commandPrints('verified: add-orders')
+      // And it exits with status `0`
+      await steps.commandExitStatus('0')
+    })
+
+    // Line 396
+    test('verifying `one checkpoint of add-orders failed` prints `not verified: add-orders` and exits with status `1`', async () => {
+      const steps = createSteps()
+
+      // Given a project where `one checkpoint of add-orders failed`
+      await steps.projectWhere('one checkpoint of add-orders failed')
+      // When the change add-orders is verified
+      await steps.verifyAddOrders()
+      // Then the command prints `not verified: add-orders`
+      await steps.commandPrints('not verified: add-orders')
+      // And it exits with status `1`
+      await steps.commandExitStatus('1')
+    })
+
+    // Line 396
+    test('verifying `one checkpoint of add-orders is pending` prints `not verified: add-orders` and exits with status `1`', async () => {
+      const steps = createSteps()
+
+      // Given a project where `one checkpoint of add-orders is pending`
+      await steps.projectWhere('one checkpoint of add-orders is pending')
+      // When the change add-orders is verified
+      await steps.verifyAddOrders()
+      // Then the command prints `not verified: add-orders`
+      await steps.commandPrints('not verified: add-orders')
+      // And it exits with status `1`
+      await steps.commandExitStatus('1')
+    })
+
+    // Line 396
+    test('verifying `there is no change add-orders` prints `no verdict` and exits with status `2`', async () => {
+      const steps = createSteps()
+
+      // Given a project where `there is no change add-orders`
+      await steps.projectWhere('there is no change add-orders')
+      // When the change add-orders is verified
+      await steps.verifyAddOrders()
+      // Then the command prints `no verdict`
+      await steps.commandPrints('no verdict')
+      // And it exits with status `2`
+      await steps.commandExitStatus('2')
+    })
+
+    // Line 396
+    test('verifying `the project declares a checkpoint that waits for an unknown one` prints `no verdict` and exits with status `2`', async () => {
+      const steps = createSteps()
+
+      // Given a project where `the project declares a checkpoint that waits for an unknown one`
+      await steps.projectWhere('the project declares a checkpoint that waits for an unknown one')
+      // When the change add-orders is verified
+      await steps.verifyAddOrders()
+      // Then the command prints `no verdict`
+      await steps.commandPrints('no verdict')
+      // And it exits with status `2`
+      await steps.commandExitStatus('2')
+    })
+  })
+
+  describe('Rule: A project declares checkpoints of its own', () => {
+    // Line 416
+    test('a project checkpoint `scan, reading the code, waiting for certificates` whose command `exits with status 0` is reported `passed` and the change `verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose checkpoints of the package all hold
+      await steps.packageCheckpointsHold()
+      // And the project declares the checkpoint `scan, reading the code, waiting for certificates`
+      await steps.projectDeclaresCheckpoint('scan, reading the code, waiting for certificates')
+      // And its command `exits with status 0`
+      await steps.projectCommandOutcome('exits with status 0')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then that checkpoint is reported `passed`
+      await steps.checkpointReportedAs('passed')
+      // And the change is reported `verified`
+      await steps.changeReportedAs('verified')
+    })
+
+    // Line 416
+    test('a project checkpoint `scan, reading the code, waiting for certificates` whose command `exits with status 1` is reported `failed` and the change `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose checkpoints of the package all hold
+      await steps.packageCheckpointsHold()
+      // And the project declares the checkpoint `scan, reading the code, waiting for certificates`
+      await steps.projectDeclaresCheckpoint('scan, reading the code, waiting for certificates')
+      // And its command `exits with status 1`
+      await steps.projectCommandOutcome('exits with status 1')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then that checkpoint is reported `failed`
+      await steps.checkpointReportedAs('failed')
+      // And the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 416
+    test('a project checkpoint `scan, needing the variable SCAN_TOKEN, which is unset` whose command `is not started` is reported `failed` and the change `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose checkpoints of the package all hold
+      await steps.packageCheckpointsHold()
+      // And the project declares the checkpoint `scan, needing the variable SCAN_TOKEN, which is unset`
+      await steps.projectDeclaresCheckpoint('scan, needing the variable SCAN_TOKEN, which is unset')
+      // And its command `is not started`
+      await steps.projectCommandOutcome('is not started')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then that checkpoint is reported `failed`
+      await steps.checkpointReportedAs('failed')
+      // And the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 416
+    test('a project checkpoint `scan, with one minute to run` whose command `is still running after a minute` is reported `failed` and the change `not verified`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose checkpoints of the package all hold
+      await steps.packageCheckpointsHold()
+      // And the project declares the checkpoint `scan, with one minute to run`
+      await steps.projectDeclaresCheckpoint('scan, with one minute to run')
+      // And its command `is still running after a minute`
+      await steps.projectCommandOutcome('is still running after a minute')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then that checkpoint is reported `failed`
+      await steps.checkpointReportedAs('failed')
+      // And the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+    })
+
+    // Line 431
+    test('a declaration with `the name certificates, which the package has` is refused naming `the name taken`', async () => {
+      const steps = createSteps()
+
+      // Given a project that declares a checkpoint with `the name certificates, which the package has`
+      await steps.projectDeclaresFaulty('the name certificates, which the package has')
+      // When the change add-orders is verified
+      await steps.verifyAddOrders()
+      // Then the command refuses it naming `the name taken`
+      await steps.commandRefusesNaming('the name taken')
+      // And it exits with status `2`
+      await steps.faultyDeclarationExitStatus()
+    })
+
+    // Line 431
+    test('a declaration with `a wait for a checkpoint nobody declares` is refused naming `the wait unknown`', async () => {
+      const steps = createSteps()
+
+      // Given a project that declares a checkpoint with `a wait for a checkpoint nobody declares`
+      await steps.projectDeclaresFaulty('a wait for a checkpoint nobody declares')
+      // When the change add-orders is verified
+      await steps.verifyAddOrders()
+      // Then the command refuses it naming `the wait unknown`
+      await steps.commandRefusesNaming('the wait unknown')
+      // And it exits with status `2`
+      await steps.faultyDeclarationExitStatus()
+    })
+
+    // Line 431
+    test('a declaration with `two checkpoints that wait for each other` is refused naming `the circle`', async () => {
+      const steps = createSteps()
+
+      // Given a project that declares a checkpoint with `two checkpoints that wait for each other`
+      await steps.projectDeclaresFaulty('two checkpoints that wait for each other')
+      // When the change add-orders is verified
+      await steps.verifyAddOrders()
+      // Then the command refuses it naming `the circle`
+      await steps.commandRefusesNaming('the circle')
+      // And it exits with status `2`
+      await steps.faultyDeclarationExitStatus()
+    })
+
+    // Line 431
+    test('a declaration with `a reading the package does not know` is refused naming `the reading and the ones known`', async () => {
+      const steps = createSteps()
+
+      // Given a project that declares a checkpoint with `a reading the package does not know`
+      await steps.projectDeclaresFaulty('a reading the package does not know')
+      // When the change add-orders is verified
+      await steps.verifyAddOrders()
+      // Then the command refuses it naming `the reading and the ones known`
+      await steps.commandRefusesNaming('the reading and the ones known')
+      // And it exits with status `2`
+      await steps.faultyDeclarationExitStatus()
+    })
+
+    // Line 431
+    test('a declaration with `no command` is refused naming `the command missing`', async () => {
+      const steps = createSteps()
+
+      // Given a project that declares a checkpoint with `no command`
+      await steps.projectDeclaresFaulty('no command')
+      // When the change add-orders is verified
+      await steps.verifyAddOrders()
+      // Then the command refuses it naming `the command missing`
+      await steps.commandRefusesNaming('the command missing')
+      // And it exits with status `2`
+      await steps.faultyDeclarationExitStatus()
+    })
+
+    // Line 431
+    test('a declaration with `a name with a space` is refused naming `the form of a name`', async () => {
+      const steps = createSteps()
+
+      // Given a project that declares a checkpoint with `a name with a space`
+      await steps.projectDeclaresFaulty('a name with a space')
+      // When the change add-orders is verified
+      await steps.verifyAddOrders()
+      // Then the command refuses it naming `the form of a name`
+      await steps.commandRefusesNaming('the form of a name')
+      // And it exits with status `2`
+      await steps.faultyDeclarationExitStatus()
+    })
+  })
+
+  describe('Rule: A finding of verification is raised on the phase that owns its file', () => {
+    // Line 452
+    test('a finding that names `src/billing/application/use-cases/pay-invoice.use-case.ts` is raised on `app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And the checkpoint code-follows-plan holds a standing finding that names `src/billing/application/use-cases/pay-invoice.use-case.ts`
+      await steps.standingFindingNames('src/billing/application/use-cases/pay-invoice.use-case.ts')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then feedback is raised on `app-domain`
+      await steps.feedbackRaisedOn('app-domain')
+    })
+
+    // Line 452
+    test('a finding that names `src/billing/infrastructure/adapters/ledger.adapter.ts` is raised on `adapters`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And the checkpoint code-follows-plan holds a standing finding that names `src/billing/infrastructure/adapters/ledger.adapter.ts`
+      await steps.standingFindingNames('src/billing/infrastructure/adapters/ledger.adapter.ts')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then feedback is raised on `adapters`
+      await steps.feedbackRaisedOn('adapters')
+    })
+
+    // Line 452
+    test('a finding that names `src/billing/framework/handlers/billing.routes.ts` is raised on `backend-framework`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And the checkpoint code-follows-plan holds a standing finding that names `src/billing/framework/handlers/billing.routes.ts`
+      await steps.standingFindingNames('src/billing/framework/handlers/billing.routes.ts')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then feedback is raised on `backend-framework`
+      await steps.feedbackRaisedOn('backend-framework')
+    })
+
+    // Line 452
+    test('a finding that names `a step of the walk and no file` is raised on `the change`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And the checkpoint code-follows-plan holds a standing finding that names `a step of the walk and no file`
+      await steps.standingFindingNames('a step of the walk and no file')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then feedback is raised on `the change`
+      await steps.feedbackRaisedOn('the change')
+    })
+  })
+
+  describe('Rule: Verify keeps its verdict in commits, and its work in the checkout', () => {
+    // Line 471
+    test('a change whose checkpoints `all passed, each attested by its commit` is reported `verified` in another checkout of the same commit, and its metadata records `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose checkpoints `all passed, each attested by its commit`
+      await steps.checkpointsWhere('all passed, each attested by its commit')
+      // When the change is verified only to check in another checkout of the same commit
+      await steps.verifyInAnotherCheckout()
+      // Then the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And its metadata records `nothing`
+      await steps.metadataRecords('nothing')
+    })
+
+    // Line 471
+    test('a change whose checkpoints `all passed, and the branch was squashed since` is reported `not verified` in another checkout of the same commit, and its metadata records `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose checkpoints `all passed, and the branch was squashed since`
+      await steps.checkpointsWhere('all passed, and the branch was squashed since')
+      // When the change is verified only to check in another checkout of the same commit
+      await steps.verifyInAnotherCheckout()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And its metadata records `nothing`
+      await steps.metadataRecords('nothing')
+    })
+
+    // Line 471
+    test('a change whose checkpoints `passed but one inspection, answered in half its cells` is reported `not verified` in another checkout of the same commit, and its metadata records `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a built change whose checkpoints `passed but one inspection, answered in half its cells`
+      await steps.checkpointsWhere('passed but one inspection, answered in half its cells')
+      // When the change is verified only to check in another checkout of the same commit
+      await steps.verifyInAnotherCheckout()
+      // Then the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And its metadata records `nothing`
+      await steps.metadataRecords('nothing')
+    })
+  })
+
+  describe('Rule: The decision model reviews the rubric at a checkpoint of its own', () => {
+    // Line 489
+    test('a review that `is complete and raises no warning` leaves the checkpoint audit `passed` and the change `verified`, feedback on `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every other checkpoint of the package holds
+      await steps.otherCheckpointsHold()
+      // And the review of the rubric `is complete and raises no warning`
+      await steps.reviewOfRubric('is complete and raises no warning')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the checkpoint audit is reported `passed`
+      await steps.auditReportedAs('passed')
+      // And the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And feedback is raised on `nothing`
+      await steps.feedbackRaisedOn('nothing')
+    })
+
+    // Line 489
+    test('a review that `raises a warning on a use case of billing that nobody judged yet` leaves the checkpoint audit `inspecting` and the change `not verified`, feedback on `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every other checkpoint of the package holds
+      await steps.otherCheckpointsHold()
+      // And the review of the rubric `raises a warning on a use case of billing that nobody judged yet`
+      await steps.reviewOfRubric('raises a warning on a use case of billing that nobody judged yet')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the checkpoint audit is reported `inspecting`
+      await steps.auditReportedAs('inspecting')
+      // And the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `nothing`
+      await steps.feedbackRaisedOn('nothing')
+    })
+
+    // Line 489
+    test('a review that `raised a warning on a use case of billing that was refuted` leaves the checkpoint audit `passed` and the change `verified`, feedback on `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every other checkpoint of the package holds
+      await steps.otherCheckpointsHold()
+      // And the review of the rubric `raised a warning on a use case of billing that was refuted`
+      await steps.reviewOfRubric('raised a warning on a use case of billing that was refuted')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the checkpoint audit is reported `passed`
+      await steps.auditReportedAs('passed')
+      // And the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And feedback is raised on `nothing`
+      await steps.feedbackRaisedOn('nothing')
+    })
+
+    // Line 489
+    test('a review that `raised a warning on a use case of billing that stands` leaves the checkpoint audit `failed` and the change `not verified`, feedback on `app-domain`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every other checkpoint of the package holds
+      await steps.otherCheckpointsHold()
+      // And the review of the rubric `raised a warning on a use case of billing that stands`
+      await steps.reviewOfRubric('raised a warning on a use case of billing that stands')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the checkpoint audit is reported `failed`
+      await steps.auditReportedAs('failed')
+      // And the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `app-domain`
+      await steps.feedbackRaisedOn('app-domain')
+    })
+
+    // Line 489
+    test('a review that `could not run because OPEN_CODE_API_KEY is not set` leaves the checkpoint audit `failed` and the change `not verified`, feedback on `the change`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every other checkpoint of the package holds
+      await steps.otherCheckpointsHold()
+      // And the review of the rubric `could not run because OPEN_CODE_API_KEY is not set`
+      await steps.reviewOfRubric('could not run because OPEN_CODE_API_KEY is not set')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the checkpoint audit is reported `failed`
+      await steps.auditReportedAs('failed')
+      // And the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `the change`
+      await steps.feedbackRaisedOn('the change')
+    })
+
+    // Line 489
+    test('a review that `could not run because the decision model refused the key` leaves the checkpoint audit `failed` and the change `not verified`, feedback on `the change`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every other checkpoint of the package holds
+      await steps.otherCheckpointsHold()
+      // And the review of the rubric `could not run because the decision model refused the key`
+      await steps.reviewOfRubric('could not run because the decision model refused the key')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the checkpoint audit is reported `failed`
+      await steps.auditReportedAs('failed')
+      // And the change is reported `not verified`
+      await steps.changeReportedAs('not verified')
+      // And feedback is raised on `the change`
+      await steps.feedbackRaisedOn('the change')
+    })
+
+    // Line 489
+    test('a review that `has nothing to read because the schema of the product has no rubric` leaves the checkpoint audit `passed` and the change `verified`, feedback on `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And every other checkpoint of the package holds
+      await steps.otherCheckpointsHold()
+      // And the review of the rubric `has nothing to read because the schema of the product has no rubric`
+      await steps.reviewOfRubric('has nothing to read because the schema of the product has no rubric')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then the checkpoint audit is reported `passed`
+      await steps.auditReportedAs('passed')
+      // And the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And feedback is raised on `nothing`
+      await steps.feedbackRaisedOn('nothing')
     })
   })
 })

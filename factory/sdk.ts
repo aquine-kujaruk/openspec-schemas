@@ -5,6 +5,7 @@ export type { BlockParams } from "./shared/domain/schemas/plan-document.schema.t
 export type { Candidate } from "./planning/domain/schemas/work-order-assessment.schema.ts";
 export { ChangeContentsValueObject } from "./shared/domain/value-objects/change-contents.value-object.ts";
 export type { Check } from "./shared/domain/schemas/line-types.schema.ts";
+export type { CheckpointDeclaration } from "./shared/domain/schemas/line-types.schema.ts";
 export type { ClassDeclParams } from "./inspection/domain/schemas/source-shape.schema.ts";
 export type { CoreDefinition } from "./shared/domain/schemas/line-types.schema.ts";
 export type { FactoryConfig } from "./shared/domain/schemas/line-types.schema.ts";

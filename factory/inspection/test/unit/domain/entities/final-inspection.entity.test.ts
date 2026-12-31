@@ -25,7 +25,6 @@ describe("task proofs", () => {
     drawings: [],
     workstreams: [],
     procedures: [],
-    review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" },
     tickedTasks: [
       { text: "Explain `spikes/` and `.html`" },
       { text: "Delete `src/old.ts`" },
@@ -52,7 +51,6 @@ describe("task proofs of tasks that name several paths", () => {
     drawings: [],
     workstreams: [],
     procedures: [],
-    review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" },
     tickedTasks: [
       { text: "Write `src/mcp.ts` following `src/api.ts`" },
       { text: "Read `src/read.ts` and `.vercel/output/config.json`" },
@@ -91,7 +89,6 @@ describe("two products with files of the same name", () => {
     ],
     workstreams: ["web/app-domain", "admin/app-domain"].map((id) => ({ id, tests: [] })),
     procedures: [],
-    review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" },
     tickedTasks: [
       { text: "write `src/orders/index.ts`", workstream: "web/app-domain", root: "web" },
       { text: "write `src/orders/index.ts`", workstream: "admin/app-domain", root: "apps/web" },
@@ -117,7 +114,7 @@ describe("two products with files of the same name", () => {
   });
 
   it("answer each for its own stale tests and its own whole check", () => {
-    const [stale] = inspection.freshnessFailures([{ line: "web", status: 0, output: "" }, { line: "admin", status: 1, output: "stale" }], []);
+    const [stale] = inspection.freshnessFailures([{ line: "web", status: 0, output: "" }, { line: "admin", status: 1, output: "stale" }]);
 
     expect(stale?.workstream).toBe("admin/app-domain");
     expect(inspection.wholeFailures([], { line: "admin", status: 1, output: "duplicated" })).toEqual([{ workstream: "admin", output: "duplicated" }]);
@@ -129,7 +126,6 @@ describe("what a certification says of a built change", () => {
     name: "orders", repository: true, workstreams: workstreams.map((id) => ({ id, tests: [] })), procedures: [], tickedTasks: [],
     drawings: ["src/orders/test/acceptance/list-orders.feature.test.ts", "test/schemas/architecture/linting.test.ts"]
       .map((gauge, index) => ({ spec: `spec-${index}`, text: "## ADDED Requirements", gauge })),
-    review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" },
   });
 
   const reading = (given: Partial<ZoneReadingParams>): ZoneReadingParams => ({
@@ -182,19 +178,28 @@ describe("what a certification says of a built change", () => {
   });
 });
 
-describe("the review of a product whose key is not set", () => {
-  const reviewOf = (hasRubric: boolean) => new FinalInspectionEntity({
-    name: "orders", repository: false, drawings: [], workstreams: [], procedures: [], tickedTasks: [],
-    review: { hasRubric, configured: false, keyVariable: "REVIEW_API_KEY" },
-  }).skippedReview();
+describe("what the scenarios and the tasks of a change lack", () => {
+  const gauge = "src/orders/test/acceptance/list-orders.feature.test.ts";
 
-  it("is incomplete and names the variable when its schema has a rubric", () => {
-    expect(reviewOf(true)).toEqual({
-      state: "incomplete", warnings: [], note: "`REVIEW_API_KEY` is not set in the environment or in `.env`",
-    });
+  const inspection = new FinalInspectionEntity({
+    name: "orders", repository: false, procedures: [], tickedTasks: [],
+    drawings: [{ spec: "orders/list-orders", text: "## ADDED Requirements", gauge }],
+    workstreams: [{ id: "infrastructure", tests: ["integration"] }, { id: "app-domain", tests: ["acceptance"] }],
   });
 
-  it("is skipped when its schema has none", () => {
-    expect(reviewOf(false)?.state).toBe("skipped");
+  it("is a finding of the workstream that proves the spec, for each scenario no passing test proves", () => {
+    const results = inspection.scenarioResults([{ name: gauge, assertions: [
+      { requirement: "Orders are listed", scenario: "newest first", passed: true }, { requirement: "Orders are listed", scenario: "oldest last", passed: false },
+    ] }]);
+
+    expect(inspection.scenarioFailures(results)).toEqual([{ workstream: "app-domain", output: "orders/list-orders: oldest last failed", file: gauge }]);
+    expect(inspection.scenarioFailures(inspection.scenarioResults([]))).toMatchObject([{ output: "orders/list-orders: no generated test ran missing" }]);
+  });
+
+  it("is a finding of the workstream of each ticked task that changed nothing it names, or of the change", () => {
+    const proof = { task: "write `src/a.ts`", paths: ["src/a.ts"], unchanged: ["src/a.ts"] };
+    const failures = inspection.taskFailures([{ ...proof, workstream: "app-domain" }, proof, { ...proof, unchanged: [] }]);
+
+    expect(failures.map(({ workstream, file }) => [workstream, file])).toEqual([["app-domain", "src/a.ts"], ["orders", "src/a.ts"]]);
   });
 });
