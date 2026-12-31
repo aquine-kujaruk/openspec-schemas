@@ -89,16 +89,12 @@ export class StandardizationAggregate {
     return [...active].sort((first, second) => first.created.localeCompare(second.created) || first.name.localeCompare(second.name)).map(({ name }) => name);
   }
 
-  static needsDigest(certificate: Certificate | null): boolean {
-    return certificate?.verdict === VERIFIED;
-  }
+  static certificateHold({ verdict, lacking }: Certificate): string | undefined {
+    if (verdict === VERIFIED) return undefined;
 
-  static certificateHold(certificate: Certificate | null, currentDigest: string | undefined): string | undefined {
-    if (!certificate) return "it has no evidence: verify it first";
-    if (!StandardizationAggregate.needsDigest(certificate)) return "its evidence reports it not verified";
-    if (certificate.digest !== currentDigest) return "the change or the product changed since it was verified: verify it again";
-
-    return undefined;
+    return lacking.length
+      ? `${lacking.length === 1 ? "a checkpoint does" : "these checkpoints do"} not hold: ${lacking.join(", ")}: verify it again`
+      : "verification reports it not verified";
   }
 
   static staleTags(findings: ArchiveFinding[]): Array<ArchiveFinding & { block: string }> {

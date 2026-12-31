@@ -1,4 +1,4 @@
-import type { ArchiveFinding, StandingChange } from "../../domain/schemas/standardization.schema.ts";
+import type { ArchiveFinding, Certificate, StandingChange } from "../../domain/schemas/standardization.schema.ts";
 
 export type { ArchiveFinding, StandingChange };
 
@@ -8,6 +8,10 @@ export type DeltaSpec = { path: string; text: string };
 export type ClosingOrder = { name: string; created: string; products: string[] };
 
 export interface StandardizationRepositoryInterface {
+  /** What verification says of a change, asked only to check. */
+  verdictOf(name: string): Promise<Certificate>;
+  /** Removes what the checkout kept of the checkpoints of a change. */
+  dropRecords(name: string): Promise<void>;
   readPlan(name: string): Promise<string>;
   /** The delta specs of a change, by its folder under the changes. */
   listDeltas(folder: string): Promise<DeltaSpec[]>;

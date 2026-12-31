@@ -4,6 +4,8 @@ import { CertificateSubjectSchema, ClosingCommitSchema, type CertificateSubjectP
 type Attests = ClosingCommitParams["attests"];
 
 const STAGE = "Factory-Stage";
+const CHECKPOINT = "Factory-Checkpoint";
+const READS = "Factory-Reads";
 const ATTESTS = "Factory-Attests";
 const RULES = "Factory-Rules";
 const NODE = "Factory-Node";
@@ -12,6 +14,7 @@ const TREE = "Factory-Tree";
 const TRAILER = /^(Factory-[A-Z][a-z]+): (.+)$/;
 const SUBJECT_LINE = /^(?:feat|chore)\([^)]*\): (?:phase \d+, )?(.*)$/;
 const TEST_LINE = /^passed (\S+) (.+?) › (.*?) › (.*)$/;
+const READING = /^([^=\s]+)=(\S+)$/;
 const COUNTED = /^([^=\s]+)=(\d+)$/;
 const NONE = "-";
 
@@ -36,8 +39,9 @@ export class ClosingCommitValueObject {
 
     const attests = ClosingCommitValueObject.attestsOf(said.get(ATTESTS) ?? [], message);
     const closes = ClosingCommitValueObject.closedBy(message);
+    const checkpoint = ClosingCommitValueObject.checkpointOf(said);
 
-    return new ClosingCommitValueObject({ ...(closes ? { closes } : {}), attests, rules: said.get(RULES)?.[0] ?? "", node: said.get(NODE)?.[0] ?? "", tree });
+    return new ClosingCommitValueObject({ ...(closes ? { closes } : {}), ...(checkpoint ? { checkpoint } : {}), attests, rules: said.get(RULES)?.[0] ?? "", node: said.get(NODE)?.[0] ?? "", tree });
   }
 
   /** The phase a message says it closes, whatever the tree of its commit: a rebase undoes what it attests and not that the phase was closed. */
@@ -46,6 +50,19 @@ export class ClosingCommitValueObject {
     if (!change || !phase) return undefined;
 
     return { change, phase: Number(phase), title: SUBJECT_LINE.exec(message.split("\n")[0]!)?.[1] ?? "" };
+  }
+
+  private static checkpointOf(said: Map<string, string[]>): ClosingCommitParams["checkpoint"] {
+    const [, change, name] = /^(\S+) (\S+)$/.exec(said.get(CHECKPOINT)?.[0] ?? "") ?? [];
+    if (!change || !name) return undefined;
+
+    const reads = (said.get(READS) ?? []).flatMap((line) => {
+      const [, reading, id] = READING.exec(line) ?? [];
+
+      return reading && id ? [[reading, id] as const] : [];
+    });
+
+    return { change, name, reads: Object.fromEntries(reads) };
   }
 
   /** The trailers of the last paragraph of a message: a text that names one elsewhere says nothing. */
@@ -102,23 +119,28 @@ export class ClosingCommitValueObject {
 
   /** The subject, the tests that passed and the trailers. With no file it changes nothing a version could name, so it is typed as a chore. */
   messageOver(files: number): string {
-    const { closes, attests } = this;
+    const { closes, checkpoint, attests } = this;
 
     const tests = attests.flatMap(({ passed }) => passed.flatMap(({ check, tests = [] }) =>
       ClosingCommitValueObject.sorted(tests).map(({ file, group, title }) => `passed ${check} ${[file, group, title].map((part) => part.replace(/\s+/g, " ").trim()).join(" › ")}`)));
 
     const trailers = [
       ...(closes ? [`${STAGE}: ${closes.change} ${closes.phase}`] : []),
+      ...(checkpoint ? [`${CHECKPOINT}: ${checkpoint.change} ${checkpoint.name}`, ...Object.entries(checkpoint.reads).map(([reading, id]) => `${READS}: ${reading}=${id}`)] : []),
       ...attests.map(({ subject, passed }) =>
         `${ATTESTS}: ${[ClosingCommitValueObject.keyOf(subject), ...passed.map(({ check, count }) => `${check}=${count}`)].join(" ")}`),
       `${RULES}: ${this.rules}`, `${NODE}: ${this.node}`, `${TREE}: ${this.tree}`,
     ];
 
-    const subject = closes
-      ? `${files ? "feat" : "chore"}(${closes.change}): phase ${closes.phase}, ${closes.title.replace(/\s+/g, " ")}`
-      : `chore(certificates): attest ${attests.length} part${attests.length === 1 ? "" : "s"} that passed again`;
+    return [this.subjectOver(files), ...(tests.length ? [tests.join("\n")] : []), trailers.join("\n")].join("\n\n") + "\n";
+  }
 
-    return [subject, ...(tests.length ? [tests.join("\n")] : []), trailers.join("\n")].join("\n\n") + "\n";
+  private subjectOver(files: number): string {
+    const { closes, checkpoint, attests } = this;
+    if (closes) return `${files ? "feat" : "chore"}(${closes.change}): phase ${closes.phase}, ${closes.title.replace(/\s+/g, " ")}`;
+    if (checkpoint) return `chore(${checkpoint.change}): checkpoint ${checkpoint.name} passed`;
+
+    return `chore(certificates): attest ${attests.length} part${attests.length === 1 ? "" : "s"} that passed again`;
   }
 
   passedOf(subject: CertificateSubjectParams): PassedCheckParams[] | undefined {

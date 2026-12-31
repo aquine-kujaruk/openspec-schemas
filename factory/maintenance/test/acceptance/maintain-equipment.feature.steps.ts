@@ -16,19 +16,22 @@ import { NeedKind } from "../../domain/schemas/procedure-reading.schema.ts";
 import { EquipmentInstallationService, SECTION } from "../../domain/services/equipment-installation.service.ts";
 import type { BuiltProjectParams } from "../../domain/schemas/builder-type.schema.ts";
 import { BuilderTypeValueObject } from "../../domain/value-objects/builder-type.value-object.ts";
-import type { HarnessFileParams, LeftCheckoutParams, RetiredAgentReadingParams } from "../../domain/schemas/equipment-reading.schema.ts";
+import type { EquipmentReadingParams, HarnessFileParams, LeftCheckoutParams, RetiredAgentReadingParams } from "../../domain/schemas/equipment-reading.schema.ts";
 import { RuleChange, type RuleConformanceParams } from "../../domain/schemas/rule-conformance.schema.ts";
 
 import { InMemoryEquipmentRepository } from "./repositories/in-memory-equipment.repository.ts";
 
 const WORKSTREAM_TEXTS = { "app-domain": "How the core is built.", infrastructure: "How the resources are read." };
-const TEXTS = { ...WORKSTREAM_TEXTS, step: "Run the one command.", seams: "Write the signatures.", phase: "Build the phase." };
+const TEXTS = { ...WORKSTREAM_TEXTS, step: "Run the one command.", seams: "Write the signatures.", phase: "Build the phase.", finder: "Look for it.", refuter: "Judge it.", walker: "Walk it." };
 const SCRIPT = "export const meta = { name: 'factory-implement' };";
 const AGENT_TYPES = ".claude/agents";
 const STEP_FILE = `${AGENT_TYPES}/factory-step.md`;
 const OLD_FILE = `${AGENT_TYPES}/factory-old.md`;
 const REVIEWER = `${AGENT_TYPES}/reviewer.md`;
 const WORKFLOW = ".claude/workflows/factory-implement.js";
+const VERIFY_SCRIPT = "export const meta = { name: 'factory-verify' };";
+const VERIFY_WORKFLOW = ".claude/workflows/factory-verify.js";
+const WORKFLOWS: [string, string][] = [[WORKFLOW, SCRIPT], [VERIFY_WORKFLOW, VERIFY_SCRIPT]];
 const FLOW = "Every intention that changes something enters through the plan skill.";
 const E2E = { e2e: "0.22.0", "@e2e-dev/web": "0.15.4", "@e2e-dev/acp": "0.1.0", "@agentclientprotocol/claude-agent-acp": "0.120.1" };
 const PHASES = ["plan", "implement", "verify", "archive", "feedback"];
@@ -72,12 +75,13 @@ export function createSteps() {
   const leftCheckouts: LeftCheckoutParams[] = [];
   let branchesBefore: string[] = [];
   let heldOfBuild = false;
+  let checkpoints: EquipmentReadingParams["checkpoints"];
 
   /** What the package ships and what the project holds under its names. */
   const harnessFiles = (): HarnessFileParams[] => {
     if (!harness) return [];
     const builders = BuilderTypeValueObject.allOf(TEXTS, built).map(({ name, file }) => ({ part: "the builders" as const, file: `${AGENT_TYPES}/${name}.md`, expected: file }));
-    const shipped = [...builders, { part: "the saved workflows" as const, file: WORKFLOW, expected: SCRIPT }];
+    const shipped = [...builders, ...WORKFLOWS.map(([file, expected]) => ({ part: "the saved workflows" as const, file, expected }))];
     const others = [...harness.keys()].filter((file) => file.includes("/factory-") && !shipped.some((ship) => ship.file === file)).map((file) => ({ part: "the builders" as const, file }));
 
     return [...shipped, ...others].map((file) => ({ ...file, held: harness!.get(file.file) }));
@@ -91,7 +95,7 @@ export function createSteps() {
       workInstructions: PHASES,
       controls: ["guards.json"],
       builders: TEXTS,
-      workflows: { "factory-implement": SCRIPT },
+      workflows: { "factory-implement": SCRIPT, "factory-verify": VERIFY_SCRIPT },
       claudeCode: claudeCode.needed,
       command: `factory-${version}.tgz`,
       assets: ".claude/skills/setup/assets",
@@ -150,6 +154,7 @@ export function createSteps() {
       harnessFiles: harnessFiles(),
       claudeCode: claudeCode.found,
       leftCheckouts,
+      checkpoints,
     };
   };
 
@@ -363,7 +368,7 @@ export function createSteps() {
     },
     projectHoldsHarnessFiles(held: string): void {
       const builders = (project: BuiltProjectParams) => BuilderTypeValueObject.allOf(TEXTS, project).map(({ name, file }): [string, string] => [`${AGENT_TYPES}/${name}.md`, file]);
-      const every = () => [...builders(built), [WORKFLOW, SCRIPT]] as [string, string][];
+      const every = () => [...builders(built), ...WORKFLOWS];
       const undeclared = { ...built, declared: false };
 
       const holds: Record<string, () => [string, string][]> = {
@@ -423,7 +428,25 @@ export function createSteps() {
       heldOfBuild = true;
     },
     projectWhereState(state: string): void {
-      throw new Error('PENDING: projectWhereState')
+      this.projectWithEveryBuilder();
+      const lose = (file: string) => harness!.delete(file);
+
+      const declares = (fault: string, repair: string, checkpoint = "security-scan") =>
+        checkpoints = { faults: [{ checkpoint, fault, repair }], unset: [] };
+
+      const states: Record<string, () => unknown> = {
+        "everything of verification is as setup writes it": () => undefined,
+        "the agent type factory-finder is absent": () => lose(`${AGENT_TYPES}/factory-finder.md`),
+        "the agent type factory-walker was edited by hand": () => harness!.set(`${AGENT_TYPES}/factory-walker.md`, "edited"),
+        "the saved workflow factory-verify is absent": () => lose(VERIFY_WORKFLOW),
+        "the configuration declares a checkpoint that waits for an unknown one": () => declares("it waits for lint, which nobody declares", "wait for one of: certificates"),
+        "the configuration declares a checkpoint named certificates": () => declares("the name certificates is taken", "give it another name", "certificates"),
+        "a declared checkpoint needs SCAN_TOKEN, which is unset": () => checkpoints = { faults: [], unset: [{ checkpoint: "security-scan", variable: "SCAN_TOKEN" }] },
+      };
+
+      expect(Object.keys(states)).toContain(state);
+      states[state]!();
+      heldOfBuild = true;
     },
 
     // Action
@@ -528,6 +551,7 @@ export function createSteps() {
         "factory-implement written": () => expect(holds(WORKFLOW)).toBe(SCRIPT),
         "factory-api-app-domain and the others written": () => expect([holds(`${AGENT_TYPES}/factory-api-app-domain.md`), files.filter(({ held, expected }) => held !== expected)]).toEqual([expect.stringContaining("apps/api"), []]),
         "factory-step written again": () => expect(holds(STEP_FILE)).toContain(TEXTS.step),
+        "written again": () => expect([repository.repairs.length, files.filter(({ held, expected }) => held !== expected)]).toEqual([1, []]),
         "factory-old.md removed": () => expect(files.map(({ file }) => file)).not.toContain(OLD_FILE),
         "reviewer.md as it was": () => expect(repository.repairs).toEqual([]),
         "no checkout, its branch kept": () => expect([repository.reading.leftCheckouts, [...repository.branches.keys()]]).toEqual([[], branchesBefore]),

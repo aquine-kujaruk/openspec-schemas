@@ -17,11 +17,21 @@ const MONEY = "2026-11-20-add-money";
 const SPEC = "orders/list-orders";
 const SPIKE = "spikes/orders.html";
 const DECISION_TAGS = ["@applies:domain", "@enforced:review"];
-type Verdict = "verified" | "not verified" | "absent" | "verified before the code changed";
+const CHECKPOINTS = ["certificates", "tasks", "scenarios", "tests-prove-plan", "code-follows-plan", "walk", "audit"];
+
+/** The checkpoints that do not hold, and what the checkout keeps, by how a row tells them. */
+const TOLD: Record<string, { lacking: string[]; records: string[] }> = {
+  "all passed on the files as they are": { lacking: [], records: CHECKPOINTS },
+  "all passed, and a source file changed since": { lacking: ["certificates", "code-follows-plan", "walk", "audit"], records: CHECKPOINTS },
+  "one failed": { lacking: ["code-follows-plan"], records: CHECKPOINTS },
+  "attested by no commit": { lacking: CHECKPOINTS, records: [] },
+};
+
 type Decision = { slug: string; tags: string[] };
 
 type Planned = {
-  verdict: Verdict;
+  lacking: string[];
+  records: string[];
   decisions: Decision[];
   procedures: string[];
   drawings: Record<string, string>;
@@ -62,11 +72,26 @@ const withoutNone = (names: string): string[] => names === "none" ? [] : names.s
 export function createSteps() {
   const repository = new InMemoryStandardizationRepository();
 
+  /** The change the saga is at: it reads its certificate, and the use case asks for the verdict by its name. */
+  let inspected = "";
+
+  class InspectingUseCase extends StandardizeWorkOrderUseCase {
+    override certificateHold() {
+      return super.certificateHold(inspected);
+    }
+  }
+
+  const standardize = new InspectingUseCase(repository);
+
   const close = new StandardizeSaga({
-    standardize: new StandardizeWorkOrderUseCase(repository),
+    standardize,
     listOrders: repository.listOrders.bind(repository),
-    readCertificate: repository.findCertificate.bind(repository),
-    currentDigest: repository.currentDigest.bind(repository),
+    readCertificate: async (name) => {
+      inspected = name;
+
+      return null;
+    },
+    currentDigest: async () => "",
     validate: repository.validateWorkOrder.bind(repository),
     raise: repository.recordFinding.bind(repository),
     publish: async (name, origin) => {
@@ -76,7 +101,12 @@ export function createSteps() {
       return archive.publish(origin, name);
     },
     removeArchived: repository.removeArchived.bind(repository),
-    archive: repository.closeArchive.bind(repository),
+    archive: async (name, origin) => {
+      const run = await repository.closeArchive(name, origin);
+      if (run.success) await standardize.dropRecords(name);
+
+      return run;
+    },
     makeGauges: repository.makeGauges.bind(repository),
     today: repository.today.bind(repository),
   });
@@ -98,13 +128,13 @@ export function createSteps() {
   let last = "";
   let tagLine = "";
 
-  const planned = (name: string, verdict: Verdict = "verified"): Planned => {
+  const planned = (name: string, { lacking, records } = TOLD["all passed on the files as they are"]!): Planned => {
     last = name;
     const current = changes.get(name);
     if (current) return current;
 
     const order: Planned = {
-      verdict, decisions: [], procedures: [], drawings: {}, deltas: 0, phases: 1,
+      lacking, records, decisions: [], procedures: [], drawings: {}, deltas: 0, phases: 1,
       created: `2026-11-${String(10 + changes.size).padStart(2, "0")}`,
     };
 
@@ -157,8 +187,8 @@ export function createSteps() {
       name,
       created: order.created,
       products: order.products ?? [],
-      verdict: order.verdict === "verified" || order.verdict === "verified before the code changed" ? "verified" : undefined,
-      verifiedDigest: order.verdict === "verified before the code changed" ? "previous code" : undefined,
+      lacking: order.lacking,
+      records: order.records,
       findings: standingFindings(order.decisions),
       deltas: order.written,
       plan: [
@@ -271,7 +301,7 @@ export function createSteps() {
       for (const name of withoutNone(verified)) planned(name);
     },
     unverifiedChanges(unverified: string): void {
-      for (const name of withoutNone(unverified)) planned(name, "not verified");
+      for (const name of withoutNone(unverified)) planned(name, TOLD["one failed"]);
     },
     projectDeclaresProducts(products: string): void {
       expect(withoutNone(products)).not.toHaveLength(0);
@@ -340,7 +370,8 @@ export function createSteps() {
       this.verifiedChangeLivingInAdds(change, place, kind);
     },
     activeChangeCheckpoints(change: string, checkpoints: string): void {
-      throw new Error('PENDING: activeChangeCheckpoints')
+      expect(Object.keys(TOLD)).toContain(checkpoints);
+      planned(change, TOLD[checkpoints]);
     },
 
     // Action
@@ -473,7 +504,9 @@ export function createSteps() {
       expect(tagLine).toMatch(new RegExp(`(?:^|\\. )<!-- @origin:${origin}[^>]* -->$`));
     },
     recordsKept(records: string): void {
-      throw new Error('PENDING: recordsKept')
+      expect(repository.recordsOf(last)).toEqual(records === "all" ? CHECKPOINTS : []);
+      const { lacking } = changes.get(last)!;
+      for (const checkpoint of lacking) expect(report[0]?.reason).toContain(checkpoint);
     },
   };
 }

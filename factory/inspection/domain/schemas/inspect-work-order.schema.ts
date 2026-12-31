@@ -44,7 +44,6 @@ export const FinalInspectionSchema = z.object({
   drawings: InspectionDrawingsSchema,
   workstreams: z.array(WorkstreamSchema),
   procedures: z.array(ProcedureSchema),
-  review: z.object({ hasRubric: z.boolean(), keyVariable: z.string(), configured: z.boolean() }),
   // The ticked tasks of the plan, each proved by the paths it names, inside `root` when its workstream names a product.
   tickedTasks: z.array(z.object({ text: z.string(), workstream: z.string().optional(), root: z.string().optional() })).default([]),
 });

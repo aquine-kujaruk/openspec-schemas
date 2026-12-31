@@ -1,6 +1,5 @@
 import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { StandardizationAggregate } from "../../domain/aggregates/standardization.aggregate.ts";
-import type { Certificate } from "../../domain/schemas/standardization.schema.ts";
 import { StandingSpecEntity } from "../../domain/entities/standing-spec.entity.ts";
 import type { OriginParams } from "../../domain/schemas/origin.schema.ts";
 import { OriginValueObject } from "../../domain/value-objects/origin.value-object.ts";
@@ -17,10 +16,14 @@ export class StandardizeWorkOrderUseCase {
   readonly staleTags = StandardizationAggregate.staleTags;
   readonly validationHold = StandardizationAggregate.validationHold;
 
-  async certificateHold(certificate: Certificate | null, readDigest: () => Promise<string>): Promise<string | undefined> {
-    const digest = StandardizationAggregate.needsDigest(certificate) ? await readDigest() : undefined;
+  /** Why a change stays active, with the checkpoints that do not hold; undefined when each one does. */
+  async certificateHold(name: string): Promise<string | undefined> {
+    return StandardizationAggregate.certificateHold(await this.orders.verdictOf(name));
+  }
 
-    return StandardizationAggregate.certificateHold(certificate, digest);
+  /** For an archived change: its commits stay in the history. */
+  async dropRecords(name: string): Promise<void> {
+    await this.orders.dropRecords(name);
   }
 
   async execute({ name, products }: ClosingOrder, origin: OriginParams): Promise<StandingChange[]> {

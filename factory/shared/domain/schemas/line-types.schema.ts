@@ -168,7 +168,7 @@ export const CheckpointDeclarationSchema = z.object({
 type CheckpointDeclarationParams = z.infer<typeof CheckpointDeclarationSchema>;
 export type CheckpointDeclaration = CheckpointDeclarationParams;
 
-export const FamilyDeclarationSchema = z.object({
+const FamilyDeclarationSchema = z.object({
   name: z.string(),
   over: z.enum(["requirements", "scenarios", "changed-files", "entries", "screens", "steps"]),
   /** Only for `changed-files`. */

@@ -1,21 +1,30 @@
 import { z } from "zod";
-import { CheckpointRunSchema, ReadingNameSchema } from "../../../shared/domain/schemas/line-types.schema.ts";
+import { CheckpointDeclarationSchema, CheckpointRunSchema, ReadingNameSchema } from "../../../shared/domain/schemas/line-types.schema.ts";
 import { EvidenceSchema } from "./quality-certificate.schema.ts";
 import { ScenarioResultSchema } from "./scenario-result.schema.ts";
 
-const CheckpointStateSchema = z.enum(["passed", "failed", "inspecting", "pending", "waiting"]);
+/** Lower-case words joined by dashes. */
+export const CheckpointNameSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
+
+export const CheckpointStateSchema = z.enum(["passed", "failed", "inspecting", "pending", "waiting"]);
 export type CheckpointStateParams = z.infer<typeof CheckpointStateSchema>;
+
+export const CheckpointKindSchema = z.enum(CheckpointRunSchema.options.map((run) => run.shape.kind.value));
+export type CheckpointKindParams = z.infer<typeof CheckpointKindSchema>;
+
+const CheckpointFaultSchema = z.object({ checkpoint: z.string(), fault: z.string(), repair: z.string() });
+export type CheckpointFaultParams = z.infer<typeof CheckpointFaultSchema>;
 
 const SeenSchema = z.object({ file: z.string(), line: z.number() });
 const ExpectedSchema = z.object({ path: z.string(), quote: z.string() });
 
 const CellSchema = z.object({
   cell: z.string(),
+  files: z.array(z.string()),
   family: z.string(),
   unit: z.string(),
   question: z.string(),
   asks: z.string(),
-  files: z.array(z.string()),
   /** Of a procedure the person declined: it holds nothing open. */
   optional: z.boolean().optional(),
 });
@@ -34,6 +43,9 @@ const CellAnswerSchema = z.object({
 
 export type CellAnswerParams = z.infer<typeof CellAnswerSchema>;
 
+/** The only reasons a finding is refuted for: that it serves no approved scenario is none. */
+export const RefutationReasonSchema = z.enum(["not reproduced", "the plan says otherwise", "repeats another"]);
+
 const CheckpointDefectSchema = z.object({
   /** Its name, which the command gives when it takes it, such as `interleaving-3`. */
   finding: z.string(),
@@ -46,7 +58,7 @@ const CheckpointDefectSchema = z.object({
   round: z.number(),
   pass: z.number(),
   verdict: z.enum(["not judged", "stands", "refuted"]),
-  reason: z.enum(["not reproduced", "the plan says otherwise", "repeats another"]).optional(),
+  reason: RefutationReasonSchema.optional(),
   proof: z.string().optional(),
 });
 
@@ -60,7 +72,7 @@ export type CheckpointBasisParams = z.infer<typeof CheckpointBasisSchema>;
 export const CheckpointRecordSchema = z.object({
   // The change and the name of the checkpoint identify its record in the checkout.
   change: z.string(),
-  checkpoint: z.string(),
+  checkpoint: CheckpointNameSchema,
   basis: CheckpointBasisSchema,
   round: z.number(),
   /** Per family, the new findings of each pass. */
@@ -78,9 +90,24 @@ export type CheckpointRecordParams = z.infer<typeof CheckpointRecordSchema>;
 const CheckpointAttestedSchema = z.object({ commit: z.string(), moved: z.array(ReadingNameSchema) });
 export type CheckpointAttestedParams = z.infer<typeof CheckpointAttestedSchema>;
 
+/** One checkpoint of a change as it is found: what a commit attests, what the checkout keeps and what moved since each. */
+export const CheckpointWorkSchema = z.object({
+  // The change and the name of its declaration identify it.
+  change: z.string(),
+  declaration: CheckpointDeclarationSchema,
+  basis: CheckpointBasisSchema,
+  attested: CheckpointAttestedSchema.optional(),
+  kept: CheckpointRecordSchema.optional(),
+  movedSinceKept: z.array(ReadingNameSchema),
+  /** It passed in this verification, so it was not left as kept. */
+  ran: z.boolean().optional(),
+});
+
+export type CheckpointWorkParams = z.input<typeof CheckpointWorkSchema>;
+
 const CheckpointReadingSchema = z.object({
   name: z.string(),
-  kind: z.enum(CheckpointRunSchema.options.map((run) => run.shape.kind.value)),
+  kind: CheckpointKindSchema,
   state: CheckpointStateSchema,
   kept: z.boolean(),
   commit: z.string().optional(),
@@ -108,20 +135,16 @@ export const AuditRunSchema = z.object({
   complete: z.boolean(),
   /** A cause is the sentence of an outage, or why a review is incomplete. */
   causes: z.array(z.string()),
-  warnings: z.array(z.object({
-    row: z.string(),
-    question: z.string(),
-    rubric: z.string(),
-    file: z.string(),
-    line: z.number(),
-    certainty: z.number(),
-  })),
+  warnings: z.array(SeenSchema.extend({ row: z.string(), question: z.string(), rubric: z.string(), certainty: z.number() })),
 });
 
 export type AuditRunParams = z.infer<typeof AuditRunSchema>;
 
-const CheckpointFaultSchema = z.object({ checkpoint: z.string(), fault: z.string(), repair: z.string() });
-export type CheckpointFaultParams = z.infer<typeof CheckpointFaultSchema>;
+/** The checkpoints of a change, each after the ones it waits for, and what is wrong with the declarations of the project. */
+export const CheckpointRouteSchema = z.object({
+  checkpoints: z.array(CheckpointDeclarationSchema),
+  declarationFaults: z.array(CheckpointFaultSchema),
+});
 
 const VerdictSchema = z.object({
   change: z.string(),

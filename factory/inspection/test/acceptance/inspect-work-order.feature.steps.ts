@@ -4,12 +4,15 @@ import { BACKEND, TOPOLOGY, isZone, zoneNamed, zonesOf, type Stream } from "../u
 import { expectRuns, failing, passing, planOf } from "./certified-product.fixture.ts";
 import { topologyOf } from "./crossing.fixture.ts";
 import { expect } from "vitest";
-import { InspectSaga } from "../../framework/sagas/inspect.saga.ts";
-import { InspectWorkOrderUseCase, type InspectionOptions } from "../../application/use-cases/inspect-work-order.use-case.ts";
-import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
+import { ProcedureEvidenceValueObject } from "../../domain/value-objects/procedure-evidence.value-object.ts";
+import { answeredIn, cellsOver, foundIn, SHIPPED } from "../unit/domain/checkpoints.fixture.ts";
+import { InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
+import type { CellParams, CheckpointDefectParams, CheckpointFaultParams, CheckpointRecordParams, VerdictParams } from "../../domain/schemas/checkpoint.schema.ts";
+import type { DeclaredCheckpointParams } from "../../../shared/domain/schemas/configuration.schema.ts";
 import type { GaugeReportParams, InspectionDrawingsParams, LineRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import type { ZoneParams, ZoneRunParams } from "../../domain/schemas/certificate.schema.ts";
-import type { E2eResultParams } from "../../domain/schemas/quality-certificate.schema.ts";
+import type { EvidenceParams } from "../../domain/schemas/quality-certificate.schema.ts";
+import { InMemoryCheckpointRepository } from "./repositories/in-memory-checkpoint.repository.ts";
 import { InMemoryFinalInspectionRepository } from "./repositories/in-memory-final-inspection.repository.ts";
 
 const CHANGE = "add-orders";
@@ -26,27 +29,74 @@ const streams: Stream[] = [
 /** The acceptance test that a passing zone of billing lists. */
 const LISTED = { spec: "billing/pay-invoice", gauge: "src/billing/test/acceptance/walk.test.ts" };
 
+const CODE = "code-follows-plan";
+const TESTS = "tests-prove-plan";
+const EVERY = SHIPPED.map(({ name }) => name);
+const BY_COMMAND = SHIPPED.filter(({ run }) => !("families" in run)).map(({ name }) => name);
+const PAY_INVOICE = "src/billing/application/use-cases/pay-invoice.use-case.ts";
+const PLAN = `openspec/changes/${CHANGE}/plan.md`;
+const SCAN = { name: "scan", run: "pnpm run scan" };
+
+const codeCells = cellsOver("interleaving", [PAY_INVOICE, "src/orders/application/use-cases/place-order.use-case.ts"], 4);
+const testCells = cellsOver("hollow-test", [LISTED.gauge], 3);
+const walkCells = cellsOver("walk-step", [1, 2, 3].map((step) => ProcedureEvidenceValueObject.unitOf("local-walk", "local", step)), 1, () => PLAN);
+
+/** What each row says a faulty declaration has wrong, and what the refusal has to say of it. */
+const FAULTY: Record<string, DeclaredCheckpointParams[]> = {
+  "the name certificates, which the package has": [{ ...SCAN, name: "certificates" }],
+  "a wait for a checkpoint nobody declares": [{ ...SCAN, waitsFor: ["nobody"] }],
+  "two checkpoints that wait for each other": [{ ...SCAN, waitsFor: ["licences"] }, { ...SCAN, name: "licences", waitsFor: ["scan"] }],
+  "a reading the package does not know": [{ ...SCAN, reads: ["weather"] }],
+  "no command": [{ name: "scan" }],
+  "a name with a space": [{ ...SCAN, name: "my scan" }],
+};
+
+const NAMED: Record<string, RegExp> = {
+  "the name taken": /the name certificates is taken/,
+  "the wait unknown": /it waits for nobody.*certificates, tasks/s,
+  "the circle": /scan, licences wait for each other/,
+  "the reading and the ones known": /it reads weather.*certificates, specs, plan/s,
+  "the command missing": /it names no command/,
+  "the form of a name": /my scan.*lower-case words joined by dashes/s,
+};
+
+/** How the review of the rubric ends when the decision model does not answer. */
+const OUTAGES: Record<string, string> = {
+  "could not run because OPEN_CODE_API_KEY is not set": "OPEN_CODE_API_KEY is not set",
+  "could not run because the decision model refused the key": "the decision model refused the key",
+};
+
+const WARNING = { row: "domain-1", question: "does a use case hold a rule", rubric: "schemas/clean-backend/rubric.md", file: PAY_INVOICE, line: 12, certainty: 0.93 };
+const COMPLETE = { complete: true, causes: [], warnings: [] };
+
+/** What a row tells, by its words: one nobody wrote down fails. */
+const told = <Row>(rows: Record<string, Row>, words: string): Row => {
+  expect(Object.keys(rows)).toContain(words);
+
+  return rows[words]!;
+};
+
 export function createSteps() {
   const records = new InMemoryFinalInspectionRepository();
-  const useCase = new InspectWorkOrderUseCase(records);
-
-  const inspect = new InspectSaga({
-    loadProcess: async () => undefined,
-    inspect: (name, options) => useCase.execute(name, options),
-    raise: records.raiseFeedback.bind(records),
-  });
+  let checkout = new InMemoryCheckpointRepository();
 
   let total = 0;
   let proved = 0;
   const checkFailures = new Map<string, string>();
-  let auditWarnings: string[] = [];
-  let auditConfigured = true;
   let tagged: string | undefined;
   let probedAs: string | undefined;
   let givenOutcome: string | undefined;
   /** How each walk of a crossing ended; the outcome is absent for one nobody carried out. */
   let walkRuns: { slug: string; outcome?: "passed" | "failed" }[] | undefined;
-  let certificate: QualityCertificateAggregate;
+  let answer: VerdictParams | undefined;
+  let refused: CheckpointFaultParams[] | undefined;
+  /** The row says itself which checkpoints hold. */
+  let toldCheckpoints = false;
+  /** The checkpoint a row speaks of, and what its line has to say. */
+  let judged = CODE;
+  let noted: string | undefined;
+  let absent = false;
+  let squashed = false;
   let suiteAssertion: string | undefined;
   let delivered: { repository: boolean; spec: string } | undefined;
   const adapterFolders = new Map<string, string>();
@@ -57,7 +107,7 @@ export function createSteps() {
   const stale: LineRunParams[] = [];
   const workstreamOwners = new Map<string, string>();
   let twoModules: { state: string; listed?: string } | undefined;
-  let e2e: E2eResultParams[] = [];
+  let e2e: EvidenceParams["e2e"] = [];
   let failedE2e: string | undefined;
   let ticked: string | undefined;
   let crossing: { products: string[]; failing?: string } | undefined;
@@ -128,20 +178,60 @@ export function createSteps() {
     };
   };
 
-  const procedureOutcomes = (): InspectionOptions["procedures"] => {
-    if (walkRuns) return Object.fromEntries(walkRuns.flatMap(({ slug, outcome }) => outcome ? [[`${slug}@local`, outcome]] : []));
+  const evidence = (): EvidenceParams => answer!.proof;
 
-    if (givenOutcome === undefined) return {
-      [`${PROCEDURE}@local`]: "passed",
-      [`${PROCEDURE}@sandbox`]: "passed",
-    };
+  const readingOf = (name: string) => answer?.checkpoints.find((reading) => reading.name === name);
 
-    if (givenOutcome === "none") return {};
-    if (crossing) return { "local-walk@local": givenOutcome === "passed" ? "passed" : "failed" };
-    expect(["passed", "failed"]).toContain(givenOutcome);
+  /** The procedures of the plan, and how the walk of each one ended. */
+  const walks = (): { slug: string; environment: string; declined: boolean; outcome?: string }[] => {
+    if (toldCheckpoints) return [{ slug: "local-walk", environment: "local", declined: false }];
+    if (walkRuns) return walkRuns.map((walk) => ({ ...walk, environment: "local", declined: false }));
+    if (crossing) return [{ slug: "local-walk", environment: "local", declined: false, outcome: givenOutcome ?? "passed" }];
 
-    return { [`${PROCEDURE}@${tagged}`]: givenOutcome === "passed" ? "passed" : "failed" };
+    return tagged ? [{ slug: PROCEDURE, environment: tagged, declined: probedAs === "declined", outcome: givenOutcome ?? "passed" }] : [];
   };
+
+  /** What a walker handed in: a cell per step of each procedure it carried out, and a finding in the last step of one that failed. */
+  const seedWalks = () => {
+    const cells: CellParams[] = [];
+    const answered: CellParams[] = [];
+    const findings: CheckpointDefectParams[] = [];
+
+    for (const { slug, environment, declined, outcome } of walks().filter((walk) => walk.environment !== "prod")) {
+      const own = cellsOver("walk-step", [1, 2].map((step) => ProcedureEvidenceValueObject.unitOf(slug, environment, step)), 1, () => PLAN)
+        .map((cell) => declined ? { ...cell, optional: true } : cell);
+
+      cells.push(...own);
+      if (outcome === "passed" || outcome === "failed") answered.push(...own);
+      if (outcome === "failed") findings.push(foundIn(own[1]!, { file: undefined, line: undefined, verdict: "stands", proof: "the step was walked twice" }));
+    }
+
+    checkout.seed({ cells: { walk: cells } });
+    if (answered.length) checkout.kept.set("walk", answeredIn(CHANGE, "walk", answered, { findings }));
+  };
+
+  const cellsFor: Record<string, CellParams[]> = { [CODE]: codeCells, [TESTS]: testCells, walk: walkCells };
+
+  const keepAnswered = (name: string, given: Partial<CheckpointRecordParams> = {}) => {
+    checkout.kept.set(name, answeredIn(CHANGE, name, cellsFor[name] ?? [], given));
+  };
+
+  /** Every checkpoint passed on what it read, but the ones a row speaks of. */
+  const holdAllBut = (...names: string[]) => {
+    toldCheckpoints = true;
+    twoModules ??= { state: "all current" };
+    checkout.seed({ cells: cellsFor });
+    const held = EVERY.filter((name) => !names.includes(name));
+    checkout.hold(...held);
+    for (const name of held) keepAnswered(name, { state: "passed" });
+  };
+
+  const holdAStandingFinding = (name: string, given: Partial<CheckpointDefectParams> = {}) => {
+    keepAnswered(name, { findings: [foundIn((cellsFor[name] ?? codeCells)[0]!, { verdict: "stands", proof: "it was seen twice", ...given })] });
+  };
+
+  const auditFinding = (given: Partial<CheckpointDefectParams>) =>
+    keepAnswered("audit", { findings: [foundIn(codeCells[0]!, { finding: "audit-1", family: "audit", ...given })] });
 
   /** What a zone comes to when it runs, from what each row says of the checks and the tests of its product. */
   const runOf = (gauges: GaugeReportParams) => (zone: ZoneParams): ZoneRunParams => {
@@ -172,7 +262,7 @@ export function createSteps() {
     const names = listed.map(({ id }) => id);
     const products = crossing?.products ?? [undefined];
 
-    records.zones.seed({
+    checkout.zones.seed({
       zones: products.flatMap((line) => zonesOf(listed, twoModules ? ["billing", "orders"] : ["orders"], line)),
       runOf: twoModules ? passing : runOf(gauges),
       changes: { [CHANGE]: {
@@ -186,16 +276,54 @@ export function createSteps() {
     const tested = isZone("app-domain", "billing");
     const integration = isZone("infrastructure", "billing");
 
-    records.zones.attest(records.zones.zonesWhere(() => true), "c0ffee", (zone) =>
+    checkout.zones.attest(checkout.zones.zonesWhere(() => true), "c0ffee", (zone) =>
       passing(zone).passed.map((check) => test === "not listed" && tested(zone) && check.tests ? { ...check, tests: [] } : check));
 
-    records.zones.close(CHANGE, ...names.map((_name, index) => index + 1));
+    checkout.zones.close(CHANGE, ...names.map((_name, index) => index + 1));
 
-    if (state.startsWith("stale for infrastructure of billing")) records.zones.stale(records.zones.zonesWhere(integration));
-    if (state.endsWith("where an integration test fails")) records.zones.seed({ runOf: (zone) => integration(zone) ? failing(zone, "invoice-store.test.ts") : passing(zone) });
-    if (state === "attested by no commit for the whole-product checks, which pass") records.zones.forget(records.zones.zonesWhere(zoneNamed("the whole-product checks")));
-    if (state === "stale") records.zones.stale(records.zones.zonesWhere(tested));
+    const integrationStale = state.startsWith("stale for infrastructure of billing");
+    if (integrationStale) checkout.zones.stale(checkout.zones.zonesWhere(integration));
+    if (state.endsWith("where an integration test fails")) checkout.zones.seed({ runOf: (zone) => integration(zone) ? failing(zone, "invoice-store.test.ts") : passing(zone) });
+    if (state === "attested by no commit for the whole-product checks, which pass") checkout.zones.forget(checkout.zones.zonesWhere(zoneNamed("the whole-product checks")));
+    if (state === "stale, and its tests fail now") checkout.zones.seed({ runOf: (zone) => tested(zone) ? failing(zone, "pay-invoice.feature.test.ts") : passing(zone) });
+    if (state.startsWith("stale") && !integrationStale) checkout.zones.stale(checkout.zones.zonesWhere(tested));
   };
+
+  const prepare = async () => {
+    const { drawings, gauges } = measurements();
+    const listed = twoModules ? BACKEND : streams;
+    await seedZones(gauges);
+
+    records.seed({
+      inspection: {
+        name: CHANGE, repository: Boolean(suiteAssertion || delivered?.repository), drawings,
+        workstreams: (crossing?.products ?? [undefined]).flatMap((line) => listed.map(({ id, tests }) => ({ id: line ? `${line}/${id}` : id, tests }))),
+        procedures: walks().map(({ slug, environment, declined }) => ({ slug, environments: [environment], declined })),
+        tickedTasks: ticked ? [{ text: ticked }] : [],
+      },
+      suites: gauges,
+      stale,
+      workstreamOwners,
+      ...(ticked ? { changed: ["src/orders/index.ts", ...(pathFacts.changed ?? [])], known: ["src/orders/index.ts", ...(pathFacts.known ?? [])] } : {}),
+      ignored: pathFacts.ignored,
+      present: pathFacts.present,
+    });
+
+    if (toldCheckpoints) return;
+    checkout.hold(TESTS, CODE, "audit");
+    seedWalks();
+  };
+
+  const verify = async ({ checkOnly = false, change = CHANGE } = {}) => {
+    await prepare();
+    const outcome = await new InspectWorkOrderUseCase(records, checkout).execute(change, { checkOnly, proved: vouched });
+
+    if ("refused" in outcome) refused = outcome.refused;
+    else answer = outcome;
+  };
+
+  /** The status a verdict comes to: 2 when there is none. */
+  const exitStatus = () => answer ? Number(answer.verdict !== "verified") : 2;
 
   return {
     // Context
@@ -211,19 +339,6 @@ export function createSteps() {
     workstreamFailsCheck(workstream: string): void {
       proved = total;
       checkFailures.set(workstream, `the check of ${workstream} fails`);
-    },
-    reviewKeyIs(key: string): void {
-      expect(["configured", "absent", "refused"]).toContain(key);
-      auditConfigured = key !== "absent";
-    },
-    reviewRunIs(run: string): void {
-      expect(["complete", "not run", "incomplete"]).toContain(run);
-      records.auditUnavailable = run === "incomplete";
-    },
-    reviewRaisesWarnings(warnings: string): void {
-      auditWarnings = Array.from({ length: Number(warnings) }, (_item, i) =>
-        `S09 p=0.9${i} src/orders/domain/order.entity.ts:1-2 — a name says the technology`,
-      );
     },
     planProcedureTaggedFor(env: string): void {
       tagged = env;
@@ -366,43 +481,189 @@ export function createSteps() {
       expect(["current", "stale"]).toContain(state);
       twoModules = { state, listed };
     },
+    checkpointsAre(checkpoints: string): void {
+      const rows: Record<string, () => void> = {
+        "all passed on the files as they are": () => holdAllBut(),
+        "all passed, and a source file of billing changed since": () => {
+          holdAllBut();
+          checkout.edit(["code", "product"], PAY_INVOICE);
+        },
+        "all passed but tests-prove-plan, which no commit attests": () => holdAllBut(TESTS),
+        "all passed but code-follows-plan, which holds a standing finding": () => {
+          holdAllBut(CODE);
+          holdAStandingFinding(CODE);
+        },
+        "all passed but a checkpoint of the project, whose command fails": () => {
+          holdAllBut();
+          checkout.seed({ declared: [SCAN], command: { status: 1, output: "two licences are not allowed", lacking: [] } });
+        },
+        "all passed but audit, which holds a warning that stands": () => {
+          holdAllBut("audit");
+          auditFinding({ verdict: "stands", proof: "the use case holds the rule" });
+        },
+      };
+
+      told(rows, checkpoints)();
+    },
+    everyCheckpointPassed(): void {
+      holdAllBut();
+    },
+    editSince(edit: string): void {
+      const edits: Record<string, () => void> = {
+        "nothing changed": () => undefined,
+        "a task of the plan was ticked": () => checkout.edit([], PLAN),
+        "a test file of billing changed and certified": () => checkout.edit(["certificates", "tests", "product"], LISTED.gauge),
+        "a source file of billing changed, and its tests fail now": () => {
+          checkout.edit(["certificates", "code", "product"], PAY_INVOICE);
+          twoModules!.state = "stale, and its tests fail now";
+        },
+        "a step of the walk in the plan changed": () => checkout.edit(["plan", "procedures"], PLAN),
+        "a step of the walk changed in a plan git ignores": () => checkout.edit(["plan", "procedures"]),
+        "a commit that changes a document outside a product was added": () => checkout.edit([], "docs/orders.md"),
+      };
+
+      told(edits, edit)();
+    },
+    checkpointsHeld(held: string): void {
+      const names = held === "none" ? [] : held === "every one but walk" ? EVERY.filter((name) => name !== "walk") : held.split(", ");
+      holdAllBut(...EVERY.filter((name) => !names.includes(name)));
+    },
+    checkpointOfKindWithRecord(kind: string, record: string): void {
+      const kinds: Record<string, string> = { command: SCAN.name, inspection: CODE, walk: "walk" };
+      judged = kinds[kind]!;
+      holdAllBut(judged);
+      if (kind === "command") checkout.seed({ declared: [SCAN] });
+
+      const rows: Record<string, () => void> = {
+        missing: () => undefined,
+        "missing, and its command passes": () => checkout.seed({ command: { status: 0, output: "", lacking: [] } }),
+        "missing, and its command fails": () => checkout.seed({ command: { status: 1, output: "it fails", lacking: [] } }),
+        "answered in every cell, no finding": () => keepAnswered(judged),
+        "answered in every cell, one finding that stands": () => holdAStandingFinding(judged),
+        "answered in every cell, one finding not judged": () => holdAStandingFinding(judged, { verdict: "not judged", proof: undefined }),
+        "answered in all cells but one": () => checkout.kept.set(judged, answeredIn(CHANGE, judged, codeCells.slice(1))),
+      };
+
+      told(rows, record)();
+    },
+    projectWhere(situation: string): void {
+      const situations: Record<string, () => void> = {
+        "every checkpoint of add-orders holds": () => holdAllBut(),
+        "one checkpoint of add-orders failed": () => {
+          holdAllBut("walk");
+          holdAStandingFinding("walk", { file: undefined, line: undefined });
+        },
+        "one checkpoint of add-orders is pending": () => holdAllBut("walk"),
+        "there is no change add-orders": () => {
+          absent = true;
+        },
+        "the project declares a checkpoint that waits for an unknown one": () => {
+          holdAllBut();
+          checkout.seed({ declared: FAULTY["a wait for a checkpoint nobody declares"] });
+        },
+      };
+
+      told(situations, situation)();
+    },
+    packageCheckpointsHold(): void {
+      holdAllBut();
+    },
+    projectDeclaresCheckpoint(declared: string): void {
+      const [name, ...says] = declared.split(", ");
+      judged = name!;
+
+      checkout.seed({ declared: [{
+        ...SCAN, name: name!,
+        ...(says.includes("reading the code") ? { reads: ["code"], waitsFor: ["certificates"] } : {}),
+        ...(says.includes("needing the variable SCAN_TOKEN") ? { keys: ["SCAN_TOKEN"] } : {}),
+        ...(says.includes("with one minute to run") ? { minutes: 1 } : {}),
+      }] });
+    },
+    projectCommandOutcome(outcome: string): void {
+      const outcomes: Record<string, { status: number | null; lacking?: string[]; says?: string }> = {
+        "exits with status 0": { status: 0 },
+        "exits with status 1": { status: 1, says: "two licences are not allowed" },
+        "is not started": { status: null, lacking: ["SCAN_TOKEN"], says: "SCAN_TOKEN" },
+        "is still running after a minute": { status: null, says: "after 1 minute" },
+      };
+
+      const { status, lacking = [], says } = told(outcomes, outcome);
+      noted = says;
+      checkout.seed({ command: { status, output: "two licences are not allowed", lacking } });
+    },
+    projectDeclaresFaulty(fault: string): void {
+      expect(Object.keys(FAULTY)).toContain(fault);
+      holdAllBut();
+      checkout.seed({ declared: FAULTY[fault] });
+    },
+    standingFindingNames(file: string): void {
+      holdAllBut(CODE);
+      holdAStandingFinding(CODE, file === "a step of the walk and no file" ? { file: undefined, line: undefined } : { file });
+    },
+    checkpointsWhere(where: string): void {
+      const rows: Record<string, () => void> = {
+        "all passed, each attested by its commit": () => holdAllBut(),
+        "all passed, and the branch was squashed since": () => {
+          holdAllBut();
+          squashed = true;
+        },
+        "passed but one inspection, answered in half its cells": () => {
+          holdAllBut(CODE);
+          checkout.kept.set(CODE, answeredIn(CHANGE, CODE, codeCells.slice(4)));
+        },
+      };
+
+      told(rows, where)();
+    },
+    otherCheckpointsHold(): void {
+      holdAllBut("audit");
+    },
+    reviewOfRubric(review: string): void {
+      const rows: Record<string, () => void> = {
+        "is complete and raises no warning": () => checkout.seed({ audit: COMPLETE }),
+        "raises a warning on a use case of billing that nobody judged yet": () => checkout.seed({ audit: { ...COMPLETE, warnings: [WARNING] } }),
+        "raised a warning on a use case of billing that was refuted": () => auditFinding({ verdict: "refuted", reason: "not reproduced", proof: "the rule is of the entity" }),
+        "raised a warning on a use case of billing that stands": () => auditFinding({ verdict: "stands", proof: "the use case holds the rule" }),
+        "has nothing to read because the schema of the product has no rubric": () => checkout.seed({ audit: COMPLETE }),
+      };
+
+      noted = OUTAGES[review];
+      expect([...Object.keys(rows), ...Object.keys(OUTAGES)]).toContain(review);
+
+      if (noted) checkout.seed({ audit: { complete: false, causes: [noted], warnings: [] } });
+      else rows[review]!();
+    },
 
     // Action
     async verifyChange(): Promise<void> {
-      const { drawings, gauges } = measurements();
-      const listed = twoModules ? BACKEND : streams;
-      await seedZones(gauges);
-
-      records.seed({
-        inspection: {
-          name: CHANGE, repository: Boolean(suiteAssertion || delivered?.repository), drawings,
-          workstreams: (crossing?.products ?? [undefined]).flatMap((line) => listed.map(({ id, tests }) => ({ id: line ? `${line}/${id}` : id, tests }))),
-          procedures: crossing ? (walkRuns ?? [{ slug: "local-walk" }]).map(({ slug }) => ({ slug, environments: ["local"], declined: false })) : tagged ? [{ slug: PROCEDURE, environments: [tagged], declined: probedAs === "declined" }] : [],
-          review: { hasRubric: true, configured: auditConfigured, keyVariable: "OPEN_CODE_API_KEY" },
-          tickedTasks: ticked ? [{ text: ticked }] : [],
-        },
-        suites: gauges,
-        stale,
-        workstreamOwners,
-        warnings: auditWarnings,
-        ...(ticked ? { changed: ["src/orders/index.ts", ...(pathFacts.changed ?? [])], known: ["src/orders/index.ts", ...(pathFacts.known ?? [])] } : {}),
-        ignored: pathFacts.ignored,
-        present: pathFacts.present,
-      });
-
-      certificate = await inspect.execute(CHANGE, { proved: vouched, procedures: procedureOutcomes() });
+      await verify();
+    },
+    async verifyOnlyToCheck(): Promise<void> {
+      await verify({ checkOnly: true });
+    },
+    async changeVerifiedHow(how: string): Promise<void> {
+      expect(["to verify", "only to check"]).toContain(how);
+      await verify({ checkOnly: how === "only to check" });
+    },
+    async verifyAddOrders(): Promise<void> {
+      if (absent) await expect(verify({ change: "missing" })).rejects.toThrow("there is no change missing");
+      else await verify();
+    },
+    async verifyInAnotherCheckout(): Promise<void> {
+      checkout = checkout.inAnotherCheckout({ squashed });
+      await verify({ checkOnly: true });
     },
 
     // Outcome
     evidenceMatchesScenarios(passing: string): void {
-      expect(certificate.scenarios.filter(({ result }) => result === "passed")).toHaveLength(Number(passing));
+      expect(evidence().scenarios.filter(({ result }) => result === "passed")).toHaveLength(Number(passing));
     },
     changeReportedAs(verdict: string): void {
-      expect(certificate.verdict).toBe(verdict);
-      expect(records.certificates.get(CHANGE)?.verdict).toBe(verdict);
+      expect(answer!.verdict).toBe(verdict);
+      expect(checkout.evidence.get(answer!.evidence ?? "")?.verdict).toBe(answer!.evidence && verdict);
     },
     feedbackNamesWorkstream(workstream: string): void {
-      expect(records.findings).toMatchObject([{ source: "the verify phase", names: workstream }]);
+      expect(answer!.raised).toMatchObject([{ names: workstream }]);
     },
     productFilesChanged(changedFiles: string): void {
       const original = new Map(before);
@@ -410,22 +671,16 @@ export function createSteps() {
       const changes = [...paths].filter((name) => original.get(name) !== product.get(name));
       expect(changes).toHaveLength(Number(changedFiles));
     },
-    evidenceRecordsReviewAs(review: string): void {
-      expect(records.certificates.get(CHANGE)?.review.state).toBe(review);
-    },
-    evidenceListsWarnings(warnings: string): void {
-      expect(records.certificates.get(CHANGE)?.review.warnings).toHaveLength(Number(warnings));
-    },
     evidenceRecordsProcedureAs(env: string, treatment: string): void {
-      expect(records.certificates.get(CHANGE)?.procedures).toMatchObject([{ slug: PROCEDURE, env, treatment }]);
+      expect(evidence().procedures).toMatchObject([{ slug: PROCEDURE, env, treatment }]);
     },
     scenariosReadFromTest(test: string): void {
       const ofModule = /(?:^|\/)test\/acceptance\//.test(test);
       expect(records.requested).toEqual(ofModule ? [] : [test]);
-      expect(certificate.scenarios).toMatchObject([{ scenario: "scenario 1", result: "passed" }]);
+      expect(evidence().scenarios).toMatchObject([{ scenario: "scenario 1", result: "passed" }]);
     },
     evidenceRecordsSpecAs(spec: string, proof: string): void {
-      const result = records.certificates.get(CHANGE)?.scenarios.find((scenario) => scenario.spec === spec);
+      const result = evidence().scenarios.find((scenario) => scenario.spec === spec);
 
       if (proof === "proved by the person's word")
         expect(result).toMatchObject({ result: "passed", vouchedBy: "the person" });
@@ -436,36 +691,65 @@ export function createSteps() {
       }
     },
     feedbackRaisedOn(raisedOn: string): void {
-      const names = records.findings.map(({ names }) => names);
+      const names = answer!.raised.map(({ names }) => names);
       expect(names).toEqual(raisedOn === "nothing" ? [] : [raisedOn === "the change" ? CHANGE : raisedOn]);
     },
     evidenceRecordsE2e(test: string, recorded: string): void {
-      expect(records.certificates.get(CHANGE)?.e2e).toMatchObject([{ test, result: recorded }]);
+      expect(evidence().e2e).toMatchObject([{ test, result: recorded }]);
     },
     acceptanceFilesRequested(tests: string): void {
       expect(records.requested).toEqual([]);
-      expect(certificate.scenarios).toHaveLength(Number(tests));
+      expect(evidence().scenarios).toHaveLength(Number(tests));
     },
     namedScenarioProof(proof: string): void {
-      expect(certificate.scenarios).toMatchObject([{ scenario: "A matching fingerprint replays", result: proof }]);
-      expect(certificate.scenarios[0]?.vouchedBy).toBeUndefined();
-    },
-    metadataRecords(metadata: string): void {
-      expect(records.verification.get(CHANGE)).toBe(metadata === "the digest of the code" ? certificate.digest : undefined);
-    },
-    filesWrittenIntoChange(files: string): void {
-      expect([...records.evidenceFiles.keys()].filter((file) => file.startsWith("openspec/changes/"))).toHaveLength(Number(files));
+      expect(evidence().scenarios).toMatchObject([{ scenario: "A matching fingerprint replays", result: proof }]);
+      expect(evidence().scenarios[0]?.vouchedBy).toBeUndefined();
     },
     verifyRuns(runs: string): void {
-      expectRuns(records.zones, runs);
+      expectRuns(checkout.zones, runs);
       expect(records.requested).toEqual([]);
     },
     scenarioProofIs(proof: string): void {
-      expect([...new Set(certificate.scenarios.map(({ result }) => result))]).toEqual([proof]);
+      expect([...new Set(evidence().scenarios.map(({ result }) => result))]).toEqual([proof]);
     },
     acceptanceTestRuns(times: string): void {
-      expect(records.zones.runs.filter(isZone("app-domain", "billing"))).toHaveLength(Number(times));
+      expect(checkout.zones.runs.filter(isZone("app-domain", "billing"))).toHaveLength(Number(times));
       expect(records.requested).toEqual([]);
+    },
+    commandRuns(runs: string): void {
+      expect(checkout.keeps.filter((name) => BY_COMMAND.includes(name))).toEqual(runs === "nothing" ? [] : runs.split(", "));
+    },
+    checkpointsKept(kept: string): void {
+      const names = answer!.checkpoints.filter((reading) => reading.kept).map(({ name }) => name);
+      expect(names).toEqual(kept === "every checkpoint" ? EVERY : expect.arrayContaining(kept.split(", ")));
+    },
+    checkpointsMayRun(mayRun: string): void {
+      expect(answer!.checkpoints.filter((reading) => reading.mayRun).map(({ name }) => name)).toEqual(mayRun.split(", "));
+    },
+    checkpointReportedAs(state: string): void {
+      expect(readingOf(judged)?.state).toBe(state);
+      if (noted) expect(readingOf(judged)?.note).toContain(noted);
+    },
+    commandPrints(verdict: string): void {
+      expect(answer ? `${answer.verdict}: ${answer.change}` : "no verdict").toBe(verdict);
+    },
+    commandExitStatus(status: string): void {
+      expect(exitStatus()).toBe(Number(status));
+    },
+    commandRefusesNaming(named: string): void {
+      expect(answer).toBeUndefined();
+      expect(refused!.map(({ checkpoint, fault, repair }) => `${checkpoint}: ${fault}; ${repair}`).join("\n")).toMatch(NAMED[named]!);
+    },
+    faultyDeclarationExitStatus(): void {
+      expect(exitStatus()).toBe(2);
+    },
+    metadataRecords(metadata: string): void {
+      expect(metadata).toBe("nothing");
+      expect([checkout.keeps, checkout.attests, [...checkout.evidence]]).toEqual([[], [], []]);
+    },
+    auditReportedAs(state: string): void {
+      expect(readingOf("audit")?.state).toBe(state);
+      if (noted) expect(readingOf("audit")?.note).toContain(noted);
     },
   };
 

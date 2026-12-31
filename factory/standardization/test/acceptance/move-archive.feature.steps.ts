@@ -34,7 +34,7 @@ export function createSteps() {
 
     archive.seed(folder, { specs: Object.keys(deltas).length });
 
-    repository.seed([{ name: folder, created: origin.slice(0, 10), products: [], plan, findings: [], drawings: {}, deltas }]);
+    repository.seed([{ name: folder, created: origin.slice(0, 10), products: [], plan, findings: [], lacking: [], records: [], drawings: {}, deltas }]);
   };
 
   return {
