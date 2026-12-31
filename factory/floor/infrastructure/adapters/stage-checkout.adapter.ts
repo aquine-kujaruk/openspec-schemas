@@ -3,6 +3,7 @@ import { CHANGES, type RaisedResponse } from "../../../shared/infrastructure/ada
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
+import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { capture, jsonOf, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { WorktreeAdapter } from "../../../shared/infrastructure/adapters/worktree.adapter.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
@@ -11,10 +12,11 @@ import type { StageMarkAdapterInterface } from "../adapter-interfaces/stage-mark
 import type { CertificationResponse } from "../adapter-interfaces/stage-start.adapter-interface.ts";
 import { StageStartAdapter } from "./stage-start.adapter.ts";
 
-const { cpSync, existsSync, globSync, mkdirSync, readFileSync, writeFileSync } = new FileSystemAdapter();
+const { cpSync, existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } = new FileSystemAdapter();
 const runtime = new ProcessAdapter();
 
 const PLAN = "plan.md";
+const FEEDBACK = "feedback.json";
 const LOCK = "pnpm-lock.yaml";
 const SEAMS = "0";
 const BUILDING = "building";
@@ -142,6 +144,31 @@ export class StageCheckoutAdapter implements StageCheckoutAdapterInterface {
     const held = labels === undefined || labels === "unreachable" ? undefined : labels[phase];
 
     if (held?.includes(BUILDING)) this.resources.marks.setLabels(change, phase, held.filter((label) => label !== BUILDING));
+  }
+
+  raisedIn(path: string, change: string): RaisedResponse[] {
+    return this.feedbackIn(path, change).own;
+  }
+
+  async takeFeedback(path: string, change: string): Promise<void> {
+    const { own, inherited } = this.feedbackIn(path, change);
+    if (!own.length) return;
+
+    for (const feedback of own) await this.resources.raise(change, feedback);
+    const file = join(path, CHANGES, change, FEEDBACK);
+
+    if (inherited.length) writeFileSync(file, `${JSON.stringify(inherited, null, 2)}\n`);
+    else rmSync(file, { force: true });
+  }
+
+  /** The feedback of a checkout, apart from the one it was made with. */
+  private feedbackIn(path: string, change: string): { own: RaisedResponse[]; inherited: RaisedResponse[] } {
+    const orders = new OpenSpecAdapter(this.root);
+    const known = orders.raised(this.root, change).map((feedback) => JSON.stringify(feedback));
+    const isKnown = (feedback: RaisedResponse) => known.includes(JSON.stringify(feedback));
+    const raised = orders.raised(path, change);
+
+    return { own: raised.filter((feedback) => !isKnown(feedback)), inherited: raised.filter(isKnown) };
   }
 
   async raise(change: string, phase: number, says: string): Promise<void> {

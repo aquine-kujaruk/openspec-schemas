@@ -12,11 +12,13 @@ export class DropStageUseCase {
   /** phase: the only one put away; raise: the phase feedback is left on first. */
   async execute(change: string, { phase, raise }: { phase?: number; raise?: number }): Promise<DroppingParams> {
     const open = await this.checkouts.listOpened(change);
+    const leaving = open.filter((held) => held.phase === (phase ?? held.phase));
+    for (const checkout of leaving) await this.checkouts.takeFeedback(change, checkout);
     for (const failed of [raise ?? []].flat()) await this.checkouts.raiseFeedback(change, failed, await this.lackOf(change, failed, open));
 
     const putAway: DroppingParams["putAway"] = [];
 
-    for (const checkout of open.filter((held) => held.phase === (phase ?? held.phase))) {
+    for (const checkout of leaving) {
       await this.checkouts.bringText(change, checkout);
       const { kept } = await this.checkouts.putAway(change, checkout);
       await this.checkouts.removeCheckout(change, checkout, { keepBranch: kept });

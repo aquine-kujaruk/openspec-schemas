@@ -2,6 +2,9 @@ import { SEAMS } from "../../../shared/domain/value-objects/route.value-object.t
 import type { MergingParams, StageCheckoutParams } from "../../domain/schemas/stage-checkout.schema.ts";
 import type { StageCheckoutRepositoryInterface } from "../repository-interfaces/stage-checkout.repository-interface.ts";
 
+/** Who says that a builder raised something, and no gate did. */
+const BUILDER = "the implement phase";
+
 /** Takes a closed and certified phase into its change. */
 export class MergeStageUseCase {
   private readonly checkouts: StageCheckoutRepositoryInterface;
@@ -14,11 +17,15 @@ export class MergeStageUseCase {
     const checkout = (await this.checkouts.listOpened(change)).find((open) => open.phase === phase);
     if (!checkout) return { state: "refused", phase, findings: [`phase ${phase} of ${change} has no checkout: open it with pnpm exec factory stage open ${change} ${phase}`] };
 
+    const raised = await this.checkouts.raisedIn(change, checkout);
+    const asked = raised.filter(({ source }) => source === BUILDER).flatMap(({ names, findings }) => findings.map((finding) => `${names}: ${finding}`));
+    if (asked.length) return { state: "refused", phase, findings: asked };
+
     const demanded = phase === SEAMS ? await this.closeSeams(change, checkout) : await this.demandsOf(change, checkout);
     if (demanded) return demanded;
 
     const uncommitted = await this.checkouts.uncommittedOf(checkout);
-    if (uncommitted.length) return { state: "refused", phase, findings: uncommitted.map((file) => `${file} is not committed`) };
+    if (uncommitted.length) return { state: "refused", phase, findings: [...raised.flatMap(({ findings }) => findings), ...uncommitted.map((file) => `${file} is not committed`)] };
 
     const merged = await this.checkouts.mergeCheckout(checkout);
     if ("conflict" in merged) return { state: "conflict", phase, findings: merged.conflict };

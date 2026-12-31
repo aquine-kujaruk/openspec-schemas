@@ -61,6 +61,10 @@ export function createSteps() {
           building.commits.push(closing(merged));
           building.uncommitted.push("notes.md");
         },
+        "left unticked, with a question of its builder": () => {
+          building.pending.push("verify the phase");
+          building.raised.push({ source: "the implement phase", names: "app-domain", findings: ["who may cancel an order?"] });
+        },
       };
 
       expect(Object.keys(states)).toContain(state);

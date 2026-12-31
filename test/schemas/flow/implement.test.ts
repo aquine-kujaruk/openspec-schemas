@@ -368,7 +368,7 @@ describe("Rule: A run builds what is pending, and stops only for what it cannot 
   });
 
   it("each task is checked as it is done, and the close of a phase is left to the gate", () => {
-    expect(builder).toContain("After each task, run the check the brief names for the module you touched. Tick the task in the plan of the checkout once it passes.");
+    expect(builder).toContain("After each task, run the check the brief names for the module you touched. Tick the task in `openspec/changes/<change>/plan.md` of the checkout once it passes.");
     expect(read("schemas/shared/phases/verify/SKILL.md")).toContain("A closing commit is written by the command and never by hand");
     expect(read("schemas/shared/phases/feedback/SKILL.md")).toContain("Reopening a phase removes no commit");
     expect(read("schemas/shared/instructions/flow.md")).toContain("The branch of a change reaches `main` with its commits intact, by a merge commit, never squashed or rebased");

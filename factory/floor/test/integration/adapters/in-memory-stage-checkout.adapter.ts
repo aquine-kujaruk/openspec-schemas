@@ -1,4 +1,5 @@
 import type { OpenedCheckoutResponse, WorktreeAdapterInterface } from "../../../../shared/infrastructure/adapter-interfaces/worktree.adapter-interface.ts";
+import type { RaisedResponse } from "../../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import type { RouteResponse, StageCheckoutAdapterInterface } from "../../../infrastructure/adapter-interfaces/stage-checkout.adapter-interface.ts";
 import type { CertificationResponse } from "../../../infrastructure/adapter-interfaces/stage-start.adapter-interface.ts";
 
@@ -9,6 +10,8 @@ type Given = {
   uncommitted?: Record<string, string[]>;
   /** What each checkout certifies, by its folder. */
   certifications?: Record<string, CertificationResponse>;
+  /** What was raised in each checkout, by its folder. */
+  raised?: Record<string, RaisedResponse[]>;
   findings?: string[];
   route?: RouteResponse;
   plan?: string;
@@ -105,6 +108,14 @@ export class InMemoryStageCheckoutAdapter implements StageCheckoutAdapterInterfa
 
   release(_change: string, phase: number) {
     this.calls.push(`release ${phase}`);
+  }
+
+  raisedIn(path: string) {
+    return this.held.raised?.[path] ?? [];
+  }
+
+  async takeFeedback(path: string) {
+    this.calls.push(`take the feedback of ${path}`);
   }
 
   async raise(_change: string, phase: number, says: string) {

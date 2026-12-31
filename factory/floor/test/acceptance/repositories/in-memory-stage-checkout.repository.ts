@@ -2,13 +2,13 @@ import { parsePlan } from "../../../../shared/domain/schemas/plan-document.schem
 import type { TopologyParams } from "../../../../shared/domain/schemas/route.schema.ts";
 import { RouteValueObject, SEAMS } from "../../../../shared/domain/value-objects/route.value-object.ts";
 import type { StageCheckoutRepositoryInterface } from "../../../application/repository-interfaces/stage-checkout.repository-interface.ts";
-import type { CheckoutPlaceParams, StageCheckoutParams } from "../../../domain/schemas/stage-checkout.schema.ts";
+import type { CheckoutPlaceParams, RaisedParams, StageCheckoutParams } from "../../../domain/schemas/stage-checkout.schema.ts";
 import { BACKEND } from "../planned-change.fixture.ts";
 
 export type Commit = { id: string; closes?: number; files?: string[]; parents?: string[]; trailers?: string[] };
 
 /** What one checkout of a phase holds. */
-export type Held = { commits: Commit[]; uncommitted: string[]; pending: string[]; lacking: string[]; text?: string; environment?: string; started?: boolean };
+export type Held = { commits: Commit[]; uncommitted: string[]; pending: string[]; lacking: string[]; raised: RaisedParams[]; text?: string; environment?: string; started?: boolean };
 
 /** What git and GitHub hold of one repository with one change, whose branch is `history`. */
 export class InMemoryStageCheckoutRepository implements StageCheckoutRepositoryInterface {
@@ -33,6 +33,8 @@ export class InMemoryStageCheckoutRepository implements StageCheckoutRepositoryI
   /** Every branch of a phase, with the commits it adds to the change. */
   readonly branches = new Map<string, Commit[]>();
   readonly made: StageCheckoutParams[] = [];
+  /** What was raised in a checkout and reached the change. */
+  readonly taken: RaisedParams[] = [];
   readonly raised: { phase: number; says: string }[] = [];
   readonly released: number[] = [];
 
@@ -43,7 +45,7 @@ export class InMemoryStageCheckoutRepository implements StageCheckoutRepositoryI
 
   /** A checkout already open, as an earlier call left it. */
   hold(checkout: StageCheckoutParams, held: Partial<Held> = {}): Held {
-    const whole: Held = { commits: [], uncommitted: [], pending: [], lacking: [], ...held };
+    const whole: Held = { commits: [], uncommitted: [], pending: [], lacking: [], raised: [], ...held };
     this.open.push(checkout);
     this.held.set(checkout.checkout, whole);
     this.branches.set(checkout.branch, whole.commits);
@@ -169,6 +171,14 @@ export class InMemoryStageCheckoutRepository implements StageCheckoutRepositoryI
 
   async releasePhase(_change: string, phase: number) {
     this.released.push(phase);
+  }
+
+  async raisedIn(_change: string, checkout: StageCheckoutParams) {
+    return this.heldBy(checkout).raised;
+  }
+
+  async takeFeedback(_change: string, checkout: StageCheckoutParams) {
+    this.taken.push(...this.heldBy(checkout).raised.splice(0));
   }
 
   async raiseFeedback(_change: string, phase: number, says: string) {

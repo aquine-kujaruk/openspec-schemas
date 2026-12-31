@@ -55,6 +55,11 @@ const MergingSchema = z.discriminatedUnion("state", [
 
 export type MergingParams = z.infer<typeof MergingSchema>;
 
+/** Feedback somebody left on a change, as they said it. */
+export const RaisedSchema = z.object({ source: z.string(), names: z.string(), findings: z.array(z.string()) });
+
+export type RaisedParams = z.infer<typeof RaisedSchema>;
+
 const DroppingSchema = z.object({
   change: z.string(),
   putAway: z.array(z.object({ phase: z.number(), branch: z.string(), kept: z.boolean() })),

@@ -203,6 +203,33 @@ describe("what a checkout asks of the project", () => {
     expect(adapterOf().builders()).toEqual(["factory-app-domain", "factory-seams"]);
   });
 
+  it("is what was raised in it, taken to the change without what the change already knew", async () => {
+    change(root, CHANGE, { parts: { phases: [false, false] } });
+    const known = { source: "the completion gate", names: CHANGE, findings: ["a check fails"] };
+    const asked = { source: "the implement phase", names: "app-domain", findings: ["who may cancel an order?"] };
+    const folder = `openspec/changes/${CHANGE}/feedback.json`;
+    const raise = vi.fn(async () => undefined);
+    const project = adapterOf({ raise });
+    const { checkout, branch } = checkoutFor(1);
+    project.worktrees.add(checkout, branch);
+    write(root, folder, JSON.stringify([known]));
+    write(checkout, folder, JSON.stringify([known]));
+    await project.takeFeedback(checkout, CHANGE);
+    expect(raise).not.toHaveBeenCalled();
+
+    write(checkout, folder, JSON.stringify([known, asked]));
+    expect(project.raisedIn(checkout, CHANGE)).toEqual([asked]);
+
+    await project.takeFeedback(checkout, CHANGE);
+    expect(raise.mock.calls).toEqual([[CHANGE, asked]]);
+    expect(project.raisedIn(checkout, CHANGE)).toEqual([]);
+    expect(JSON.parse(readFileSync(join(checkout, folder), "utf8"))).toEqual([known]);
+
+    write(root, folder, "[]");
+    await project.takeFeedback(checkout, CHANGE);
+    expect(existsSync(join(checkout, folder))).toBe(false);
+  });
+
   it("is the mark of its phase taken away, and the feedback left on it", async () => {
     const raise = vi.fn(async () => undefined);
     const marks = new InMemoryStageMarkAdapter({ labels: { 1: ["phase", "building"], 2: ["building"] } });

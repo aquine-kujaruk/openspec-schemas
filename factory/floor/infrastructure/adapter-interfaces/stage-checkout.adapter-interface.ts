@@ -1,4 +1,5 @@
 import type { RouteParams } from "../../../shared/domain/schemas/route.schema.ts";
+import type { RaisedResponse } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import type { WorktreeAdapterInterface } from "../../../shared/infrastructure/adapter-interfaces/worktree.adapter-interface.ts";
 import { z } from "zod";
 import type { CertificationResponse } from "./stage-start.adapter-interface.ts";
@@ -36,5 +37,9 @@ export interface StageCheckoutAdapterInterface {
   bringPhase(path: string, change: string, phase: number): void;
   /** Takes the mark that says it is being built off the issue of a phase. */
   release(change: string, phase: number): void;
+  /** What was raised in a checkout and the change does not hold. */
+  raisedIn(path: string, change: string): RaisedResponse[];
+  /** Raises it on the change and leaves none in the checkout. */
+  takeFeedback(path: string, change: string): Promise<void>;
   raise(change: string, phase: number, says: string): Promise<void>;
 }

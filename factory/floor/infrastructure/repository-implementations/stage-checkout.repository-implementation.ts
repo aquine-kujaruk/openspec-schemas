@@ -88,6 +88,14 @@ export class StageCheckoutRepositoryImplementation implements StageCheckoutRepos
     this.project.release(change, phase);
   }
 
+  async raisedIn(change: string, { checkout }: StageCheckoutParams) {
+    return this.project.raisedIn(checkout, change);
+  }
+
+  async takeFeedback(change: string, { checkout }: StageCheckoutParams): Promise<void> {
+    await this.project.takeFeedback(checkout, change);
+  }
+
   raiseFeedback(change: string, phase: number, says: string): Promise<void> {
     return this.project.raise(change, phase, says);
   }

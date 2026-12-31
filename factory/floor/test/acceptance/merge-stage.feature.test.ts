@@ -116,7 +116,23 @@ describe('Feature: factory/floor/merge-stage Specification', () => {
       await steps.checkoutLeft('as it was')
     })
 
-    // Line 28
+    // Line 11
+    test('merging phase `1` of `add-orders`, which is `left unticked, with a question of its builder`, answers `refused` and leaves its checkout `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` of five phases with a checkout open for phase `1`
+      await steps.checkoutOpenForPhase('1')
+      // And that phase is `left unticked, with a question of its builder`
+      await steps.phaseIs('left unticked, with a question of its builder')
+      // When phase `1` is merged
+      await steps.phaseMerged('1')
+      // Then it answers `refused`
+      await steps.mergingAnswers('refused')
+      // And its checkout is `as it was`
+      await steps.checkoutLeft('as it was')
+    })
+
+    // Line 29
     test('after phase `1` is merged, the branch of the change holds `the closing commit of phase 1, as its checkout wrote it`: `yes`', async () => {
       const steps = createSteps()
 
@@ -130,7 +146,7 @@ describe('Feature: factory/floor/merge-stage Specification', () => {
       await steps.changeBranchHolds('the closing commit of phase 1, as its checkout wrote it', 'yes')
     })
 
-    // Line 28
+    // Line 29
     test('after phase `1` is merged, the branch of the change holds `a merge commit whose second parent is that closing commit`: `yes`', async () => {
       const steps = createSteps()
 
@@ -144,7 +160,7 @@ describe('Feature: factory/floor/merge-stage Specification', () => {
       await steps.changeBranchHolds('a merge commit whose second parent is that closing commit', 'yes')
     })
 
-    // Line 28
+    // Line 29
     test('after phase `1` is merged, the branch of the change holds `a commit of the merge that names a trailer of the factory`: `no`', async () => {
       const steps = createSteps()
 
@@ -158,7 +174,7 @@ describe('Feature: factory/floor/merge-stage Specification', () => {
       await steps.changeBranchHolds('a commit of the merge that names a trailer of the factory', 'no')
     })
 
-    // Line 28
+    // Line 29
     test('after phase `1` is merged, the branch of the change holds `phase 1 certified, with nothing run again`: `yes`', async () => {
       const steps = createSteps()
 
@@ -172,7 +188,7 @@ describe('Feature: factory/floor/merge-stage Specification', () => {
       await steps.changeBranchHolds('phase 1 certified, with nothing run again', 'yes')
     })
 
-    // Line 28
+    // Line 29
     test('after phase `0` is merged, the branch of the change holds `a closing commit of phase 0 that attests no zone`: `yes`', async () => {
       const steps = createSteps()
 
@@ -188,7 +204,7 @@ describe('Feature: factory/floor/merge-stage Specification', () => {
   })
 
   describe('Rule: A merge that cannot be finished is undone', () => {
-    // Line 48
+    // Line 49
     test('merging phase 2 when `no other phase was merged since it was opened` answers `merged` and leaves the change `ahead by its commits`', async () => {
       const steps = createSteps()
 
@@ -204,7 +220,7 @@ describe('Feature: factory/floor/merge-stage Specification', () => {
       await steps.changeBranchIs('ahead by its commits')
     })
 
-    // Line 48
+    // Line 49
     test('merging phase 2 when `phase 1 was merged since, in other files` answers `merged` and leaves the change `ahead by its commits`', async () => {
       const steps = createSteps()
 
@@ -220,7 +236,7 @@ describe('Feature: factory/floor/merge-stage Specification', () => {
       await steps.changeBranchIs('ahead by its commits')
     })
 
-    // Line 48
+    // Line 49
     test('merging phase 2 when `phase 1 was merged since and changed a file it changed` answers `conflict` and leaves the change `as it was`', async () => {
       const steps = createSteps()
 
@@ -236,7 +252,7 @@ describe('Feature: factory/floor/merge-stage Specification', () => {
       await steps.changeBranchIs('as it was')
     })
 
-    // Line 48
+    // Line 49
     test('merging phase 2 when `the merge of phase 1 is still running` answers `merged` and leaves the change `ahead by both`', async () => {
       const steps = createSteps()
 
@@ -254,7 +270,7 @@ describe('Feature: factory/floor/merge-stage Specification', () => {
   })
 
   describe('Rule: A merge brings the text of its phase where git does not carry the plan', () => {
-    // Line 68
+    // Line 69
     test('after phase 2 is merged in a project whose changes live in `GitHub`, the plan of the change shows phase 2 `with its ticks` and phase 1 `as it was`', async () => {
       const steps = createSteps()
 
@@ -270,7 +286,7 @@ describe('Feature: factory/floor/merge-stage Specification', () => {
       await steps.planShowsPhaseOne('as it was')
     })
 
-    // Line 68
+    // Line 69
     test('after phase 2 is merged in a project whose changes live in `the folder`, the plan of the change shows phase 2 `with its ticks` and phase 1 `as it was`', async () => {
       const steps = createSteps()
 

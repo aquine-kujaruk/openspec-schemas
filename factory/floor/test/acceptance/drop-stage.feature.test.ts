@@ -111,5 +111,33 @@ describe('Feature: factory/floor/drop-stage Specification', () => {
       // Then the feedback of the change is `none`
       await steps.feedbackIs('none')
     })
+
+    // Line 31
+    test('dropping `add-orders` with `--raise 2` when phase 2 is `left with a question of its builder` leaves feedback `raised on phase 2, naming the task, after that question`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` with checkouts open for phases 1 and 2
+      await steps.twoCheckoutsOpen()
+      // And its phase 2 is `left with a question of its builder`
+      await steps.phaseTwoIs('left with a question of its builder')
+      // When the change is dropped with `--raise 2`
+      await steps.dropWithRaise('--raise 2')
+      // Then the feedback of the change is `raised on phase 2, naming the task, after that question`
+      await steps.feedbackIs('raised on phase 2, naming the task, after that question')
+    })
+
+    // Line 31
+    test('dropping `add-orders` with `nothing` when phase 2 is `left with a question of its builder` leaves feedback `that question`', async () => {
+      const steps = createSteps()
+
+      // Given a change `add-orders` with checkouts open for phases 1 and 2
+      await steps.twoCheckoutsOpen()
+      // And its phase 2 is `left with a question of its builder`
+      await steps.phaseTwoIs('left with a question of its builder')
+      // When the change is dropped with `nothing`
+      await steps.dropWithRaise('nothing')
+      // Then the feedback of the change is `that question`
+      await steps.feedbackIs('that question')
+    })
   })
 })

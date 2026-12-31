@@ -1,5 +1,5 @@
 import type { RouteParams } from "../../../shared/domain/schemas/route.schema.ts";
-import type { CheckoutPlaceParams, PhaseStandingParams, StageCheckoutParams } from "../../domain/schemas/stage-checkout.schema.ts";
+import type { CheckoutPlaceParams, PhaseStandingParams, RaisedParams, StageCheckoutParams } from "../../domain/schemas/stage-checkout.schema.ts";
 
 export interface StageCheckoutRepositoryInterface {
   getPlace(): Promise<CheckoutPlaceParams>;
@@ -32,6 +32,10 @@ export interface StageCheckoutRepositoryInterface {
   removeCheckout(change: string, checkout: StageCheckoutParams, options: { keepBranch: boolean }): Promise<void>;
   /** Takes back the mark that says a checkout builds the phase. */
   releasePhase(change: string, phase: number): Promise<void>;
+  /** What was raised in that checkout and the change does not hold. */
+  raisedIn(change: string, checkout: StageCheckoutParams): Promise<RaisedParams[]>;
+  /** Takes to the change what was raised in that checkout, which keeps none of it. */
+  takeFeedback(change: string, checkout: StageCheckoutParams): Promise<void>;
   /** Leaves feedback on the change. */
   raiseFeedback(change: string, phase: number, says: string): Promise<void>;
 }

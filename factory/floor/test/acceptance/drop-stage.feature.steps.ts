@@ -8,6 +8,7 @@ import { InMemoryStageCheckoutRepository, type Held } from "./repositories/in-me
 
 const CHANGE = "add-orders";
 const TASK = "app-domain: write `Order`";
+const QUESTION = { source: "the implement phase", names: TASK, findings: ["who may cancel an order?"] };
 const ZONE = "infrastructure of billing is failed";
 
 export function createSteps() {
@@ -37,6 +38,13 @@ export function createSteps() {
     phaseTwoIs(state: string): void {
       if (state === "left with one task unticked") {
         held[2]!.pending.push(TASK);
+
+        return;
+      }
+
+      if (state === "left with a question of its builder") {
+        held[2]!.pending.push(TASK);
+        held[2]!.raised.push(QUESTION);
 
         return;
       }
@@ -71,13 +79,15 @@ export function createSteps() {
       expect(repository.released).toEqual(phases);
     },
     feedbackIs(feedback: string): void {
-      if (feedback === "none") {
+      expect(repository.taken).toEqual(feedback.endsWith("that question") ? [QUESTION] : []);
+
+      if (feedback === "none" || feedback === "that question") {
         expect([repository.raised, answer.raised]).toEqual([[], undefined]);
 
         return;
       }
 
-      const [, phase, named] = /^raised on phase (\d), naming the (task|zone)$/.exec(feedback)!;
+      const [, phase, named] = /^raised on phase (\d), naming the (task|zone)(?:, after that question)?$/.exec(feedback)!;
       expect(repository.raised).toEqual([{ phase: Number(phase), says: expect.stringContaining(named === "task" ? TASK : ZONE) }]);
     },
   };

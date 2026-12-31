@@ -44,9 +44,12 @@ describe("the checkouts of a change of five phases", () => {
 
   it("are merged, put away and removed by their branch", async () => {
     const { checkout, branch } = opened(1);
-    const { project, repository } = over({ uncommitted: { [checkout]: ["order.entity.ts"] } });
+    const asked = { source: "the implement phase", names: "app-domain", findings: ["who may cancel an order?"] };
+    const { project, repository } = over({ uncommitted: { [checkout]: ["order.entity.ts"] }, raised: { [checkout]: [asked] } });
 
     expect(await repository.uncommittedOf(opened(1))).toEqual(["order.entity.ts"]);
+    expect(await repository.raisedIn(CHANGE, opened(1))).toEqual([asked]);
+    await repository.takeFeedback(CHANGE, opened(1));
     expect(await repository.putAway(CHANGE, opened(1))).toEqual({ kept: true });
     expect(await repository.mergeCheckout(opened(1))).toEqual({ commit: "m1" });
     await repository.bringText(CHANGE, opened(1));
@@ -56,7 +59,7 @@ describe("the checkouts of a change of five phases", () => {
     expect(await repository.closeSeams(CHANGE, opened(0))).toEqual({ commit: "c0" });
 
     expect(project.calls).toEqual([
-      `put away ${checkout}: chore(add-orders): put away unfinished, Phase 1: Part 1`, `merge ${branch}: Merge ${branch}: Phase 1: Part 1`,
+      `take the feedback of ${checkout}`, `put away ${checkout}: chore(add-orders): put away unfinished, Phase 1: Part 1`, `merge ${branch}: Merge ${branch}: Phase 1: Part 1`,
       `bring phase 1 from ${checkout}`, `remove ${checkout} keeping ${branch}`, "release 1", "raise on 1: it could not be closed", `close the seams in ${opened(0).checkout}`,
     ]);
   });
