@@ -485,7 +485,7 @@ export class InspectionController extends BaseController {
       ...listed("reads", reads),
       ...listed("changed since it was judged", changed),
       ...(cells.length ? listed("open cells", cells.map(({ cell, asks, files, optional }) => `${cell}: ${asks} (${files.join(", ")})${optional ? ", optional" : ""}`)) : ["", "no cell is open"]),
-      ...listed("already found", found.map(({ finding, verdict, reason, cell, file, line, observed }) =>
+      ...listed("already found, so `clear` says that there is nothing else", found.map(({ finding, verdict, reason, cell, file, line, observed }) =>
         `${finding}, ${verdict}${reason ? `: ${reason}` : ""}: ${cell}${file ? ` at ${[file, line].filter(Boolean).join(":")}` : ""}: ${observed}`)),
       "", `hand in the answers with: ${answers}`,
     ];

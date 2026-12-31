@@ -26,7 +26,7 @@ observed: <what the code does instead, and when it is seen>
 
 - `clear` names the line you would show to someone who says the opposite.
 - A finding answers its cell, so that cell gets no other answer. Two faults in one cell are two findings.
-- Raise a fault you can explain even when you are not sure of it: whoever judges it decides. Do not raise again what the brief lists as already found.
+- Raise a fault you can explain even when you are not sure of it: whoever judges it decides. Do not raise again what the brief lists as already found: a cell with that fault and no other is `clear`, which then means that you saw nothing else.
 - What you see outside your cells is not yours: leave it out.
 
 The command says what it took, what it refused with the reason, and how many cells of the checkpoint are still open. Correct what it refused and hand that in again. Once each cell of your brief is taken you are done, even when the command still counts open cells: others answer those, and someone else looks at yours again after a finding.

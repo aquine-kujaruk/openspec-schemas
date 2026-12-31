@@ -14,7 +14,8 @@ Your prompt holds three lines: the change, the command that prints your brief, a
 
 - It is `clear` only when it reached the result the procedure names. Name the line of the plan that holds the step.
 - It is a finding when it did not reach it, when it met a double, when its effect did not come in the time the walk gives, or when a product it names was never reached. Say what you did and what you saw. It names a file and a line only when you know which one is wrong.
-- A step you could not carry out is never `clear`.
+- A step you could not carry out is a finding, never `clear`.
+- The brief lists what was already found. Walk those steps again too, and tell only what is new: when a step fails the same way as it says there, answer it `clear`, which then means that you saw nothing else. What was found stays found.
 
 Hand in with the command of the third line, which reads plain lines from the standard input. Write them in a quoted heredoc after that command and nothing else in the call. Hand in as you go, so that no step is lost:
 
