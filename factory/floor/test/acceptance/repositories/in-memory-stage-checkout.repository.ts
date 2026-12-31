@@ -5,10 +5,11 @@ import type { StageCheckoutRepositoryInterface } from "../../../application/repo
 import type { CheckoutPlaceParams, RaisedParams, StageCheckoutParams } from "../../../domain/schemas/stage-checkout.schema.ts";
 import { BACKEND } from "../planned-change.fixture.ts";
 
-export type Commit = { id: string; closes?: number; files?: string[]; parents?: string[]; trailers?: string[] };
-
 /** What one checkout of a phase holds. */
 export type Held = { commits: Commit[]; uncommitted: string[]; pending: string[]; lacking: string[]; raised: RaisedParams[]; text?: string; environment?: string; started?: boolean };
+
+/** A commit and, when it is one of the factory, what it closes. */
+export type Commit = { id: string; closes?: number; files?: string[]; parents?: string[]; trailers?: string[] };
 
 /** What git and GitHub hold of one repository with one change, whose branch is `history`. */
 export class InMemoryStageCheckoutRepository implements StageCheckoutRepositoryInterface {

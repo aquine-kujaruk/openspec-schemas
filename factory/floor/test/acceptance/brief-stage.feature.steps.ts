@@ -3,7 +3,7 @@
 import { expect } from "vitest";
 import type { TopologyParams } from "../../../shared/domain/schemas/route.schema.ts";
 import { BriefStageUseCase } from "../../application/use-cases/brief-stage.use-case.ts";
-import { BACKEND, headingLink, numbersOf, planText, topologyOf, type PlannedPhase } from "./planned-change.fixture.ts";
+import { BACKEND, headingLink, numbersOf, planText, topologyOf, type PlannedPhase, runCase } from "./planned-change.fixture.ts";
 import { InMemoryWorkOrderRepository } from "./repositories/in-memory-work-order.repository.ts";
 
 const CHANGE = "add-orders";
@@ -127,8 +127,7 @@ export function createSteps() {
         "the path of the spike its screen links": () => expect(files).toEqual([SPIKE]),
       };
 
-      expect(Object.keys(parts)).toContain(part);
-      parts[part]!();
+      runCase(parts, part);
     },
     briefTakes(taken: string): void {
       const expected: Record<string, string[]> = {
@@ -193,8 +192,7 @@ export function createSteps() {
         },
       };
 
-      expect(Object.keys(holds)).toContain(held);
-      holds[held]!();
+      runCase(holds, held);
     },
   };
 }

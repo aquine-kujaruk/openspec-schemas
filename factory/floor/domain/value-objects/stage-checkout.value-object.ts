@@ -17,12 +17,12 @@ type Opened = CheckoutPlaceParams & {
 export class StageCheckoutValueObject {
   readonly phase!: number;
   readonly title!: string;
-  readonly product?: string;
-  readonly workstream?: string;
   readonly agentType!: string;
   readonly checkout!: string;
   readonly branch!: string;
   readonly repair!: boolean;
+  readonly product?: string;
+  readonly workstream?: string;
   readonly session?: string;
   readonly model?: string;
 

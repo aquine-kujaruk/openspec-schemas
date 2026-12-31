@@ -15,14 +15,14 @@ export const StageCheckoutSchema = z.object({
   /** 0 is the seams. */
   phase: z.number(),
   title: z.string(),
-  product: z.string().optional(),
-  workstream: z.string().optional(),
   agentType: z.string().regex(/^factory-/),
   // The folder of its worktree identifies a checkout.
   checkout: z.string().min(1),
   branch: z.string().min(1),
   /** A closed phase opened again because what its commit attests no longer holds. */
   repair: z.boolean(),
+  product: z.string().optional(),
+  workstream: z.string().optional(),
   /** The session that opened it; absent when the agent exposes none. */
   session: z.string().optional(),
   /** The model the order names for it; absent when it names none. */
@@ -31,16 +31,10 @@ export const StageCheckoutSchema = z.object({
 
 export type StageCheckoutParams = z.infer<typeof StageCheckoutSchema>;
 
-/** Where the checkouts of a repository go, and whether the project declares its products. */
-const CheckoutPlaceSchema = z.object({ home: z.string(), repository: z.string(), declared: z.boolean() });
-export type CheckoutPlaceParams = z.infer<typeof CheckoutPlaceSchema>;
-
-const LackingPhaseSchema = z.object({ phase: z.number(), zones: z.array(z.string()) });
-
 /** What opening a change comes to. */
 const OpeningSchema = z.discriminatedUnion("state", [
   z.object({ state: z.literal("opened"), change: z.string(), open: z.array(StageCheckoutSchema), waiting: z.array(z.number()) }),
-  z.object({ state: z.literal("not certified"), change: z.string(), lacking: z.array(LackingPhaseSchema) }),
+  z.object({ state: z.literal("not certified"), change: z.string(), lacking: z.array(z.object({ phase: z.number(), zones: z.array(z.string()) })) }),
   z.object({ state: z.literal("built"), change: z.string() }),
   z.object({ state: z.literal("refused"), change: z.string(), findings: z.array(z.string()) }),
 ]);
@@ -56,9 +50,7 @@ const MergingSchema = z.discriminatedUnion("state", [
 export type MergingParams = z.infer<typeof MergingSchema>;
 
 /** Feedback somebody left on a change, as they said it. */
-export const RaisedSchema = z.object({ source: z.string(), names: z.string(), findings: z.array(z.string()) });
-
-export type RaisedParams = z.infer<typeof RaisedSchema>;
+export type RaisedParams = { source: string; names: string; findings: string[] };
 
 const DroppingSchema = z.object({
   change: z.string(),
@@ -68,3 +60,6 @@ const DroppingSchema = z.object({
 });
 
 export type DroppingParams = z.infer<typeof DroppingSchema>;
+
+/** Where the checkouts of a repository go, and whether the project declares its products. */
+export type CheckoutPlaceParams = { home: string; repository: string; declared: boolean };

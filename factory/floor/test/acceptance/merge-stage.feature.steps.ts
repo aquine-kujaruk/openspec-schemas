@@ -3,7 +3,7 @@
 import { expect } from "vitest";
 import { MergeStageUseCase } from "../../application/use-cases/merge-stage.use-case.ts";
 import type { MergingParams } from "../../domain/schemas/stage-checkout.schema.ts";
-import { FIVE, checkoutOf, planText } from "./planned-change.fixture.ts";
+import { FIVE, checkoutOf, planText, runCase } from "./planned-change.fixture.ts";
 import { InMemoryStageCheckoutRepository, type Commit, type Held } from "./repositories/in-memory-stage-checkout.repository.ts";
 
 const CHANGE = "add-orders";
@@ -67,8 +67,7 @@ export function createSteps() {
         },
       };
 
-      expect(Object.keys(states)).toContain(state);
-      states[state]!();
+      runCase(states, state);
     },
     phaseTwoClosedAndCertified(): void {
       building = holdCheckout(2, { commits: [closing(2)] });
@@ -84,8 +83,7 @@ export function createSteps() {
         },
       };
 
-      expect(Object.keys(situations)).toContain(situation);
-      situations[situation]!();
+      runCase(situations, situation);
     },
     changesLiveIn(place: string): void {
       expect(["GitHub", "the folder"]).toContain(place);

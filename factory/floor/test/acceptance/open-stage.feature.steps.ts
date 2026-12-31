@@ -4,7 +4,7 @@ import { expect } from "vitest";
 import { modelFor, orderedModels } from "../../../shared/domain/schemas/configuration.schema.ts";
 import { OpenStageUseCase } from "../../application/use-cases/open-stage.use-case.ts";
 import type { OpeningParams, StageCheckoutParams } from "../../domain/schemas/stage-checkout.schema.ts";
-import { FIVE, checkoutOf, headingLink, planText, topologyOf, type PlannedPhase } from "./planned-change.fixture.ts";
+import { FIVE, checkoutOf, headingLink, planText, topologyOf, type PlannedPhase, numbersIn, runCase } from "./planned-change.fixture.ts";
 import { InMemoryStageCheckoutRepository } from "./repositories/in-memory-stage-checkout.repository.ts";
 
 const CHANGE = "add-orders";
@@ -59,7 +59,7 @@ export function createSteps() {
       repository.close(0);
     },
     phasesMerged(merged: string): void {
-      const numbers = merged === "none" ? [] : merged.split(", ").map(Number);
+      const numbers = numbersIn(merged);
       for (const number of numbers) phases[number - 1] = { ...phases[number - 1], done: true };
       plan();
       repository.close(...numbers);
@@ -98,8 +98,8 @@ export function createSteps() {
 
       if (workstream === "no workstream") phases[index] = {};
       else expect(phases[index]!.workstream).toBe(workstream);
-      // What the phase waits for is merged before it opens.
 
+      // What the phase waits for is merged before it opens.
       if (index === 4) this.phasesMerged("1, 2, 3, 4");
       plan();
     },
@@ -125,8 +125,7 @@ export function createSteps() {
         "fails to install its packages": () => repository.failing.set(2, "pnpm install failed"),
       };
 
-      expect(Object.keys(states)).toContain(before);
-      states[before]!();
+      runCase(states, before);
     },
     phaseTwoIs(state: string): void {
       if (state === "ready to start") return;
@@ -146,8 +145,7 @@ export function createSteps() {
         "nothing else": () => undefined,
       };
 
-      expect(Object.keys(faults)).toContain(fault);
-      faults[fault]!();
+      runCase(faults, fault);
     },
     projectModelsAndBuilders(configured: string): void {
       projectModels = configured === "nothing" ? {} : Object.fromEntries(configured.split(", ").map((entry) => entry.split(": ") as [string, string]));
@@ -212,8 +210,7 @@ export function createSteps() {
         },
       };
 
-      expect(Object.keys(states)).toContain(after);
-      states[after]!();
+      runCase(states, after);
     },
     openingGives(outcome: string): void {
       if (outcome.startsWith("refused: ")) expect(refusal()).toBe(outcome.replace("refused: ", ""));
@@ -235,8 +232,10 @@ export function createSteps() {
       expect(model ?? "the model of the session").toBe(runs);
     },
     orderedOpeningIs(outcome: string): void {
-      if (outcome.startsWith("refused, naming the key ")) expect(refusal()).toContain(outcome.replace("refused, naming the key ", ""));
-      else expect(openedNow()[0]!.model).toBe(outcome === "opened" ? "sonnet" : undefined);
+      const [, key] = outcome.split("refused, naming the key ");
+
+      if (key) expect(refusal()).toContain(key);
+      else expect(openedNow()[0]!.model).toBe({ opened: "sonnet" }[outcome]);
     },
   };
 }

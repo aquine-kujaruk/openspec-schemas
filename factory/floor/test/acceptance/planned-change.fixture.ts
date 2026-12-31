@@ -53,3 +53,14 @@ export const checkoutOf = (change: string, phase: number, workstream?: string): 
   phase, title: phase ? `Phase ${phase}: Part ${phase}` : "The seams", workstream, agentType: `factory-${workstream ?? "seams"}`,
   checkout: `/home/ana/.worktrees/shop/${change}--${phase}`, branch: `${change}--${phase}`, repair: false, session: "s-1",
 });
+
+/** The numbers a row lists. */
+export const numbersIn = (listed: string): number[] => listed === "none" ? [] : listed.split(", ").map(Number);
+
+/** Runs the case a row names; a row that names none of them fails. */
+export function runCase<Given>(cases: Record<string, () => Given>, named: string): Given {
+  const run = cases[named];
+  if (!run) throw new Error(`no case is called «${named}»`);
+
+  return run();
+}

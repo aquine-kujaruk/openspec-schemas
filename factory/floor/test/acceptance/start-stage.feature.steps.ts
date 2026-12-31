@@ -10,7 +10,7 @@ import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspe
 import { copyToAnotherFolder, crossingProject, modulePackageProject } from "../../../shared/test/integration/module-packages.fixture.ts";
 import { CHANGE, writeCrossingChange, writeFourPhaseChange, writeReadyChange } from "../../../shared/test/integration/ready-change.fixture.ts";
 import { StartStageUseCase } from "../../application/use-cases/start-stage.use-case.ts";
-import { BACKEND, FOUR, headingLink, planText, type PlannedPhase } from "./planned-change.fixture.ts";
+import { BACKEND, FOUR, headingLink, planText, type PlannedPhase, numbersIn, runCase } from "./planned-change.fixture.ts";
 import { InMemoryStageStartRepository } from "./repositories/in-memory-stage-start.repository.ts";
 import { InMemoryWorkOrderRepository } from "./repositories/in-memory-work-order.repository.ts";
 
@@ -77,7 +77,7 @@ export function createSteps() {
       phases = FOUR.map((workstream) => ({ workstream }));
     },
     numberedPhasesClosed(closed: string): void {
-      const numbers = closed === "none" ? [] : closed.split(", ").map(Number);
+      const numbers = numbersIn(closed);
       for (const number of numbers) phases[number - 1]!.done = true;
       starts.close(...numbers);
     },
@@ -102,8 +102,7 @@ export function createSteps() {
         "no commit attests anything": () => undefined,
       };
 
-      expect(Object.keys(lacks)).toContain(lacking);
-      lacks[lacking]!();
+      runCase(lacks, lacking);
     },
     readyChangeOfFourPhasesThatRead(): void {
       phases = FOUR.map((workstream, index) => ({ workstream, ...(index ? { text: `It follows ${headingLink(1)}.` } : {}) }));

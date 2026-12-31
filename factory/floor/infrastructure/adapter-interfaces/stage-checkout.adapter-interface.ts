@@ -31,15 +31,15 @@ export interface StageCheckoutAdapterInterface {
   /** Installs, brings what git does not carry and starts the phase in a checkout just made. */
   prepare(path: string, change: string, phase: number, repair: boolean): { status: number; output: string };
   planOf(path: string, change: string): string;
+  /** What was raised in a checkout and the change does not hold. */
+  raisedIn(path: string, change: string): RaisedResponse[];
+  /** Raises it on the change and leaves none in the checkout. */
+  takeFeedback(path: string, change: string): Promise<void>;
+  raise(change: string, phase: number, says: string): Promise<void>;
   /** Asks the closing command, in that checkout, for the commit of the seams. */
   closeSeams(path: string, change: string): { commit: string } | { refused: string[] };
   /** Takes the text of a phase to the plan of the change, where git does not carry it. */
   bringPhase(path: string, change: string, phase: number): void;
   /** Takes the mark that says it is being built off the issue of a phase. */
   release(change: string, phase: number): void;
-  /** What was raised in a checkout and the change does not hold. */
-  raisedIn(path: string, change: string): RaisedResponse[];
-  /** Raises it on the change and leaves none in the checkout. */
-  takeFeedback(path: string, change: string): Promise<void>;
-  raise(change: string, phase: number, says: string): Promise<void>;
 }

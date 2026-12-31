@@ -165,8 +165,8 @@ export class FloorController extends BaseController {
 
   static async brief(request: CliRequest): Promise<ControllerResult> {
     const root = request.workingDirectory;
-    const [name, phase] = request.args.filter((arg) => !arg.startsWith("--"));
-    if (!name || !phase || !PHASE.test(phase)) return { failure: { kind: "invalid", message: NUMBERED } };
+    const { name, phase, failure } = this.numberedPhase(request);
+    if (failure) return { failure };
 
     const topology = await this.topology(root, name);
     const workstreams = Object.keys(topology).map((id) => WorkCenterValueObject.named(id).workstream);
@@ -209,8 +209,8 @@ export class FloorController extends BaseController {
 
   static async merge(request: CliRequest): Promise<ControllerResult> {
     const root = request.workingDirectory;
-    const [name, phase] = request.args.filter((arg) => !arg.startsWith("--"));
-    if (!name || !phase || !PHASE.test(phase)) return { failure: { kind: "invalid", message: NUMBERED } };
+    const { name, phase, failure } = this.numberedPhase(request);
+    if (failure) return { failure };
 
     const absent = this.absentFrom(root, name, phase);
     if (absent) return { failure: { kind: "invalid", message: absent } };
@@ -243,6 +243,13 @@ export class FloorController extends BaseController {
       ...(data.putAway.length ? [] : [`${name} has no checkout open`]),
       ...(data.raised === undefined ? [] : [`feedback is left on phase ${data.raised}`]),
     ]);
+  }
+
+  /** The change and the phase of an order that asks for both. */
+  private static numberedPhase({ args }: CliRequest): { name: string; phase: string; failure?: ControllerResult["failure"] } {
+    const [name = "", phase = ""] = args.filter((arg) => !arg.startsWith("--"));
+
+    return { name, phase, ...(name && PHASE.test(phase) ? {} : { failure: { kind: "invalid", message: NUMBERED } }) };
   }
 
   private static stateAnswered({ args }: CliRequest, data: { state: string }, holds: boolean, told: string[]): ControllerResult {

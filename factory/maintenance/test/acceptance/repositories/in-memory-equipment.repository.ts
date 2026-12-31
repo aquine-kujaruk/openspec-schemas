@@ -51,14 +51,9 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     const found = this.equipment;
     if (!found) return null;
 
-    return {
-      installed: {
-        package: found.name, version: found.version, command: found.command, agents: found.agents,
-        schemas: found.processes, phases: found.workInstructions, instructions: found.instructions,
-        guards: found.controls, builders: found.builders, workflows: found.workflows, claudeCode: found.claudeCode, packageManager: found.packageManager, project: found.project,
-      },
-      assets: found.assets,
-    };
+    const { assets, name, processes, workInstructions, controls, ...same } = found;
+
+    return { assets, installed: { ...same, package: name, schemas: processes, phases: workInstructions, guards: controls } };
   }
 
   async inspectEquipment(): Promise<EquipmentReadingParams> {
