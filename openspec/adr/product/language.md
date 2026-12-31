@@ -30,3 +30,17 @@ The factory's code, its plans and its decisions SHALL name its concepts with the
 | Change control · Maintenance | Letting an operator write only what a released work order allows · checking and repairing the equipment | write guard · setup, doctor |
 
 **Why** The person reads a plant better than a pipeline. *Standard work* is the Toyota Production System's name for the documented way in force from which every improvement starts; *feedback* is the word the command, the skill and the plan already use.
+
+### Decision: inspection-has-its-own-words · The language names a checkpoint and what is found at it
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @applies:factory @enforced:review @by:agent -->
+
+The factory's code, its plans and its decisions SHALL also name these concepts with these terms. The terms of `factory-speaks-the-plant-language` stay as they are.
+
+| Term | What it is | Avoid |
+| --- | --- | --- |
+| Checkpoint | A part of the final inspection that proves one thing, waits for others and is attested on its own | verification stage, since a stage is a part of a work order |
+| Inspector · Cell | The operator that inspects at a checkpoint · one question it answers about one unit of the work order | auditor, reviewer · check item |
+| Family | A kind of defect an inspector looks for, with its questions | category, dimension |
+
+**Why** The person calls them stages of verification, and the language already gives `stage` to a part of a work order. An audit is, in this language, the review by a decision model, so who inspects at a checkpoint needs another word.

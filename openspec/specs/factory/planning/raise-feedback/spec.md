@@ -43,28 +43,6 @@ Feedback SHALL update the affected change regardless of its source. Ordinary fin
   | repair in the owned repo | two plausible outcomes | ask which outcome to require    |
   | no authority             | one specified outcome | ask for the repair decision     |
 
-### Requirement: Feedback reopens only what it invalidates
-
-`@by:agent`
-
-When feedback names a phase of the plan, the feedback phase SHALL uncheck the tasks of that phase and of the phases after it, and SHALL leave the phases before it as they were.
-
-#### Scenario Outline: feedback naming phase `<phase>` turns the done phases `<doneBefore>` into `<doneAfter>`
-
-- **GIVEN** a project with `<activeBefore>` active change(s), `<change>` among them <!-- activeChangesAmong -->
-- **AND** the phases of its plan that are done are `<doneBefore>` <!-- phasesDoneBefore -->
-- **AND** the feedback names the phase `<phase>` <!-- feedbackNamesPhase -->
-- **WHEN** feedback from `<source>` about `<change>` is taken in <!-- takeInFeedback -->
-- **THEN** the phases of its plan that are done are `<doneAfter>` <!-- phasesDoneAfter -->
-
-##### Examples:
-
-  | activeBefore | change     | doneBefore | phase | source           | doneAfter |
-  | ------------ | ---------- | ---------- | ----- | ---------------- | --------- |
-  | 1            | add-orders | 1, 2       | 2     | the verify phase | 1         |
-  | 1            | add-orders | 1, 2       | 1     | the verify phase | none      |
-  | 1            | add-orders | 1          | 2     | the person       | 1         |
-
 ### Requirement: Feedback the agent cannot settle becomes an open question
 
 `@by:agent`
@@ -85,3 +63,47 @@ When feedback needs a decision only the person can take, the feedback phase SHAL
   | ------------ | ---------- | ---- | ---------------- | --------- |
   | 1            | add-orders | 1    | the verify phase | not ready |
   | 1            | add-orders | 0    | the verify phase | ready     |
+
+### Requirement: Feedback reopens the phase it names and the phases that wait for it
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+When feedback names a phase of the plan, the feedback phase SHALL reopen that phase and each phase that waits for it in the route of the change, directly or through others, and SHALL leave every other phase as it was. Reopening a phase SHALL uncheck its tasks, unless the feedback carries findings of verification.
+
+#### Scenario Outline: feedback naming phase `<phase>` turns the done phases `<doneBefore>` into `<doneAfter>`
+
+- **GIVEN** a change whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `adapters`, 4 `backend-framework`, which waits for the first three, and 5 `modules`, which waits for the other four <!-- changeOfFivePhases -->
+- **AND** the phases of its plan that are done are `<doneBefore>` <!-- phasesDoneBefore -->
+- **AND** the feedback names the phase `<phase>` <!-- feedbackNamesPhase -->
+- **WHEN** feedback from `<source>` about the change is taken in <!-- takeInFeedbackAbout -->
+- **THEN** the phases of its plan that are done are `<doneAfter>` <!-- phasesDoneAfter -->
+
+##### Examples:
+
+  | doneBefore    | phase | source           | doneAfter  |
+  | ------------- | ----- | ---------------- | ---------- |
+  | 1, 2, 3, 4, 5 | 2     | the verify phase | 1, 3       |
+  | 1, 2, 3, 4, 5 | 4     | the verify phase | 1, 2, 3    |
+  | 1, 2, 3, 4, 5 | 5     | the verify phase | 1, 2, 3, 4 |
+  | 1, 2, 3       | 4     | the person       | 1, 2, 3    |
+
+### Requirement: A finding of verification becomes a task of the phase that owns its file
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+When feedback from the verify phase carries findings, the feedback phase SHALL add one task per finding to the phase it names, before the task that verifies that phase. The task SHALL name the file of the finding and the finding, and SHALL ask for a test that fails without the repair. The tasks that were ticked in that phase SHALL stay ticked, except the one that verifies it; in each phase that waits for it, only the task that verifies it SHALL be unchecked.
+
+#### Scenario Outline: feedback with `<findings>` finding(s) on phase 2 leaves `<added>` new task(s) there and `<unchecked>` task(s) unchecked in phase 4
+
+- **GIVEN** a change whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `adapters`, 4 `backend-framework`, which waits for the first three, and 5 `modules`, which waits for the other four <!-- changeOfFivePhases -->
+- **AND** every task of its plan is ticked <!-- everyTaskTicked -->
+- **WHEN** feedback from the verify phase with `<findings>` finding(s) on phase 2 is taken in <!-- takeInFindingsOnPhaseTwo -->
+- **THEN** phase 2 holds `<added>` new task(s), each naming the file of its finding <!-- phaseTwoHoldsNewTasks -->
+- **AND** phase 4 has `<unchecked>` task(s) unchecked <!-- phaseFourUnchecked -->
+
+##### Examples:
+
+  | findings | added | unchecked |
+  | -------- | ----- | --------- |
+  | 1        | 1     | 1         |
+  | 3        | 3     | 1         |

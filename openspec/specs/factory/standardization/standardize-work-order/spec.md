@@ -5,27 +5,6 @@ Archiving changes: a verified change has its spec deltas merged, what its plan d
 
 ## Requirements
 
-### Requirement: Only a verified change is archived
-
-`@by:person` [`@origin:2026-12-01-artifacts-are-declared`](https://github.com/aquine-kujaruk/openspec-schemas/issues/272)
-
-Archiving SHALL move a change to the archive only when its metadata records it verified on the current code: the digest verify recorded in `x-verified` is the digest of the code now. A change with no recorded verification, or whose code changed since it was verified, SHALL stay active.
-
-#### Scenario Outline: `<change>` with evidence `<verdict>` is `<place>`
-
-- **GIVEN** an active change `<change>` whose evidence is `<verdict>` <!-- activeChangeEvidence -->
-- **WHEN** the change `<change>` is archived on `<date>` <!-- archiveChange -->
-- **THEN** the change `<change>` is `<place>` <!-- changePlace -->
-
-##### Examples:
-
-  | change     | verdict                          | date       | place        |
-  | ---------- | -------------------------------- | ---------- | ------------ |
-  | add-orders | verified                         | 2026-11-20 | archived     |
-  | add-orders | not verified                     | 2026-11-20 | still active |
-  | add-orders | absent                           | 2026-11-20 | still active |
-  | add-orders | verified before the code changed | 2026-11-20 | still active |
-
 ### Requirement: The plan's tags are applied to the consolidated decisions
 
 `@by:agent`
@@ -379,3 +358,25 @@ Archiving SHALL write the tags of each consolidated decision, procedure and requ
   | requirement | adds      | GitHub           | add-orders | 2026-12-28 | the link to its plan | 2026-12-28-add-orders |
   | decision    | adds      | the local folder | add-orders | 2026-12-28 | nothing              | 2026-12-28-add-orders |
   | requirement | adds      | the local folder | add-orders | 2026-12-28 | nothing              | 2026-12-28-add-orders |
+
+### Requirement: A change is archived only while every checkpoint holds
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+Archiving SHALL move a change to the archive only while verification, asked only to check, reports it verified: a commit attests that every checkpoint passed on what it reads as it is. It SHALL run no checkpoint and write no commit itself. A change with a checkpoint that no commit attests, or that read something that changed since, SHALL stay active, and the archive SHALL name the checkpoints that do not hold. Once the change is archived, the archive SHALL remove what the checkout kept of its checkpoints, and SHALL leave the commits in the history.
+
+#### Scenario Outline: `<change>` whose checkpoints are `<checkpoints>` is `<place>`, and the checkout keeps `<records>` of their records
+
+- **GIVEN** an active change `<change>` whose checkpoints are `<checkpoints>` <!-- activeChangeCheckpoints -->
+- **WHEN** the change `<change>` is archived on `<date>` <!-- archiveChange -->
+- **THEN** the change `<change>` is `<place>` <!-- changePlace -->
+- **AND** the checkout keeps `<records>` of their records <!-- recordsKept -->
+
+##### Examples:
+
+  | change     | checkpoints                                   | date       | place        | records |
+  | ---------- | --------------------------------------------- | ---------- | ------------ | ------- |
+  | add-orders | all passed on the files as they are           | 2026-12-30 | archived     | none    |
+  | add-orders | all passed, and a source file changed since   | 2026-12-30 | still active | all     |
+  | add-orders | one failed                                    | 2026-12-30 | still active | all     |
+  | add-orders | attested by no commit                         | 2026-12-30 | still active | none    |

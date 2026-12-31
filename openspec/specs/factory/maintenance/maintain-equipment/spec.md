@@ -634,3 +634,28 @@ Setup SHALL report as `drift`, under `phase checkouts`, each checkout of a phase
   | a procedure whose step runs git worktree add for a phase          | suspect      | as it was                       |
   | a rule of its own that says to run factory stage start by hand    | suspect      | as it was                       |
   | the flow instruction the package installs                         | not reported | as it was                       |
+
+### Requirement: Setup reports what verification in stages lacks
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+Setup SHALL expect, beside the builders, the agent types `factory-finder`, `factory-refuter` and `factory-walker`, and SHALL report and repair them as it does a builder. It SHALL report as `missing`, under `a checkpoint`, each checkpoint the project declares badly, with its fault and the repair, and SHALL exit with status 1; repair SHALL NOT touch the configuration, which is the person's. It SHALL note a variable a declared checkpoint needs and the environment lacks.
+
+#### Scenario Outline: a project where `<state>` has `<requirement>` reported `<report>`, and repair leaves it `<repaired>`
+
+- **GIVEN** a project of one `clean-backend` product where `<state>` <!-- projectWhereState -->
+- **WHEN** setup runs without repair, and then with it <!-- runSetupThenRepair -->
+- **THEN** it reports `<requirement>` as `<report>` <!-- reportsRequirementAs -->
+- **AND** repair leaves it `<repaired>` <!-- repairLeaves -->
+
+##### Examples:
+
+  | state                                                        | requirement         | report       | repaired      |
+  | ------------------------------------------------------------ | ------------------- | ------------ | ------------- |
+  | everything of verification is as setup writes it             | the builders        | not reported | as it was     |
+  | the agent type factory-finder is absent                      | the builders        | missing      | written again |
+  | the agent type factory-walker was edited by hand             | the builders        | drift        | written again |
+  | the saved workflow factory-verify is absent                  | the saved workflows | missing      | written again |
+  | the configuration declares a checkpoint that waits for an unknown one | a checkpoint | missing    | as it was     |
+  | the configuration declares a checkpoint named certificates   | a checkpoint        | missing      | as it was     |
+  | a declared checkpoint needs SCAN_TOKEN, which is unset       | SCAN_TOKEN          | note         | as it was     |
