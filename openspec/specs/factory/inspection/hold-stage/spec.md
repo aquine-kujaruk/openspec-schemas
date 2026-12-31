@@ -381,3 +381,30 @@ When the phase its checkout started has no pending task and waits for others, th
   | main      | all ticked | 4       | every other phase is certified                             | the rules across modules and the whole-product checks    | verify the change        |
   | main      | all ticked | 4       | the end-to-end tests are stale since their commit          | nothing                                                  | certify phase 3          |
   | main      | all ticked | 4       | app-domain of billing and the end-to-end tests are stale   | nothing                                                  | certify phases 1 and 3   |
+
+### Requirement: The gate judges a builder in the checkout of its phase
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:agent -->
+
+When a helper whose agent type is a builder is about to finish, the gate SHALL find the checkout the session of that helper opened for that agent type, and SHALL judge the phase that checkout started, there, as it judges the phase of any checkout. It SHALL NOT read the folder the stop reports. A helper whose type is `factory-step` or `factory-seams` SHALL be held by nothing. When the session opened two checkouts for one agent type, the gate SHALL refuse and name both.
+
+#### Scenario Outline: the helper `<agentType>` of session `<session>` finishing while `<opened>` is `<verdict>` over `<judged>`
+
+- **GIVEN** a change `add-orders` whose phases are 1 `app-domain` and 2 `infrastructure` <!-- changeOfTwoPhases -->
+- **AND** `<opened>` <!-- sessionOpenedCheckouts -->
+- **AND** the checks of phase 1 `<one>` and the checks of phase 2 `<two>` <!-- checksOfEachPhase -->
+- **WHEN** the helper `<agentType>` of session `<session>` is about to finish <!-- builderAboutToFinish -->
+- **THEN** finishing is `<verdict>` <!-- finishVerdict -->
+- **AND** the phase judged is `<judged>` <!-- phaseJudged -->
+
+##### Examples:
+
+  | agentType              | session | opened                                             | one  | two  | verdict | judged                    |
+  | ---------------------- | ------- | -------------------------------------------------- | ---- | ---- | ------- | ------------------------- |
+  | factory-app-domain     | s-1     | session s-1 opened phases 1 and 2                  | pass | fail | allowed | phase 1, in its checkout  |
+  | factory-infrastructure | s-1     | session s-1 opened phases 1 and 2                  | pass | fail | refused | phase 2, in its checkout  |
+  | factory-app-domain     | s-1     | session s-1 opened phases 1 and 2                  | fail | pass | refused | phase 1, in its checkout  |
+  | factory-app-domain     | s-2     | session s-1 opened phases 1 and 2                  | fail | fail | allowed | none                      |
+  | factory-step           | s-1     | session s-1 opened phases 1 and 2                  | fail | fail | allowed | none                      |
+  | factory-seams          | s-1     | session s-1 opened phase 0                         | fail | fail | allowed | none                      |
+  | factory-app-domain     | s-1     | session s-1 opened phase 1 of two changes          | pass | pass | refused | none: it names both       |

@@ -224,9 +224,9 @@ With no phase named, `factory stage certify <change>` SHALL certify every phase 
 
 ### Requirement: A certification is refused for what is no phase
 
-From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:agent -->
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:agent -->
 
-The certification of a change the checkout does not hold, or of a number the plan does not have, SHALL be refused with status 2, naming what is missing.
+The certification of a change the checkout does not hold, or of a number the plan does not have, other than 0 in a change whose phases read each other, SHALL be refused with status 2, naming what is missing.
 
 #### Scenario Outline: certifying phase `<phase>` of `<change>` is `<outcome>`
 
@@ -241,3 +241,25 @@ The certification of a change the checkout does not hold, or of a number the pla
   | add-orders  | 1     | answered                         |
   | add-orders  | 5     | refused: the plan has no phase 5 |
   | add-refunds | 1     | refused, naming add-refunds      |
+
+### Requirement: The seams are closed by a commit that attests no zone
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:agent -->
+
+`factory stage certify <change> 0` SHALL, for a change whose phases read each other, write the closing commit of phase 0 in the checkout where it is asked: it SHALL hold whatever that checkout had not committed and the commit guard admits, SHALL name the change and phase 0, and SHALL attest no zone, since the seams have no task and no check of their own. It SHALL write no second one while that checkout holds nothing uncommitted. The certification of a change whose phases read each other SHALL answer phase 0 with its closing commit, closed and certified exactly when the history holds it.
+
+#### Scenario Outline: certifying phase 0 of a change whose phases read `<reads>`, in a checkout that holds `<uncommitted>`, leaves `<commit>`
+
+- **GIVEN** a change `add-orders` of two phases that read `<reads>` of each other <!-- changeWhosePhasesReadEachOther -->
+- **AND** the checkout holds `<uncommitted>` uncommitted <!-- seamsCheckoutHolds -->
+- **WHEN** phase 0 of `add-orders` is certified <!-- seamsCertified -->
+- **THEN** it leaves `<commit>` <!-- commitLeft -->
+
+##### Examples:
+
+  | reads        | uncommitted                         | commit                                               |
+  | ------------ | ----------------------------------- | ---------------------------------------------------- |
+  | two sections | two files of signatures             | the closing commit of phase 0, attesting no zone     |
+  | two sections | nothing, with phase 0 closed before | no new commit                                        |
+  | two sections | a screenshot outside every place    | no new commit, refused naming the screenshot         |
+  | nothing      | nothing                             | no new commit, refused: the change has no seams      |

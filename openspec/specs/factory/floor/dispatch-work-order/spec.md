@@ -93,3 +93,26 @@ In a project whose artifacts live in GitHub, the handoff SHALL hand off nothing 
   | command `remote {change}` | add-orders | as GitHub holds them    | add-orders | 0      |
   | command `remote {change}` | add-orders | newer than in GitHub    | nothing    | 1      |
   | command `remote {change}` | add-orders | in the local folder     | add-orders | 0      |
+
+### Requirement: The order that starts a build may name its models
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:person -->
+
+`factory work-order dispatch <change> [--models <entries>]` SHALL pass the models it is given on to whoever builds, as they came. With no runner configured, or with the runner `session`, it SHALL say them beside the change, so that the implement skill gives them to the workflow. With a command as runner it SHALL put them in place of `{models}`, and SHALL say that they were not passed when the command has no such place. It SHALL refuse an entry whose key is neither the number of a phase, `<product>/<workstream>`, a kind of builder nor `default`. With no model given it SHALL name none.
+
+#### Scenario Outline: handing off `add-orders` to the runner `<runner>` with the models `<models>` gives `<outcome>`
+
+- **GIVEN** a change that validation reports `ready` <!-- changeValidationReports -->
+- **AND** the project configures the runner `<runner>` <!-- projectConfiguresRunner -->
+- **WHEN** the change is handed off with the models `<models>` <!-- handOffWithModels -->
+- **THEN** the handoff gives `<outcome>` <!-- handoffGives -->
+
+##### Examples:
+
+  | runner                               | models            | outcome                                                    |
+  | ------------------------------------ | ----------------- | ---------------------------------------------------------- |
+  | session                              | none              | build it here with the implement phase, naming no model    |
+  | session                              | default=sonnet    | build it here with the implement phase, with default=sonnet |
+  | build {change} --models {models}     | default=sonnet    | the command run with default=sonnet                        |
+  | build {change}                       | default=sonnet    | the command run, saying the models were not passed         |
+  | session                              | everything=sonnet | refused, naming the key everything                         |

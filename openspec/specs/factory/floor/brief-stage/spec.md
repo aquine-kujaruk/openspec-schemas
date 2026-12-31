@@ -81,9 +81,9 @@ A brief SHALL NOT hold what the plan says before its phases, its open questions,
 
 ### Requirement: A brief is refused for what is no phase
 
-From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:agent -->
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:agent -->
 
-The brief of a change the checkout does not hold, or of a number the plan does not have, SHALL be refused, naming what is missing. A phase in any state SHALL have its brief.
+The brief of a change the checkout does not hold, or of a number the plan does not have, other than 0 in a change whose phases read each other, SHALL be refused, naming what is missing. A phase in any state SHALL have its brief.
 
 #### Scenario Outline: the brief of phase `<phase>` of `<change>` is `<outcome>`
 
@@ -99,3 +99,25 @@ The brief of a change the checkout does not hold, or of a number the plan does n
   | add-orders  | 2     | given                           |
   | add-orders  | 5     | refused: the plan has no phase 5 |
   | add-refunds | 1     | refused, naming add-refunds     |
+
+### Requirement: The brief of phase 0 holds what the phases read of each other
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:agent -->
+
+`factory stage brief <change> 0` SHALL give every part of a phase that another phase of the change links, under the phase it comes from and in the order of the plan, each once, with the path of the skill that says how a seam is written. It SHALL hold no task and no delta spec. It SHALL be refused for a change whose phases link nothing of each other.
+
+#### Scenario Outline: the brief of phase 0 of a change whose phases link `<linked>` holds `<held>`
+
+- **GIVEN** a change of three phases whose second and third phases link `<linked>` <!-- laterPhasesLink -->
+- **WHEN** the brief of phase 0 is asked <!-- askBriefOfSeams -->
+- **THEN** it holds `<held>` <!-- seamsBriefHolds -->
+
+##### Examples:
+
+  | linked                                                | held                                                |
+  | ----------------------------------------------------- | --------------------------------------------------- |
+  | the same section of the first phase                   | that section once, under the first phase            |
+  | the heading of the first phase                        | what the first phase says before its first section  |
+  | a section of the first and a section of the second    | both, each under its phase                          |
+  | the same section of the first phase                   | no task and no delta spec                           |
+  | nothing of each other                                 | a refusal: the change has no seams                  |

@@ -323,3 +323,52 @@ The command a built package carries SHALL hold the repository's upgrade guide, `
   | package | listed    | name              | builtPackages |
   | ------- | --------- | ----------------- | ------------- |
   | backend | clean-cli | docs/upgrading.md | 0             |
+
+### Requirement: A built package's command carries the builders and the saved workflows
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:agent -->
+
+The command a built package carries SHALL hold the text of one builder per workstream of the schemas the package lists, each made of the repository's shared text for builders followed by the skill of that workstream, the texts of the builders `step`, `seams` and `phase`, and each saved workflow of the repository, as it is written. What the package installs SHALL list them, with the oldest version of Claude Code they run on. They SHALL be resources the package is built from: a freshness check SHALL report a built package as stale once one of them, or the skill of a workstream, is edited.
+
+#### Scenario Outline: the command built into `<package>` holds the builder `<builder>`: `<held>`
+
+- **GIVEN** a package manifest `<package>` listing the schemas `<listed>` <!-- manifestListingSchemas -->
+- **WHEN** the package `<package>` is built <!-- buildPackage -->
+- **THEN** the built command holds the builder `<builder>`: `<held>` <!-- builtCommandHoldsBuilder -->
+
+##### Examples:
+
+  | package  | listed                    | builder           | held |
+  | -------- | ------------------------- | ----------------- | ---- |
+  | backend  | clean-backend, spec-plan  | app-domain        | yes  |
+  | backend  | clean-backend, spec-plan  | backend-framework | yes  |
+  | backend  | clean-backend, spec-plan  | react-framework   | no   |
+  | backend  | clean-backend, spec-plan  | step              | yes  |
+  | frontend | clean-react, spec-plan    | react-framework   | yes  |
+
+#### Scenario Outline: the command built into `<package>` holds the saved workflow `<workflow>` as it is written
+
+- **GIVEN** a package manifest `<package>` listing the schemas `<listed>` <!-- manifestListingSchemas -->
+- **WHEN** the package `<package>` is built <!-- buildPackage -->
+- **THEN** the built command holds the saved workflow `<workflow>` as the repository writes it <!-- builtCommandHoldsWorkflow -->
+
+##### Examples:
+
+  | package | listed                   | workflow          |
+  | ------- | ------------------------ | ----------------- |
+  | backend | clean-backend, spec-plan | factory-implement |
+
+#### Scenario Outline: `<package>` is reported `<freshness>` once `<resource>` is edited
+
+- **GIVEN** a package manifest `<package>` listing the schemas `<listed>` <!-- manifestListingSchemas -->
+- **AND** the package `<package>` is built <!-- packageAlreadyBuilt -->
+- **WHEN** `<resource>` is edited <!-- resourceEdited -->
+- **THEN** a freshness check reports `<package>` as `<freshness>` <!-- freshnessReports -->
+
+##### Examples:
+
+  | package | listed                   | resource                          | freshness |
+  | ------- | ------------------------ | --------------------------------- | --------- |
+  | backend | clean-backend, spec-plan | the shared text of the builders   | stale     |
+  | backend | clean-backend, spec-plan | the saved workflow                | stale     |
+  | backend | clean-backend, spec-plan | the skill of app-domain           | stale     |

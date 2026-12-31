@@ -81,9 +81,9 @@ When `factory stage start` starts a phase of a change that names several product
 
 ### Requirement: A stage is started by its phase, once what it waits for is closed
 
-From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:person -->
 
-`factory stage start <change> [<phase>]` SHALL start the phase with that number. It SHALL refuse a number the plan does not have, a phase that is closed, and a phase that waits for one that is not closed, naming each phase it waits for. With no number it SHALL start the first phase, in the plan's order, that may start now, and SHALL say so when no task is left. It SHALL print, after the tasks, the other phases that may start now.
+`factory stage start <change> [<phase>] [--repair]` SHALL start the phase with that number. It SHALL refuse a number the plan does not have, other than 0 in a change whose phases read each other; a phase that is closed, unless it was asked with `--repair` and is not certified; and a phase that waits for one that is not closed, naming each phase it waits for. With no number it SHALL start the first phase, in the plan's order, that may start now, and SHALL say so when no task is left. It SHALL print, after the tasks, the other phases that may start now.
 
 #### Scenario Outline: starting `<named>` with `<closed>` closed gives `<outcome>`
 
@@ -197,3 +197,25 @@ From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.c
   | 1, 2   | 3     | a rebase left the commit of phase 1 attesting nothing  | refused: phase 1 is not certified         |
   | 1, 2   | no phase | infrastructure of billing is stale since its commit   | refused: phase 2 is not certified       |
   | none   | 1     | no commit attests anything                             | phase 1 started                           |
+
+### Requirement: The seams and a repair are started like a phase
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:agent -->
+
+`factory stage start <change> 0` SHALL start the seams of a change whose phases read each other: product code is writable in that checkout, no acceptance test is generated and no task is printed. `factory stage start <change> <phase> --repair` SHALL start a closed phase that is not certified, printing each zone that is not current in place of its tasks, and SHALL refuse a closed phase that is certified.
+
+#### Scenario Outline: starting `<named>` of a change whose phase 2 is `<state>` gives `<outcome>`
+
+- **GIVEN** a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, which read each other <!-- readyChangeOfFourPhasesThatRead -->
+- **AND** its phase 2 is `<state>` <!-- phaseTwoIs -->
+- **WHEN** the stage `<named>` is started <!-- namedStageStarted -->
+- **THEN** the start gives `<outcome>` <!-- startGives -->
+
+##### Examples:
+
+  | named        | state                                 | outcome                                          |
+  | ------------ | ------------------------------------- | ------------------------------------------------ |
+  | 0            | ready to start                        | the seams started, with no task                  |
+  | 2 --repair   | closed, with a zone that fails        | phase 2 started, naming the zone that fails      |
+  | 2 --repair   | closed and certified                  | refused: phase 2 is certified                    |
+  | 2            | closed, with a zone that fails        | refused: phase 2 is closed                       |

@@ -26,9 +26,9 @@ The implement phase SHALL start only a change that validation reports as ready. 
 
 ### Requirement: Every pending phase is built in one run, in order
 
-`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:person -->
 
-Once the person has started the implementation of a ready change, a run of the implement phase SHALL build every phase of the plan that has unchecked tasks, in the plan's order, without asking the person between phases. Phases of different workstreams that share only signatures already written MAY be built at the same time, each by a helper. It SHALL check off each task as it is done, SHALL close each phase with its verification task before it starts the next one in the plan's order, and SHALL then start that one itself. The last phase, which joins the others, SHALL start only once every other is closed. It SHALL stop before the last phase only when feedback is raised, when a check keeps failing and the agent cannot fix it, or when something only the person can give is missing. Once no task is left, the run SHALL go on to verify the change.
+Once the person has started the implementation of a ready change, a run of the implement phase SHALL build every phase of the plan that has unchecked tasks, without asking the person between phases. The implement skill SHALL start the saved workflow `factory-implement` with the name of the change, and SHALL build nothing itself. Each phase SHALL be built by one builder in a checkout of its own, the phases that wait for nothing at the same time, and a phase that waits only once every phase it waits for is merged and certified. The run SHALL stop before the last phase only when feedback is raised, when a phase cannot be closed, or when something only the person can give is missing. Once no task is left, the run SHALL go on to verify the change. In a session with no workflow tool, the skill SHALL tell the agent to run the same round by hand: `factory stage open`, one helper of the agent type each checkout names, and `factory stage merge`.
 
 #### Scenario Outline: a run on a change with `<pending>` pending phase(s) leaves `<pendingAfter>`
 
@@ -79,11 +79,27 @@ Once the person has started the implementation of a ready change, a run of the i
   | --------- | ------- | ------------ | --------------------------- |
   | ready     | 2       | 0            | verifies the change         |
 
+#### Scenario Outline: the implement skill the package installs tells the agent, when `<situation>`, to `<action>`
+
+- **GIVEN** the implement skill the package installs <!-- implementSkill -->
+- **WHEN** the agent reads what to do when `<situation>` <!-- agentReadsWhatToDoWhen -->
+- **THEN** the skill tells it to `<action>` <!-- skillTellsTo -->
+
+##### Examples:
+
+  | situation                                   | action                                                             |
+  | ------------------------------------------- | ------------------------------------------------------------------ |
+  | a ready change is to be built               | start the workflow factory-implement with the change               |
+  | the workflow answers built                  | follow the verify skill                                            |
+  | the order that started the build names models | pass them to the workflow as models, unchanged                   |
+  | the workflow answers stopped                | follow the feedback skill with what it raised                      |
+  | the session has no workflow tool            | run stage open, one helper per checkout and stage merge, by round  |
+
 ### Requirement: The seams of a phase exist before any workstream starts
 
-`@by:person` [`@origin:2026-12-25-plans-tell-the-change`](https://github.com/aquine-kujaruk/openspec-schemas/issues/395)
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:person -->
 
-The implement phase SHALL write every seam the phases of the plan declare before the first workstream starts, so that each workstream builds against signatures that are already fixed.
+Every seam the phases of the plan declare SHALL be written before the first workstream starts, so that each workstream builds against signatures that are already fixed. The builder of phase 0 SHALL write them, exactly as its brief signs them, and its work SHALL be merged before any phase is opened.
 
 #### Scenario Outline: a phase declaring `<seams>` seam(s) has them when its first workstream starts
 
@@ -180,9 +196,9 @@ In a change whose schema declares a spike workstream, the phase of that workstre
 
 ### Requirement: The implementer declares what a phase waits on before it yields
 
-`@by:agent` [`@origin:2026-12-05-implement-declares-work-in-flight`](https://github.com/aquine-kujaruk/openspec-schemas/issues/318)
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:agent -->
 
-The implement skill SHALL tell the agent to run `pnpm exec factory stage wait <change> --on helper` before it ends a turn while a helper builds the phase, and `pnpm exec factory stage wait <change> --on person` before it ends a turn whose next task only the person can take, after asking the person for it. It SHALL say that the gate still reports a failing check during the wait, and that the wait ends when the helper finishes with the checks passing or when the person's task is ticked.
+The implement skill SHALL tell the agent to run `pnpm exec factory stage wait <change> --on person` before it ends a turn whose next task only the person can take, after asking the person for it. It SHALL say that the wait ends when the person's task is ticked. It SHALL NOT tell the agent to wait on a helper: the workflow answers only once its builders have finished.
 
 #### Scenario Outline: the implement skill tells the agent to run `<command>` when `<situation>`
 
@@ -194,7 +210,6 @@ The implement skill SHALL tell the agent to run `pnpm exec factory stage wait <c
 
   | situation                                  | command                                              |
   | ------------------------------------------ | ---------------------------------------------------- |
-  | a helper builds the phase                  | pnpm exec factory stage wait <change> --on helper    |
   | the next task is one only the person takes | pnpm exec factory stage wait <change> --on person    |
 
 ### Requirement: The adapters workstream proves each HTTP adapter against the real API
@@ -258,9 +273,9 @@ In a project whose artifacts live in GitHub, an implementer whose checkout lacks
 
 ### Requirement: The framework workstream of a backend writes the end-to-end tests of its entries
 
-`@by:person` [`@origin:2026-12-24-e2e-proves-the-server`](https://github.com/aquine-kujaruk/openspec-schemas/issues/369)
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:person -->
 
-The skill of `backend-framework` SHALL tell the agent to write the end-to-end tests of each entry under the end-to-end root of the entry's module, `src/<module>/test/e2e/` at the defaults, to import only the test library and fixtures, and to call the product through the fixture of its transport in `src/shared/test/e2e/`, which starts the product once per worker. The implement skill SHALL tell the agent that a phase with an end-to-end task closes with the end-to-end gauge passing, whether or not the plan lists screens. The verify skill SHALL tell the agent that the end-to-end tests are the local proof of a backend's entries, and that a procedure of topic `production-walk` is carried out only after the deploy.
+The skill of `backend-framework` SHALL tell the agent to write the end-to-end tests of each entry under the end-to-end root of the entry's module, `src/<module>/test/e2e/` at the defaults, to import only the test library and fixtures, and to call the product through the fixture of its transport in `src/shared/test/e2e/`, which starts the product once per worker. The text every builder holds SHALL tell the agent that a phase with an end-to-end task closes with the end-to-end gauge passing, whether or not the plan lists screens. The verify skill SHALL tell the agent that the end-to-end tests are the local proof of a backend's entries, and that a procedure of topic `production-walk` is carried out only after the deploy.
 
 #### Scenario Outline: the `<skill>` skill tells the agent `<what>`
 
@@ -275,7 +290,7 @@ The skill of `backend-framework` SHALL tell the agent to write the end-to-end te
   | backend-framework | where the end-to-end test of an entry lives                                           |
   | backend-framework | to import only the test library and fixtures                                          |
   | backend-framework | to start the product once per worker from the fixture of its transport                |
-  | implement         | to close a phase that has an end-to-end task with the end-to-end gauge, screens or not |
+  | builder           | to close a phase that has an end-to-end task with the end-to-end gauge, screens or not |
   | verify            | that a production-walk procedure is carried out only after the deploy                 |
 
 ### Requirement: The fixture a backend's skill shows stops what it starts
@@ -373,13 +388,13 @@ When the implementation meets something only the person can give, the implement 
 
 ### Requirement: What shows up while building is judged by the approved scenarios
 
-`@by:person` [`@origin:2026-12-25-one-change-crosses-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/411)
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:person -->
 
-The implement and feedback skills SHALL ask one question of everything that shows up once the plan is approved: does it serve an approved scenario? What does SHALL become a task or a step of the same change, with no new change and no new approval. What does not SHALL be a new intention, recorded outside the change where the project keeps its intentions, and the work in progress SHALL NOT wait for it. An approved scenario that turns out false or impossible SHALL go back to the person, because it alters what they approved.
+The text every builder holds and the feedback skill SHALL ask one question of everything that shows up once the plan is approved: does it serve an approved scenario? What does SHALL become a task or a step of the same change, with no new change and no new approval. What does not SHALL be a new intention, recorded outside the change where the project keeps its intentions, and the work in progress SHALL NOT wait for it. An approved scenario that turns out false or impossible SHALL go back to the person, because it alters what they approved.
 
 #### Scenario Outline: `<found>` is treated as `<treatment>`
 
-- **GIVEN** the implement and feedback skills the package installs <!-- buildingSkills -->
+- **GIVEN** the text of the builders and the feedback skill the package installs <!-- buildingSkills -->
 - **WHEN** `<found>` shows up while the change is built <!-- showsUp -->
 - **THEN** they tell the agent to treat it as `<treatment>` <!-- skillsTreat -->
 
@@ -411,3 +426,98 @@ In a change of several products, the verify skill SHALL tell the agent to serve 
   | one scenario stopped, or met a double         | --procedure <slug>@local=failed     |
   | an effect did not come in the time it gives   | --procedure <slug>@local=failed     |
   | a product it names was never reached          | --procedure <slug>@local=failed     |
+
+### Requirement: The saved workflow walks what the factory opens
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:person -->
+
+The saved workflow `factory-implement` SHALL ask `factory stage open` which phases to build, SHALL give each one to a helper of the agent type its checkout names, at the same time, and SHALL ask `factory stage merge` for each once its builder has finished. It SHALL ask again until the answer is `built`. Each of its calls that runs a command SHALL be a helper of the type `factory-step` whose prompt is that command. It SHALL read no answer of a builder.
+
+#### Scenario Outline: over a change whose rounds open `<rounds>`, the workflow starts the builders `<builders>` and answers `<answer>`
+
+- **GIVEN** a change whose successive openings answer `<rounds>`, and whose merges all answer merged <!-- openingsAnswerInTurn -->
+- **WHEN** the workflow runs over a double of its calls <!-- workflowRunsOverDouble -->
+- **THEN** the builders it starts, round by round, are `<builders>` <!-- buildersStarted -->
+- **AND** it answers `<answer>` <!-- workflowAnswers -->
+
+##### Examples:
+
+  | rounds                                             | builders                                  | answer                    |
+  | -------------------------------------------------- | ----------------------------------------- | ------------------------- |
+  | phase 0; phases 1, 2, 3; phase 4; phase 5; built   | one; three at once; one; one              | built, with six merges    |
+  | built                                              | none                                      | built, with no merge      |
+  | refused: the plan is not approved                  | none                                      | stopped, with the finding |
+
+### Requirement: The workflow sends a refused phase back, and stops when it cannot be closed
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:agent -->
+
+When a merge answers `not closed` or `not certified`, the workflow SHALL start one more builder of the same type in the same checkout, with the findings of that merge after the three lines of its prompt, and SHALL give a phase two builders at most. When an opening answers `not certified`, it SHALL ask `factory stage certify` for each phase named and, for one that still is not certified, SHALL open that phase again and build it, twice at most. When a merge answers `conflict` or `refused`, when a second builder is refused or when a third repair would be needed, it SHALL ask `factory stage drop <change> --raise <phase>` and SHALL answer `stopped`, naming the phase.
+
+#### Scenario Outline: when `<refusal>`, the workflow `<acts>` and answers `<answer>`
+
+- **GIVEN** a change of two phases, opened at once, whose phase 2 meets `<refusal>` <!-- phaseTwoMeets -->
+- **WHEN** the workflow runs over a double of its calls <!-- workflowRunsOverDouble -->
+- **THEN** the workflow `<acts>` <!-- workflowActs -->
+- **AND** it answers `<answer>` <!-- workflowAnswers -->
+
+##### Examples:
+
+  | refusal                                                   | acts                                                          | answer                |
+  | --------------------------------------------------------- | ------------------------------------------------------------- | --------------------- |
+  | a first merge that answers not closed, then merged        | starts a second builder with the pending task in its prompt   | built                 |
+  | a first merge that answers not certified, then merged     | starts a second builder with the failing zone in its prompt   | built                 |
+  | two merges that answer not closed                         | drops the change raising phase 2                              | stopped, at phase 2   |
+  | a merge that answers conflict                             | drops the change raising phase 2, with no second builder      | stopped, at phase 2   |
+  | a zone left stale by its merge, certified by a step       | starts no builder for it                                      | built                 |
+  | a zone that fails after its merge, repaired once          | opens phase 2 again and starts one builder with the findings  | built                 |
+  | a zone that still fails after two repairs                 | drops the change raising phase 2                              | stopped, at phase 2   |
+
+### Requirement: A builder holds its skill and reads its brief itself
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:person -->
+
+A builder the package installs SHALL hold, as its own text, what every builder does and the skill of its workstream, and SHALL hold neither the instructions of the project nor a tool of a connector. Its tools SHALL be `Read`, `Edit`, `Write`, `Bash`, `Glob` and `Grep`; the tools of `factory-step` SHALL be `Bash` alone. Its text SHALL tell it to run `factory stage brief` for the change and the phase its prompt names as its first command, to work only in the checkout its prompt names, and never to run git nor to write the commit that closes its phase. It SHALL name no model unless the project's configuration names one for it.
+
+#### Scenario Outline: the builder `<builder>` has `<field>` as `<value>`
+
+- **GIVEN** the builders the package installs in a project with no product declared <!-- installedBuilders -->
+- **WHEN** the builder `<builder>` is read <!-- builderRead -->
+- **THEN** its `<field>` is `<value>` <!-- builderFieldIs -->
+
+##### Examples:
+
+  | builder                | field              | value                                         |
+  | ---------------------- | ------------------ | --------------------------------------------- |
+  | factory-app-domain     | tools              | Read, Edit, Write, Bash, Glob, Grep           |
+  | factory-app-domain     | disallowedTools    | mcp__*                                        |
+  | factory-app-domain     | omitClaudeMd       | true                                          |
+  | factory-app-domain     | model              | absent                                        |
+  | factory-step           | model              | absent                                        |
+  | factory-app-domain     | text               | what every builder does, then the skill of app-domain |
+  | factory-app-domain     | first command      | factory stage brief of its change and phase   |
+  | factory-react-framework | text              | what every builder does, then the skill of react-framework |
+  | factory-step           | tools              | Bash                                          |
+  | factory-step           | text               | run the one command and answer what it printed |
+  | factory-seams          | text               | write each signature as its brief signs it    |
+
+### Requirement: The workflow passes on the models its order names
+
+From the plan [2026-12-31-implement-runs-as-a-workflow](https://github.com/aquine-kujaruk/openspec-schemas/issues/601). <!-- @origin:2026-12-31-implement-runs-as-a-workflow @by:person -->
+
+The saved workflow `factory-implement` SHALL take, beside the change, the models its order names. It SHALL give them to every `factory stage open` it asks, SHALL start each builder on the model its checkout answers, and each step on the model the order names as `step`. With no model ordered it SHALL name none in any call.
+
+#### Scenario Outline: the workflow started with the models `<models>` asks `<opening>`, starts the builder of phase 1 on `<builder>` and its steps on `<step>`
+
+- **GIVEN** a change whose opening answers phase 1 with the model `<answered>` <!-- openingAnswersModel -->
+- **WHEN** the workflow runs over a double of its calls with the models `<models>` <!-- workflowRunsWithModels -->
+- **THEN** it asks `<opening>` <!-- workflowAsksOpening -->
+- **AND** it starts the builder of phase 1 on `<builder>` and its steps on `<step>` <!-- callsNameModels -->
+
+##### Examples:
+
+  | models                      | answered | opening                                              | builder  | step     |
+  | --------------------------- | -------- | ---------------------------------------------------- | -------- | -------- |
+  | none                        | none     | stage open add-orders --json                         | no model | no model |
+  | default: sonnet             | sonnet   | stage open add-orders --models default=sonnet --json | sonnet   | no model |
+  | default: sonnet, step: haiku | sonnet  | stage open add-orders --models default=sonnet,step=haiku --json | sonnet | haiku |
