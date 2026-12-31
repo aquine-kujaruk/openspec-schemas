@@ -7,10 +7,10 @@ import { PROJECT_ROOT } from "./shared/infrastructure/adapters/process.adapter.t
 import { PROCEDURES } from "./shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { indexStanding } from "./shared/domain/schemas/standing-record.schema.ts";
 import { BaseController } from "./shared/framework/router/index.ts";
-import { documents, isKeptCheck, products } from "./plant.ts";
+import { builtProject, documents, isKeptCheck, products } from "./plant.ts";
 
 const equipment = EquipmentAdapter.forProject(products,
-  (root) => indexStanding(documents.readDocuments(root, PROCEDURES), "Procedure"), isKeptCheck);
+  (root) => indexStanding(documents.readDocuments(root, PROCEDURES), "Procedure"), isKeptCheck, builtProject);
 
 const installation = new EquipmentInstallationService();
 const procedures = new SuspectProcedureService();

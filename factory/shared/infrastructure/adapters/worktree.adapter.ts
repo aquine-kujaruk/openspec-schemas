@@ -75,13 +75,17 @@ export class WorktreeAdapter implements WorktreeAdapterInterface {
     // One no record names was left by a run that ended while it made it.
     if (this.listed().some((worktree) => isSame(worktree.path, path))) this.remove(path, branch, this.putAway(path, branch, `chore: put ${branch} away unfinished`));
 
-    const kept = this.git(this.root, "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`).status === 0;
+    const kept = this.hasBranch(branch);
     const { status, stdout, stderr } = this.git(this.root, "worktree", "add", "--quiet", path, ...(kept ? [branch] : ["-b", branch]));
 
     // What was merged while its work was away; the merge of the phase says it when both changed a file.
     if (status === 0 && kept && this.git(path, "merge", "--quiet", "--no-edit", this.told(this.root, "rev-parse", "HEAD")).status !== 0) this.git(path, "merge", "--abort");
 
     return { status, output: `${stdout}${stderr}`.trim() };
+  }
+
+  private hasBranch(branch: string): boolean {
+    return this.git(this.root, "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`).status === 0;
   }
 
   uncommitted(path = this.root): string[] {
@@ -97,7 +101,7 @@ export class WorktreeAdapter implements WorktreeAdapterInterface {
       this.told(path, "commit", "--quiet", "--no-verify", "-m", message);
     }
 
-    return Number(this.told(this.root, "rev-list", "--count", `refs/heads/${branch}`, "--not", `--exclude=${branch}`, "--branches")) > 0;
+    return this.hasBranch(branch) && Number(this.told(this.root, "rev-list", "--count", `refs/heads/${branch}`, "--not", `--exclude=${branch}`, "--branches")) > 0;
   }
 
   merge(branch: string, message: string): { commit: string } | { conflict: string[] } {
@@ -115,7 +119,8 @@ export class WorktreeAdapter implements WorktreeAdapterInterface {
   }
 
   remove(path: string, branch: string, keepBranch: boolean): void {
-    if (existsSync(path)) this.told(this.root, "worktree", "remove", "--force", path);
+    // A folder that is no worktree of the repository is somebody else's.
+    if (this.listed().some((worktree) => isSame(worktree.path, path))) this.told(this.root, "worktree", "remove", "--force", path);
     this.git(this.root, "worktree", "prune");
     if (!keepBranch) this.git(this.root, "branch", "--quiet", "-D", branch);
 

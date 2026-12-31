@@ -9,6 +9,7 @@ import { CertifyStageUseCase } from "../../application/use-cases/certify-stage.u
 import { ProveLineUseCase } from "../../application/use-cases/prove-line.use-case.ts";
 import { ReviewCertificatesUseCase } from "../../application/use-cases/review-certificates.use-case.ts";
 import { ReviewLineUseCase } from "../../application/use-cases/review-line.use-case.ts";
+import { HoldBuilderUseCase } from "../../application/use-cases/hold-builder.use-case.ts";
 import { HoldStageUseCase } from "../../application/use-cases/hold-stage.use-case.ts";
 import { HoldTurnUseCase } from "../../application/use-cases/hold-turn.use-case.ts";
 import { type InspectionOptions, type InspectionOutcome, InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
@@ -160,7 +161,7 @@ export class InspectionController extends BaseController {
     return this.answered("broken", QualityException, async () => {
       const [name, asked] = args.filter((arg) => !arg.startsWith("--"));
 
-      if (!name || (asked !== undefined && !/^[1-9]\d*$/.test(asked)))
+      if (!name || (asked !== undefined && !/^(?:0|[1-9]\d*)$/.test(asked)))
         return { failure: { kind: "invalid", message: "Name the change and, to certify one alone, the number of its phase." } };
 
       const phase = asked === undefined ? undefined : Number(asked);
@@ -369,7 +370,7 @@ export class InspectionController extends BaseController {
   }
 
   static async gate(request: CliRequest): Promise<ControllerResult> {
-    if (request.args.includes("--helper")) return this.gateHelper(request);
+    if (request.args.includes("--helper")) return this.isBuilder(request) ? this.gateBuilder(request) : this.gateHelper(request);
 
     const turn = this.holding(request, false, (records) => new HoldTurnUseCase(records));
 
@@ -380,6 +381,18 @@ export class InspectionController extends BaseController {
     const stages = this.holding(request, true, (records) => new HoldStageUseCase(records));
 
     return this.verdictOf(await stages.execute(this.sessionOf(request)));
+  }
+
+  static async gateBuilder(request: CliRequest): Promise<ControllerResult> {
+    const { agent_type: agentType, stop_hook_active: sentBack } = request.input;
+    const { repository } = this.hold(this.projectRoot(request), true);
+
+    return this.verdictOf(await new HoldBuilderUseCase(repository).execute(String(agentType), this.sessionOf(request), sentBack === true));
+  }
+
+  /** Whether the helper that stops is of a type setup wrote for the phases. */
+  private static isBuilder({ input }: CliRequest): boolean {
+    return typeof input.agent_type === "string" && input.agent_type.startsWith("factory-");
   }
 
   static async wait(request: CliRequest): Promise<ControllerResult> {

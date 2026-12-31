@@ -71,6 +71,15 @@ export async function listProducts(root: string) {
   }));
 }
 
+/** What a project builds: the workstreams of each product, and the model it names for each builder. */
+export async function builtProject(root: string) {
+  const built = await Promise.all((await products.projectProducts(root)).map(async (product) => ({
+    name: product.name, root: product.root, workstreams: Object.keys((await schema.loadSchema(product.schema)).workstreams),
+  })));
+
+  return { declared: await products.declaresProducts(root), products: built, models: (await products.readProjectConfig(root))?.implement?.models };
+}
+
 /** Whether a text is the kept check of a module as an earlier release generated it. */
 export const isKeptCheck = (text: string): boolean => ModulePackageValueObject.isKeptCheck(text);
 
@@ -222,7 +231,7 @@ export async function judgements(layer: string, dir: string) {
 
 BaseController.register({
   graph, schema, products, project, schemaYaml, sdkLoadSchema, listProducts, loadValidationProcess, topologyOf,
-  buildingWorkOrders, stageStarts, routeOf, markClosed, refusedCommit, isKeptCheck, archiveOrder, publishArchived, knownOrder, findings,
+  builtProject, buildingWorkOrders, stageStarts, routeOf, markClosed, refusedCommit, isKeptCheck, archiveOrder, publishArchived, knownOrder, findings,
   projectDrawings, readEvidence, digestOf, writeEvidence, certificateFiles, gaugeLayout, inImplementation,
   exampleFile, examples, expectFile, rules, test, judgementCases,
   sdkArchitecture, sdkExampleArchitecture, sdkExamples, sdkExpectations, sdkRuleIds,

@@ -44,13 +44,13 @@ export async function markClosed(root: string, name: string, phase: number): Pro
   return issues.setLabels(name, phase, [...held.filter((label) => label !== "building" && label !== "closed"), "closed"]) ? "written" : "unreachable";
 }
 
-/** The route of a change as its checkout alone tells it: the gate reads it at every stop, so it asks GitHub nothing. */
-export async function routeOf(root: string, name: string) {
+/** The route of a change as its checkout alone tells it, since the gate reads it at every stop; with the marks of its issues when they are asked for. */
+export async function routeOf(root: string, name: string, { marked = false }: { marked?: boolean } = {}) {
   const project = new OpenSpecAdapter(root);
   const change = project.readChange(root, name);
   const topology = change?.schema ? await topologyOf(root, change.schema, change.products) : {};
 
-  const router = new RouteWorkOrderUseCase(new WorkOrderRepositoryImplementation(project), await stageStarts(root, { marked: false }));
+  const router = new RouteWorkOrderUseCase(new WorkOrderRepositoryImplementation(project), await stageStarts(root, { marked }));
   const answerRoute = router.execute.bind(router);
 
   const route = await answerRoute(name, topology);
