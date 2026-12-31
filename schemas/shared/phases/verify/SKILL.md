@@ -15,7 +15,7 @@ Verifying judges and records. What fails becomes feedback; the product stays as 
 
 - `verified`: the `archive` skill is next. The answer gives the path of the evidence: use the `create-pull-request` skill to include it under 📸 Evidence and ✅ How I verified it in the pull request.
 - `not verified`: the command already raised feedback on the phase that owns each file. Name each checkpoint that failed and each finding that stands, then follow the `feedback` skill. A finding that names a ticked task means a file the task names did not change on the branch: do the task, or correct the plan through feedback. When the checkpoint `audit` failed because the decision model was not reached, relay the cause: the key is the person's.
-- `stopped`: relay its reason and what it left open. When a checkpoint is badly declared, the repair is the person's, because the configuration is theirs. Otherwise start the workflow again: it goes on from what was already handed in. When it stops at the same place twice, tell the person.
+- `stopped`: relay its reason and what it left open. When a checkpoint is badly declared, the repair is the person's, because the configuration is theirs. When `blocked` says why a step of the walk could not be tried, put that right, or walk those steps yourself with the brief of `walk` and hand them in: a step nobody tried stays open, and never counts as clear. Otherwise start the workflow again: it goes on from what was already handed in. When it stops at the same place twice, tell the person.
 
 After a repair, verify again in the same way. Only what the repair reaches is asked again.
 

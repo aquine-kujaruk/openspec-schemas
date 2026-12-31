@@ -455,6 +455,12 @@ describe("Rule: Verification is run by a saved workflow of the package", () => {
     for (const said of says) expect(skill).toContain(said);
   });
 
+  it("a step nobody could try stays open, and is neither clear nor refuted", () => {
+    expect(read("schemas/shared/builders/walker.md")).toContain("hand in nothing for it, neither `clear` nor a finding");
+    expect(read("schemas/shared/builders/refuter.md")).toContain("nobody has seen that step work, so that finding stands");
+    expect(skill).toContain("a step nobody tried stays open, and never counts as clear");
+  });
+
   it("the skills after it take each finding with its file, and read the checkpoints from their commits", () => {
     expect(read("schemas/shared/phases/feedback/SKILL.md")).toContain("with one `--finding` for each");
     expect(read("schemas/shared/phases/archive/SKILL.md")).toContain("It reads each checkpoint from the commit that attests it: it runs none and writes no commit.");

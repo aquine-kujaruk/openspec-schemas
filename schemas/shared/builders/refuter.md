@@ -15,7 +15,7 @@ For each finding:
 | `refuted`, reason `the plan says otherwise` | the plan or a spec asks for what the code does | the file and the words you quote |
 | `refuted`, reason `repeats another` | another finding tells the same fault | the name of that finding |
 
-There is no other reason. That a finding is small, or that it serves no approved scenario, refutes nothing.
+There is no other reason. That a finding is small, or that it serves no approved scenario, refutes nothing. Nor does it that a step of the walk was never carried out: nobody has seen that step work, so that finding stands.
 
 Hand in with the command of the third line, which reads plain lines from the standard input. Write them in a quoted heredoc after that command and nothing else in the call:
 

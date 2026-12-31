@@ -87,6 +87,14 @@ describe("The saved workflow factory-verify", () => {
     expect(Math.max(...together)).toBe(1);
   });
 
+  it("leaves open the steps nobody could try, and says why", async () => {
+    const blocked = "`pnpm dev` was refused";
+    const { result, refuters } = await verify({ checkpoints: { walk: { kind: "walk", families: { "walk-step": { opens: [12], blocked } } } } });
+
+    expect(result).toMatchObject({ state: "stopped", blocked: [blocked], left: [{ checkpoint: "walk", open: 12, unjudged: [] }], verdict: { verdict: "not verified" } });
+    expect(refuters).toEqual([]);
+  });
+
   it("judges the warnings of the audit with nothing to brief", async () => {
     const { refuters, commands, result } = await verify({ checkpoints: { audit: { kind: "audit", warnings: 9 } } });
 

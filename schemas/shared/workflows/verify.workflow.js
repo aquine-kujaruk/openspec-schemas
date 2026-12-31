@@ -30,7 +30,7 @@ const VERDICT = record({
   refused: list(record({ checkpoint: text, fault: text, repair: text })),
 }, [])
 const FAMILIES = record({ families: list(record({ family: text, open: number, parts: list(number) })), refused: text }, [])
-const TAKEN = record({ taken: number, open: number })
+const TAKEN = record({ taken: number, open: number, blocked: text }, ['taken', 'open'])
 
 const { change } = args
 
@@ -52,6 +52,9 @@ const closed = new Set()
 const leftIn = ({ checkpoints }) => checkpoints
   .filter(({ name, state, mayRun, open, findings }) => mayRun && !(state === 'failed' && closed.has(name)) && (open > 0 || unjudged({ findings }).length > 0))
 
+// What kept an inspector from looking at its cells, which stay open.
+const blocked = new Set()
+
 /** One family until the command shows no open cell, or until an ask hands in nothing. */
 const askFamily = async (checkpoint, { family, open, parts }) => {
   const { name, kind, title } = checkpoint
@@ -65,6 +68,7 @@ const askFamily = async (checkpoint, { family, open, parts }) => {
       told(name, `--family ${family} --part ${part}`),
       { agentType: walks ? 'factory-walker' : 'factory-finder', schema: TAKEN, phase: title, label: `${name}: ${family} ${part}` },
     )))
+    for (const answer of handed) if (answer?.blocked) blocked.add(answer.blocked)
     if (!handed.some((answer) => answer?.taken > 0)) return
 
     left = (await familiesOf(checkpoint)).find((each) => each.family === family) ?? { open: 0 }
@@ -95,7 +99,7 @@ const refute = (checkpoints) => parallel(checkpoints.flatMap((checkpoint) => {
   ))
 }))
 
-const stopped = (reason, more = {}) => ({ state: 'stopped', change, reason, ...more })
+const stopped = (reason, more = {}) => ({ state: 'stopped', change, reason, ...(blocked.size ? { blocked: [...blocked] } : {}), ...more })
 
 let before
 for (let round = 1; ; round++) {

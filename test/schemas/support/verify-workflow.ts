@@ -7,8 +7,8 @@ const COMMAND = "pnpm exec factory ";
 export const INSPECT = `work-order inspect ${CHANGE} --json`;
 const CELLS_IN_A_PART = 60;
 
-/** opens: the cells open at first, then the ones left after each ask; past the last one nobody hands in anything. raises: the findings of each ask. */
-type Family = { opens: number[]; raises?: number[] };
+/** opens: the cells open at first, then the ones left after each ask; past the last one nobody hands in anything, for what `blocked` says. raises: the findings of each ask. */
+type Family = { opens: number[]; raises?: number[]; blocked?: string };
 type Checkpoint = { kind?: "inspection" | "walk" | "audit"; waitsFor?: string; families?: Record<string, Family>; warnings?: number };
 
 const findingOf = (family: string, number: number) => ({ finding: `${family}-${number}`, verdict: "not judged" });
@@ -21,7 +21,7 @@ export const judgedBy = (prompt: string): string[] => [...prompt.matchAll(/--fin
 
 /** One checkpoint as the command keeps it while its inspectors answer. */
 const kept = (name: string, { kind = "inspection", waitsFor, families = {}, warnings = 0 }: Checkpoint) => {
-  const asked = Object.fromEntries(Object.entries(families).map(([family, { opens, raises = [] }]) => [family, { opens, raises, asks: 0, answering: 0 }]));
+  const asked = Object.fromEntries(Object.entries(families).map(([family, { raises = [], ...given }]) => [family, { ...given, raises, asks: 0, answering: 0 }]));
   const findings = Array.from({ length: warnings }, (_warning, index) => findingOf(name, index + 1));
   const openOf = (family: string) => asked[family]!.opens[asked[family]!.asks] ?? asked[family]!.opens.at(-1)!;
   const partsOf = (family: string) => Math.ceil(openOf(family) / CELLS_IN_A_PART);
@@ -37,7 +37,7 @@ const kept = (name: string, { kind = "inspection", waitsFor, families = {}, warn
     /** An ask is over once each of its parts was answered; a walk is asked for one part alone. */
     answer(family: string) {
       const own = asked[family]!;
-      if (own.asks >= own.opens.length - 1) return { taken: 0, open: open() };
+      if (own.asks >= own.opens.length - 1) return { taken: 0, open: open(), ...(own.blocked ? { blocked: own.blocked } : {}) };
       if (++own.answering < (kind === "walk" ? 1 : partsOf(family))) return { taken: 1, open: open() };
       for (let raised = own.raises[own.asks] ?? 0; raised > 0; raised--) findings.push(findingOf(family, findings.length + 1));
       own.asks++;
@@ -106,7 +106,7 @@ export async function verify({ checkpoints, judge = () => "refuted", ...given }:
   const ofType = (type: string) => calls.filter(({ agentType }) => agentType === `factory-${type}`);
 
   return {
-    result: result as { state?: string; reason?: string; verdict?: unknown; left?: { checkpoint: string; open: number; unjudged: string[] }[] },
+    result: result as { state?: string; reason?: string; blocked?: string[]; verdict?: unknown; left?: { checkpoint: string; open: number; unjudged: string[] }[] },
     calls, together, printed, steps: ofType("step"), finders: ofType("finder"), refuters: ofType("refuter"), walkers: ofType("walker"),
     commands: ofType("step").map(({ prompt }) => prompt.slice(COMMAND.length)),
   };
