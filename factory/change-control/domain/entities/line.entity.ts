@@ -22,23 +22,30 @@ export class LineEntity {
   }
 
   makes(path: string): boolean {
-    return this.roots.some((root) => this.within(path, root) || matchesGlob(path, root));
+    return this.matches(path, this.roots);
   }
 
-  /** Whether `path` is a test, or supports one, outside the kinds of this line, or configures a test runner it does not use. */
+  /** Whether `path` is a test, or supports one, outside the kinds of this line and of what it ignores, or configures a test runner it does not use. */
   strays(path: string): boolean {
-    if (!this.tests) return false;
+    if (this.tests && ModuleRootsValueObject.configuresOtherRunner(path)) return true;
 
-    if (ModuleRootsValueObject.configuresOtherRunner(path)) return true;
-
-    if (ModuleRootsValueObject.configuresOwnRunner(path)) return false;
-
-    return ModuleRootsValueObject.namesTest(path) && !ModuleRootsValueObject.of(this.tests).kindOf(path);
+    return this.isOfNoKind(path) && !this.leavesOut(path);
   }
 
   /** Whether `path` is a test of no kind of this line in a path it ignores: not the product's, so it only needs a change. */
   leavesOut(path: string): boolean {
-    throw new Error(`leavesOut is not built yet: ${path}`);
+    return this.isOfNoKind(path) && this.matches(path, this.ignore ?? []);
+  }
+
+  /** Whether `path` is a test, or supports one, outside the kinds of this line; the configuration of a runner is neither. */
+  private isOfNoKind(path: string): boolean {
+    if (!this.tests || ModuleRootsValueObject.configuresOtherRunner(path) || ModuleRootsValueObject.configuresOwnRunner(path)) return false;
+
+    return ModuleRootsValueObject.namesTest(path) && !ModuleRootsValueObject.of(this.tests).kindOf(path);
+  }
+
+  private matches(path: string, patterns: string[]): boolean {
+    return patterns.some((pattern) => this.within(path, pattern) || matchesGlob(path, pattern));
   }
 
   private within(path: string, folder: string): boolean {

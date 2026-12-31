@@ -44,7 +44,9 @@ export class PlantAggregate {
     return paths.some((path) => {
       const { kind } = this.resolve(path);
 
-      return kind === PathKind.Product || kind === PathKind.Restricted;
+      if (kind === PathKind.Outside) return this.leavesOut(path);
+
+      return kind !== PathKind.Harness;
     });
   }
 
@@ -101,9 +103,18 @@ export class PlantAggregate {
 
     if (resolution.kind === PathKind.Restricted) return this.restrictedRefusal(path, resolution.area, started);
 
+    const line = resolution.kind === PathKind.Product ? resolution.line : undefined;
+
+    // Without declared products any change opens an ignored test, even one inside a root of the product.
+    if (!line && this.leavesOut(path)) return this.ignoredTestRefusal(path, started);
+
     if (resolution.kind === PathKind.Outside) return undefined;
 
-    return this.productRefusal(path, started, resolution.line);
+    return this.productRefusal(path, started, line);
+  }
+
+  private leavesOut(path: string): boolean {
+    return this.occupant(path)?.leavesOut(path) ?? false;
   }
 
   private resolve(path: string): PathResolutionParams {
@@ -154,6 +165,12 @@ export class PlantAggregate {
       path,
       reason: `${path} belongs to ${area.name} and no change is in implementation: start with the \`plan\` phase. ${area.guidance}`,
     };
+  }
+
+  private ignoredTestRefusal(path: string, started: WorkOrderEntity[]): RefusalParams | undefined {
+    if (started.length) return undefined;
+
+    return { path, reason: `${path} is a test in a path the product ignores and no change is in implementation: start with the \`plan\` phase` };
   }
 
   private productRefusal(path: string, started: WorkOrderEntity[], line?: LineEntity): RefusalParams | undefined {
