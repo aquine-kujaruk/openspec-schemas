@@ -42,9 +42,9 @@ export const validateSchema = <Schema extends z.ZodType>(
 ```
 
 ```ts src/module/domain/entities/invoice.entity.ts
-import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
+import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { InvoiceAlreadyPaidException } from "../exceptions/invoice.exceptions";
-import { InvoiceSchema, InvoiceStatus, type InvoiceParams } from "../schemas/invoice.schema";
+import { InvoiceSchema, InvoiceStatus, type InvoiceParams } from "../schemas/invoice.schema.ts";
 
 export class InvoiceEntity {
   public readonly id!: string;
