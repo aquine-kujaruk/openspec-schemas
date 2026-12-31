@@ -45,17 +45,9 @@ const WHOLE_REPOSITORY = [
     .map((name) => `test/schemas/${name}.test.ts`),
 ];
 
-/** The tests of the contexts that run Vite Plus for real. It cannot watch the files of a run inside another run it watches, so their check declares its files. */
-const RUN_VITE_PLUS = [
-  "factory/engineering/test/acceptance/prepare-line.feature.test.ts",
-  "factory/inspection/test/integration/final-inspection-adapter.test.ts",
-];
-
-/** Every test that is of no holder, in exactly one group: `vite.config.ts` and the packages under `factory/` give each its check. */
+/** Every test that is of no holder, in exactly one group: `vite.config.ts` gives each its check, but the one of `factory/`, which `factory line certify` proves. */
 const groups = [
-  { name: "factory", include: ["factory/*/test/**/*.test.ts"], exclude: RUN_VITE_PLUS },
-  // Each test runs a check two or three times, and a loaded computer takes a minute for it.
-  { name: "vite-plus", include: RUN_VITE_PLUS, testTimeout: 300_000 },
+  { name: "factory", include: ["factory/*/test/**/*.test.ts"] },
   { name: "tools", include: ["tools/**/*.test.ts"], exclude: WHOLE_REPOSITORY },
   {
     name: "schemas",

@@ -37,14 +37,13 @@ function contextsLoadedBy(...order: string[]): string[] {
 }
 
 describe("an order loads only the contexts it uses", () => {
-  // Every order builds on the process and the checks of a line; what else one loads voids the kept results of the tests that start it.
+  // Every order builds on the process and the checks of a line; what else one loads slows every start of it.
   it.each([
     { order: ["line", "audit"], contexts: ["audit", "engineering", "inspection"] },
     { order: ["commit", "authorize"], contexts: ["change-control", "engineering", "inspection"] },
     { order: ["process", "list"], contexts: ["engineering", "inspection", "maintenance"] },
     { order: ["stage", "start", "none"], contexts: ["engineering", "floor", "inspection"] },
     { order: ["module", "check", "none"], contexts: ["engineering", "inspection", "maintenance"] },
-    // `check:vite-plus` names the contexts of the next three in `vite.config.ts`.
     { order: ["line", "prepare"], contexts: ["engineering", "inspection", "maintenance"] },
     { order: ["line", "check"], contexts: ["engineering", "inspection", "maintenance"] },
     { order: ["gauge", "run", "unit"], contexts: ["engineering", "inspection", "maintenance"] },

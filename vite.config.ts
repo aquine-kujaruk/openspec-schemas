@@ -1,4 +1,3 @@
-import { globSync, readFileSync } from "node:fs";
 import { defineConfig } from "vite-plus";
 
 /** The files the tools write by themselves, some with the path of the checkout, which change nothing a check proves. */
@@ -45,7 +44,7 @@ const kept = (project: string, files: Files = [{ auto: true }, ...WRITTEN_BY_A_R
 const holder = (project: string, folder: string) =>
   kept(project, undefined, `vitest run --project ${project} ${folder} && vitest run --project ${project} test/schemas`);
 
-/** The tests that are in no context of `factory/`: a new holder of workstreams needs its line here. */
+/** The tests that are in no context of `factory/`, which `factory line certify` proves: a new holder of workstreams needs its line here. */
 const groups = {
   "check:clean-core": holder("clean-core", "schemas/shared/cores/clean-core"),
   "check:clean-backend": holder("clean-backend", "schemas/clean-backend"),
@@ -54,24 +53,13 @@ const groups = {
   // Half the cores: its tests start the command as processes, and up to three other checks run beside it.
   "check:schemas": kept("schemas", [{ auto: true }, ...OPEN_CHANGES, ...WRITTEN_BY_A_RELEASE], "vitest run --project schemas --maxWorkers=50%"),
   "check:repository": kept("repository", [{ auto: true }]),
-  "check:vite-plus": kept("vite-plus", [
-    // The contexts that the orders of a module's check load, as `entry-files-only-wire` holds.
-    "factory/*.ts", "factory/{engineering,inspection,maintenance,shared}/**",
-    "schemas/**", "tools/**", "*.{ts,yaml}", "!{factory,schemas,tools}/**/node_modules/**",
-    // The version of each dependency, which the other checks see by reading it. A pattern does not follow the links of `node_modules`.
-    "node_modules/.pnpm/*/node_modules/{*,@*/*}/package.json", ...WRITTEN_BY_A_RELEASE,
-  ]),
 };
-
-/** The packages of `factory/`, each with its own check. */
-const contexts = globSync("factory/*/package.json", { cwd: import.meta.dirname }).sort()
-  .map((manifest) => (JSON.parse(readFileSync(new URL(manifest, import.meta.url), "utf8")) as { name: string }).name);
 
 export default defineConfig({
   run: {
     tasks: {
       ...groups,
-      checks: { command: "true", dependsOn: [...Object.keys(groups), ...contexts.map((name) => `${name}#check`)] },
+      checks: { command: "true", dependsOn: Object.keys(groups) },
     },
   },
 });
