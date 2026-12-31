@@ -62,7 +62,7 @@ import type { GaugeRunAdapterInterface } from "../../infrastructure/adapter-inte
 
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
 import type { CheckpointRepositoryInterface } from "../../application/repository-interfaces/checkpoint.repository-interface.ts";
-import { CheckpointKindSchema, HandedInSchema, type CheckpointBriefParams, type CheckpointDefectParams, type CheckpointFaultParams, type CheckpointReadingParams, type HandedInParams, type VerdictParams } from "../../domain/schemas/checkpoint.schema.ts";
+import { CheckpointKindSchema, parseHandedIn, type CheckpointBriefParams, type CheckpointDefectParams, type CheckpointFaultParams, type CheckpointReadingParams, type HandedInParams, type VerdictParams } from "../../domain/schemas/checkpoint.schema.ts";
 import { CheckpointRouteValueObject } from "../../domain/value-objects/checkpoint-route.value-object.ts";
 import { InspectSaga } from "../sagas/inspect.saga.ts";
 import type { StageHoldValueObject } from "../../domain/value-objects/stage-hold.value-object.ts";
@@ -496,11 +496,11 @@ export class InspectionController extends BaseController {
   /** What an inspector hands in, from a file or from the standard input. */
   private static handedIn(root: string, from: string): HandedInParams {
     try {
-      return HandedInSchema.parse(JSON.parse(fileSystem.readFileSync(from === "-" ? STANDARD_INPUT : path.resolve(root, from), "utf8")));
+      return parseHandedIn(fileSystem.readFileSync(from === "-" ? STANDARD_INPUT : path.resolve(root, from), "utf8"));
     } catch (cause) {
       const said = cause instanceof z.ZodError ? z.prettifyError(cause) : cause instanceof Error ? cause.message : String(cause);
 
-      throw new QualityException(`the answers in ${from === "-" ? "the standard input" : from} cannot be read: ${said}. Hand in JSON with \`answers\`, \`findings\` or \`verdicts\``, { cause });
+      throw new QualityException(`the answers in ${from === "-" ? "the standard input" : from} cannot be read: ${said}. Hand in lines that start with \`cell:\` or \`finding:\`, or JSON with \`answers\`, \`findings\` or \`verdicts\``, { cause });
     }
   }
 

@@ -71,6 +71,13 @@ it.each([
   expect(output).toContain(says);
 }, 60_000);
 
+it("takes plain lines, with the verdict of a finding", () => {
+  const { status, output } = fromFile("finding: hollow-test-1\nverdict: refuted\nreason: not reproduced\nproof: the test fails without the code");
+
+  expect(status, output).toBe(0);
+  expect(output).toContain("taken: 1");
+}, 60_000);
+
 it("refuses with status 2 what is not the JSON of an inspector", () => {
   const { status, output } = fromFile("{");
 

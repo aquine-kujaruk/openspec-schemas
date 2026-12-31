@@ -436,7 +436,7 @@ describe("Rule: Verification is run by a saved workflow of the package", () => {
   it("each agent type says how it hands in, that it changes no file, and carries no front matter of its own", () => {
     for (const says of Object.values(texts)) {
       expect(says).not.toMatch(/^---/);
-      expect(says).toContain("reads JSON from the standard input");
+      expect(says).toContain("reads plain lines from the standard input");
       expect(says).toContain("Change no file");
     }
   });

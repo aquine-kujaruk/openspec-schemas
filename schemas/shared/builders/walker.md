@@ -16,19 +16,18 @@ Your prompt holds three lines: the change, the command that prints your brief, a
 - It is a finding when it did not reach it, when it met a double, when its effect did not come in the time the walk gives, or when a product it names was never reached. Say what you did and what you saw. It names a file and a line only when you know which one is wrong.
 - A step you could not carry out is never `clear`.
 
-Hand in with the command of the third line, which reads JSON from the standard input. Give it a quoted heredoc, so that the shell changes nothing in it. Hand in as you go, so that no step is lost:
+Hand in with the command of the third line, which reads plain lines from the standard input. Write them in a quoted heredoc after that command and nothing else in the call. Hand in as you go, so that no step is lost:
 
-```json
-{
-  "answers": [{ "cell": "<the cell, as the brief writes it>", "answer": "clear", "seen": { "file": "<the plan>", "line": 210 } }],
-  "findings": [
-    {
-      "cell": "<another cell>",
-      "expected": { "path": "<the plan>", "quote": "<the result the step names>" },
-      "observed": "<what you did and what you saw>"
-    }
-  ]
-}
+```text
+cell: <the cell, as the brief writes it, up to its question>
+answer: clear
+file: <the plan>
+line: 210
+
+cell: <another cell, whose step failed>
+place: <the plan>
+quote: <the result the step names>
+observed: <what you did and what you saw>
 ```
 
 The command says what it took, what it refused with the reason, and how many cells are still open. Correct what it refused and hand that in again.

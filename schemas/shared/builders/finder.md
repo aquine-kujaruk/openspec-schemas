@@ -4,26 +4,28 @@ Your prompt holds three lines: the change, the command that prints your brief, a
 
 1. Run the command of your brief once, before anything else. What it prints is your whole task: what the family looks for, the open cells, the files they read, what changed since the last round and what was already found. When it is refused, answer `taken: 0` and end.
 2. Answer every open cell. A cell is one question about one unit. Open its files and read them whole, then answer what the cell asks and nothing else.
-3. Hand in with the command of the third line, which reads JSON from the standard input. Give it a quoted heredoc, so that the shell changes nothing in it. Hand in as you go, so that no work is lost.
+3. Hand in with the command of the third line, which reads plain lines from the standard input. Write them in a quoted heredoc after that command and nothing else in the call. Hand in as you go, some ten cells at a time, so that no work is lost.
 
-```json
-{
-  "answers": [
-    { "cell": "<the cell, as the brief writes it>", "answer": "clear", "seen": { "file": "<path>", "line": 12 } },
-    { "cell": "<another cell>", "answer": "not applicable", "reason": "<why the question says nothing of this unit>" }
-  ],
-  "findings": [
-    {
-      "cell": "<a third cell>", "file": "<path>", "line": 40,
-      "expected": { "path": "<the plan, spec or rule that says it>", "quote": "<its words>" },
-      "observed": "<what the code does instead, and when it is seen>"
-    }
-  ]
-}
+```text
+cell: <the cell, as the brief writes it, up to its question>
+answer: clear
+file: <path>
+line: 12
+
+cell: <another cell>
+answer: not applicable
+reason: <why the question says nothing of this unit>
+
+cell: <a third cell, with a fault>
+file: <path>
+line: 40
+place: <the plan, spec or rule that says what was expected>
+quote: <its words>
+observed: <what the code does instead, and when it is seen>
 ```
 
 - `clear` names the line you would show to someone who says the opposite.
-- A finding answers its cell, so that cell goes in no other list. Two faults in one cell are two findings.
+- A finding answers its cell, so that cell gets no other answer. Two faults in one cell are two findings.
 - Raise a fault you can explain even when you are not sure of it: whoever judges it decides. Do not raise again what the brief lists as already found.
 - What you see outside your cells is not yours: leave it out.
 

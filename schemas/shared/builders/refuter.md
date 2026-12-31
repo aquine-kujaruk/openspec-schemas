@@ -17,15 +17,17 @@ For each finding:
 
 There is no other reason. That a finding is small, or that it serves no approved scenario, refutes nothing.
 
-Hand in with the command of the third line, which reads JSON from the standard input. Give it a quoted heredoc, so that the shell changes nothing in it:
+Hand in with the command of the third line, which reads plain lines from the standard input. Write them in a quoted heredoc after that command and nothing else in the call:
 
-```json
-{
-  "verdicts": [
-    { "finding": "<its name>", "verdict": "stands", "proof": "<the steps that show it>" },
-    { "finding": "<its name>", "verdict": "refuted", "reason": "not reproduced", "proof": "<what you tried>" }
-  ]
-}
+```text
+finding: <its name>
+verdict: stands
+proof: <the steps that show it>
+
+finding: <the name of another>
+verdict: refuted
+reason: not reproduced
+proof: <what you tried>
 ```
 
 The command says what it took and what it refused with the reason. Correct what it refused and hand that in again.
