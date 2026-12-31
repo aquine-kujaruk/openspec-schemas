@@ -1,4 +1,4 @@
-import type { JudgementRequestParams, ProductParams, Validator } from "../../domain/schemas/work-order-assessment.schema.ts";
+import type { CheckpointFaultParams, JudgementRequestParams, ProductParams, Validator } from "../../domain/schemas/work-order-assessment.schema.ts";
 import type { ChangeParams } from "../../../shared/domain/schemas/change-record.schema.ts";
 import type { TopologyParams } from "../../../shared/domain/schemas/route.schema.ts";
 import type { ConsolidatedParams } from "../../../shared/domain/schemas/standing-record.schema.ts";
@@ -16,6 +16,7 @@ export type WorkOrderProcess = {
   topology: TopologyParams;
   spikes: string[];
   products: Record<string, ProductParams>;
+  checkpointFaults: CheckpointFaultParams[];
 };
 
 export interface WorkOrderAssessmentRepositoryInterface {

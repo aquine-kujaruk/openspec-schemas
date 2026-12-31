@@ -480,7 +480,7 @@ it("writes the evidence from the verdict and its records", async () => {
 
   const verdict: VerdictParams = {
     change: CHANGE, verdict: "not verified", raised: [],
-    checkpoints: [{ name: "certificates", kind: "certificates", state: "passed", kept: true, commit: "4f2a91c", waitsFor: [], moved: [], open: 0, standing: 0, families: [], mayRun: false }],
+    checkpoints: [{ name: "certificates", kind: "certificates", state: "passed", kept: true, commit: "4f2a91c", waitsFor: [], moved: [], open: 0, standing: 0, findings: [], families: [], mayRun: false }],
     proof: {
       scenarios: [{ spec: "billing/pay-invoice", requirement: "It pays", scenario: "red | green", result: "passed", vouchedBy: "the person" }],
       e2e: [{ test: "pays", result: "failed" }],

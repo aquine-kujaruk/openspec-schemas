@@ -2,7 +2,7 @@
 
 import { expect } from "vitest";
 import { BriefCheckpointUseCase } from "../../application/use-cases/brief-checkpoint.use-case.ts";
-import type { CheckpointBriefParams } from "../../domain/schemas/checkpoint.schema.ts";
+import type { CheckpointBriefParams, FindingsBriefParams } from "../../domain/schemas/checkpoint.schema.ts";
 import { answeredIn, cellsOver, foundIn } from "../unit/domain/checkpoints.fixture.ts";
 import { InMemoryCheckpointRepository } from "./repositories/in-memory-checkpoint.repository.ts";
 
@@ -68,6 +68,14 @@ export function createSteps() {
       subject = { checkpoint: "tests-prove-plan", family: "hollow-test" };
       checkpoints.seed({ cells: { "tests-prove-plan": cellsOver("hollow-test", numbered(Number(cells) / 3, "scenario"), 3) } });
     },
+    findingsNotJudged(): void {
+      holdFirst();
+      const cells = cellsOver("interleaving", USE_CASES, 4);
+      const found = [cells[0]!, cells[1]!, cells[4]!].map((cell, index) => foundIn(cell, { finding: `interleaving-${index + 1}` }));
+      const warning = foundIn(cells[0]!, { finding: "audit-1", family: "audit", cell: "domain-1" });
+      checkpoints.kept.set(CODE, answeredIn(CHANGE, CODE, cells, { findings: found }));
+      checkpoints.kept.set("audit", answeredIn(CHANGE, "audit", [], { findings: [warning] }));
+    },
     roundOneClosedWith(closed: string): void {
       checkpoints.hold("certificates", "tasks", "scenarios");
       const cells = cellsOver("interleaving", USE_CASES, 4);
@@ -108,6 +116,9 @@ export function createSteps() {
     async askBriefWithNoPart(): Promise<void> {
       await brief(subject.checkpoint, subject.family);
     },
+    async askBriefOfFinding(finding: string, checkpoint: string): Promise<void> {
+      outcome = await useCase.execute(CHANGE, checkpoint, { findings: [finding] });
+    },
     async askBriefOfInterleaving(): Promise<void> {
       await brief(CODE, "interleaving");
     },
@@ -122,8 +133,15 @@ export function createSteps() {
 
       if (refused) expect(outcome).toEqual({ refused });
       else if (answer === "the families of that checkpoint and their counts")
-        expect(outcome).toEqual({ families: [{ family: "spec-gap", open: 3, parts: 1 }, { family: "interleaving", open: 16, parts: 1 }, { family: "input-boundary", open: 0, parts: 0 }] });
-      else {
+        expect(outcome).toEqual({ families: [{ family: "spec-gap", open: 3, parts: [1] }, { family: "interleaving", open: 16, parts: [1] }, { family: "input-boundary", open: 0, parts: [] }] });
+      else if (answer.startsWith("that finding whole")) {
+        const others = { "that finding whole, with the other of its file": ["interleaving-2"], "that finding whole, with no other": [] }[answer];
+        expect(others).toBeDefined();
+        const { findings: [found], others: listed, answers } = outcome as FindingsBriefParams;
+        expect(found).toMatchObject({ verdict: "not judged", expected: { path: "plan.md", quote: "an invoice is paid once" }, observed: "it is paid twice" });
+        expect(listed.map(({ finding }) => finding)).toEqual(others);
+        expect(answers).toContain(`checkpoint answer ${CHANGE} `);
+      } else {
         expect(answer).toBe("the cells of spec-gap alone, with its text");
         expect([...new Set(briefed().cells.map(({ family }) => family))]).toEqual(["spec-gap"]);
         expect(briefed().text).toBe("How to look for spec-gap");

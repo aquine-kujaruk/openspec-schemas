@@ -272,13 +272,25 @@ const faultsOf = (rule: string): Rule => (c) => routeOf(c).faults.filter((fault)
 const onlyAnAggregatorWaits = faultsOf("only-an-aggregator-waits");
 const phaseFollowsItsWaits = faultsOf("phase-follows-its-waits");
 
-const stageStateLeftTheChange: Rule = ({ change }) => {
+/** A key an earlier release wrote in the metadata of a change, which nothing reads any more. */
+const keyLeftTheChange = (key: string, rule: string, says: string): Rule => ({ change }) => {
   const metadata = join(change.dir, ".openspec.yaml");
 
-  return existsSync(metadata) && /^x-stage\s*:/m.test(readFileSync(metadata, "utf8"))
-    ? [{ rule: "stage-state-left-the-change", message: "`.openspec.yaml` holds `x-stage`, which no longer says what is being built: delete that line and start the phase again with `pnpm exec factory stage start <change> <phase>`" }]
+  return existsSync(metadata) && new RegExp(`^${key}\\s*:`, "m").test(readFileSync(metadata, "utf8"))
+    ? [{ rule, message: `\`.openspec.yaml\` holds \`${key}\`, which ${says}` }]
     : [];
 };
+
+const stageStateLeftTheChange = keyLeftTheChange("x-stage", "stage-state-left-the-change",
+  "no longer says what is being built: delete that line and start the phase again with `pnpm exec factory stage start <change> <phase>`");
+
+const verdictLeftTheChange = keyLeftTheChange("x-verified", "verdict-left-the-change",
+  "no longer says whether the change is verified: delete that line and verify the change again with the `verify` skill");
+
+const checkpointIsWellDeclared: Rule = ({ checkpointFaults }) => checkpointFaults.map(({ checkpoint, fault, repair }) => ({
+  rule: "checkpoint-is-well-declared",
+  message: `the checkpoint \`${checkpoint}\` is badly declared in \`factory.config.ts\`: ${fault}. That file is the person's: ask them to correct it (${repair})`,
+}));
 
 const LINK = /!?\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*<?([^()\s>]+(?:\([^()\s]*\)[^()\s>]*)?)>?(?:\s+"[^"]*")?\s*\)/g;
 const ELSEWHERE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i;
@@ -447,6 +459,8 @@ export const FORM: Rule[] = [
   drawingDrawsTheRoute,
   seamArrowIsLinked,
   stageStateLeftTheChange,
+  verdictLeftTheChange,
+  checkpointIsWellDeclared,
   linkLeadsSomewhere,
   screenIsPictured,
   tagsAreHidden,

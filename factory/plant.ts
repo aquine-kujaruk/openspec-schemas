@@ -10,7 +10,7 @@ import type { CatalogSchema } from "./engineering/infrastructure/adapter-interfa
 import { CatalogAdapter } from "./engineering/infrastructure/adapters/catalog.adapter.ts";
 import { PlantAdapter } from "./engineering/infrastructure/adapters/plant.adapter.ts";
 import { PlantRepositoryImplementation } from "./engineering/infrastructure/repository-implementations/plant.repository-implementation.ts";
-import { resolveConfig, type DeclaredCheckpointParams } from "./shared/domain/schemas/configuration.schema.ts";
+import { declaredCheckpointsOf, resolveConfig, type DeclaredCheckpointParams } from "./shared/domain/schemas/configuration.schema.ts";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import * as path from "node:path";
@@ -51,7 +51,26 @@ const catalog = new CatalogAdapter<Validator>(
   validatorModuleResponseSchema<Validator["ready"], NonNullable<Validator["judgements"]>>(),
 );
 
-export const { schema, products, project, loadValidationProcess, topologyOf } = catalog;
+export const { schema, products, project, topologyOf } = catalog;
+
+/** What a change is validated against, with what is wrong in the checkpoints its project declares. */
+export async function loadValidationProcess(root: string, ...named: [name: string, products?: string[]]) {
+  return { ...await catalog.loadValidationProcess(root, ...named), checkpointFaults: await faultsDeclaredIn(await products.readProjectConfig(root) ?? {}) };
+}
+
+/** A declaration that cannot be read has a fault too, so that validation names it instead of failing. */
+async function faultsDeclaredIn(config: Parameters<typeof declaredCheckpointsOf>[0]): ReturnType<typeof checkpointFaults> {
+  let declared: DeclaredCheckpointParams[];
+
+  try {
+    declared = declaredCheckpointsOf(config);
+  } catch (cause) {
+    return [{ checkpoint: "verification.checkpoints", fault: `it cannot be read, ${cause instanceof Error ? cause.message : cause}`, repair: "give each checkpoint a name and each field its type" }];
+  }
+
+  return declared.length ? checkpointFaults(declared) : [];
+}
+
 export const schemaYaml = { schemaFiles: catalog.schemaFiles, emitSchema: catalog.emitSchema };
 
 export const sdkLoadSchema = schema.loadSchema;

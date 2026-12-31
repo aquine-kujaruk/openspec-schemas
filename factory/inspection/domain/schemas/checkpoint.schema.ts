@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CheckpointDeclarationSchema, CheckpointRunSchema, ReadingNameSchema } from "../../../shared/domain/schemas/line-types.schema.ts";
+import { QualityException } from "../exceptions/quality.exceptions.ts";
 import { EvidenceSchema } from "./quality-certificate.schema.ts";
 import { ScenarioResultSchema } from "./scenario-result.schema.ts";
 
@@ -116,6 +117,8 @@ const CheckpointReadingSchema = z.object({
   moved: z.array(ReadingNameSchema),
   open: z.number(),
   standing: z.number(),
+  /** What its last round found and still speaks of what it reads, each with its verdict. */
+  findings: z.array(CheckpointDefectSchema),
   families: z.array(z.string()),
   mayRun: z.boolean(),
 });
@@ -177,8 +180,35 @@ const CheckpointBriefSchema = z.object({
 
 export type CheckpointBriefParams = z.infer<typeof CheckpointBriefSchema>;
 
+/** What a refuter reads: the findings it judges, and the others of the same files. */
+const FindingsBriefSchema = z.object({
+  change: z.string(),
+  checkpoint: z.string(),
+  findings: z.array(CheckpointDefectSchema),
+  others: z.array(CheckpointDefectSchema),
+  answers: z.string(),
+});
+
+export type FindingsBriefParams = z.infer<typeof FindingsBriefSchema>;
+
+/** The names of findings with each run of numbers as one, `rubric-1..61`, so that hundreds of them fit in what an agent sees of a command. */
+export function inRanges(names: string[]): string[] {
+  const runs: { name: string; family?: string; first: number; last: number }[] = [];
+
+  for (const name of names) {
+    const [, family, written] = /^(.*)-(\d+)$/.exec(name) ?? [];
+    const number = Number(written);
+    const run = runs.find((other) => family !== undefined && other.family === family && other.last === number - 1);
+
+    if (run) run.last = number;
+    else runs.push({ name, family, first: number, last: number });
+  }
+
+  return runs.map(({ name, first, last }) => (last > first ? `${name}..${last}` : name));
+}
+
 /** What a finder or a refuter hands in: a finding answers its cell, so `answers` holds only the others. */
-export const HandedInSchema = z.object({
+const HandedInSchema = z.object({
   answers: z.array(z.object({
     cell: z.string(),
     answer: z.enum(["clear", "not applicable"]),
@@ -201,3 +231,42 @@ export const HandedInSchema = z.object({
 });
 
 export type HandedInParams = z.infer<typeof HandedInSchema>;
+
+/** What opens an entry of a hand-in, and what each of its lines may hold. */
+const ENTRY_STARTS = ["cell", "finding"];
+const ENTRY_FIELDS = [...ENTRY_STARTS, "answer", "file", "line", "reason", "place", "quote", "observed", "verdict", "proof"];
+
+/** The entries of a hand-in, each a set of `field: value` lines; a line that opens no field goes on with the one above. */
+function entriesOf(text: string): Record<string, string>[] {
+  const entries: Record<string, string>[] = [];
+  let last: string | undefined;
+
+  for (const line of text.split("\n").map((written) => written.trim()).filter(Boolean)) {
+    const [, field = "", value = ""] = /^([a-z]+):\s*(.*)$/.exec(line) ?? [];
+    if (ENTRY_STARTS.includes(field)) entries.push({});
+    const entry = entries.at(-1);
+    if (!entry) throw new QualityException(`\`${line}\` comes before any \`cell:\` or \`finding:\``);
+
+    if (ENTRY_FIELDS.includes(field)) entry[last = field] = value;
+    else entry[last!] = `${entry[last!]} ${line}`.trim();
+  }
+
+  return entries;
+}
+
+/** What an inspector hands in, as JSON or as plain lines, which hold no brace or quotation mark that a shell has to read. */
+export function parseHandedIn(text: string): HandedInParams {
+  if (text.trimStart().startsWith("{")) return HandedInSchema.parse(JSON.parse(text));
+
+  const handed: Record<"answers" | "findings" | "verdicts", object[]> = { answers: [], findings: [], verdicts: [] };
+
+  for (const { file, line: written, place, quote, answer, ...entry } of entriesOf(text)) {
+    const line = written === undefined ? undefined : Number(written);
+
+    if (entry.finding !== undefined) handed.verdicts.push(entry);
+    else if (answer !== undefined && answer !== "finding") handed.answers.push({ ...entry, answer, seen: file && line !== undefined ? { file, line } : undefined });
+    else handed.findings.push({ ...entry, file, line, expected: place && quote ? { path: place, quote } : undefined });
+  }
+
+  return HandedInSchema.parse(handed);
+}

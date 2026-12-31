@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BuilderTypeValueObject } from "../../../factory/maintenance/domain/value-objects/builder-type.value-object.ts";
 import { build, BUILT, CHANGE, checkoutOf, DROP, NOT_CERTIFIED, NOT_CLOSED, opened, STALE } from "../support/implement-workflow.ts";
+import { askedOf, INSPECT, judgedBy, verify } from "../support/verify-workflow.ts";
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const BUILDER = "schemas/shared/builders/builder.md";
@@ -318,14 +319,15 @@ describe("Rule: Verify walks every action of a web product in the real local app
     expect(verify).toContain("serve the product with its `local-run` procedure in development mode, with its HTTP adapters against the local API and the data that API already holds, never in mode `e2e`, and perform every action the procedure lists");
   }
 
-  it("a walk where `every action reached its result` records `--procedure local-walk@local=passed`", () => {
+  it("a walk where `every action reached its result` records `every cell of the walk answered clear`", () => {
     walksTheRealApp();
-    expect(verify).toContain("Record the walk as `--procedure local-walk@local=passed` only when every action reached the result the procedure names");
+    expect(verify).toContain("The steps of the procedures of the plan are the cells of the checkpoint `walk`");
+    expect(verify).toContain("Each action is one cell: `clear` only when it reached the result the procedure names");
   });
 
-  it("a walk where `one action did not reach its result` records `--procedure local-walk@local=failed`", () => {
+  it("a walk where `one action did not reach its result` records `a finding in the cell of that action`", () => {
     walksTheRealApp();
-    expect(verify).toContain("and as `--procedure local-walk@local=failed` otherwise, which makes the change not verified");
+    expect(verify).toContain("and a finding in the cell of that action otherwise, which makes the change not verified");
   });
 });
 
@@ -334,15 +336,135 @@ describe("Rule: Verify proves the crossing of several products on the real local
   const verify = read("schemas/shared/phases/verify/SKILL.md");
 
   it.each([
-    ["every scenario reached its end", "--procedure <slug>@local=passed", "Record it as `--procedure <slug>@local=passed` only when it reached every product it names and every scenario that crosses left its result in the last one"],
-    ["one scenario stopped, or met a double", "--procedure <slug>@local=failed", "and as `--procedure <slug>@local=failed` when one stopped, met a double"],
-    ["an effect did not come in the time it gives", "--procedure <slug>@local=failed", "left no effect in the time it had"],
-    ["a product it names was never reached", "--procedure <slug>@local=failed", "or never reached a product the walk names"],
+    ["every scenario reached its end", "every cell of the walk answered clear", "Each step is one cell: `clear` only when it reached what the walk names"],
+    ["one scenario stopped, or met a double", "a finding in the cell of that step", "and a finding in the cell of that step when it stopped, met a double"],
+    ["an effect did not come in the time it gives", "a finding in the cell of that step", "left no effect in the time it had"],
+    ["a product it names was never reached", "a finding in the cell of that step", "or never reached a product the walk names"],
   ])("a crossing where `%s` records `%s`", (_reached, _outcome, sentence) => {
     expect(verify).toContain("serve together the products it names, each with its `local-run` procedure in development mode, over what really joins them (a call, an event, a queue, a schedule, a shared store) and none replaced by a double");
     expect(verify).toContain("wait for it where the walk says it is seen, for as long as the walk gives it");
-    expect(verify).toContain("the checks and tests of each product alone never stand for it");
+    expect(verify).toContain("The checks and tests of each product alone never stand for it");
     expect(verify).toContain(sentence);
+  });
+});
+
+// Spec flow/implement: Requirement "Verification is run by a saved workflow of the package".
+describe("Rule: Verification is run by a saved workflow of the package", () => {
+  const run = () => verify({
+    checkpoints: {
+      "code-follows-plan": { families: { "spec-gap": { opens: [3, 0] }, interleaving: { opens: [16, 16, 0], raises: [9, 0] } } },
+      walk: { kind: "walk", families: { "walk-step": { opens: [6, 0] } } },
+      audit: { kind: "audit", warnings: 2 },
+    },
+  });
+
+  it("the saved workflow of verification `asks `work-order inspect --json` first and last`", async () => {
+    const { commands, calls } = await run();
+
+    expect(commands.at(0)).toBe(INSPECT);
+    expect(commands.at(-1)).toBe(INSPECT);
+    expect(calls.at(-1)!.agentType).toBe("factory-step");
+  });
+
+  it("the saved workflow of verification `starts the finders of the families of one pass at once`", async () => {
+    const { calls } = await run();
+    const first = calls.findIndex(({ agentType }) => agentType === "factory-finder");
+
+    expect(askedOf(calls.slice(first, first + 3))).toEqual(["spec-gap 1", "interleaving 1", "walk-step 1"]);
+  });
+
+  it("the saved workflow of verification `gives each finder the command `checkpoint brief` of its family`", async () => {
+    const { finders } = await run();
+
+    for (const { prompt } of finders) {
+      const [change, brief, answer, ...rest] = prompt.split("\n");
+
+      expect([change, rest]).toEqual([CHANGE, []]);
+      expect(brief).toMatch(new RegExp(`^pnpm exec factory checkpoint brief ${CHANGE} code-follows-plan --family (?:spec-gap|interleaving) --part 1$`));
+      expect(answer).toBe(`pnpm exec factory checkpoint answer ${CHANGE} code-follows-plan --from -`);
+    }
+  });
+
+  it("the saved workflow of verification `asks a family again while its last pass raised a new finding`", async () => {
+    expect(askedOf((await run()).finders).toSorted()).toEqual(["interleaving 1", "interleaving 1", "spec-gap 1"]);
+  });
+
+  it("the saved workflow of verification `starts one refuter per batch of findings, never one per finding`", async () => {
+    const { refuters } = await run();
+
+    expect(refuters.map(({ prompt }) => judgedBy(prompt).length)).toEqual([8, 1, 2]);
+  });
+
+  it("the saved workflow of verification `starts the walk with the agent type of the walker`", async () => {
+    const { walkers, finders } = await run();
+
+    expect(askedOf(walkers)).toEqual(["walk-step 1"]);
+    expect(askedOf(finders)).not.toContain("walk-step 1");
+  });
+
+  it("the saved workflow of verification `runs each command of the factory through the agent type factory-step`", async () => {
+    const { calls } = await run();
+    const typesOf = (isCommand: boolean) => [...new Set(calls.filter(({ prompt }) => prompt.startsWith("pnpm exec factory ") === isCommand).map(({ agentType }) => agentType))].toSorted();
+
+    expect(typesOf(true)).toEqual(["factory-step"]);
+    expect(typesOf(false)).toEqual(["factory-finder", "factory-refuter", "factory-walker"]);
+  });
+
+  it("the saved workflow of verification `returns the verdict the command printed`", async () => {
+    const { result, printed } = await run();
+
+    expect(result).toBe(printed.at(-1));
+  });
+
+  const texts = Object.fromEntries(["finder", "refuter", "walker"].map((kind) => [kind, read(`schemas/shared/builders/${kind}.md`)]));
+  const types = BuilderTypeValueObject.allOf(texts, { declared: false, products: [] });
+  const linesOf = (name: string) => types.find((type) => type.name === name)!.file.split("\n");
+
+  it.each([
+    ["factory-finder", "no tool that writes a file", "tools: Read, Glob, Grep, Bash"],
+    ["factory-finder", "no instruction of the project", "omitClaudeMd: true"],
+    ["factory-finder", "no tool of a connected server", "disallowedTools: mcp__*"],
+    ["factory-refuter", "no tool that writes a file", "tools: Read, Glob, Grep, Bash"],
+  ])("the agent type `%s` of verification has `%s`", (name, _has, line) => {
+    expect(linesOf(name)).toContain(line);
+  });
+
+  it("the agent type `factory-walker` of verification has `the tools of the session, to drive the real app`", () => {
+    expect(linesOf("factory-walker").filter((line) => /^(?:tools|disallowedTools):/.test(line))).toEqual([]);
+  });
+
+  it("each agent type says how it hands in, that it changes no file, and carries no front matter of its own", () => {
+    for (const says of Object.values(texts)) {
+      expect(says).not.toMatch(/^---/);
+      expect(says).toContain("reads plain lines from the standard input");
+      expect(says).toContain("Change no file");
+    }
+  });
+
+  const skill = read("schemas/shared/phases/verify/SKILL.md");
+
+  it.each([
+    ["start the saved workflow of verification with the change", "a change with no task left", ["Start the workflow `factory-verify` with `{ change }`"]],
+    ["run the same commands by hand, one helper per brief", "a session that cannot start a workflow", [
+      "Run the same commands by hand, one helper per brief", "`pnpm exec factory work-order inspect <change> --json`", "`pnpm exec factory checkpoint brief <change> <checkpoint> --family <family> --part <number>`",
+      "`pnpm exec factory checkpoint answer <change> <checkpoint> --from -`", "Whoever raised a finding never judges it.",
+    ]],
+    ["follow the archive skill", "the verdict is verified", ["`verified`: the `archive` skill is next."]],
+    ["follow the feedback skill, which the command already raised it for", "the verdict is not verified", ["`not verified`: the command already raised feedback on the phase that owns each file.", "then follow the `feedback` skill"]],
+  ])("the verify skill tells the agent to `%s` when `%s`", (_step, _situation, says) => {
+    for (const said of says) expect(skill).toContain(said);
+  });
+
+  it("a step nobody could try stays open, and is neither clear nor refuted", () => {
+    expect(read("schemas/shared/builders/walker.md")).toContain("hand in nothing for it, neither `clear` nor a finding");
+    expect(read("schemas/shared/builders/walker.md")).toContain("serve on that data and on no other");
+    expect(read("schemas/shared/builders/refuter.md")).toContain("nobody has seen that step work, so that finding stands");
+    expect(skill).toContain("a step nobody tried stays open, and never counts as clear");
+  });
+
+  it("the skills after it take each finding with its file, and read the checkpoints from their commits", () => {
+    expect(read("schemas/shared/phases/feedback/SKILL.md")).toContain("with one `--finding` for each");
+    expect(read("schemas/shared/phases/archive/SKILL.md")).toContain("It reads each checkpoint from the commit that attests it: it runs none and writes no commit.");
   });
 });
 

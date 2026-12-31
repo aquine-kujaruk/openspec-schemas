@@ -210,9 +210,22 @@ describe("a checkpoint a commit attests", () => {
 describe("the parts of a family", () => {
   it("hold whole units and at most 60 cells", () => {
     const units = Array.from({ length: 16 }, (_item, index) => `unit ${index}`);
-    const parts = CheckpointRecordEntity.partsOf(cellsOver("hollow-test", units, 7));
+    const asked = cellsOver("hollow-test", units, 7);
 
-    expect(parts.map((part: CellParams[]) => part.length)).toEqual([56, 56]);
+    expect(workOf().partsOf("hollow-test", asked, asked).map((part) => part.length)).toEqual([56, 56]);
+  });
+
+  const asked = cellsOver("interleaving", Array.from({ length: 30 }, (_item, index) => `unit ${index}`), 4);
+  const partsOf = (kept: CheckpointRecordParams) => workOf(kept).partsOf("interleaving", asked, openOf(kept, asked)).map((part) => part.map(({ unit }) => unit));
+
+  it("stay the same while their pass is answered, so one asked for late holds the cells nobody else was handed", () => {
+    expect(partsOf(answeredIn(CHANGE, CODE, asked.slice(0, 60)))).toEqual([[], asked.slice(60).map(({ unit }) => unit)]);
+  });
+
+  it("are cut again over what the next pass opens", () => {
+    const raised = answeredIn(CHANGE, CODE, asked, { passes: { interleaving: [1, 0] }, findings: [foundIn(asked[0]!)] });
+
+    expect(partsOf(raised).map((part) => part.length)).toEqual([60, 60]);
   });
 });
 

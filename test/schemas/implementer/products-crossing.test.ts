@@ -1,5 +1,5 @@
-import { rmSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
 import { crossingProject } from "../../../factory/shared/test/integration/module-packages.fixture.ts";
@@ -61,11 +61,12 @@ describe("a change that crosses two products, through the command", () => {
     });
 
     it("is verified over the specs and the workstreams of both products and of no other", () => {
-      const { raised, proof, states } = verdictOf(run);
+      const { raised, evidence, states } = verdictOf(run);
+      const [, scenarios] = readFileSync(resolve(project.root, evidence), "utf8").split(/^## (?:Scenarios|End-to-end tests)$/m);
 
       expect(states).toMatchObject({ certificates: "failed", walk: "waiting" });
       expect(raised).toEqual(["api/app-domain", "web/app-domain", "local-walk"]);
-      expect(proof.scenarios.map(({ spec }) => spec)).toEqual(["api/billing/pay-invoice", "web/billing/pay-invoice"]);
+      expect(scenarios.match(/^\| \w+\/billing\/pay-invoice/gm)).toEqual(["| api/billing/pay-invoice", "| web/billing/pay-invoice"]);
     }, 240_000);
 
     it("names why the end-to-end run of the web could not start", () => {

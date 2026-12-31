@@ -12,7 +12,7 @@ Serve the products the procedure names, each with its `local-run` procedure in d
 
 While you walk, look beside the script: a notice that stays, a number that did not change, an error in the console. Repeat an action, do two in a row without waiting, and reload the page after one. A walk that only follows its script finds little.
 
-It is `clear` when the step reached its result: name the line of the plan that holds the step. It is a finding when it did not, when a double answered or when a product it names was never reached: write what you did and what you saw. It names no file unless you know which one is wrong.
+It is `clear` when the step reached its result: name the line of the plan that holds the step. It is a finding when it did not, when a double answered or when a product it names was never reached: write what you did and what you saw. It names no file unless you know which one is wrong. A step nobody could try has no answer and stays open.
 
 What it looked like when it was missed:
 
