@@ -79,7 +79,7 @@ function repository(overrides: Partial<EquipmentAuthority> = {}) {
     listProductRoots: async () => [],
     listWebRoots: async () => [],
     environment: () => ({}),
-    hasModulePackages: async () => false,
+    listKeptChecks: async () => [],
     hasGithubArtifacts: async () => false,
     listDecisionVariables: async () => [],
     originalCheckout: () => undefined,
@@ -128,7 +128,7 @@ it.each([
     listProductRoots: async () => [],
     listWebRoots: async () => [],
     environment: () => ({}),
-    hasModulePackages: async () => false,
+    listKeptChecks: async () => [],
     hasGithubArtifacts: async () => false,
     listDecisionVariables: async () => [],
     originalCheckout: () => undefined,
@@ -222,7 +222,7 @@ it("reads actual pnpm, agent, and schema paths without performing repairs", asyn
   ]));
 
   expect(report!.status).toBe(1);
-  expect(run).toHaveBeenCalledExactlyOnceWith("apm", ["approve", "--pending"], root);
+  expect(run.mock.calls).toEqual([["git", ["rev-parse", "--is-shallow-repository"], root], ["apm", ["approve", "--pending"], root]]);
   expect(read("package.json")).toBe(pkg);
   expect(read(`${SCHEMA}/schema.yaml`)).toBe("name: my-project-schema\n");
   expect(read("AGENTS.md")).toBe("Project rule.\n");
@@ -298,9 +298,9 @@ const composed = (variable = "OPEN_CODE_API_KEY") => new EquipmentRepositoryImpl
   legacyProducts: async () => [],
   readProjectConfig: async () => undefined,
   projectProducts: async () => ["api", "web"].map((name) => ({
-    name, root: `apps/${name}`, config: { platform: { name: "node" }, modulePackages: false, review: { keyVariable: variable } },
+    name, root: `apps/${name}`, config: { platform: { name: "node" }, modulePackages: false, modules: "src/*", review: { keyVariable: variable } },
   })),
-}, () => new Map()));
+}, () => new Map(), () => true));
 
 it.each([
   ["OPEN_CODE_API_KEY", "in .env", "OPEN_CODE_API_KEY=made-up\n", {}, { held: true, retiredHeld: false }],
@@ -488,4 +488,49 @@ it.each([
 
   expect(reading.foreignExecutors).toEqual(executors.map((executor) => ({ file: "apps/web/e2e.config.ts", executor })));
   expect(read("apps/web/e2e.config.ts")).toBe(configuration);
+});
+
+const KEPT = "apps/api/src/billing/vite.config.ts";
+
+it("reads the kept check of each module, and removes the ones nobody edited", async () => {
+  seedEquipment();
+  write(KEPT, "generated");
+  write("apps/api/src/orders/vite.config.ts", "edited");
+  write("apps/api/vite.config.ts", "generated");
+
+  const adapter = EquipmentAdapter.forProject({
+    legacyProducts: async () => [],
+    readProjectConfig: async () => undefined,
+    projectProducts: async () => [{ name: "api", root: "apps/api", config: { platform: { name: "node" }, modulePackages: true, modules: "apps/api/src/*", review: { keyVariable: "OPEN_CODE_API_KEY" } } }],
+  }, () => new Map(), (text) => text === "generated");
+
+  const equipment = EquipmentEntity.from(new EquipmentRepositoryImplementation(adapter).findEquipment(root)!);
+  const { keptChecks } = await adapter.inspectEquipment(root, equipment);
+
+  expect(keptChecks.sort((one, other) => one.file.localeCompare(other.file))).toEqual([
+    { file: KEPT, generated: true }, { file: "apps/api/src/orders/vite.config.ts", generated: false },
+  ]);
+
+  adapter.repairEquipment(root, equipment, { kind: "kept-checks", files: [KEPT] });
+  expect(existsSync(join(root, KEPT))).toBe(false);
+  expect(existsSync(join(root, "apps/api/src/orders/vite.config.ts"))).toBe(true);
+});
+
+it("reads that a clone lacks commits of its history, and fetches them", async () => {
+  seedEquipment();
+  const origin = join(root, "origin");
+  const clone = join(root, "clone");
+  const git = (cwd: string, ...args: string[]) => expect(spawnSync("git", args, { cwd, encoding: "utf8" }).status).toBe(0);
+  mkdirSync(origin);
+  git(origin, "init", "--quiet");
+  for (const message of ["one", "two"]) git(origin, "-c", "user.name=test", "-c", "user.email=test@example.com", "commit", "--quiet", "--allow-empty", "-m", message);
+  git(root, "clone", "--quiet", "--depth", "1", `file://${origin}`, clone);
+
+  const adapter = EquipmentAdapter.forProject({ legacyProducts: async () => [], readProjectConfig: async () => undefined, projectProducts: async () => [] }, () => new Map(), () => true);
+  const equipment = EquipmentEntity.from(new EquipmentRepositoryImplementation(adapter).findEquipment(root)!);
+
+  expect((await adapter.inspectEquipment(origin, equipment)).shallow).toBe(false);
+  expect((await adapter.inspectEquipment(clone, equipment)).shallow).toBe(true);
+  adapter.repairEquipment(clone, equipment, { kind: "history" });
+  expect((await adapter.inspectEquipment(clone, equipment)).shallow).toBe(false);
 });

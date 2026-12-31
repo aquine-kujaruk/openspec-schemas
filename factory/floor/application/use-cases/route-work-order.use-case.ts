@@ -19,7 +19,7 @@ export class RouteWorkOrderUseCase {
 
     const started = await this.starts.startedStage(name);
     const { marks, read } = await this.starts.marksOf(name);
-    const route = RouteValueObject.from({ change: name, plan: parsePlan(record.plan), topology, started: started?.number, marks });
+    const route = RouteValueObject.from({ change: name, plan: parsePlan(record.plan), topology, started: started?.number, marks, closings: await this.starts.closingsOf(name) });
 
     return { change: name, phases: route.phases, mayStart: route.mayStart, marks: read };
   }

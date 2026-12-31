@@ -7,7 +7,7 @@ import { startDecisionModel } from "../../../shared/test/integration/decision-mo
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
-import { copyToAnotherFolder, crossingProject, installWorkspaceTool, modulePackageProject } from "../../../shared/test/integration/module-packages.fixture.ts";
+import { copyToAnotherFolder, crossingProject, modulePackageProject } from "../../../shared/test/integration/module-packages.fixture.ts";
 import { CHANGE, writeCrossingChange, writeFourPhaseChange, writeReadyChange } from "../../../shared/test/integration/ready-change.fixture.ts";
 import { StartStageUseCase } from "../../application/use-cases/start-stage.use-case.ts";
 import { BACKEND, FOUR, planText, type PlannedPhase } from "./planned-change.fixture.ts";
@@ -39,6 +39,7 @@ export function createSteps() {
   let written: Record<string, string> = {};
   let given: Awaited<ReturnType<StartStageUseCase["execute"]>>;
   let project: ReturnType<typeof modulePackageProject>;
+  let builtNone = false;
   let crossing: ReturnType<typeof crossingProject> | undefined;
   let result: { status: number; output: string };
   let environment: NodeJS.ProcessEnv = { ...process.env, [SESSION]: undefined };
@@ -68,17 +69,22 @@ export function createSteps() {
       writeCrossingChange(crossing, { products: products.split(", ") });
     },
     phaseBuilds(workstream: string): void {
+      builtNone = workstream === "none";
       writeCrossingChange(crossing!, { first: workstream });
     },
     readyChangeOfFourPhases(): void {
       phases = FOUR.map((workstream) => ({ workstream }));
     },
-    numberedPhasesTicked(closed: string): void {
-      if (closed !== "none") for (const number of closed.split(", ")) phases[Number(number) - 1]!.done = true;
+    numberedPhasesClosed(closed: string): void {
+      const numbers = closed === "none" ? [] : closed.split(", ").map(Number);
+      for (const number of numbers) phases[number - 1]!.done = true;
+      starts.close(...numbers);
     },
     checkoutStartedPhaseWithTasks(building: string, tasks: string): void {
-      expect(["pending", "all ticked"]).toContain(tasks);
-      phases[Number(building) - 1]!.done = tasks === "all ticked";
+      const [ticked, commit] = tasks.split(", ");
+      expect(["pending", "all ticked"]).toContain(ticked);
+      phases[Number(building) - 1]!.done = ticked === "all ticked";
+      if (commit === "with its closing commit") starts.close(Number(building));
       starts.start(Number(building));
     },
     changesPlaceAndGithub(place: string, answering: string): void {
@@ -86,6 +92,17 @@ export function createSteps() {
     },
     phaseOneIssueMarked(mark: string): void {
       starts.markFirst(mark);
+    },
+    otherPhasesLack(lacking: string): void {
+      const lacks: Record<string, () => void> = {
+        "every other phase is certified": () => undefined,
+        "infrastructure of billing is stale since its commit": () => starts.lack(2, lacking),
+        "a rebase left the commit of phase 1 attesting nothing": () => starts.lack(1, "app-domain of billing is missing"),
+        "no commit attests anything": () => undefined,
+      };
+
+      expect(Object.keys(lacks)).toContain(lacking);
+      lacks[lacking]!();
     },
 
     // Action
@@ -100,14 +117,13 @@ export function createSteps() {
       orders.seed({ name: "add-orders", plan: planText(phases) });
 
       given = await new StartStageUseCase(orders, starts).execute("add-orders", [], {
-        topology: BACKEND, preparation: { code: true, lines: [], modulePackages: [] }, ...(named === "no phase" ? {} : { phase: Number(named) }),
+        topology: BACKEND, preparation: { code: true, lines: [], modules: [] }, ...(named === "no phase" ? {} : { phase: Number(named) }),
       });
     },
     phaseStartedIn(where: string): void {
       expect(["this checkout", "another checkout of the repository"]).toContain(where);
       project = modulePackageProject();
       writeFourPhaseChange(project);
-      installWorkspaceTool(project.root);
       checkout = where === "this checkout" ? project.root : copyToAnotherFolder(project.root);
       written = filesOf(checkout);
       result = new ProcessAdapter().self(checkout, ["stage", "start", "check-order", "1"], environment);
@@ -118,9 +134,12 @@ export function createSteps() {
     printsModuleChecks(checks: string) {
       const printed = result.output.split("\n").filter((line) => line.startsWith("check after each task: "));
 
-      const expected = checks === "none" ? [] : checks.split(", ").map((scope) =>
-        'check after each task: pnpm exec vp run --filter "' + scope + '" check',
-      );
+      const expected = checks === "none" ? [] : checks.split(", ").map((check) => {
+        const [scope, product] = check.split(" --product ");
+        const workstream = builtNone ? "" : " --workstream app-domain";
+
+        return `check after each task: pnpm exec factory ${scope}${workstream}${product ? ` --product ${product}` : ""}`;
+      });
 
       expect(printed).toEqual(expected);
     },
@@ -152,6 +171,7 @@ export function createSteps() {
 
       const told = {
         waits: () => `refused: it waits for ${phasesNamed((given as { waitsFor: number[] }).waitsFor)}`,
+        "not certified": () => `refused: ${phasesNamed((given as { lacking: { number: number }[] }).lacking.map(({ number }) => number))} is not certified`,
         refused: () => `refused: ${(given as { reason: string }).reason}`,
         "nothing to build": () => "nothing to build",
       };

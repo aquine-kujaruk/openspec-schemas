@@ -3,15 +3,13 @@ import { validateSchema } from "../../../shared/domain/schemas/validation.schema
 import { PlanEntity } from "../entities/plan.entity.ts";
 import { StageEntity } from "../entities/stage.entity.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
+import type { ModuleFoldersParams } from "../schemas/stage.schema.ts";
 import { WorkOrderSchema, type WorkOrderParams } from "../schemas/work-order.schema.ts";
 import { deltaRequirementsOf, parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { DecisionValueObject } from "../value-objects/decision.value-object.ts";
 import { OperationValueObject } from "../value-objects/operation.value-object.ts";
 import { FeedbackValueObject } from "../value-objects/feedback.value-object.ts";
 import { DrawingRevisionValueObject } from "../value-objects/drawing-revision.value-object.ts";
-
-/** Where each product that has module packages keeps its modules. */
-type ModulePackages = { line: string; scope: string; modulesFolder: string }[];
 
 type ClosedWorkOrder = {
   readonly name: string;
@@ -86,21 +84,25 @@ export class WorkOrderAggregate {
     return stage;
   }
 
-  /** The modules a stage touches in each product that has module packages, by the scope of its packages. */
-  moduleChecksOf(stage: StageEntity, packages: ModulePackages): { scope: string; modules: string[] }[] {
+  /** The command that checks each module a stage touches, for each workstream it builds there. */
+  moduleChecksOf(stage: StageEntity, folders: ModuleFoldersParams): string[] {
     const built = stage.linesBuilt(this.lines);
 
-    return packages
-      .filter(({ line }) => !this.crosses || built.includes(line))
-      .map(({ line, scope, modulesFolder }) => ({ scope, modules: stage.modulesTouched(modulesFolder, this.drawings, this.crosses ? line : undefined) }));
+    return folders.filter(({ line }) => !this.crosses || built.includes(line)).flatMap(({ line, named, modulesFolder }) => {
+      const own = this.crosses ? line : undefined;
+      const workstreams = stage.workstreamsOf(own).map((workstream) => ` --workstream ${workstream}`);
+
+      return stage.modulesTouched(modulesFolder, this.drawings, own).flatMap((module) => (workstreams.length ? workstreams : [""]).map((workstream) =>
+        `pnpm exec factory module check ${module}${workstream}${named ? ` --product ${line}` : ""}`));
+    });
   }
 
   /** The drawings of the products a stage builds whose modules it touches. */
-  drawingsOf(stage: StageEntity, packages: ModulePackages): string[] {
+  drawingsOf(stage: StageEntity, folders: ModuleFoldersParams): string[] {
     const lines = this.crosses ? stage.linesBuilt(this.lines) : [undefined];
 
     return lines.flatMap((line) => {
-      const folder = packages.find((held) => !line || held.line === line)?.modulesFolder ?? "";
+      const folder = folders.find((held) => !line || held.line === line)?.modulesFolder ?? "";
       const touched = stage.modulesTouched(folder, this.drawings, line);
 
       return this.drawings.filter((path) => (!line || path.startsWith(`${line}/`)) && touched.includes(path.split("/").at(-2) ?? ""));

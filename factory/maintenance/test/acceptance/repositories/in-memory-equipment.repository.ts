@@ -15,7 +15,8 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
     missingRoots: [],
     declared: {},
     web: false,
-    modulePackages: false,
+    keptChecks: [],
+    shallow: false,
     node: "22.22.3",
     agents: [],
     retired: [],
@@ -103,6 +104,12 @@ export class InMemoryEquipmentRepository implements EquipmentRepositoryInterface
         for (const retired of reading.retired.filter(({ emptyGuards }) => emptyGuards === repair.file)) delete retired.emptyGuards;
 
         this.files.delete(repair.file);
+        break;
+      case RepairKind.KeptChecks:
+        reading.keptChecks = reading.keptChecks.filter(({ file }) => !repair.files.includes(file));
+        break;
+      case RepairKind.History:
+        reading.shallow = false;
         break;
     }
   }

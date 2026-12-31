@@ -307,6 +307,30 @@ describe("Rule: Every pending phase is built in one run, in order", () => {
     expect(implement).toContain("it starts the next phase with unchecked tasks, and you go on from step 3");
   });
 
+  it("checks what each task touched by its module and workstream, and leaves the close of a phase to the command", () => {
+    expect(implement).toContain("run `pnpm exec factory module check <module> --workstream <workstream>` for the module you touched");
+    expect(implement).toContain("close it with `pnpm exec factory stage certify <change> <phase>`");
+    expect(implement).toContain("Never write that commit, or its trailers, by hand.");
+    expect(implement).toContain("merge its branch with its commits intact, never squashed or rebased, and run `pnpm exec factory stage certify <change>`");
+    expect(read("schemas/shared/phases/verify/SKILL.md")).toContain("A closing commit is written by the command and never by hand");
+    expect(read("schemas/shared/phases/feedback/SKILL.md")).toContain("Reopening a phase removes no commit");
+    expect(read("schemas/shared/instructions/flow.md")).toContain("The branch of a change reaches `main` with its commits intact, by a merge commit, never squashed or rebased");
+  });
+
+  it.each([
+    ["app-domain", "schemas/shared/cores/clean-core/workstreams/app-domain"],
+    ["infrastructure", "schemas/shared/cores/clean-core/workstreams/infrastructure"],
+    ["adapters", "schemas/shared/cores/clean-core/workstreams/adapters"],
+    ["modules", "schemas/shared/cores/clean-core/workstreams/modules"],
+    ["backend-framework", "schemas/clean-backend/workstreams/backend-framework"],
+    ["react-framework", "schemas/clean-react/workstreams/react-framework"],
+  ])("the skill of `%s` names its own check, and no command of another tool", (workstream, folder) => {
+    const skill = read(`${folder}/SKILL.md`);
+
+    expect(skill).toContain(`pnpm exec factory module check <module> --workstream ${workstream}`);
+    expect([skill, implement].filter((text) => /\bvp run\b|Vite Plus/.test(text))).toEqual([]);
+  });
+
   it("a run on a change with `0` pending phase(s) leaves `0`", () => {
     expect(implement).toContain("When it prints that every task is done, follow the `verify` skill.");
   });

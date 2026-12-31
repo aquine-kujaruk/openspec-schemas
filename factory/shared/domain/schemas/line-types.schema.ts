@@ -76,11 +76,16 @@ export type Check = {
   config: (options: Options) => Record<string, unknown>;
 };
 
+/** The kinds of test a workstream proves itself with; `e2e` runs over the whole product. */
+export type TestKind = "acceptance" | "integration" | "unit" | "e2e";
+
 export type WorkstreamDeclaration = {
   examples?: string[];
   layers: (options: Options) => Layer[];
   checks?: Check[];
-  tests?: Array<"acceptance" | "integration" | "unit">;
+  tests?: TestKind[];
+  /** Its rules read every module, so they are proved once per product. */
+  acrossModules?: boolean;
 };
 
 export type Workstream = {
@@ -214,7 +219,6 @@ export type PackageManifest = {
     /** The type definitions the type check reads, with the version setup suggests. */
     types?: Record<string, string>;
     e2e?: { packages: Record<string, string>; node: string };
-    workspace?: { packages: Record<string, string>; node: string };
   };
 };
 

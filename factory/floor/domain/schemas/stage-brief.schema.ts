@@ -17,7 +17,7 @@ export const StageBriefSchema = z.object({
   /** The commands that check it after each task. */
   checks: z.array(z.string()),
   /** The command that closes it. */
-  closes: z.string().optional(),
+  closes: z.string(),
 });
 
 export type StageBriefParams = z.infer<typeof StageBriefSchema>;

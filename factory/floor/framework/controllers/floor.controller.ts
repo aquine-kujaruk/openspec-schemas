@@ -79,7 +79,7 @@ export class FloorController extends BaseController {
     if (phase !== undefined && !PHASE.test(phase)) return { failure: { kind: "invalid", message: NUMBERED } };
 
     const findings = await this.findings(name);
-    const preparation = findings.length ? { code: false, lines: [], modulePackages: [] } : { ...await this.preparation(root, name), ...this.sessionOwner() };
+    const preparation = findings.length ? { code: false, lines: [], modules: [] } : { ...await this.preparation(root, name), ...this.sessionOwner() };
 
     const start = new StartStageUseCase(
       new WorkOrderRepositoryImplementation(this.orders(root)), await this.plant<PlantStageStarts>("stageStarts")(root, { marked: true }),
@@ -98,7 +98,8 @@ export class FloorController extends BaseController {
           `in implementation: ${name}${products.length ? ` (product${products.length > 1 ? "s" : ""} ${products.join(", ")})` : ""} — ${data.phase}`,
           `read the phase with \`pnpm exec factory stage brief ${name} ${data.number}\`, or in ${CHANGES}/${name}/plan.md under "### ${data.phase}": each task sits after the text that says why`,
           ...data.tasks.map((task) => `- [ ] ${task}`),
-          ...StageBriefValueObject.commandsOf(data.moduleChecks).map((command) => `check after each task: ${command}`),
+          ...data.moduleChecks.map((command) => `check after each task: ${command}`),
+          `closes with: ${StageBriefValueObject.closingOf(name, data.number)}`,
           `may start now, each in a worktree of its own: ${data.mayStart.map((number) => `phase ${number}`).join(", ") || "no other phase"}`,
           ...this.markLines(data.marked),
         ],
@@ -111,6 +112,20 @@ export class FloorController extends BaseController {
 
     if (data.state === "waits") {
       return { data, failure: { kind: "broken", message: `phase ${data.number} of ${name} waits for ${data.waitsFor.map((number) => `phase ${number}`).join(", ")}: close them first` } };
+    }
+
+    if (data.state === "not certified") {
+      return {
+        data,
+        lines: [
+          `phase ${data.number} of ${name} waits for what is not certified:`,
+          ...data.lacking.flatMap(({ number, lacking }) => [
+            ...lacking.map((part) => `- phase ${number}: ${part}`),
+            `  prove it again with \`${StageBriefValueObject.closingOf(name, number)}\``,
+          ]),
+        ],
+        failure: { kind: "broken", message: "" },
+      };
     }
 
     if (data.state === "refused") return { data, failure: { kind: "broken", message: `${name}: ${data.reason}` } };
@@ -146,9 +161,9 @@ export class FloorController extends BaseController {
     const topology = await this.topology(root, name);
     const workstreams = Object.keys(topology).map((id) => WorkCenterValueObject.named(id).workstream);
     const skills = Object.fromEntries(workstreams.map((workstream) => [workstream, `${HarnessAdapter.paths.agents.claude.skills}/implement/references/workstreams/${workstream}/SKILL.md`]));
-    const { modulePackages } = await this.preparation(root, name);
+    const { modules } = await this.preparation(root, name);
     const brief = new BriefStageUseCase(new WorkOrderRepositoryImplementation(this.orders(root)));
-    const data = await brief.execute(name, Number(phase), { topology, skills, modulePackages });
+    const data = await brief.execute(name, Number(phase), { topology, skills, modules });
 
     return "refused" in data ? { failure: { kind: "invalid", message: data.refused } } : { data, lines: [request.args.includes("--json") ? JSON.stringify(data) : data.toMarkdown().trimEnd()] };
   }
@@ -199,22 +214,22 @@ export class FloorController extends BaseController {
 
   private static async preparation(root: string, name: string) {
     const item = this.orders(root).readChange(root, name);
-    if (!item?.schema) return { code: false, lines: [], modulePackages: [] };
+    if (!item?.schema) return { code: false, lines: [], modules: [] };
 
     const crosses = item.products.length > 1;
-    if (!crosses && !await this.builds(item.schema)) return { code: false, lines: item.products, modulePackages: [] };
+    if (!crosses && !await this.builds(item.schema)) return { code: false, lines: item.products, modules: [] };
 
     const products = this.plant<PlantProducts>("products");
     const named = await Promise.all((item.products.length ? item.products : [undefined]).map((line) => products.productOf(root, line)));
     // A change of several products may name one whose schema builds no code: there is nothing to prepare in it.
     const built = (await Promise.all(named.map(async (product) => !crosses || await this.builds(product.schema) ? [product] : []))).flat();
 
+    const several = (await products.projectProducts(root)).length > 1;
+
     return {
       code: built.length > 0,
       lines: item.products.length ? built.map(({ name }) => name) : [],
-      modulePackages: built.filter(({ config }) => config.modulePackages).map(({ name, config }) => ({
-        line: name, scope: name || runtime.packageScope(root), modulesFolder: config.modules,
-      })),
+      modules: built.map(({ name, config }) => ({ line: name, named: several, modulesFolder: config.modules })),
     };
   }
 

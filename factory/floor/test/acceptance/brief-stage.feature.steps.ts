@@ -32,7 +32,7 @@ export function createSteps() {
 
     brief = await new BriefStageUseCase(orders).execute(change, phase, {
       topology, skills: Object.fromEntries(["app-domain", "react-framework"].map((workstream) => [workstream, skillOf(workstream)])),
-      modulePackages: topology === BACKEND ? [] : ["api", "web"].map((line) => ({ line, scope: line, modulesFolder: `apps/${line}/src/*` })),
+      modules: topology === BACKEND ? [] : ["api", "web"].map((line) => ({ line, named: true, modulesFolder: `apps/${line}/src/*` })),
     });
   };
 
@@ -100,7 +100,7 @@ export function createSteps() {
         "the section of api/backend-framework it links": () => expect(reads).toEqual([{ phase: 1, title: "Phase 1: Part 1", heading: "The call", text: SEAM }]),
         "the delta spec web/orders/list-orders": () => expect(specs).toEqual([{ path: "specs/web/orders/list-orders/spec.md", text: deltaOf("web") }]),
         "the path of the skill of app-domain": () => expect(skill).toBe(skillOf("app-domain")),
-        "the check after each task and its closing command": () => expect([checks, closes]).toEqual([['pnpm exec vp run --filter "...@web/orders" check'], "pnpm run test:2"]),
+        "the check after each task and its closing command": () => expect([checks, closes]).toEqual([["pnpm exec factory module check orders --workstream app-domain --product web"], `pnpm exec factory stage certify ${CHANGE} 2`]),
         "the path of the spike its screen links": () => expect(files).toEqual([SPIKE]),
       };
 

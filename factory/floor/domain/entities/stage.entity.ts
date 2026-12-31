@@ -20,6 +20,13 @@ export class StageEntity {
     return named.length ? lines.filter((line) => named.includes(line)) : lines;
   }
 
+  /** The workstreams the phase builds, only those of `line` when it is given. */
+  workstreamsOf(line?: string): string[] {
+    const centers = this.operations.flatMap(({ workCenter }) => workCenter ? [WorkCenterValueObject.named(workCenter)] : []);
+
+    return [...new Set(centers.filter((center) => !line || center.line === line).map(({ workstream }) => workstream))];
+  }
+
   /** The modules of the phase's paths and of its specs: the ones it names or, when it names none, every one of the change; only those of `line` when it is given. */
   modulesTouched(modulesFolder: string, changeSpecs: string[], line?: string): string[] {
     const folder = modulesFolder.replace(/\/\*$/, "").replace(/\/$/, "");

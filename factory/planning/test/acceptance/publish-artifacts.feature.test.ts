@@ -719,7 +719,7 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
 
   describe('Rule: The issue of a phase says when the phase is closed', () => {
     // Line 220
-    test('publishing phase 1 with its tasks `all ticked` on an issue marked `building` leaves it marked `closed`', async () => {
+    test('publishing phase 1 with its tasks `all ticked` on an issue marked `building` leaves it marked `building`', async () => {
       const steps = createSteps()
 
       // Given a published change `add-orders` with two phases
@@ -730,8 +730,8 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.phaseOneTasksLeft('all ticked')
       // When the change `add-orders` is published
       await steps.publishChange('add-orders')
-      // Then the issue of phase 1 is left marked `closed`
-      await steps.phaseOneIssueLeft('closed')
+      // Then the issue of phase 1 is left marked `building`
+      await steps.phaseOneIssueLeft('building')
     })
 
     // Line 220
@@ -767,7 +767,23 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
     })
 
     // Line 220
-    test('publishing phase 1 with its tasks `all ticked` on an issue marked `nothing` leaves it marked `closed`', async () => {
+    test('publishing phase 1 with its tasks `all ticked` on an issue marked `closed` leaves it marked `closed`', async () => {
+      const steps = createSteps()
+
+      // Given a published change `add-orders` with two phases
+      await steps.publishedChange('add-orders')
+      // And the issue of phase 1 is marked `closed`
+      await steps.phaseOneIssueMarked('closed')
+      // And since then the tasks of phase 1 were left `all ticked` here
+      await steps.phaseOneTasksLeft('all ticked')
+      // When the change `add-orders` is published
+      await steps.publishChange('add-orders')
+      // Then the issue of phase 1 is left marked `closed`
+      await steps.phaseOneIssueLeft('closed')
+    })
+
+    // Line 220
+    test('publishing phase 1 with its tasks `all ticked` on an issue marked `nothing` leaves it marked `nothing`', async () => {
       const steps = createSteps()
 
       // Given a published change `add-orders` with two phases
@@ -778,8 +794,8 @@ describe('Feature: factory/planning/publish-artifacts Specification', () => {
       await steps.phaseOneTasksLeft('all ticked')
       // When the change `add-orders` is published
       await steps.publishChange('add-orders')
-      // Then the issue of phase 1 is left marked `closed`
-      await steps.phaseOneIssueLeft('closed')
+      // Then the issue of phase 1 is left marked `nothing`
+      await steps.phaseOneIssueLeft('nothing')
     })
   })
 })

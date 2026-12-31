@@ -1,25 +1,39 @@
-import type { GaugeRunRepositoryInterface } from "../repository-interfaces/gauge-run.repository-interface.ts";
-import type { InspectionRepositoryInterface } from "../repository-interfaces/inspection.repository-interface.ts";
+import type { ZoneCertificateEntity } from "../../domain/entities/zone-certificate.entity.ts";
+import type { ZoneReadingParams } from "../../domain/schemas/certificate.schema.ts";
+import { LineCertificationService } from "../../domain/services/line-certification.service.ts";
+import type { CertificateRepositoryInterface } from "../repository-interfaces/certificate.repository-interface.ts";
+import type { ReviewCertificatesUseCase } from "./review-certificates.use-case.ts";
+
+type ModuleCheck = { exitStatus: 0 | 1 | 2; modules: string[]; workstreams: string[]; zones: ZoneReadingParams[] };
 
 export class CheckModuleUseCase {
-  private readonly inspection: InspectionRepositoryInterface;
-  private readonly gauges: GaugeRunRepositoryInterface;
+  private readonly records: CertificateRepositoryInterface;
+  private readonly review: ReviewCertificatesUseCase;
 
-  constructor(repository: InspectionRepositoryInterface, gauges: GaugeRunRepositoryInterface) {
-    this.inspection = repository;
-    this.gauges = gauges;
+  constructor(records: CertificateRepositoryInterface, review: ReviewCertificatesUseCase) {
+    this.records = records;
+    this.review = review;
   }
 
-  async execute(module: string, modules: string[], args: string[]): Promise<{ exitStatus: 0 | 1 | 2; modules: string[] }> {
-    if (!modules.includes(module)) return { exitStatus: 2, modules };
-    const scope = ["--module", module];
-    const inspected = await this.inspection.inspectLine("", [...scope, ...args]);
-    let failed = inspected.exitStatus !== 0;
+  async execute(module: string, modules: string[], { product, workstream }: { product?: string; workstream?: string }): Promise<ModuleCheck> {
+    if (!modules.includes(module)) return { exitStatus: 2, modules, workstreams: [], zones: [] };
 
-    for (const kind of ["unit", "integration", "acceptance"]) {
-      if (await this.gauges.runGauges([kind, ...scope])) failed = true;
+    const listed = await this.records.zonesOf([product]);
+    const workstreams = LineCertificationService.workstreamsOf(listed);
+    const zones = LineCertificationService.zonesIn(module, listed, workstream);
+    if (!zones.length) return { exitStatus: 2, modules, workstreams, zones: [] };
+
+    const certificates: ZoneCertificateEntity[] = [];
+
+    for (const zone of zones) {
+      const kept = await this.review.readCertificate(zone);
+      const checked = kept.isCurrent ? kept : kept.after(await this.records.runZone(zone));
+      if (checked.run && checked.isCurrent) await this.records.rememberRun(zone, checked.passed);
+      certificates.push(checked);
     }
 
-    return { exitStatus: failed ? 1 : 0, modules };
+    const { zones: read, certified } = LineCertificationService.answer(certificates);
+
+    return { exitStatus: certified ? 0 : 1, modules, workstreams, zones: read };
   }
 }

@@ -1,21 +1,15 @@
 import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
-import type { WorkCenterParams } from "../../../shared/domain/schemas/work-center.schema.ts";
-import type { FinalInspectionParams, GaugeReportParams, LineRunParams, ResourceRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
-import type { E2eResultParams } from "../../domain/schemas/quality-certificate.schema.ts";
+import type { StageCertificationParams } from "../../domain/schemas/certificate.schema.ts";
+import type { FinalInspectionParams, GaugeReportParams, LineRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 
 export interface FinalInspectionRepositoryInterface {
   loadInspection(name: string): Promise<FinalInspectionParams>;
+  /** Runs the suites that belong to no module. */
   runGauges(files: string[]): Promise<GaugeReportParams>;
-  runCheck(center: WorkCenterParams): Promise<ResourceRunParams>;
-  /** Runs a kind of test in the product the work center belongs to. */
-  runTests(kind: "unit" | "integration", center: WorkCenterParams): Promise<ResourceRunParams>;
+  /** Certifies the whole change: what a commit attests runs nothing, and the rest runs once. */
+  certifyChange(name: string): Promise<StageCertificationParams>;
   /** Whether the generated tests of each product of the change are fresh. */
   checkFreshness(): Promise<LineRunParams[]>;
-  /** The checks of each product of the change as a whole. */
-  runWholeCheck(): Promise<LineRunParams[]>;
-  /** The checks of the modules of each given product, each repeated only when a file it used changed. */
-  runModuleChecks(products: string[]): Promise<LineRunParams[]>;
-  runEndToEnd(): Promise<E2eResultParams[]>;
   /** The workstream that owns a file the output of `line` names. */
   findWorkstream(file: string, line?: string): Promise<string | undefined>;
   runAudit(): Promise<string[]>;

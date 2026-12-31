@@ -11,6 +11,8 @@ export const RepairKind = {
   Target: "target",
   Section: "section",
   EmptyGuards: "empty-guards",
+  KeptChecks: "kept-checks",
+  History: "history",
 } as const;
 
 const RepairKindSchema = z.enum(RepairKind);
@@ -25,6 +27,8 @@ const EquipmentRepairSchema = z.discriminatedUnion("kind", [
   z.object({ kind: RepairKindSchema.extract(["Target"]), file: z.string(), agent: z.string() }),
   z.object({ kind: RepairKindSchema.extract(["Section"]), file: z.string(), before: z.string() }),
   z.object({ kind: RepairKindSchema.extract(["EmptyGuards"]), file: z.string() }),
+  z.object({ kind: RepairKindSchema.extract(["KeptChecks"]), files: z.array(z.string()) }),
+  z.object({ kind: RepairKindSchema.extract(["History"]) }),
 ]);
 
 export type EquipmentRepairParams = z.infer<typeof EquipmentRepairSchema>;
@@ -66,7 +70,10 @@ const EquipmentReadingSchema = z.object({
   missingRoots: z.array(z.string()),
   declared: z.record(z.string(), z.string()),
   web: z.boolean(),
-  modulePackages: z.boolean(),
+  // The kept check an earlier release wrote in each module; `generated` while nobody edited it.
+  keptChecks: z.array(z.object({ file: z.string(), generated: z.boolean() })),
+  // The clone lacks commits of its history.
+  shallow: z.boolean(),
   node: z.string(),
   agents: z.array(AgentReadingSchema),
   retired: z.array(RetiredAgentReadingSchema),

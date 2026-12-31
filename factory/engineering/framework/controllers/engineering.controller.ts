@@ -1,3 +1,5 @@
+import { join } from "node:path";
+import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
 import { validatorModuleResponseSchema } from "../../infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
@@ -14,6 +16,7 @@ import { PlantRepositoryImplementation } from "../../infrastructure/repository-i
 import { ProcessRepositoryImplementation } from "../../infrastructure/repository-implementations/process.repository-implementation.ts";
 
 const runtime = new ProcessAdapter();
+const fileSystem = new FileSystemAdapter();
 
 export class EngineeringController extends BaseController {
   static async schemas(request: CliRequest): Promise<ControllerResult> {
@@ -46,10 +49,12 @@ export class EngineeringController extends BaseController {
   static async prepare(request: CliRequest): Promise<ControllerResult<string[]>> {
     if (request.args.includes("--check")) return this.checkPackages(request);
 
-    const { repository, line } = await this.prepareLine(request.workingDirectory);
+    const { workingDirectory: root } = request;
+    const { repository, line } = await this.prepareLine(root);
     const files = await new PrepareLineUseCase(repository).execute(line);
+    const told = (file: string) => `${fileSystem.existsSync(join(root, file)) ? "created" : "removed"} ${file}`;
 
-    return { data: files, lines: files.length ? files.map((file) => "created " + file) : ["nothing to prepare"] };
+    return { data: files, lines: files.length ? files.map(told) : ["nothing to prepare"] };
   }
 
   static async checkPackages(request: CliRequest): Promise<ControllerResult<string[]>> {

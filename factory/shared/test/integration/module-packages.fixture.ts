@@ -1,5 +1,4 @@
-import { spawnSync } from "node:child_process";
-import { appendFileSync, chmodSync, cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished } from "vitest";
@@ -59,48 +58,19 @@ export function addTwoModules({ modulePath, write }: Pick<ReturnType<typeof pack
   }
 }
 
-/** Installs the workspace tool and the command in a project, so the generated checks of its modules run for real. */
-export function installWorkspaceTool(root: string) {
-  mkdirSync(join(root, "node_modules/.bin"), { recursive: true });
-  for (const name of ["vite-plus", "zod"]) symlinkSync(join(PACKAGE_ROOT, "node_modules", name), join(root, "node_modules", name), "dir");
-  symlinkSync(join(PACKAGE_ROOT, "node_modules/vite-plus/bin/vp"), join(root, "node_modules/.bin/vp"));
-  const command = join(root, "node_modules/.bin/factory");
-  writeFileSync(command, `#!/bin/sh\nexec "${process.execPath}" "${join(PACKAGE_ROOT, "factory/main.ts")}" "$@"\n`);
-  chmodSync(command, 0o755);
-}
-
-/** The same project in another folder, as a fresh installation leaves it there: with launchers that name the new folder. Copied before any check runs, it holds nothing a tool wrote. */
+/** The same project in another folder, as another checkout holds it. */
 export function copyToAnotherFolder(root: string): string {
   const copy = mkdtempSync(join(tmpdir(), "factory-module-packages-"));
   onTestFinished(() => rmSync(copy, { force: true, recursive: true }));
   cpSync(root, copy, { recursive: true, verbatimSymlinks: true });
-  rmSync(join(copy, "node_modules/.cache"), { force: true, recursive: true });
-  appendFileSync(join(copy, "node_modules/.bin/factory"), `# cmd-shim-target=${copy}\n`);
 
   return copy;
 }
 
-/** Takes to another folder the results Vite Plus keeps, and nothing else. */
-export function takeKeptChecks(origin: string, folder: string) {
-  const kept = "node_modules/.vite/task-cache";
-  cpSync(join(origin, kept), join(folder, kept), { recursive: true });
-}
-
-/** Runs the generated check of a module, and says of each of its steps whether it was kept or repeated. */
-export function runModuleCheck(root: string, module: string) {
-  const ran = spawnSync(join(root, "node_modules/.bin/vp"), ["run", "-v", "--fail-if-no-match", "--filter", `@api/${module}`, "check"], {
-    cwd: root, encoding: "utf8", env: { ...process.env, CLAUDE_PROJECT_DIR: root, NO_COLOR: "1", FORCE_COLOR: "0" },
-  });
-
-  const steps = [...ran.stdout.matchAll(/^ +\[\d+\] .*\$ factory (line check|gauge run \w+) .*\n +→ Cache (hit|miss)/gm)]
-    .map(([, step, cache]) => ({ step: step!, outcome: cache === "hit" ? "kept" : "repeated" }));
-
-  return { status: ran.status, output: `${ran.stdout}${ran.stderr}`, steps };
-}
-
-export function modulePackageProject(enabled = true) {
+/** `whenDone` takes what removes it: the end of the test, unless several tests share it. */
+export function modulePackageProject(enabled = true, whenDone: (remove: () => void) => void = onTestFinished) {
   const project = packageProject(enabled);
-  onTestFinished(() => rmSync(project.root, { force: true, recursive: true }));
+  whenDone(() => rmSync(project.root, { force: true, recursive: true }));
 
   return project;
 }
@@ -118,12 +88,13 @@ function packageProject(enabled: boolean) {
   write("package.json", JSON.stringify({ name: "example", private: true, type: "module" }));
   write("factory.config.ts", 'export default { products: { api: { root: "apps/api", schema: "clean-backend", transports: ["cli"], modulePackages: ' + enabled + ' } } };');
   mkdirSync(join(root, "node_modules"));
-  symlinkSync(join(PACKAGE_ROOT, "node_modules/vitest"), join(root, "node_modules/vitest"), "dir");
+  for (const name of ["vitest", "zod"]) symlinkSync(join(PACKAGE_ROOT, "node_modules", name), join(root, "node_modules", name), "dir");
 
   return {
     root, modulePath, write,
     add(name: string) { mkdirSync(join(root, modulePath, name), { recursive: true }); },
     cli(...args: string[]) { return new ProcessAdapter().self(root, [...args, "--product", "api"]); },
+    cliWithoutProduct(...args: string[]) { return new ProcessAdapter().self(root, args); },
     cliWithEnvironment(env: NodeJS.ProcessEnv, ...args: string[]) { return new ProcessAdapter().self(root, [...args, "--product", "api"], env); },
   };
 }

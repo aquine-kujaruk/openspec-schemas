@@ -1,7 +1,8 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 import { QualityException } from "../exceptions/quality.exceptions.ts";
-import { BuildingStageSchema, type BuildingStageParams, type StageAwaitingParams, type StageRecordParams, type StageTests, type StageWorkstream } from "../schemas/stage-hold.schema.ts";
+import type { StageCertificationParams } from "../schemas/certificate.schema.ts";
+import { BuildingStageSchema, type BuildingStageParams, type StageAwaitingParams, type StageRecordParams } from "../schemas/stage-hold.schema.ts";
+import { ClosingCommitValueObject } from "../value-objects/closing-commit.value-object.ts";
 
 const ATTEMPTS = 3;
 
@@ -41,30 +42,26 @@ export class BuildingStageEntity {
     return this.startedPhase ?? this.nextPhase;
   }
 
-  /** The workstreams to check and the kinds of test to run, each kind once per product, by one of its workstreams. */
-  inspectionOf(phase: Phase, listed: StageWorkstream[]): { checks: string[]; tests: StageTests[] } {
-    const workstreams = new Map(listed.map((item) => [item.id, item]));
+  /** The same stage once its phase was certified: a phase that closed opens the ones that waited for it. */
+  after({ mayStart }: StageCertificationParams): BuildingStageEntity {
+    return new BuildingStageEntity({ ...this, route: { mayStart } });
+  }
 
-    const upstream = (id: string, seen = new Set<string>()): Set<string> => {
-      for (const dependency of workstreams.get(id)?.upstream ?? [])
-        if (!seen.has(dependency)) upstream(dependency, seen.add(dependency));
+  /** What holds the agent of a phase it certified: each zone that fails, the commit that was refused and, for each phase it waits for, what that one lacks with the command that proves it. */
+  findingsOf(number: number, { phases, refused }: StageCertificationParams): string[] {
+    const phase = phases.find((certified) => certified.number === number);
+    const demands = phase?.demands ?? [];
 
-      return seen;
-    };
+    return [
+      ...(phase?.zones ?? []).filter(({ state }) => state === "failed")
+        .map(({ subject, findings }) => `the check of ${ClosingCommitValueObject.nameOf(subject)} fails:\n${findings.join("\n")}`),
+      ...refused.map((reason) => `the closing commit of phase ${number} was not written: ${reason}`),
+      ...[...new Set(demands.map((demand) => demand.phase))].map((awaited) => {
+        const lacking = demands.filter((demand) => demand.phase === awaited).map(({ subject, state }) => `${ClosingCommitValueObject.nameOf(subject)} is ${state}`);
 
-    const named = [...new Set(phase.tasks.flatMap(({ workstream }) => workstream ? [workstream] : []))]
-      .filter((id) => workstreams.has(id));
-
-    const covered = new Set(named.flatMap((id) => [...upstream(id)]));
-    const tests = new Map<string, StageTests>();
-
-    for (const workstream of new Set([...named, ...covered]))
-      for (const kind of workstreams.get(workstream)?.tests ?? []) {
-        const key = `${WorkCenterValueObject.named(workstream).line ?? ""}:${kind}`;
-        if (!tests.has(key)) tests.set(key, { workstream, kind });
-      }
-
-    return { checks: named.filter((id) => !covered.has(id)), tests: [...tests.values()] };
+        return `phase ${number} waits for phase ${awaited}, which is not certified (${lacking.join(", ")}): certify it with pnpm exec factory stage certify ${this.name} ${awaited}`;
+      }),
+    ];
   }
 
   get firstPendingTask(): string | undefined {
@@ -129,6 +126,8 @@ export class BuildingStageEntity {
     if (!next) return `${this.name}: verify the change with factory work-order inspect ${this.name}`;
 
     const task = next.tasks.find(({ done }) => !done)?.text;
+    // Its tasks were ticked before a commit closed each phase: nothing is left to build in it.
+    if (!next.tasks.some(({ done }) => !done)) return `${this.name}: close ${next.title} with pnpm exec factory stage certify ${this.name} ${next.number}`;
 
     const step = next.number === this.started ? `continue ${next.title}` : `start ${next.title} with factory stage start ${this.name} ${next.number}`;
 

@@ -66,6 +66,12 @@ export class PlantAdapter implements PlantAdapterInterface {
 
     for (const [file, content] of stale) {
       const path = join(root, file);
+
+      if (content === undefined) {
+        fileSystem.rmSync(path);
+        continue;
+      }
+
       fileSystem.mkdirSync(dirname(path), { recursive: true });
       fileSystem.writeFileSync(path, content);
     }
@@ -77,14 +83,14 @@ export class PlantAdapter implements PlantAdapterInterface {
     return [...this.moduleFiles(root, product, roots).keys()];
   }
 
-  private moduleFiles(root: string, product: string, roots: PackageRootsResponse): Map<string, string> {
-    const files = new Map<string, string>();
+  /** What each file of the module packages should hold; nothing for the kept check an earlier release generated, which goes. */
+  private moduleFiles(root: string, product: string, roots: PackageRootsResponse): Map<string, string | undefined> {
+    const files = new Map<string, string | undefined>();
     if (!roots.modulePackages) return files;
     const modulesRoot = roots.modules.replace(/\/\*$/, "");
     const scope = product || new ProcessAdapter().packageScope(root);
     const modules = this.modulesOf(root, product, roots);
     const known = new Set(modules);
-    const workingTree = new ProcessAdapter().isFactoryRepository(root);
 
     for (const module of modules) {
       const folder = posix.join(modulesRoot, module);
@@ -92,14 +98,13 @@ export class PlantAdapter implements PlantAdapterInterface {
       const generated = ModulePackageValueObject.of({
         scope,
         module,
-        product: product || undefined,
-        toProjectRoot: posix.relative(folder, ".") || ".",
         imports: this.importsOf(root, modulesRoot, module, known),
-        workingTree,
       });
 
       files.set(posix.join(folder, "package.json"), generated.manifest);
-      files.set(posix.join(folder, "vite.config.ts"), generated.viteConfig);
+
+      const kept = posix.join(folder, "vite.config.ts");
+      if (fileSystem.existsSync(join(root, kept)) && ModulePackageValueObject.isKeptCheck(fileSystem.readFileSync(join(root, kept), "utf8"))) files.set(kept, undefined);
     }
 
     const workspace = "pnpm-workspace.yaml";
@@ -124,7 +129,7 @@ export class PlantAdapter implements PlantAdapterInterface {
     return new Map([...files].filter(([file, text]) => {
       const path = join(root, file);
 
-      return !fileSystem.existsSync(path) || fileSystem.readFileSync(path, "utf8") !== text;
+      return text === undefined || !fileSystem.existsSync(path) || fileSystem.readFileSync(path, "utf8") !== text;
     }));
   }
 

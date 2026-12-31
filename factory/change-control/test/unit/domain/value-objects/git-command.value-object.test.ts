@@ -45,6 +45,22 @@ describe("GitCommandValueObject", () => {
     expect(read.unreadable).toBeUndefined();
   });
 
+  it.each([
+    ['git commit -m "feat: orders" --trailer "Factory-Attests: api app-domain billing rules=3"', ["trailer"]],
+    ['git commit -m "feat: orders" --trailer="Factory-Stage=add-orders 2"', ["trailer"]],
+    ["git commit -F - <<'EOF'\nfeat: orders\n\nFactory-Tree: 9c1f\nEOF", ["trailer"]],
+    ['git commit -m "$(cat <<\'EOF\'\nfeat: orders\n\nFactory-Tree: 9c1f\nEOF\n)"', ["trailer"]],
+    ["git commit -am 'x\n\nFactory-Node: 22'", ["trailer"]],
+    ["git commit --no-verify -m x", ["hooks"]],
+    ["git commit -anm x", ["hooks"]],
+    ["git commit -m -n", []],
+    ["git commit -m 'docs: what Factory-Stage means'", []],
+    ["git push --no-verify", []],
+    ["git log --grep Factory-Stage:", []],
+  ])("finds what an agent may not write in %s", (command, breaches) => {
+    expect(GitCommandValueObject.of(command).breaches).toEqual(breaches);
+  });
+
   it("skips leading assignments and reads the directory of git -C", () => {
     const read = GitCommandValueObject.of("FOO=1 git -C apps/web push");
 

@@ -2,6 +2,46 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Workstreams close with a commit
+
+A phase closes with a commit that the factory writes once its checks pass. The commit says, in its message, what passed and on which tree, and that is all the memory there is: nothing is written in a file of the project. Before it runs a check, the factory asks git whether anything that decides its result changed since the last commit that attests it, and runs it only when something did. Verification reads those same commits.
+
+| Command | What it does |
+| --- | --- |
+| `factory stage certify <change> [<phase>] [--check] [--json]` | runs what no commit attests yet of a phase, or of every finished phase, and closes each with a commit. The completion gate runs it when a turn ends |
+| `factory line certify [--check] [--prove] [--json]` | the same over a whole product, with no change. `--check` runs nothing and exits 1 when something is not proved; `--prove` runs everything and names what a commit attests and does not pass |
+| `factory module check <module> [--workstream <id>]` | checks one module while you work. The checkout remembers what passes and no commit is written |
+
+The commit carries these trailers. The commit guard refuses an agent that writes them by hand, or that commits with `--no-verify`.
+
+| Trailer | What it says |
+| --- | --- |
+| `Factory-Stage` | the change and the phase it closes |
+| `Factory-Attests` | one line for each part that passed: the product, the workstream, the module and how many rules and tests |
+| `Factory-Rules`, `Factory-Node` | the release of the rules and the major version of Node it ran with |
+| `Factory-Tree` | the tree it was proved on. A commit whose tree is another attests nothing |
+
+What was proved goes stale only through what decides it:
+
+| What changed | What runs again |
+| --- | --- |
+| a file of a workstream in a module | that workstream in that module, whatever imports the file, and what is proved over the whole product |
+| a document, the changes or the skills of the agents | nothing |
+| the lockfile, `factory.config.ts`, a `tsconfig.json`, the major version of Node or the release of the factory | everything, once |
+| the branch is squashed or rebased | everything, once: the commits that attested are gone |
+
+This breaks a project in three ways. The modules no longer hold a `vite.config.ts`, `vite-plus` is no longer asked for, and the end-to-end tests of a framework are part of what its phase closes with, so they run at that close. Do this once:
+
+1. Run `pnpm exec factory equipment inspect --fix`. It removes the `vite.config.ts` an earlier release generated in each module and leaves the ones you wrote. In a shallow clone it also fetches the history, which holds the proofs; a workflow does the same with `fetch-depth: 0`.
+2. Remove `vite-plus` from the root `package.json` if nothing else of the project uses it, and delete `node_modules/.vite/task-cache`.
+3. In the scripts of the project and in its CI, replace `vp run -r check` by `pnpm exec factory line certify`, with `--product <name>` for each product when there are several.
+4. Commit, and run `pnpm exec factory line certify`. The first run checks everything and leaves one commit with no file. Run it again and it runs nothing.
+5. From then on merge the branch of a change with a merge commit, never squashed or rebased.
+
+A change that was being built when you updated has phases with every task ticked and no closing commit, and the phases that wait for them do not start. Run `pnpm exec factory stage certify <change>` on its branch: it proves each finished phase in order and closes it with its commit. In GitHub, the issue of a phase is marked `closed` by that commit and no longer by a publication.
+
+A schema of your own says in `workstreams.<id>.tests` which kinds prove a workstream, now also `"e2e"`, and in `acrossModules: true` that the rules of a workstream read every module, so they are proved once for the product.
+
 ## Phases wait as data
 
 Which phase waits for which is now worked out by the command. The framework of a product waits for its core, and the last phase waits for every other. A wait the schema cannot know is a line under the heading of the phase. Three commands read it:
@@ -24,7 +64,7 @@ In each open change:
 6. In a project that keeps its changes in GitHub, run `pnpm exec factory artifact publish <change>` once from the checkout that holds the change. From then on each phase is published by itself, so two checkouts may publish two phases of one change.
 7. Start again the phase that was being built, by its number: `pnpm exec factory stage start <change> <phase>`.
 
-In GitHub, the issue of a phase carries the label `building` while a checkout builds it and `closed` once all its tasks are ticked and published. Whoever looks from outside, such as another session or a board, can read them there. When GitHub does not answer, the route says `marks of the issues: unreachable` and goes on with what the checkout knows.
+In GitHub, the issue of a phase carries the label `building` while a checkout builds it and `closed` once it is closed. Whoever looks from outside, such as another session or a board, can read them there. When GitHub does not answer, the route says `marks of the issues: unreachable` and goes on with what the checkout knows.
 
 ## Interaction state lives in a reducer
 

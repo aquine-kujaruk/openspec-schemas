@@ -5,7 +5,7 @@ import { createSteps } from './start-stage.feature.steps.js'
 describe('Feature: factory/floor/start-stage Specification', () => {
   describe('Rule: A stage names the module packages it touches and how to check them', () => {
     // Line 11
-    test('a phase proving `billing/pay-invoice` with a task on `apps/api/src/billing/domain/entities/invoice.entity.ts` prints `...@api/billing`', async () => {
+    test('a phase proving `billing/pay-invoice` with a task on `apps/api/src/billing/domain/entities/invoice.entity.ts` prints `module check billing`', async () => {
       const steps = createSteps()
 
       // Given a ready change of a product whose module packages setting is `on`
@@ -14,12 +14,12 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.phaseProvesWithTask('billing/pay-invoice', 'apps/api/src/billing/domain/entities/invoice.entity.ts')
       // When the stage is started
       await steps.stageStarted()
-      // Then it prints the module checks `...@api/billing`
-      await steps.printsModuleChecks('...@api/billing')
+      // Then it prints the module checks `module check billing`
+      await steps.printsModuleChecks('module check billing')
     })
 
     // Line 11
-    test('a phase proving `billing/pay-invoice` with a task on `apps/api/src/shared/domain/exceptions/api.exceptions.ts` prints `...@api/billing, ...@api/shared`', async () => {
+    test('a phase proving `billing/pay-invoice` with a task on `apps/api/src/shared/domain/exceptions/api.exceptions.ts` prints `module check billing, module check shared`', async () => {
       const steps = createSteps()
 
       // Given a ready change of a product whose module packages setting is `on`
@@ -28,12 +28,12 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.phaseProvesWithTask('billing/pay-invoice', 'apps/api/src/shared/domain/exceptions/api.exceptions.ts')
       // When the stage is started
       await steps.stageStarted()
-      // Then it prints the module checks `...@api/billing, ...@api/shared`
-      await steps.printsModuleChecks('...@api/billing, ...@api/shared')
+      // Then it prints the module checks `module check billing, module check shared`
+      await steps.printsModuleChecks('module check billing, module check shared')
     })
 
     // Line 11
-    test('a phase proving `billing/pay-invoice` with a task on `src/billing/domain/entities/invoice.entity.ts` prints `none`', async () => {
+    test('a phase proving `billing/pay-invoice` with a task on `src/billing/domain/entities/invoice.entity.ts` prints `module check billing`', async () => {
       const steps = createSteps()
 
       // Given a ready change of a product whose module packages setting is `off`
@@ -42,12 +42,12 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.phaseProvesWithTask('billing/pay-invoice', 'src/billing/domain/entities/invoice.entity.ts')
       // When the stage is started
       await steps.stageStarted()
-      // Then it prints the module checks `none`
-      await steps.printsModuleChecks('none')
+      // Then it prints the module checks `module check billing`
+      await steps.printsModuleChecks('module check billing')
     })
 
     // Line 23
-    test('a phase that names no spec, of a change with the spec `billing/pay-invoice` and a task on `apps/api/src/shared/domain/exceptions/api.exceptions.ts`, prints `...@api/billing, ...@api/shared`', async () => {
+    test('a phase that names no spec, of a change with the spec `billing/pay-invoice` and a task on `apps/api/src/shared/domain/exceptions/api.exceptions.ts`, prints `module check billing, module check shared`', async () => {
       const steps = createSteps()
 
       // Given a ready change of a product whose module packages setting is `on`
@@ -56,8 +56,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.phaseWithoutProvesWithTask('billing/pay-invoice', 'apps/api/src/shared/domain/exceptions/api.exceptions.ts')
       // When the stage is started
       await steps.stageStarted()
-      // Then it prints the module checks `...@api/billing, ...@api/shared`
-      await steps.printsModuleChecks('...@api/billing, ...@api/shared')
+      // Then it prints the module checks `module check billing, module check shared`
+      await steps.printsModuleChecks('module check billing, module check shared')
     })
   })
 
@@ -93,7 +93,7 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
   describe('Rule: A stage of a change of several products prepares each one', () => {
     // Line 56
-    test('a phase that builds `api/app-domain` in a change of `api, web` prints `...@api/billing`', async () => {
+    test('a phase that builds `api/app-domain` in a change of `api, web` prints `module check billing --product api`', async () => {
       const steps = createSteps()
 
       // Given a ready change of the products `api, web`, each with a delta spec of its module `billing`
@@ -104,14 +104,14 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.stageStarted()
       // Then it prints the products `api, web`
       await steps.printsProducts('api, web')
-      // And it prints the module checks `...@api/billing`
-      await steps.printsModuleChecks('...@api/billing')
+      // And it prints the module checks `module check billing --product api`
+      await steps.printsModuleChecks('module check billing --product api')
       // And each product of `api, web` holds the generated tests of its own spec
       await steps.productsHoldTests('api, web')
     })
 
     // Line 56
-    test('a phase that builds `web/app-domain` in a change of `api, web` prints `...@web/billing`', async () => {
+    test('a phase that builds `web/app-domain` in a change of `api, web` prints `module check billing --product web`', async () => {
       const steps = createSteps()
 
       // Given a ready change of the products `api, web`, each with a delta spec of its module `billing`
@@ -122,14 +122,14 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.stageStarted()
       // Then it prints the products `api, web`
       await steps.printsProducts('api, web')
-      // And it prints the module checks `...@web/billing`
-      await steps.printsModuleChecks('...@web/billing')
+      // And it prints the module checks `module check billing --product web`
+      await steps.printsModuleChecks('module check billing --product web')
       // And each product of `api, web` holds the generated tests of its own spec
       await steps.productsHoldTests('api, web')
     })
 
     // Line 56
-    test('a phase that builds `none` in a change of `api, web` prints `...@api/billing, ...@web/billing`', async () => {
+    test('a phase that builds `none` in a change of `api, web` prints `module check billing --product api, module check billing --product web`', async () => {
       const steps = createSteps()
 
       // Given a ready change of the products `api, web`, each with a delta spec of its module `billing`
@@ -140,8 +140,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.stageStarted()
       // Then it prints the products `api, web`
       await steps.printsProducts('api, web')
-      // And it prints the module checks `...@api/billing, ...@web/billing`
-      await steps.printsModuleChecks('...@api/billing, ...@web/billing')
+      // And it prints the module checks `module check billing --product api, module check billing --product web`
+      await steps.printsModuleChecks('module check billing --product api, module check billing --product web')
       // And each product of `api, web` holds the generated tests of its own spec
       await steps.productsHoldTests('api, web')
     })
@@ -154,8 +154,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And every task of the phases `none` is ticked
-      await steps.numberedPhasesTicked('none')
+      // And the phases `none` are closed
+      await steps.numberedPhasesClosed('none')
       // When the stage `1` is started
       await steps.namedStageStarted('1')
       // Then the start gives `phase 1 started`
@@ -168,8 +168,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And every task of the phases `none` is ticked
-      await steps.numberedPhasesTicked('none')
+      // And the phases `none` are closed
+      await steps.numberedPhasesClosed('none')
       // When the stage `2` is started
       await steps.namedStageStarted('2')
       // Then the start gives `phase 2 started`
@@ -182,8 +182,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And every task of the phases `none` is ticked
-      await steps.numberedPhasesTicked('none')
+      // And the phases `none` are closed
+      await steps.numberedPhasesClosed('none')
       // When the stage `3` is started
       await steps.namedStageStarted('3')
       // Then the start gives `refused: it waits for phases 1 and 2`
@@ -196,8 +196,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And every task of the phases `1` is ticked
-      await steps.numberedPhasesTicked('1')
+      // And the phases `1` are closed
+      await steps.numberedPhasesClosed('1')
       // When the stage `3` is started
       await steps.namedStageStarted('3')
       // Then the start gives `refused: it waits for phase 2`
@@ -210,8 +210,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And every task of the phases `1, 2` is ticked
-      await steps.numberedPhasesTicked('1, 2')
+      // And the phases `1, 2` are closed
+      await steps.numberedPhasesClosed('1, 2')
       // When the stage `3` is started
       await steps.namedStageStarted('3')
       // Then the start gives `phase 3 started`
@@ -224,8 +224,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And every task of the phases `1, 2` is ticked
-      await steps.numberedPhasesTicked('1, 2')
+      // And the phases `1, 2` are closed
+      await steps.numberedPhasesClosed('1, 2')
       // When the stage `4` is started
       await steps.namedStageStarted('4')
       // Then the start gives `refused: it waits for phase 3`
@@ -238,8 +238,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And every task of the phases `1, 2` is ticked
-      await steps.numberedPhasesTicked('1, 2')
+      // And the phases `1, 2` are closed
+      await steps.numberedPhasesClosed('1, 2')
       // When the stage `1` is started
       await steps.namedStageStarted('1')
       // Then the start gives `refused: phase 1 is closed`
@@ -252,8 +252,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And every task of the phases `none` is ticked
-      await steps.numberedPhasesTicked('none')
+      // And the phases `none` are closed
+      await steps.numberedPhasesClosed('none')
       // When the stage `7` is started
       await steps.namedStageStarted('7')
       // Then the start gives `refused: the plan has no phase 7`
@@ -266,8 +266,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And every task of the phases `none` is ticked
-      await steps.numberedPhasesTicked('none')
+      // And the phases `none` are closed
+      await steps.numberedPhasesClosed('none')
       // When the stage `no phase` is started
       await steps.namedStageStarted('no phase')
       // Then the start gives `phase 1 started`
@@ -280,8 +280,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And every task of the phases `1` is ticked
-      await steps.numberedPhasesTicked('1')
+      // And the phases `1` are closed
+      await steps.numberedPhasesClosed('1')
       // When the stage `no phase` is started
       await steps.namedStageStarted('no phase')
       // Then the start gives `phase 2 started`
@@ -294,8 +294,8 @@ describe('Feature: factory/floor/start-stage Specification', () => {
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And every task of the phases `1, 2, 3, 4` is ticked
-      await steps.numberedPhasesTicked('1, 2, 3, 4')
+      // And the phases `1, 2, 3, 4` are closed
+      await steps.numberedPhasesClosed('1, 2, 3, 4')
       // When the stage `no phase` is started
       await steps.namedStageStarted('no phase')
       // Then the start gives `nothing to build`
@@ -333,13 +333,27 @@ describe('Feature: factory/floor/start-stage Specification', () => {
     })
 
     // Line 102
-    test('with phase `1` started here and its tasks `all ticked`, starting `2` gives `phase 2 started`', async () => {
+    test('with phase `1` started here and its tasks `all ticked, with no closing commit`, starting `2` gives `refused: phase 1 is being built here`', async () => {
       const steps = createSteps()
 
       // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
       await steps.readyChangeOfFourPhases()
-      // And this checkout started phase `1`, whose tasks are `all ticked`
-      await steps.checkoutStartedPhaseWithTasks('1', 'all ticked')
+      // And this checkout started phase `1`, whose tasks are `all ticked, with no closing commit`
+      await steps.checkoutStartedPhaseWithTasks('1', 'all ticked, with no closing commit')
+      // When the stage `2` is started
+      await steps.namedStageStarted('2')
+      // Then the start gives `refused: phase 1 is being built here`
+      await steps.startGives('refused: phase 1 is being built here')
+    })
+
+    // Line 102
+    test('with phase `1` started here and its tasks `all ticked, with its closing commit`, starting `2` gives `phase 2 started`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And this checkout started phase `1`, whose tasks are `all ticked, with its closing commit`
+      await steps.checkoutStartedPhaseWithTasks('1', 'all ticked, with its closing commit')
       // When the stage `2` is started
       await steps.namedStageStarted('2')
       // Then the start gives `phase 2 started`
@@ -348,7 +362,7 @@ describe('Feature: factory/floor/start-stage Specification', () => {
   })
 
   describe('Rule: Starting a stage writes nothing in the change', () => {
-    // Line 120
+    // Line 121
     test('a phase started in `this checkout` leaves the change\'s files `as they were` and the change in implementation here: `yes`', async () => {
       const steps = createSteps()
 
@@ -362,7 +376,7 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.inImplementationHere('yes')
     })
 
-    // Line 120
+    // Line 121
     test('a phase started in `another checkout of the repository` leaves the change\'s files `as they were` and the change in implementation here: `no`', async () => {
       const steps = createSteps()
 
@@ -378,7 +392,7 @@ describe('Feature: factory/floor/start-stage Specification', () => {
   })
 
   describe('Rule: A start is marked on the issue of its phase', () => {
-    // Line 137
+    // Line 138
     test('starting phase `1` with its changes in `GitHub`, GitHub `answering` and its issue marked `nothing` gives `phase 1 started, its mark written` and leaves the issue marked `building`', async () => {
       const steps = createSteps()
 
@@ -396,7 +410,7 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.phaseOneIssueLeft('building')
     })
 
-    // Line 137
+    // Line 138
     test('starting phase `1` with its changes in `GitHub`, GitHub `answering` and its issue marked `building` gives `phase 1 started, already marked` and leaves the issue marked `building`', async () => {
       const steps = createSteps()
 
@@ -414,7 +428,7 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.phaseOneIssueLeft('building')
     })
 
-    // Line 137
+    // Line 138
     test('starting phase `1` with its changes in `GitHub`, GitHub `not answering` and its issue marked `nothing` gives `phase 1 started, its mark not written` and leaves the issue marked `nothing`', async () => {
       const steps = createSteps()
 
@@ -432,7 +446,7 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.phaseOneIssueLeft('nothing')
     })
 
-    // Line 137
+    // Line 138
     test('starting phase `1` with its changes in `the folder`, GitHub `answering` and its issue marked `nothing` gives `phase 1 started, with no mark` and leaves the issue marked `nothing`', async () => {
       const steps = createSteps()
 
@@ -448,6 +462,88 @@ describe('Feature: factory/floor/start-stage Specification', () => {
       await steps.startGives('phase 1 started, with no mark')
       // And the issue of phase 1 is left marked `nothing`
       await steps.phaseOneIssueLeft('nothing')
+    })
+  })
+
+  describe('Rule: A phase that waits starts over closing commits', () => {
+    // Line 159
+    test('starting `3` with `1, 2` closed while `every other phase is certified` gives `phase 3 started`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And the phases `1, 2` are closed
+      await steps.numberedPhasesClosed('1, 2')
+      // And `every other phase is certified`
+      await steps.otherPhasesLack('every other phase is certified')
+      // When the stage `3` is started
+      await steps.namedStageStarted('3')
+      // Then the start gives `phase 3 started`
+      await steps.startGives('phase 3 started')
+    })
+
+    // Line 159
+    test('starting `3` with `1, 2` closed while `infrastructure of billing is stale since its commit` gives `refused: phase 2 is not certified`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And the phases `1, 2` are closed
+      await steps.numberedPhasesClosed('1, 2')
+      // And `infrastructure of billing is stale since its commit`
+      await steps.otherPhasesLack('infrastructure of billing is stale since its commit')
+      // When the stage `3` is started
+      await steps.namedStageStarted('3')
+      // Then the start gives `refused: phase 2 is not certified`
+      await steps.startGives('refused: phase 2 is not certified')
+    })
+
+    // Line 159
+    test('starting `3` with `1, 2` closed while `a rebase left the commit of phase 1 attesting nothing` gives `refused: phase 1 is not certified`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And the phases `1, 2` are closed
+      await steps.numberedPhasesClosed('1, 2')
+      // And `a rebase left the commit of phase 1 attesting nothing`
+      await steps.otherPhasesLack('a rebase left the commit of phase 1 attesting nothing')
+      // When the stage `3` is started
+      await steps.namedStageStarted('3')
+      // Then the start gives `refused: phase 1 is not certified`
+      await steps.startGives('refused: phase 1 is not certified')
+    })
+
+    // Line 159
+    test('starting `no phase` with `1, 2` closed while `infrastructure of billing is stale since its commit` gives `refused: phase 2 is not certified`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And the phases `1, 2` are closed
+      await steps.numberedPhasesClosed('1, 2')
+      // And `infrastructure of billing is stale since its commit`
+      await steps.otherPhasesLack('infrastructure of billing is stale since its commit')
+      // When the stage `no phase` is started
+      await steps.namedStageStarted('no phase')
+      // Then the start gives `refused: phase 2 is not certified`
+      await steps.startGives('refused: phase 2 is not certified')
+    })
+
+    // Line 159
+    test('starting `1` with `none` closed while `no commit attests anything` gives `phase 1 started`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of a `clean-backend` product whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`
+      await steps.readyChangeOfFourPhases()
+      // And the phases `none` are closed
+      await steps.numberedPhasesClosed('none')
+      // And `no commit attests anything`
+      await steps.otherPhasesLack('no commit attests anything')
+      // When the stage `1` is started
+      await steps.namedStageStarted('1')
+      // Then the start gives `phase 1 started`
+      await steps.startGives('phase 1 started')
     })
   })
 })

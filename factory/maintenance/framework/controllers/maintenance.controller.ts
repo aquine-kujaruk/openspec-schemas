@@ -5,7 +5,7 @@ import { EquipmentRepositoryImplementation } from "../../infrastructure/reposito
 import { EquipmentAdapter } from "../../infrastructure/adapters/equipment.adapter.ts";
 import { MaintenanceKind } from "../../domain/schemas/maintenance-item.schema.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
-import type { PlantProducts } from "../../../plant-types.ts";
+import type { PlantIsKeptCheck, PlantProducts } from "../../../plant-types.ts";
 import { indexStanding } from "../../../shared/domain/schemas/standing-record.schema.ts";
 import { PROCEDURES } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
@@ -44,7 +44,7 @@ export class MaintenanceController extends BaseController {
     const standardWork = new OpenSpecAdapter(root);
 
     return EquipmentAdapter.forProject(this.plant<PlantProducts>("products"),
-      (project) => indexStanding(standardWork.readDocuments(project, PROCEDURES), "Procedure"));
+      (project) => indexStanding(standardWork.readDocuments(project, PROCEDURES), "Procedure"), this.plant<PlantIsKeptCheck>("isKeptCheck"));
   }
 
   private static missingPackage(): string {

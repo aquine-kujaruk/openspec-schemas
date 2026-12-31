@@ -10,7 +10,6 @@ import { FileGaugeReportSchema, type FinalInspectionAdapterInterface } from "../
 import { FinalInspectionAdapter } from "../../infrastructure/adapters/final-inspection.adapter.ts";
 import { QualityCertificateFileAdapter } from "../../infrastructure/adapters/quality-certificate-file.adapter.ts";
 import { FinalInspectionRepositoryImplementation } from "../../infrastructure/repository-implementations/final-inspection.repository-implementation.ts";
-import { centers, recordRuns } from "./work-center.fixture.ts";
 import { scratchProject } from "../../../../test/schemas/support/factory-fixtures.ts";
 
 const NAME = "add-orders";
@@ -67,10 +66,8 @@ describe("the final inspection repository", () => {
             }],
           }];
         },
-        async run() { return { status: 0, output: "" }; },
         async runEach() { return []; },
-        async moduleChecks() { return []; },
-        async endToEnd() { return []; },
+        async certify() { return { change: NAME, phases: [], unowned: [], certified: true, refused: [], marks: [], mayStart: [] }; },
         async findWorkstream() { return undefined; },
         async audit() { return []; },
         digest: (name) => files.digestOf(name),
@@ -201,25 +198,18 @@ it("surfaces malformed verification metadata as a quality exception", async () =
   }
 });
 
-it.each(centers)("runs the check and the tests of `$workstream` in the product `$line`", async (center) => {
-  const { ran, run, runEach } = recordRuns();
+it("asks each product whether its generated tests are fresh, and the command that closes a phase for the certification", async () => {
   const adapter = new FinalInspectionAdapter("/plant", RESOURCES, new QualityCertificateFileAdapter("/plant", ORDERS, async () => []));
-  vi.spyOn(adapter, "run").mockImplementation(run);
-  vi.spyOn(adapter, "runEach").mockImplementation(runEach);
+  const runs = [{ status: 0, output: "", line: "api" }, { status: 1, output: "stale", line: "web" }];
+  const ran = vi.spyOn(adapter, "runEach").mockResolvedValue(runs);
+  const answered = { change: NAME, phases: [], unowned: [], certified: true, refused: [], marks: [], mayStart: [] };
+  const asked = vi.spyOn(adapter, "certify").mockResolvedValue(answered);
   const inspections = new FinalInspectionRepositoryImplementation(adapter);
 
-  await inspections.runCheck(center);
-  await inspections.runTests("unit", center);
-  const fresh = await inspections.checkFreshness();
-  expect(await inspections.runWholeCheck()).toEqual(fresh);
-  expect(fresh.map(({ line, status }) => [line, status])).toEqual([["api", 0], ["web", 1]]);
-
-  expect(ran).toEqual([
-    { args: ["line", "check", "--workstream", "app-domain"], line: center.line },
-    { args: ["gauge", "run", "unit"], line: center.line },
-    { args: ["gauge", "make", "--check"] },
-    { args: ["line", "check", "--whole"] },
-  ]);
+  expect((await inspections.checkFreshness()).map(({ line, status }) => [line, status])).toEqual([["api", 0], ["web", 1]]);
+  expect(ran).toHaveBeenCalledWith(["gauge", "make", "--check"]);
+  expect(await inspections.certifyChange(NAME)).toEqual(answered);
+  expect(asked).toHaveBeenCalledWith(NAME);
 });
 
 it("looks for the owner of a file only in the product whose output names it", async () => {
@@ -230,19 +220,4 @@ it("looks for the owner of a file only in the product whose output names it", as
 
   expect(await inspections.findWorkstream("src/orders/order.ts", "web")).toBe("web/app-domain");
   expect(await inspections.findWorkstream("src/orders/order.ts", "admin")).toBe("admin/app-domain");
-});
-
-it("asks for the module checks of the products it is given, and gives back one run of each", async () => {
-  const adapter = new FinalInspectionAdapter("/plant", RESOURCES, new QualityCertificateFileAdapter("/plant", ORDERS, async () => []));
-
-  const asked = vi.spyOn(adapter, "moduleChecks").mockImplementation(async (products) =>
-    products.map((line) => ({ line, status: line === "web" ? 1 : 0, output: "" })));
-
-  const inspections = new FinalInspectionRepositoryImplementation(adapter);
-
-  expect(await inspections.runModuleChecks(["api", "web"])).toEqual([
-    { line: "api", status: 0, output: "" }, { line: "web", status: 1, output: "" },
-  ]);
-
-  expect(asked).toHaveBeenCalledWith(["api", "web"]);
 });

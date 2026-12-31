@@ -46,7 +46,9 @@ export function createSteps() {
   const retired: RetiredAgentReadingParams[] = [];
   const foreignExecutors: { file: string; executor: string }[] = [];
   let productPlatform: string | undefined;
-  let modulePackages = false;
+  let keptChecks: { file: string; generated: boolean }[] = [];
+  let shallow = false;
+  let heldLeftover = "";
   let projectPackages: Record<string, string> = {};
   let outcome: MaintenanceReportAggregate | null = null;
   let ignoreOwn = 0;
@@ -70,7 +72,6 @@ export function createSteps() {
         testRunner: "vitest",
         typeChecker: { name: "typescript", version: "7.0.2" },
         types: { "@types/node": "22.20.7" },
-        workspace: { packages: { "vite-plus": "1.8.0" }, node: "^22.18.0 || ^24.11.0 || >=26.0.0" },
         ...(productPlatform ? { e2e: { packages: E2E, node: "22.22.3" } } : {}),
       },
     });
@@ -97,7 +98,8 @@ export function createSteps() {
         ...projectPackages,
       },
       web: productPlatform === "web",
-      modulePackages,
+      keptChecks,
+      shallow,
       node: "22.22.3",
       agents: targets.map((name) => ({
         name,
@@ -232,9 +234,6 @@ export function createSteps() {
         rmSync(root, { recursive: true, force: true });
       }
     },
-    productModulePackagesSetting(packages: string) {
-      modulePackages = packages === "on";
-    },
     ignoreFileWithOwnLines(ownLines: string): void {
       ignoreOwn = Number(ownLines);
     },
@@ -307,6 +306,22 @@ export function createSteps() {
     e2eConfigurationRunsOn(executor: string): void {
       expect(["codex", "claudeCode", "no executor"]).toContain(executor);
       if (executor === "codex") foreignExecutors.push({ file: "e2e.config.ts", executor });
+    },
+    projectHoldsLeftover(leftover: string): void {
+      const file = "apps/api/src/billing/vite.config.ts";
+
+      const holds: Record<string, () => unknown> = {
+        "the vite.config.ts an earlier release generated": () => keptChecks = [{ file, generated: true }],
+        "a vite.config.ts edited by hand": () => keptChecks = [{ file, generated: false }],
+        "a clone made with only its last commit": () => shallow = true,
+        "its whole history and no vite.config.ts": () => undefined,
+        "no commit that attests anything and no vite.config.ts": () => undefined,
+        "no declaration of vite-plus and no vite.config.ts": () => undefined,
+      };
+
+      expect(Object.keys(holds)).toContain(leftover);
+      heldLeftover = leftover;
+      holds[leftover]!();
     },
 
     // Action
@@ -403,6 +418,25 @@ export function createSteps() {
       expect(JSON.stringify(outcome!.items)).not.toContain("SECRET");
     },
     repairLeaves(repaired: string): void {
+      if (heldLeftover) {
+        const { reading, repairs } = repository;
+
+        const left: Record<string, () => void> = {
+          removed: () => expect([reading.keptChecks, repairs.length]).toEqual([[], 1]),
+          "left and named": () => {
+            expect([reading.keptChecks.length, repairs]).toEqual([1, []]);
+            expect(outcome!.items.find(({ requirement }) => requirement === "module packages")?.detail).toContain(reading.keptChecks[0]!.file);
+          },
+          "fetched whole": () => expect([reading.shallow, repairs.length]).toEqual([false, 1]),
+          "as it was": () => expect(repairs).toEqual([]),
+        };
+
+        expect(Object.keys(left)).toContain(repaired);
+        left[repaired]!();
+
+        return;
+      }
+
       const contents: Record<string, string | undefined> = {
         "a copy of the original's .env": ORIGINAL_ENVIRONMENT, "its own file as it was": OWN_ENVIRONMENT, "no .env": undefined,
       };

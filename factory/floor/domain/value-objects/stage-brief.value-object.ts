@@ -20,7 +20,7 @@ export class StageBriefValueObject {
   readonly specs!: StageBriefParams["specs"];
   readonly files!: string[];
   readonly checks!: string[];
-  readonly closes?: string;
+  readonly closes!: string;
 
   constructor(props: StageBriefParams) {
     validateSchema(this, StageBriefSchema, props);
@@ -29,19 +29,19 @@ export class StageBriefValueObject {
   static from({ stage, plan, ...given }: Pick<StageBriefParams, "change" | "skill" | "specs" | "checks"> & { stage: RouteStageParams; plan: PlanParams }): StageBriefValueObject {
     const phaseOf = (number: number): Phase => plan.phases.find((phase) => phase.number === number)!;
     const { number, title, product, workstream, reads } = stage;
-    const { written, tasks } = phaseOf(number);
+    const { written } = phaseOf(number);
 
     return new StageBriefValueObject({
       ...given, phase: { number, title }, product, workstream, text: written.trim(),
       reads: reads.map(({ phase, heading }) => ({ phase, title: phaseOf(phase).title, heading, text: this.cut(phaseOf(phase), heading) })),
       files: [...new Set([...written.replace(/`[^`\n]*`/g, "").matchAll(FILE_LINKED)].map(([, linked, spike]) => (linked ?? spike)!))],
-      closes: /`([^`]+)`/.exec(tasks.at(-1)?.text ?? "")?.[1],
+      closes: StageBriefValueObject.closingOf(given.change, number),
     });
   }
 
-  /** The command that checks each module of a phase after a task. */
-  static commandsOf(moduleChecks: { scope: string; modules: string[] }[]): string[] {
-    return moduleChecks.flatMap(({ scope, modules }) => modules.map((module) => `pnpm exec vp run --filter "...@${scope}/${module}" check`));
+  /** The command that certifies a phase, which is what closes it. */
+  static closingOf(change: string, phase: number): string {
+    return `pnpm exec factory stage certify ${change} ${phase}`;
   }
 
   /** The section a heading of a phase opens, up to the next one of its level; for the heading of the phase, what it says before its first section. */
@@ -65,7 +65,7 @@ export class StageBriefValueObject {
       ...(this.skill ? [`Skill: ${this.skill}`] : []),
       ...this.files.map((file) => `File of the change: ${file}`),
       ...this.checks.map((check) => `Check after each task: \`${check}\``),
-      ...(this.closes ? [`Closes with: \`${this.closes}\``] : []),
+      `Closes with: \`${this.closes}\``,
     ];
 
     const reads = this.reads.map(({ title, heading, text }) => `### From ${title}\n\n${heading === title ? text : text.replace(/^#+ /, "#### ")}`);

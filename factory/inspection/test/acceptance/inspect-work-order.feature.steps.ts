@@ -1,11 +1,14 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
-import { workstreamsOf } from "./crossing.fixture.ts";
+import { BACKEND, TOPOLOGY, isZone, zoneNamed, zonesOf, type Stream } from "../unit/domain/product-zones.fixture.ts";
+import { expectRuns, failing, passing, planOf } from "./certified-product.fixture.ts";
+import { topologyOf } from "./crossing.fixture.ts";
 import { expect } from "vitest";
 import { InspectSaga } from "../../framework/sagas/inspect.saga.ts";
 import { InspectWorkOrderUseCase, type InspectionOptions } from "../../application/use-cases/inspect-work-order.use-case.ts";
 import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
-import type { GaugeReportParams, InspectionDrawingsParams, LineRunParams, WorkstreamParams } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { GaugeReportParams, InspectionDrawingsParams, LineRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { ZoneParams, ZoneRunParams } from "../../domain/schemas/certificate.schema.ts";
 import type { E2eResultParams } from "../../domain/schemas/quality-certificate.schema.ts";
 import { InMemoryFinalInspectionRepository } from "./repositories/in-memory-final-inspection.repository.ts";
 
@@ -13,11 +16,15 @@ const CHANGE = "add-orders";
 const PROCEDURE = "run-orders";
 const DELTA = "## ADDED Requirements\n\n### Requirement: An order is found by its identifier";
 
-const streams: WorkstreamParams[] = [
-  { id: "app-domain", upstream: [], tests: ["acceptance", "unit"] },
-  { id: "infrastructure", upstream: ["app-domain"], tests: ["integration"] },
-  { id: "modules", upstream: ["infrastructure"], tests: [] },
+const streams: Stream[] = [
+  { id: "app-domain", tests: ["acceptance", "unit"] },
+  { id: "infrastructure", tests: ["integration"] },
+  { id: "backend-framework", tests: ["e2e"] },
+  { id: "modules", tests: [], acrossModules: true },
 ];
+
+/** The acceptance test that a passing zone of billing lists. */
+const LISTED = { spec: "billing/pay-invoice", gauge: "src/billing/test/acceptance/walk.test.ts" };
 
 export function createSteps() {
   const records = new InMemoryFinalInspectionRepository();
@@ -48,10 +55,8 @@ export function createSteps() {
   const vouched: string[] = [];
   const whole: LineRunParams[] = [];
   const stale: LineRunParams[] = [];
-  const moduleRuns: LineRunParams[] = [];
-  let modulePackages = false;
-  let workspaceTool = false;
   const workstreamOwners = new Map<string, string>();
+  let twoModules: { state: string; listed?: string } | undefined;
   let e2e: E2eResultParams[] = [];
   let failedE2e: string | undefined;
   let ticked: string | undefined;
@@ -70,6 +75,7 @@ export function createSteps() {
   });
 
   const measurements = (): { drawings: InspectionDrawingsParams; gauges: GaugeReportParams } => {
+    if (twoModules) return { drawings: [{ spec: LISTED.spec, text: DELTA, gauge: LISTED.gauge }], gauges: [] };
     if (crossing) return crossingMeasurements(crossing.products);
 
     if (suiteAssertion) {
@@ -135,6 +141,60 @@ export function createSteps() {
     expect(["passed", "failed"]).toContain(givenOutcome);
 
     return { [`${PROCEDURE}@${tagged}`]: givenOutcome === "passed" ? "passed" : "failed" };
+  };
+
+  /** What a zone comes to when it runs, from what each row says of the checks and the tests of its product. */
+  const runOf = (gauges: GaugeReportParams) => (zone: ZoneParams): ZoneRunParams => {
+    const { product: line, name } = zone.subject;
+    const output = checkFailures.get(line ? `${line}/${name}` : name) ?? (zone.wholeChecks ? whole.find((run) => run.line === line)?.output : undefined);
+    if (output) return { ...failing(zone, output), findings: [output] };
+
+    const tests = zone.kinds.includes("e2e")
+      ? (failedE2e ? [{ test: failedE2e, result: "failed" as const }] : e2e).map(({ test, result }) => ({ file: `test/e2e/${test}.test.ts`, group: "", title: test, passed: result === "passed" }))
+      : zone.kinds.includes("acceptance")
+        ? gauges.filter((gauge) => !line || gauge.name.startsWith(`apps/${line}/`))
+          .flatMap((gauge) => gauge.assertions.map(({ requirement, scenario, passed }) => ({ file: gauge.name, group: requirement, title: scenario, passed })))
+        : undefined;
+
+    if (!tests) return passing(zone);
+    const listed = (holds: boolean) => tests.filter(({ passed }) => passed === holds).map(({ file, group, title }) => ({ file, group, title }));
+    const failed = listed(false);
+
+    return {
+      passed: [{ check: zone.kinds[0]!, count: listed(true).length, tests: listed(true) }],
+      failed, findings: failed.map(({ title }) => `${title} fails`),
+    };
+  };
+
+  /** The change as its issues and its checkout hold it: a phase per workstream, all of them ticked. */
+  const seedZones = async (gauges: GaugeReportParams) => {
+    const listed = twoModules ? BACKEND : streams;
+    const names = listed.map(({ id }) => id);
+    const products = crossing?.products ?? [undefined];
+
+    records.zones.seed({
+      zones: products.flatMap((line) => zonesOf(listed, twoModules ? ["billing", "orders"] : ["orders"], line)),
+      runOf: twoModules ? passing : runOf(gauges),
+      changes: { [CHANGE]: {
+        plan: planOf(crossing ? crossing.products.flatMap((line) => names.map((name) => `${line}/${name}`)) : names),
+        topology: crossing ? topologyOf(crossing.products, TOPOLOGY) : TOPOLOGY,
+      } },
+    });
+
+    if (!twoModules) return;
+    const { state, listed: test } = twoModules;
+    const tested = isZone("app-domain", "billing");
+    const integration = isZone("infrastructure", "billing");
+
+    records.zones.attest(records.zones.zonesWhere(() => true), "c0ffee", (zone) =>
+      passing(zone).passed.map((check) => test === "not listed" && tested(zone) && check.tests ? { ...check, tests: [] } : check));
+
+    records.zones.close(CHANGE, ...names.map((_name, index) => index + 1));
+
+    if (state.startsWith("stale for infrastructure of billing")) records.zones.stale(records.zones.zonesWhere(integration));
+    if (state.endsWith("where an integration test fails")) records.zones.seed({ runOf: (zone) => integration(zone) ? failing(zone, "invoice-store.test.ts") : passing(zone) });
+    if (state === "attested by no commit for the whole-product checks, which pass") records.zones.forget(records.zones.zonesWhere(zoneNamed("the whole-product checks")));
+    if (state === "stale") records.zones.stale(records.zones.zonesWhere(tested));
   };
 
   return {
@@ -292,42 +352,38 @@ export function createSteps() {
         return { slug: slug!, ...(outcome === "passed" || outcome === "failed" ? { outcome } : {}) };
       });
     },
-    builtChangeWithModulePackages(packages: string): void {
-      expect(["on", "off"]).toContain(packages);
-      modulePackages = packages === "on";
+    builtChangeOfTwoModules(): void {
+      twoModules = { state: "all current" };
     },
-    workspaceToolIs(tool: string): void {
-      expect(["installed", "missing"]).toContain(tool);
-      workspaceTool = tool === "installed";
+    changeZonesAre(attested: string): void {
+      expect(["all current", "stale for infrastructure of billing, whose tests pass", "stale for infrastructure of billing, where an integration test fails",
+        "attested by no commit for the whole-product checks, which pass"]).toContain(attested);
+
+      twoModules!.state = attested;
     },
-    moduleCheckEnds(outcome: string): void {
-      if (outcome === "passes") return;
-      const [, named] = /^fails naming (.+)$/.exec(outcome)!;
-      const file = named === "no file" ? undefined : named!;
-      moduleRuns.push({ status: 1, output: file ? `${file}: the invoice has no total` : "the check of billing ended without a word" });
-      if (file) workstreamOwners.set(file, file.includes("/domain/") ? "app-domain" : "infrastructure");
+    scenarioTestListed(listed: string, state: string): void {
+      expect(["listed as passed", "not listed"]).toContain(listed);
+      expect(["current", "stale"]).toContain(state);
+      twoModules = { state, listed };
     },
 
     // Action
     async verifyChange(): Promise<void> {
       const { drawings, gauges } = measurements();
+      const listed = twoModules ? BACKEND : streams;
+      await seedZones(gauges);
 
       records.seed({
         inspection: {
           name: CHANGE, repository: Boolean(suiteAssertion || delivered?.repository), drawings,
-          workstreams: crossing ? workstreamsOf(crossing.products, streams) : streams,
+          workstreams: (crossing?.products ?? [undefined]).flatMap((line) => listed.map(({ id, tests }) => ({ id: line ? `${line}/${id}` : id, tests }))),
           procedures: crossing ? (walkRuns ?? [{ slug: "local-walk" }]).map(({ slug }) => ({ slug, environments: ["local"], declined: false })) : tagged ? [{ slug: PROCEDURE, environments: [tagged], declined: probedAs === "declined" }] : [],
           review: { hasRubric: true, configured: auditConfigured, keyVariable: "OPEN_CODE_API_KEY" },
           tickedTasks: ticked ? [{ text: ticked }] : [],
-          checkedByModule: modulePackages && workspaceTool ? [""] : [],
         },
-        gauges,
-        checkFailures,
-        whole,
+        suites: gauges,
         stale,
-        modules: moduleRuns,
         workstreamOwners,
-        endToEnd: failedE2e ? [{ test: failedE2e, result: "failed" }] : e2e,
         warnings: auditWarnings,
         ...(ticked ? { changed: ["src/orders/index.ts", ...(pathFacts.changed ?? [])], known: ["src/orders/index.ts", ...(pathFacts.known ?? [])] } : {}),
         ignored: pathFacts.ignored,
@@ -364,7 +420,8 @@ export function createSteps() {
       expect(records.certificates.get(CHANGE)?.procedures).toMatchObject([{ slug: PROCEDURE, env, treatment }]);
     },
     scenariosReadFromTest(test: string): void {
-      expect(records.requested).toEqual([test]);
+      const ofModule = /(?:^|\/)test\/acceptance\//.test(test);
+      expect(records.requested).toEqual(ofModule ? [] : [test]);
       expect(certificate.scenarios).toMatchObject([{ scenario: "scenario 1", result: "passed" }]);
     },
     evidenceRecordsSpecAs(spec: string, proof: string): void {
@@ -386,7 +443,7 @@ export function createSteps() {
       expect(records.certificates.get(CHANGE)?.e2e).toMatchObject([{ test, result: recorded }]);
     },
     acceptanceFilesRequested(tests: string): void {
-      expect(records.requested).toHaveLength(Number(tests));
+      expect(records.requested).toEqual([]);
       expect(certificate.scenarios).toHaveLength(Number(tests));
     },
     namedScenarioProof(proof: string): void {
@@ -399,11 +456,16 @@ export function createSteps() {
     filesWrittenIntoChange(files: string): void {
       expect([...records.evidenceFiles.keys()].filter((file) => file.startsWith("openspec/changes/"))).toHaveLength(Number(files));
     },
-    testsProvedBy(proof: string): void {
-      const byModule = proof === "the check of each module";
-      if (!byModule) expect(proof).toBe("a run of every test");
-      expect(records.checkedModules).toEqual(byModule ? [""] : []);
-      expect(records.wholeTests).toEqual(byModule ? [] : ["unit", "integration"]);
+    verifyRuns(runs: string): void {
+      expectRuns(records.zones, runs);
+      expect(records.requested).toEqual([]);
+    },
+    scenarioProofIs(proof: string): void {
+      expect([...new Set(certificate.scenarios.map(({ result }) => result))]).toEqual([proof]);
+    },
+    acceptanceTestRuns(times: string): void {
+      expect(records.zones.runs.filter(isZone("app-domain", "billing"))).toHaveLength(Number(times));
+      expect(records.requested).toEqual([]);
     },
   };
 

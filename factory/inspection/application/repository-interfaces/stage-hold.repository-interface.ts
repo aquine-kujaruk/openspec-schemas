@@ -1,6 +1,5 @@
-import type { WorkCenterParams } from "../../../shared/domain/schemas/work-center.schema.ts";
-import type { ResourceRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
-import type { BuildingStageParams, StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
+import type { StageCertificationParams } from "../../domain/schemas/certificate.schema.ts";
+import type { StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
 
 export interface StageHoldRepositoryInterface {
   hasCurrentVerification(name: string): Promise<boolean>;
@@ -10,7 +9,6 @@ export interface StageHoldRepositoryInterface {
   readRecord(name: string): Promise<StageRecordParams>;
   saveRecord(name: string, record: StageRecordParams): Promise<void>;
   resetRecord(name: string): Promise<void>;
-  runCheck(stage: BuildingStageParams, center: WorkCenterParams): Promise<ResourceRunParams>;
-  /** Runs a kind of test in the product the work center belongs to. */
-  runTests(stage: BuildingStageParams, kind: "unit" | "integration" | "acceptance", center: WorkCenterParams): Promise<ResourceRunParams>;
+  /** Certifies a phase of the change: its zones that are not current run, and what passes is remembered or attested. */
+  certifyStage(name: string, phase: number): Promise<StageCertificationParams>;
 }

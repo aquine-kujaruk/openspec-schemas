@@ -10,3 +10,13 @@ export const StageSchema = z.object({
 });
 
 export type StageParams = z.input<typeof StageSchema>;
+
+const ModuleFoldersSchema = z.array(z.object({
+  line: z.string(),
+  /** Its commands name the product: the project declares several. */
+  named: z.boolean(),
+  modulesFolder: z.string(),
+}));
+
+/** Where each product a stage may build keeps its modules. */
+export type ModuleFoldersParams = z.infer<typeof ModuleFoldersSchema>;

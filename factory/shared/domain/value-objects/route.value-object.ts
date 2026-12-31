@@ -18,12 +18,14 @@ export class RouteValueObject {
     validateSchema(this, WorkedRouteSchema, props);
   }
 
-  static from({ change, plan, topology, started, marks }: {
-    change: string; plan: PlanParams; topology: TopologyParams; started: number | undefined; marks: Record<number, StageMarkParams>;
+  /** closings: the phases a closing commit of the history closed; none for whoever reads the plan alone. */
+  static from({ change, plan, topology, started, marks, closings = [] }: {
+    change: string; plan: PlanParams; topology: TopologyParams; started: number | undefined; marks: Record<number, StageMarkParams>; closings?: number[];
   }): RouteValueObject {
     const waits = new Map(plan.phases.map((phase) => [phase.number, this.waitsOf(phase, plan.phases, topology)]));
 
-    const isClosed = ({ number, tasks }: Phase): boolean => tasks.every(({ done }) => done) || marks[number] === "closed";
+    // The ticks are the progress inside a phase and close nothing: the commit does, or the issue that says so.
+    const isClosed = ({ number, tasks }: Phase): boolean => (closings.includes(number) && tasks.every(({ done }) => done)) || marks[number] === "closed";
     const closed = new Set(plan.phases.filter(isClosed).map(({ number }) => number));
 
     const stateOf = (number: number): StageStateParams => {

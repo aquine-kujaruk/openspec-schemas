@@ -2,6 +2,11 @@ import { z } from "zod";
 
 export const GitAction = { Commit: "commit", Push: "push" } as const;
 
+/** What an agent may not write in a commit: a trailer of the factory, or an option that skips the hooks of the project. */
+export const CommitBreach = { Trailer: "trailer", Hooks: "hooks" } as const;
+
+const CommitBreachesSchema = z.array(z.enum(CommitBreach));
+
 export const IncomingFileSchema = z.object({
   /** Project-relative path of a file the command would commit or push. */
   path: z.string(),
@@ -32,6 +37,7 @@ export type GitAdditionParams = z.infer<typeof GitAdditionSchema>;
 
 export const GitCommandSchema = z.object({
   actions: z.array(z.enum(GitAction)),
+  breaches: CommitBreachesSchema,
   additions: z.array(GitAdditionSchema),
   pushed: z.array(z.string()),
   directory: z.string().optional(),
@@ -75,6 +81,7 @@ export type ShellPlaceParams = z.infer<typeof ShellPlaceSchema>;
 
 const GitReadingSchema = z.object({
   actions: z.array(z.enum(GitAction)),
+  breaches: CommitBreachesSchema,
   additions: z.array(GitAdditionSchema),
   pushed: z.array(z.string()),
   /** Where each commit and push of the command runs. */

@@ -1,10 +1,11 @@
 import { inspectWithFeedback } from "../../../shared/framework/saga.ts";
-import type { StageHoldOutcome, StageInspection } from "../../application/use-cases/hold-stage.use-case.ts";
+import type { StageHoldOutcome } from "../../application/use-cases/hold-stage.use-case.ts";
+import type { BuildingStageParams } from "../../domain/schemas/stage-hold.schema.ts";
 import type { StageHoldValueObject } from "../../domain/value-objects/stage-hold.value-object.ts";
 
 type HoldOperations = {
-  loadStages(): Promise<StageInspection[]>;
-  check(building: StageInspection[], session?: string): Promise<StageHoldOutcome>;
+  loadStages(): Promise<BuildingStageParams[]>;
+  check(building: BuildingStageParams[], session?: string): Promise<StageHoldOutcome>;
   raise(change: string, findings: string[]): Promise<void>;
 };
 

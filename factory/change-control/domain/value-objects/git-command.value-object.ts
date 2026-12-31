@@ -1,6 +1,7 @@
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 
 import {
+  CommitBreach,
   GitAction,
   GitCommandSchema,
   type GitAdditionParams,
@@ -51,6 +52,10 @@ const GIT_OPTIONS_WITH_VALUE = new Set(["-c", "--git-dir", "--work-tree", "--nam
 const GIT_REPOSITORY_OPTIONS = new Set(["--git-dir", "--work-tree"]);
 const PUSH_OPTIONS_WITH_VALUE = new Set(["-o", "--push-option", "--repo", "--receive-pack", "--exec"]);
 const PUSH_EVERY_BRANCH = new Set(["--all", "--mirror", "--branches"]);
+const FACTORY_TRAILER = /^[ \t]*Factory-(?:Stage|Attests|Rules|Node|Tree)[ \t]*[:=]/im;
+const COMMIT_OPTIONS_WITH_VALUE = new Set(["-m", "--message", "-F", "--file", "-C", "-c", "-t", "--template", "--author", "--date", "--trailer", "--fixup", "--squash", "--cleanup", "--reuse-message", "--reedit-message", "--pathspec-from-file"]);
+// `-n` alone or among other short options, before the one whose value follows it.
+const SKIPS_HOOKS = /^-[abeiopqsvz]*n/;
 const ASSIGNMENT = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const REPOSITORY_ASSIGNMENT = /^(GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE)=/;
 const EXPANSION = /^[A-Za-z_{0-9@*#?$!-]/;
@@ -60,6 +65,8 @@ const OPERATOR = /[\s;&|<>()]/;
 export class GitCommandValueObject {
   /** `commit` when any subcommand is `git commit`, `push` when any is `git push`; both when both; empty otherwise. */
   readonly actions!: Array<"commit" | "push">;
+  /** What its commits hold that only the factory may write, and whether they skip the hooks. */
+  readonly breaches!: GitCommandParams["breaches"];
   /** Each `git add` or `git stage` it can read: its arguments and the directory it runs in. */
   readonly additions!: GitAdditionParams[];
   /** Local branches a `git push` names, or `"--branches"` for `--all`, `--mirror` or a refspec it cannot read. */
@@ -79,7 +86,7 @@ export class GitCommandValueObject {
 
   /** `command` is the hook's string; `aliases` are the repository's `alias.*` entries, by name. */
   static ["of"](command: string, aliases?: Record<string, string>): GitCommandValueObject {
-    const reading: GitReadingParams = { actions: [], additions: [], pushed: [], places: [], uncertain: false, aliases: [] };
+    const reading: GitReadingParams = { actions: [], breaches: [], additions: [], pushed: [], places: [], uncertain: false, aliases: [] };
 
     GitCommandValueObject.read(GitCommandValueObject.script(command), {}, reading, aliases, 0);
     const commits = reading.actions.includes(GitAction.Commit);
@@ -88,6 +95,7 @@ export class GitCommandValueObject {
 
     return new GitCommandValueObject({
       actions: reading.actions,
+      breaches: [...new Set(reading.breaches)],
       additions: reading.additions,
       pushed: reading.pushed,
       directory: directories.size === 1 && !directories.has(".") ? [...directories][0] : undefined,
@@ -95,6 +103,16 @@ export class GitCommandValueObject {
       unreadable: unknown ?? (directories.size > 1 ? `it commits or pushes in more than one directory (${[...directories].join(", ")})` : undefined),
       aliases: aliases ? [] : reading.aliases,
     });
+  }
+
+  /** The refusals of what an agent never writes in a commit. */
+  breachRefusals(command: string): { path: string; reason: string }[] {
+    const reasons = {
+      [CommitBreach.Trailer]: `\`${command}\` writes a trailer of the factory, which says that checks passed: only the command that ran them writes it. Close the phase with \`pnpm exec factory stage certify <change> <phase>\``,
+      [CommitBreach.Hooks]: `\`${command}\` skips the hooks of the project: commit without \`--no-verify\``,
+    };
+
+    return this.breaches.map((breach) => ({ path: "", reason: `${reasons[breach]}. Never bypass this guard.` }));
   }
 
   /** The refusal of a command whose repository the guard cannot tell, with how to write it so it can. */
@@ -168,7 +186,7 @@ export class GitCommandValueObject {
       return { unknown: "it names its repository through GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE" };
 
     if (name === "git") {
-      GitCommandValueObject.readGit(args, here, reading, aliases, depth, { indirect, repository });
+      GitCommandValueObject.readGit(args, here, reading, aliases, depth, { indirect, repository, texts: [...command.substitutions, ...command.heredocs.map(({ body }) => body)] });
 
       return here;
     }
@@ -230,7 +248,7 @@ export class GitCommandValueObject {
     reading: GitReadingParams,
     aliases: Record<string, string> | undefined,
     depth: number,
-    through: { indirect: boolean; repository: boolean },
+    through: { indirect: boolean; repository: boolean; texts: string[] },
   ): void {
     let index = 0;
     let place = here;
@@ -260,6 +278,7 @@ export class GitCommandValueObject {
     if (subcommand.text === GitAction.Commit || subcommand.text === GitAction.Push) {
       if (!reading.actions.includes(subcommand.text)) reading.actions.push(subcommand.text);
       reading.places.push(place);
+      if (subcommand.text === GitAction.Commit) reading.breaches.push(...GitCommandValueObject.breachesOf(rest, through.texts));
       if (subcommand.text === GitAction.Push) reading.pushed.push(...GitCommandValueObject.pushedBranches(rest));
 
       return;
@@ -283,6 +302,26 @@ export class GitCommandValueObject {
       const expanded = GitCommandValueObject.script(expansion)[0]?.words ?? [];
       GitCommandValueObject.readGit([...expanded, ...rest], place, reading, aliases, depth + 1, { ...through, repository });
     }
+  }
+
+  private static breachesOf(args: ShellWordParams[], texts: string[]): GitCommandParams["breaches"] {
+    // The message may come through a substitution or a here-document.
+    const found: GitCommandParams["breaches"] = texts.some((text) => FACTORY_TRAILER.test(text)) ? [CommitBreach.Trailer] : [];
+
+    for (let index = 0; index < args.length; index++) {
+      const { text } = args[index]!;
+      if (text === "--") break;
+      // A trailer opens a line; the same word inside a sentence only speaks of it.
+      if (FACTORY_TRAILER.test(text.replace(/^(?:--(?:message|trailer)=|-[a-zA-Z]*m)/, ""))) found.push(CommitBreach.Trailer);
+
+      if (COMMIT_OPTIONS_WITH_VALUE.has(text)) {
+        const value = args[index + 1]?.text ?? "";
+        if (FACTORY_TRAILER.test(value)) found.push(CommitBreach.Trailer);
+        index++;
+      } else if (/^--no-v/.test(text) || SKIPS_HOOKS.test(text)) found.push(CommitBreach.Hooks);
+    }
+
+    return found;
   }
 
   private static pushedBranches(args: ShellWordParams[]): string[] {

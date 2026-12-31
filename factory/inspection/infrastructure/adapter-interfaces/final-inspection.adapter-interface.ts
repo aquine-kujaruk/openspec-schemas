@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { FinalInspectionSchema } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { StageCertificationResponse } from "./stage-hold.adapter-interface.ts";
 
 export const FinalInspectionRecordResponseSchema = FinalInspectionSchema;
 
 export type FinalInspectionRecordResponse = z.input<typeof FinalInspectionRecordResponseSchema>;
-export type InspectionRunResponse = { status: number | null; output: string };
-export type InspectionLineRunResponse = InspectionRunResponse & { line?: string };
+export type InspectionLineRunResponse = { status: number | null; output: string; line?: string };
 
 const FileGaugeRecordResponseSchema = z.object({
   name: z.string(),
@@ -15,20 +15,15 @@ const FileGaugeRecordResponseSchema = z.object({
 
 export const FileGaugeReportSchema = z.object({ testResults: z.array(FileGaugeRecordResponseSchema) });
 export type FileGaugeRecordResponse = z.infer<typeof FileGaugeRecordResponseSchema>;
-const EndToEndRecordResponseSchema = z.object({ test: z.string(), result: z.enum(["passed", "failed"]), output: z.string().optional() });
-export const EndToEndReportSchema = z.object({ tests: z.array(EndToEndRecordResponseSchema) });
-export type EndToEndRecordResponse = z.infer<typeof EndToEndRecordResponseSchema>;
+type EndToEndRecordResponse = { test: string; result: "passed" | "failed"; output?: string };
 
 export interface FinalInspectionAdapterInterface {
   load(name: string): Promise<FinalInspectionRecordResponse>;
   gauges(files: string[]): Promise<FileGaugeRecordResponse[]>;
-  /** Runs a command in the product `line`, or once in each product of the change, joined, when none is given. */
-  run(args: string[], line?: string): Promise<InspectionRunResponse>;
   /** Runs a command once in each product of the change, or in the project when it declares none, and gives each run apart. */
   runEach(args: string[]): Promise<InspectionLineRunResponse[]>;
-  /** Runs the check of every module of each product, once per product; the workspace tool repeats only those whose files changed. */
-  moduleChecks(products: string[]): Promise<InspectionLineRunResponse[]>;
-  endToEnd(): Promise<EndToEndRecordResponse[]>;
+  /** Certifies the whole change through the command that does it, and gives what it answers. */
+  certify(name: string): Promise<StageCertificationResponse>;
   /** The workstream that owns a file, looked for only in the product `line` when it is given. */
   findWorkstream(file: string, line?: string): Promise<string | undefined>;
   audit(): Promise<string[]>;

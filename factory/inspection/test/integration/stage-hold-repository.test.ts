@@ -6,9 +6,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
-import { StageHoldAdapter } from "../../infrastructure/adapters/stage-hold.adapter.ts";
+import { certificationOf, StageHoldAdapter } from "../../infrastructure/adapters/stage-hold.adapter.ts";
 import { StageHoldRepositoryImplementation } from "../../infrastructure/repository-implementations/stage-hold.repository-implementation.ts";
-import { centers, recordRuns } from "./work-center.fixture.ts";
 import { scratchProject } from "../../../../test/schemas/support/factory-fixtures.ts";
 
 const CLI = fileURLToPath(new URL("../../../main.ts", import.meta.url));
@@ -133,14 +132,25 @@ it("surfaces a malformed APM lock as a quality exception", async () => {
   }
 });
 
-it.each(centers)("holds a phase with the check and the tests of `$workstream` in the product `$line`", async (center) => {
-  const { ran, run } = recordRuns();
+it("certifies the phase of a change through the command that closes it", async () => {
   const adapter = new StageHoldAdapter("/plant", { installed: () => undefined, linked: () => false, hooks: () => [], places: {} });
-  vi.spyOn(adapter, "run").mockImplementation((_stage, args, line) => run(args, line));
-  const stages = new StageHoldRepositoryImplementation(adapter);
-  const stage = { name: "check-order", process: "clean-backend", helper: false, route: { mayStart: [] }, phases: [] };
+  const answered = { change: "add-orders", phases: [], unowned: [], certified: true, refused: [], marks: [], mayStart: [2] };
+  const asked = vi.spyOn(adapter, "certify").mockResolvedValue(answered);
 
-  await stages.runCheck(stage, center);
-  await stages.runTests(stage, "acceptance", center);
-  expect(ran.map(({ args, line }) => [args.at(-1), line])).toEqual([["app-domain", center.line], ["acceptance", center.line]]);
+  expect(await new StageHoldRepositoryImplementation(adapter).certifyStage("add-orders", 1)).toEqual(answered);
+  expect(asked).toHaveBeenCalledWith("add-orders", 1);
+});
+
+it.each([
+  ["what is not certified", { status: 1, output: 'waiting for {another}\n{"change":"add-orders","phases":[],"unowned":[],"certified":false,"refused":["no place"],"marks":[],"mayStart":[]}' }, { certified: false, refused: ["no place"] }],
+  ["what is certified", { status: 0, output: '{"change":"add-orders","phases":[],"unowned":[],"certified":true,"refused":[],"marks":[],"mayStart":[]}' }, { certified: true }],
+])("reads from the command %s", (_title, printed, read) => {
+  expect(certificationOf(printed)).toMatchObject(read);
+});
+
+it.each([
+  ["the command refused", { status: 2, output: "this checkout holds no change called add-orders" }],
+  ["the command broke", { status: 1, output: "git could not read the files" }],
+])("surfaces as a quality exception that %s", (_title, printed) => {
+  expect(() => certificationOf(printed)).toThrow(QualityException);
 });

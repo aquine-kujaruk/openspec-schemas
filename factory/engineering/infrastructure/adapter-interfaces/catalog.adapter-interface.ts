@@ -164,7 +164,8 @@ export const WorkstreamModuleResponseSchema = z.object({
     examples: StringsResponseSchema.optional(),
     layers: callable<WorkstreamDeclaration["layers"]>(),
     checks: z.array(CheckResponseSchema).optional(),
-    tests: z.array(z.enum(["acceptance", "integration", "unit"])).optional(),
+    tests: z.array(z.enum(["acceptance", "integration", "unit", "e2e"])).optional(),
+    acrossModules: z.boolean().optional(),
   }),
 });
 

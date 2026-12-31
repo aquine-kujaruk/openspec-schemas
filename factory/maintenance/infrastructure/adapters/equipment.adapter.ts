@@ -14,7 +14,7 @@ import { CompilationRecordSchema, DEFAULTS, DeploymentLockRecordSchema, Equipmen
 const runtime = new ProcessAdapter();
 const { capture } = runtime;
 
-const { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } = new FileSystemAdapter();
+const { copyFileSync, existsSync, globSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } = new FileSystemAdapter();
 
 const COMMAND = "factory";
 const SETUP_ASSETS = "setup/assets";
@@ -29,6 +29,7 @@ const NEVER_OVER = 1;
 const ROOTS = [HarnessAdapter.paths.specifications, HarnessAdapter.paths.decisions, HarnessAdapter.paths.procedures];
 export const PLACES = HarnessAdapter.paths.agents;
 const RETIRED = HarnessAdapter.paths.retired;
+const KEPT_CHECK = "vite.config.ts";
 const E2E_CONFIGURATION = "e2e.config.ts";
 const EXECUTOR_IMPORT = /^\s*import\s*\{([^}]*)\}\s*from\s*["']@e2e-dev\/acp["']/gm;
 const GUARDS = [`${COMMAND} write authorize`, `${COMMAND} commit authorize`, `${COMMAND} stage hold`];
@@ -42,11 +43,11 @@ const fromYAML = (path: string): unknown => parse(text(path) ?? "") ?? {};
 type ProjectProducts = {
   legacyProducts(root: string): Promise<Array<{ name: string }>>;
   readProjectConfig(root: string): Promise<{ products?: Record<string, { root: string }>; artifacts?: { place: string } } | undefined>;
-  projectProducts(root: string): Promise<{ name: string; root: string; config: { platform: { name: string }; modulePackages: boolean; review: { keyVariable: string } } }[]>;
+  projectProducts(root: string): Promise<{ name: string; root: string; config: { platform: { name: string }; modulePackages: boolean; modules: string; review: { keyVariable: string } } }[]>;
 };
 
 export class EquipmentAdapter implements EquipmentAdapterInterface {
-  static forProject(products: ProjectProducts, readProcedures: EquipmentAuthority["readProcedures"]): EquipmentAdapter {
+  static forProject(products: ProjectProducts, readProcedures: EquipmentAuthority["readProcedures"], isKeptCheck: (text: string) => boolean): EquipmentAdapter {
     const environment = new EnvironmentAdapter();
     const installation = new EquipmentInstallationService();
 
@@ -55,7 +56,9 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       listLegacyProducts: async (root) => (await products.legacyProducts(root)).map(({ name }) => name),
       listProductRoots: async (root) => Object.values((await products.readProjectConfig(root))?.products ?? {}).map((product) => product.root),
       listWebRoots: async (root) => (await products.projectProducts(root)).filter(({ config }) => config.platform.name === "web").map((product) => product.root),
-      hasModulePackages: async (root) => (await products.projectProducts(root)).some((product) => product.config.modulePackages),
+      listKeptChecks: async (root) => (await products.projectProducts(root)).filter(({ config }) => config.modulePackages)
+        .flatMap(({ config }) => globSync(`${config.modules}/${KEPT_CHECK}`, { cwd: root }))
+        .map((file) => ({ file, generated: isKeptCheck(readFileSync(join(root, file), "utf8")) })),
       hasGithubArtifacts: async (root) => (await products.readProjectConfig(root))?.artifacts?.place === "github",
       listDecisionVariables: async (root) => {
         const configured = (await products.projectProducts(root)).map(({ config }) => config.review.keyVariable);
@@ -175,7 +178,8 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
       missingRoots: ROOTS.filter((path) => !existsSync(inRoot(path))),
       declared: { ...own.dependencies, ...own.devDependencies },
       web: webRoots.length > 0,
-      modulePackages: equipment.project.workspace ? await this.authority.hasModulePackages(root) : false,
+      keptChecks: await this.authority.listKeptChecks(root),
+      shallow: this.authority.run("git", ["rev-parse", "--is-shallow-repository"], root).stdout.trim() === "true",
       node,
       agents: equipment.agents.map((name) => {
         const place = PLACES[name];
@@ -283,6 +287,14 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
         if (kept === undefined) rmSync(inRoot(repair.file));
         else writeFileSync(inRoot(repair.file), kept);
 
+        break;
+      }
+      case RepairKind.KeptChecks:
+        for (const file of repair.files) rmSync(inRoot(file));
+        break;
+      case RepairKind.History: {
+        const result = this.authority.run("git", ["fetch", "--unshallow"], root);
+        if (result.status !== 0) throw new MaintenanceException(`git fetch --unshallow failed:\n${result.stderr}`, { cause: result });
         break;
       }
       case RepairKind.EmptyGuards: {

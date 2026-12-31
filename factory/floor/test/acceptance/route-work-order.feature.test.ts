@@ -196,8 +196,8 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
 
       // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, infrastructure, backend-framework, modules`, in that order
       await steps.changeWithPhasesOf('app-domain, infrastructure, backend-framework, modules')
-      // And every task of the phases of `none` is ticked
-      await steps.phasesTicked('none')
+      // And the phases of `none` have every task ticked and their closing commit in the history
+      await steps.phasesClosedByCommit('none')
       // And this checkout started the phase of `none`
       await steps.checkoutStarted('none')
       // When its route is read
@@ -214,8 +214,8 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
 
       // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, infrastructure, backend-framework, modules`, in that order
       await steps.changeWithPhasesOf('app-domain, infrastructure, backend-framework, modules')
-      // And every task of the phases of `none` is ticked
-      await steps.phasesTicked('none')
+      // And the phases of `none` have every task ticked and their closing commit in the history
+      await steps.phasesClosedByCommit('none')
       // And this checkout started the phase of `none`
       await steps.checkoutStarted('none')
       // When its route is read
@@ -232,8 +232,8 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
 
       // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, infrastructure, backend-framework, modules`, in that order
       await steps.changeWithPhasesOf('app-domain, infrastructure, backend-framework, modules')
-      // And every task of the phases of `none` is ticked
-      await steps.phasesTicked('none')
+      // And the phases of `none` have every task ticked and their closing commit in the history
+      await steps.phasesClosedByCommit('none')
       // And this checkout started the phase of `app-domain`
       await steps.checkoutStarted('app-domain')
       // When its route is read
@@ -250,8 +250,8 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
 
       // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, infrastructure, backend-framework, modules`, in that order
       await steps.changeWithPhasesOf('app-domain, infrastructure, backend-framework, modules')
-      // And every task of the phases of `app-domain` is ticked
-      await steps.phasesTicked('app-domain')
+      // And the phases of `app-domain` have every task ticked and their closing commit in the history
+      await steps.phasesClosedByCommit('app-domain')
       // And this checkout started the phase of `none`
       await steps.checkoutStarted('none')
       // When its route is read
@@ -268,8 +268,8 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
 
       // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, infrastructure, backend-framework, modules`, in that order
       await steps.changeWithPhasesOf('app-domain, infrastructure, backend-framework, modules')
-      // And every task of the phases of `app-domain, infrastructure` is ticked
-      await steps.phasesTicked('app-domain, infrastructure')
+      // And the phases of `app-domain, infrastructure` have every task ticked and their closing commit in the history
+      await steps.phasesClosedByCommit('app-domain, infrastructure')
       // And this checkout started the phase of `none`
       await steps.checkoutStarted('none')
       // When its route is read
@@ -286,8 +286,8 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
 
       // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, infrastructure, backend-framework, modules`, in that order
       await steps.changeWithPhasesOf('app-domain, infrastructure, backend-framework, modules')
-      // And every task of the phases of `app-domain, infrastructure` is ticked
-      await steps.phasesTicked('app-domain, infrastructure')
+      // And the phases of `app-domain, infrastructure` have every task ticked and their closing commit in the history
+      await steps.phasesClosedByCommit('app-domain, infrastructure')
       // And this checkout started the phase of `none`
       await steps.checkoutStarted('none')
       // When its route is read
@@ -304,8 +304,8 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
 
       // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, infrastructure, backend-framework, modules`, in that order
       await steps.changeWithPhasesOf('app-domain, infrastructure, backend-framework, modules')
-      // And every task of the phases of `app-domain, infrastructure` is ticked
-      await steps.phasesTicked('app-domain, infrastructure')
+      // And the phases of `app-domain, infrastructure` have every task ticked and their closing commit in the history
+      await steps.phasesClosedByCommit('app-domain, infrastructure')
       // And this checkout started the phase of `none`
       await steps.checkoutStarted('none')
       // When its route is read
@@ -322,8 +322,8 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
 
       // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, infrastructure, backend-framework, modules`, in that order
       await steps.changeWithPhasesOf('app-domain, infrastructure, backend-framework, modules')
-      // And every task of the phases of `app-domain, infrastructure, backend-framework` is ticked
-      await steps.phasesTicked('app-domain, infrastructure, backend-framework')
+      // And the phases of `app-domain, infrastructure, backend-framework` have every task ticked and their closing commit in the history
+      await steps.phasesClosedByCommit('app-domain, infrastructure, backend-framework')
       // And this checkout started the phase of `none`
       await steps.checkoutStarted('none')
       // When its route is read
@@ -340,8 +340,8 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
 
       // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, infrastructure, backend-framework, modules`, in that order
       await steps.changeWithPhasesOf('app-domain, infrastructure, backend-framework, modules')
-      // And every task of the phases of `all of them` is ticked
-      await steps.phasesTicked('all of them')
+      // And the phases of `all of them` have every task ticked and their closing commit in the history
+      await steps.phasesClosedByCommit('all of them')
       // And this checkout started the phase of `none`
       await steps.checkoutStarted('none')
       // When its route is read
@@ -351,10 +351,74 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       // And the phases that may start now are those of `none`
       await steps.phasesThatMayStart('none')
     })
+
+    // Line 74
+    test('with every task of app-domain ticked, its closing commit `in the history` and the phase `started here`, it is `closed` and backend-framework is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, backend-framework`, in that order, where every task of app-domain is ticked
+      await steps.changeWithTickedCore()
+      // And the closing commit of app-domain is `in the history` and that phase is `started here`
+      await steps.closingCommitAndStart('in the history', 'started here')
+      // When its route is read
+      await steps.readRoute()
+      // Then the phase of the core is `closed`
+      await steps.corePhaseState('closed')
+      // And the phase of the framework is `ready`
+      await steps.frameworkPhaseState('ready')
+    })
+
+    // Line 74
+    test('with every task of app-domain ticked, its closing commit `in the history` and the phase `not started here`, it is `closed` and backend-framework is `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, backend-framework`, in that order, where every task of app-domain is ticked
+      await steps.changeWithTickedCore()
+      // And the closing commit of app-domain is `in the history` and that phase is `not started here`
+      await steps.closingCommitAndStart('in the history', 'not started here')
+      // When its route is read
+      await steps.readRoute()
+      // Then the phase of the core is `closed`
+      await steps.corePhaseState('closed')
+      // And the phase of the framework is `ready`
+      await steps.frameworkPhaseState('ready')
+    })
+
+    // Line 74
+    test('with every task of app-domain ticked, its closing commit `missing` and the phase `started here`, it is `building` and backend-framework is `waiting`', async () => {
+      const steps = createSteps()
+
+      // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, backend-framework`, in that order, where every task of app-domain is ticked
+      await steps.changeWithTickedCore()
+      // And the closing commit of app-domain is `missing` and that phase is `started here`
+      await steps.closingCommitAndStart('missing', 'started here')
+      // When its route is read
+      await steps.readRoute()
+      // Then the phase of the core is `building`
+      await steps.corePhaseState('building')
+      // And the phase of the framework is `waiting`
+      await steps.frameworkPhaseState('waiting')
+    })
+
+    // Line 74
+    test('with every task of app-domain ticked, its closing commit `missing` and the phase `not started here`, it is `ready` and backend-framework is `waiting`', async () => {
+      const steps = createSteps()
+
+      // Given a change of a `clean-backend` product with one phase per workstream of `app-domain, backend-framework`, in that order, where every task of app-domain is ticked
+      await steps.changeWithTickedCore()
+      // And the closing commit of app-domain is `missing` and that phase is `not started here`
+      await steps.closingCommitAndStart('missing', 'not started here')
+      // When its route is read
+      await steps.readRoute()
+      // Then the phase of the core is `ready`
+      await steps.corePhaseState('ready')
+      // And the phase of the framework is `waiting`
+      await steps.frameworkPhaseState('waiting')
+    })
   })
 
   describe('Rule: The route reads what the issue of each phase says', () => {
-    // Line 80
+    // Line 94
     test('in a project with its changes in `GitHub` and GitHub `answering`, with the issue of app-domain marked `nothing`, the phase of `app-domain` is `ready`, `app-domain, infrastructure` may start and the marks are `read`', async () => {
       const steps = createSteps()
 
@@ -374,7 +438,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       await steps.marksAre('read')
     })
 
-    // Line 80
+    // Line 94
     test('in a project with its changes in `GitHub` and GitHub `answering`, with the issue of app-domain marked `building`, the phase of `app-domain` is `building`, `infrastructure` may start and the marks are `read`', async () => {
       const steps = createSteps()
 
@@ -394,7 +458,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       await steps.marksAre('read')
     })
 
-    // Line 80
+    // Line 94
     test('in a project with its changes in `GitHub` and GitHub `answering`, with the issue of app-domain marked `closed`, the phase of `app-domain` is `closed`, `infrastructure` may start and the marks are `read`', async () => {
       const steps = createSteps()
 
@@ -414,7 +478,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       await steps.marksAre('read')
     })
 
-    // Line 80
+    // Line 94
     test('in a project with its changes in `GitHub` and GitHub `not answering`, with the issue of app-domain marked `building`, the phase of `app-domain` is `ready`, `app-domain, infrastructure` may start and the marks are `unreachable`', async () => {
       const steps = createSteps()
 
@@ -434,7 +498,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       await steps.marksAre('unreachable')
     })
 
-    // Line 80
+    // Line 94
     test('in a project with its changes in `the folder` and GitHub `answering`, with the issue of app-domain marked `nothing`, the phase of `app-domain` is `ready`, `app-domain, infrastructure` may start and the marks are `none`', async () => {
       const steps = createSteps()
 
@@ -456,7 +520,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
   })
 
   describe('Rule: The route says what each phase reads from the others', () => {
-    // Line 103
+    // Line 117
     test('a phase whose text links `the heading of the first phase` reads `the first phase, at its heading`', async () => {
       const steps = createSteps()
 
@@ -468,7 +532,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       await steps.secondPhaseReads('the first phase, at its heading')
     })
 
-    // Line 103
+    // Line 117
     test('a phase whose text links `a section of the first phase` reads `the first phase, at that section`', async () => {
       const steps = createSteps()
 
@@ -480,7 +544,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       await steps.secondPhaseReads('the first phase, at that section')
     })
 
-    // Line 103
+    // Line 117
     test('a phase whose text links `a section of its own` reads `nothing`', async () => {
       const steps = createSteps()
 
@@ -492,7 +556,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       await steps.secondPhaseReads('nothing')
     })
 
-    // Line 103
+    // Line 117
     test('a phase whose text links `a delta spec of the change` reads `nothing`', async () => {
       const steps = createSteps()
 
@@ -506,7 +570,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
   })
 
   describe('Rule: The route is given as data', () => {
-    // Line 121
+    // Line 135
     test('the route asked `as data` gives the phase of `modules` as `number 2, workstream modules, aggregator true, waitsFor [1], state waiting`', async () => {
       const steps = createSteps()
 
@@ -518,7 +582,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       await steps.phaseGivenAs('modules', 'number 2, workstream modules, aggregator true, waitsFor [1], state waiting')
     })
 
-    // Line 121
+    // Line 135
     test('the route asked `as data` gives the phase of `none` as `mayStart [1], marks none`', async () => {
       const steps = createSteps()
 
@@ -530,7 +594,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       await steps.phaseGivenAs('none', 'mayStart [1], marks none')
     })
 
-    // Line 121
+    // Line 135
     test('the route asked `to be read` gives the phase of `modules` as `the line "2 waiting, waits for 1"`', async () => {
       const steps = createSteps()
 
@@ -542,7 +606,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       await steps.phaseGivenAs('modules', 'the line "2 waiting, waits for 1"')
     })
 
-    // Line 132
+    // Line 146
     test('the route of `add-orders`, which the checkout `holds`, is `given`', async () => {
       const steps = createSteps()
 
@@ -554,7 +618,7 @@ describe('Feature: factory/floor/route-work-order Specification', () => {
       await steps.routeOutcome('given')
     })
 
-    // Line 132
+    // Line 146
     test('the route of `add-orders`, which the checkout `does not hold`, is `refused, naming add-orders`', async () => {
       const steps = createSteps()
 

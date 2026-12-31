@@ -19,7 +19,7 @@ description: Run the modules reduce workstream of the implementer: merge app-dom
 
 Leave a blank line between consecutive statements when either spans multiple lines, and before a `return` or `throw` that follows another statement (`code-breathes`). Separate distinct logical steps even when each uses a single line (S24). Keep a comment only when it gives the next agent context they cannot infer from code and artifacts (S20). Name every identifier with a whole word of three characters or more; only `i`, `j` and `id` are shorter (`identifiers-are-words`). Spell each word out instead of abbreviating it: `config`, not `cfg`; `message`, not `msg` (S29).
 
-**Check:** `pnpm exec factory line check --workstream modules [--module <module>]`, which includes every upstream workstream's check.
+**Check:** `pnpm exec factory module check <module> --workstream modules` for each module you touched. Its rules read every module, so the close of the phase runs them once over the whole product; what the other workstreams prove is attested by the commits of their phases.
 
 The rules of names, shape and imports read the product's files through an import graph the check reads from the root of the project, whatever `tsconfig.json` the project has. When the check reports `import-graph-is-read`, those rules judged nothing: it names the `tsconfig.json` that cannot be read, or the source file the graph lacks. Repair that file and run the check again; never take the other rules' silence for a pass.
 

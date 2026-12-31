@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BuildingStageEntity } from "../../../../domain/entities/building-stage.entity.ts";
+import type { StageCertificationParams, ZoneReadingParams } from "../../../../domain/schemas/certificate.schema.ts";
 import type { StageAwaitingParams, StageRecordParams } from "../../../../domain/schemas/stage-hold.schema.ts";
 
 const PHASE = "Phase 1: List orders";
@@ -74,27 +75,37 @@ describe("the phase a checkout goes on with", () => {
   });
 });
 
-describe("what the gate runs of a phase", () => {
-  const listed = ["api", "web"].flatMap((line) => [
-    { id: `${line}/app-domain`, upstream: [], tests: ["acceptance" as const, "unit" as const] },
-    { id: `${line}/modules`, upstream: [`${line}/app-domain`], tests: ["unit" as const] },
-  ]);
-
-  const inspected = (...named: string[]) => stageOf(false).inspectionOf(
-    { number: 1, title: PHASE, tasks: named.map((workstream) => ({ done: true, workstream })) }, listed,
-  );
-
-  it("is the workstream it builds and the tests of its product, each kind once", () => {
-    expect(inspected("web/modules")).toEqual({
-      checks: ["web/modules"],
-      tests: [{ workstream: "web/modules", kind: "unit" }, { workstream: "web/app-domain", kind: "acceptance" }],
-    });
+describe("what a certification says of the phase a checkout builds", () => {
+  const reading = (given: Partial<ZoneReadingParams>): ZoneReadingParams => ({
+    subject: { module: "billing", name: "app-domain" }, kinds: [], wholeChecks: false, state: "current", moved: [], ran: false, passed: [], failed: [], findings: [], ...given,
   });
 
-  it("is each product's when the phase builds two", () => {
-    expect(inspected("api/app-domain", "web/app-domain").tests).toEqual([
-      { workstream: "api/app-domain", kind: "acceptance" }, { workstream: "api/app-domain", kind: "unit" },
-      { workstream: "web/app-domain", kind: "acceptance" }, { workstream: "web/app-domain", kind: "unit" },
+  const certification = (zones: ZoneReadingParams[], demands: ZoneReadingParams[], refused: string[] = []): StageCertificationParams => ({
+    change: "add-orders", unowned: [], certified: false, refused, marks: [], mayStart: [3],
+    phases: [{ number: 1, title: PHASE, closed: false, certified: false, zones, demands }],
+  });
+
+  it("names each zone that fails with what it found, and nothing of the ones that pass", () => {
+    expect(stageOf(false).findingsOf(1, certification([reading({}), reading({ state: "failed", findings: ["a rule is broken"] })], [])))
+      .toEqual(["the check of app-domain of billing fails:\na rule is broken"]);
+  });
+
+  it("names once each phase it waits for, with what it lacks and the command that proves it", () => {
+    const lacking = [
+      reading({ state: "stale", phase: 2, subject: { module: "billing", name: "infrastructure" } }),
+      reading({ state: "missing", phase: 2, subject: { module: "orders", name: "infrastructure" } }),
+    ];
+
+    expect(stageOf(false).findingsOf(1, certification([], lacking))).toEqual([
+      "phase 1 waits for phase 2, which is not certified (infrastructure of billing is stale, infrastructure of orders is missing): certify it with pnpm exec factory stage certify add-orders 2",
     ]);
+  });
+
+  it("names why its closing commit was refused", () => {
+    expect(stageOf(false).findingsOf(1, certification([], [], ["shot.png has no place"]))).toEqual(["the closing commit of phase 1 was not written: shot.png has no place"]);
+  });
+
+  it("frees the phases that may start once it was certified", () => {
+    expect(stageOf(false).after(certification([], [])).route.mayStart).toEqual([3]);
   });
 });

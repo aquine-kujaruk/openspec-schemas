@@ -3,6 +3,7 @@ import { validatorModuleResponseSchema } from "./engineering/infrastructure/adap
 import { join } from "node:path";
 import { DecisionModelAdapter } from "./shared/infrastructure/adapters/decision-model.adapter.ts";
 import type { Validator } from "factory/sdk";
+import { ModulePackageValueObject } from "./engineering/domain/value-objects/module-package.value-object.ts";
 import { ProcessEntity } from "./engineering/domain/entities/process.entity.ts";
 import type { Product } from "./engineering/infrastructure/adapter-interfaces/plant.adapter-interface.ts";
 import type { CatalogSchema } from "./engineering/infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
@@ -70,6 +71,9 @@ export async function listProducts(root: string) {
   }));
 }
 
+/** Whether a text is the kept check of a module as an earlier release generated it. */
+export const isKeptCheck = (text: string): boolean => ModulePackageValueObject.isKeptCheck(text);
+
 export const documents = new OpenSpecAdapter(PROJECT_ROOT);
 const environment = new EnvironmentAdapter();
 
@@ -89,6 +93,16 @@ export const archiveOrder = async (...given: Parameters<Floor["archiveOrder"]>) 
 
 export const stageStarts = async (...given: Parameters<Floor["stageStarts"]>) => (await floor()).stageStarts(...given);
 export const routeOf = async (...given: Parameters<Floor["routeOf"]>) => (await floor()).routeOf(...given);
+
+export const markClosed = async (...given: Parameters<Floor["markClosed"]>) => (await floor()).markClosed(...given);
+
+/** Why the commit guard would refuse to commit what the checkout has uncommitted. */
+export async function refusedCommit(root: string): Promise<string[]> {
+  const { ChangeControlController } = await import("./change-control/framework/controllers/change-control.controller.ts");
+  const { data } = await ChangeControlController.authorizeCommit({ command: "commit authorize", args: ["git add --all && git commit --file=-"], workingDirectory: root, input: {} });
+
+  return data?.refusals ?? [];
+}
 
 /** Nothing is being built where no change is open, so the floor is not even loaded. */
 export async function buildingWorkOrders(root: string): ReturnType<Floor["buildingWorkOrders"]> {
@@ -208,7 +222,7 @@ export async function judgements(layer: string, dir: string) {
 
 BaseController.register({
   graph, schema, products, project, schemaYaml, sdkLoadSchema, listProducts, loadValidationProcess, topologyOf,
-  buildingWorkOrders, stageStarts, routeOf, archiveOrder, publishArchived, knownOrder, findings,
+  buildingWorkOrders, stageStarts, routeOf, markClosed, refusedCommit, isKeptCheck, archiveOrder, publishArchived, knownOrder, findings,
   projectDrawings, readEvidence, digestOf, writeEvidence, certificateFiles, gaugeLayout, inImplementation,
   exampleFile, examples, expectFile, rules, test, judgementCases,
   sdkArchitecture, sdkExampleArchitecture, sdkExamples, sdkExpectations, sdkRuleIds,

@@ -1,5 +1,5 @@
 import type { StageMarkParams } from "../../../shared/domain/schemas/route.schema.ts";
-import type { Marked, StagePreparation, StageStartRepositoryInterface } from "../../application/repository-interfaces/stage-start.repository-interface.ts";
+import type { Marked, PhaseCertification, StagePreparation, StageStartRepositoryInterface } from "../../application/repository-interfaces/stage-start.repository-interface.ts";
 import type { StageMarkAdapterInterface } from "../adapter-interfaces/stage-mark.adapter-interface.ts";
 import type { StageStartAdapterInterface } from "../adapter-interfaces/stage-start.adapter-interface.ts";
 
@@ -35,6 +35,23 @@ export class StageStartRepositoryImplementation implements StageStartRepositoryI
     });
 
     return { marks: Object.fromEntries(marks), read: "read" };
+  }
+
+  async closingsOf(name: string): Promise<number[]> {
+    return this.control.closings(name);
+  }
+
+  async certificationOf(name: string): Promise<PhaseCertification[]> {
+    const { phases } = await this.control.certification(name);
+
+    return phases.map(({ number, closed, certified, zones }) => ({
+      number, certified,
+      lacking: certified ? [] : [
+        ...(closed ? [] : ["it has no closing commit"]),
+        ...zones.filter(({ state, commit }) => state !== "current" || !commit).map(({ subject, state, moved }) =>
+          `${[subject.product, subject.name].filter(Boolean).join("/")}${subject.module ? ` of ${subject.module}` : ""} is ${state === "current" ? "attested by no commit" : state}${moved.length ? ` (${moved.join(", ")})` : ""}`),
+      ],
+    }));
   }
 
   async markBuilding(name: string, phase: number): Promise<Marked> {

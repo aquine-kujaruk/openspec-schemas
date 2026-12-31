@@ -1,11 +1,9 @@
-import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 import { BuildingStageEntity } from "../../domain/entities/building-stage.entity.ts";
 import { StageHoldValueObject } from "../../domain/value-objects/stage-hold.value-object.ts";
 import type { StageHoldRepositoryInterface } from "../repository-interfaces/stage-hold.repository-interface.ts";
 
-import type { BuildingStageParams, StageWorkstream } from "../../domain/schemas/stage-hold.schema.ts";
+import type { BuildingStageParams } from "../../domain/schemas/stage-hold.schema.ts";
 
-export type StageInspection = { stage: BuildingStageParams; workstreams: StageWorkstream[] };
 export type StageHoldOutcome = { hold: StageHoldValueObject; feedback: { change: string; findings: string[] }[] };
 
 export class HoldStageUseCase {
@@ -15,8 +13,8 @@ export class HoldStageUseCase {
     this.records = records;
   }
 
-  async execute(building: StageInspection[], session?: string): Promise<StageHoldOutcome> {
-    const held = building.filter(({ stage }) => !new BuildingStageEntity(stage).isOwnedElsewhere(session));
+  async execute(building: BuildingStageParams[], session?: string): Promise<StageHoldOutcome> {
+    const held = building.map((stage) => new BuildingStageEntity(stage)).filter((stage) => !stage.isOwnedElsewhere(session));
     if (!held.length) return { hold: new StageHoldValueObject({ held: false, reasons: [] }), feedback: [] };
 
     const altered = await this.records.listHarnessFindings();
@@ -24,8 +22,8 @@ export class HoldStageUseCase {
     const handed: string[] = [];
     const feedback: StageHoldOutcome["feedback"] = [];
 
-    for (const { stage, workstreams } of held) {
-      const order = new BuildingStageEntity(stage);
+    for (const found of held) {
+      let order = found;
       const previous = await this.records.readRecord(order.name);
 
       if (order.isWaitingForFeedback(altered.length > 0)) {
@@ -34,7 +32,9 @@ export class HoldStageUseCase {
         continue;
       }
 
-      const findings = altered.length ? altered : await this.inspectStage(order, workstreams);
+      let findings = altered;
+
+      if (!altered.length) ({ order, findings } = await this.certify(found));
 
       if (findings.length) {
         const reported = order.reportedWhileAwaitingHelper(previous, findings);
@@ -75,24 +75,13 @@ export class HoldStageUseCase {
     };
   }
 
-  private async inspectStage(order: BuildingStageEntity, workstreams: StageWorkstream[]): Promise<string[]> {
+  /** The stage as its certification leaves it, and what holds it. */
+  private async certify(order: BuildingStageEntity): Promise<{ order: BuildingStageEntity; findings: string[] }> {
     const phase = order.phaseToInspect;
-    if (!phase) return [];
+    if (!phase) return { order, findings: [] };
 
-    const { checks, tests } = order.inspectionOf(phase, workstreams);
-    const found: string[] = [];
+    const certification = await this.records.certifyStage(order.name, phase.number);
 
-    for (const id of checks) {
-      const checked = await this.records.runCheck(order, WorkCenterValueObject.named(id));
-      if (checked.status !== 0) found.push(`the check of ${id} fails:\n${checked.output}`);
-    }
-
-    for (const { workstream, kind } of tests) {
-      const center = WorkCenterValueObject.named(workstream);
-      const tested = await this.records.runTests(order, kind, center);
-      if (tested.status !== 0) found.push(`the ${kind} tests ${center.line ? `of ${center.line} ` : ""}fail:\n${tested.output}`);
-    }
-
-    return found;
+    return { order: order.after(certification), findings: order.findingsOf(phase.number, certification) };
   }
 }

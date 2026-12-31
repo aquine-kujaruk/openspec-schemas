@@ -5,7 +5,7 @@ import { createSteps } from './prepare-line.feature.steps.js'
 describe('Feature: factory/engineering/prepare-line Specification', () => {
   describe('Rule: Each module of a product with module packages gets its generated package', () => {
     // Line 11
-    test('preparing a product with module packages `on` leaves module `billing` with `package.json and vite.config.ts`', async () => {
+    test('preparing a product with module packages `on` leaves module `billing` with `package.json`', async () => {
       const steps = createSteps()
 
       // Given a product whose module packages setting is `on`
@@ -14,8 +14,8 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
       await steps.productHasModule('billing')
       // When the line is prepared
       await steps.linePrepared()
-      // Then the module `billing` has `package.json and vite.config.ts`
-      await steps.moduleHasFiles('billing', 'package.json and vite.config.ts')
+      // Then the module `billing` has `package.json`
+      await steps.moduleHasFiles('billing', 'package.json')
       // And the workspace lists `apps/api/src/*`
       await steps.workspaceLists('apps/api/src/*')
     })
@@ -46,8 +46,8 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
       await steps.moduleNamedOnlyBy('billing', 'a delta spec of an open change')
       // When the line is prepared
       await steps.linePrepared()
-      // Then the module `billing` has `package.json and vite.config.ts`
-      await steps.moduleHasFiles('billing', 'package.json and vite.config.ts')
+      // Then the module `billing` has `package.json`
+      await steps.moduleHasFiles('billing', 'package.json')
     })
 
     // Line 23
@@ -60,13 +60,41 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
       await steps.moduleNamedOnlyBy('billing', 'a consolidated spec')
       // When the line is prepared
       await steps.linePrepared()
-      // Then the module `billing` has `package.json and vite.config.ts`
-      await steps.moduleHasFiles('billing', 'package.json and vite.config.ts')
+      // Then the module `billing` has `package.json`
+      await steps.moduleHasFiles('billing', 'package.json')
+    })
+
+    // Line 34
+    test('preparing a module that holds a `vite.config.ts` `as an earlier release generated it` leaves that file `removed`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages
+      await steps.productWithModulePackages()
+      // And the module `billing` holds a `vite.config.ts` `as an earlier release generated it`
+      await steps.moduleHoldsKeptCheck('as an earlier release generated it')
+      // When the line is prepared
+      await steps.linePrepared()
+      // Then that file is `removed`
+      await steps.keptCheckFileIs('removed')
+    })
+
+    // Line 34
+    test('preparing a module that holds a `vite.config.ts` `edited by hand` leaves that file `left as it is`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages
+      await steps.productWithModulePackages()
+      // And the module `billing` holds a `vite.config.ts` `edited by hand`
+      await steps.moduleHoldsKeptCheck('edited by hand')
+      // When the line is prepared
+      await steps.linePrepared()
+      // Then that file is `left as it is`
+      await steps.keptCheckFileIs('left as it is')
     })
   })
 
   describe('Rule: A module\'s package declares the modules it imports', () => {
-    // Line 40
+    // Line 51
     test('module `billing` importing from `shared` declares `@api/shared`', async () => {
       const steps = createSteps()
 
@@ -80,7 +108,7 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
       await steps.packageDeclares('billing', '@api/shared')
     })
 
-    // Line 40
+    // Line 51
     test('module `billing` importing from `nothing` declares `no dependency`', async () => {
       const steps = createSteps()
 
@@ -94,7 +122,7 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
       await steps.packageDeclares('billing', 'no dependency')
     })
 
-    // Line 40
+    // Line 51
     test('module `shared` importing from `nothing` declares `no dependency`', async () => {
       const steps = createSteps()
 
@@ -110,7 +138,7 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
   })
 
   describe('Rule: A stale module package fails the line check', () => {
-    // Line 58
+    // Line 69
     test('a module package file that is `as generated` makes the check `passes`', async () => {
       const steps = createSteps()
 
@@ -124,7 +152,7 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
       await steps.modulePackagesOutcome('passes')
     })
 
-    // Line 58
+    // Line 69
     test('a module package file that is `edited by hand` makes the check `fails naming apps/api/src/billing/package.json`', async () => {
       const steps = createSteps()
 
@@ -138,7 +166,7 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
       await steps.modulePackagesOutcome('fails naming apps/api/src/billing/package.json')
     })
 
-    // Line 58
+    // Line 69
     test('a module package file that is `missing` makes the check `fails naming apps/api/src/billing/package.json`', async () => {
       const steps = createSteps()
 
@@ -150,104 +178,6 @@ describe('Feature: factory/engineering/prepare-line Specification', () => {
       await steps.modulePackagesChecked()
       // Then the check `fails naming apps/api/src/billing/package.json`
       await steps.modulePackagesOutcome('fails naming apps/api/src/billing/package.json')
-    })
-  })
-
-  describe('Rule: A module\'s tests are repeated only when a file they use changes', () => {
-    // Line 76
-    test('after `nothing`, the rules of billing are `kept` and its tests are `kept`', async () => {
-      const steps = createSteps()
-
-      // Given a product with module packages whose modules are billing and orders, neither using the other
-      await steps.productWithTwoModules()
-      // And the check of billing has passed
-      await steps.moduleCheckPassed()
-      // When the check of billing is asked for again after `nothing`
-      await steps.moduleCheckedAfter('nothing')
-      // Then the rules of billing are `kept`
-      await steps.moduleRulesAre('kept')
-      // And the tests of billing are `kept`
-      await steps.moduleTestsAre('kept')
-    })
-
-    // Line 76
-    test('after `a run of the check of orders`, the rules of billing are `kept` and its tests are `kept`', async () => {
-      const steps = createSteps()
-
-      // Given a product with module packages whose modules are billing and orders, neither using the other
-      await steps.productWithTwoModules()
-      // And the check of billing has passed
-      await steps.moduleCheckPassed()
-      // When the check of billing is asked for again after `a run of the check of orders`
-      await steps.moduleCheckedAfter('a run of the check of orders')
-      // Then the rules of billing are `kept`
-      await steps.moduleRulesAre('kept')
-      // And the tests of billing are `kept`
-      await steps.moduleTestsAre('kept')
-    })
-
-    // Line 76
-    test('after `an edit of a source of orders`, the rules of billing are `repeated` and its tests are `kept`', async () => {
-      const steps = createSteps()
-
-      // Given a product with module packages whose modules are billing and orders, neither using the other
-      await steps.productWithTwoModules()
-      // And the check of billing has passed
-      await steps.moduleCheckPassed()
-      // When the check of billing is asked for again after `an edit of a source of orders`
-      await steps.moduleCheckedAfter('an edit of a source of orders')
-      // Then the rules of billing are `repeated`
-      await steps.moduleRulesAre('repeated')
-      // And the tests of billing are `kept`
-      await steps.moduleTestsAre('kept')
-    })
-
-    // Line 76
-    test('after `an edit of a source of billing`, the rules of billing are `repeated` and its tests are `repeated`', async () => {
-      const steps = createSteps()
-
-      // Given a product with module packages whose modules are billing and orders, neither using the other
-      await steps.productWithTwoModules()
-      // And the check of billing has passed
-      await steps.moduleCheckPassed()
-      // When the check of billing is asked for again after `an edit of a source of billing`
-      await steps.moduleCheckedAfter('an edit of a source of billing')
-      // Then the rules of billing are `repeated`
-      await steps.moduleRulesAre('repeated')
-      // And the tests of billing are `repeated`
-      await steps.moduleTestsAre('repeated')
-    })
-
-    // Line 76
-    test('after `a start in another folder`, the rules of billing are `kept` and its tests are `kept`', async () => {
-      const steps = createSteps()
-
-      // Given a product with module packages whose modules are billing and orders, neither using the other
-      await steps.productWithTwoModules()
-      // And the check of billing has passed
-      await steps.moduleCheckPassed()
-      // When the check of billing is asked for again after `a start in another folder`
-      await steps.moduleCheckedAfter('a start in another folder')
-      // Then the rules of billing are `kept`
-      await steps.moduleRulesAre('kept')
-      // And the tests of billing are `kept`
-      await steps.moduleTestsAre('kept')
-    })
-
-    // Line 76
-    test('after `the opening of a change`, the rules of billing are `kept` and its tests are `kept`', async () => {
-      const steps = createSteps()
-
-      // Given a product with module packages whose modules are billing and orders, neither using the other
-      await steps.productWithTwoModules()
-      // And the check of billing has passed
-      await steps.moduleCheckPassed()
-      // When the check of billing is asked for again after `the opening of a change`
-      await steps.moduleCheckedAfter('the opening of a change')
-      // Then the rules of billing are `kept`
-      await steps.moduleRulesAre('kept')
-      // And the tests of billing are `kept`
-      await steps.moduleTestsAre('kept')
     })
   })
 })
