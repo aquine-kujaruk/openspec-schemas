@@ -71,7 +71,7 @@ export function createSteps() {
     // Outcome
     handingIs(taken: string): void {
       const refused = /^refused: (.*)$/.exec(taken)?.[1];
-      expect(outcome.refused.map((line) => line.split(": ").at(-1)))).toEqual(refused ? [refused] : []);
+      expect(outcome.refused.map((line) => line.split(": ").at(-1))).toEqual(refused ? [refused] : []);
       expect(outcome.taken > 0).toBe(!refused);
     },
     cellsStayOpen(open: string): void {
