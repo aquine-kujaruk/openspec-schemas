@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { parseHandedIn } from "../../../../domain/schemas/checkpoint.schema.ts";
+import { inRanges, parseHandedIn } from "../../../../domain/schemas/checkpoint.schema.ts";
 
 const CLEAR = { cell: "spec-gap > An invoice: it is `paid` > every-sentence", answer: "clear", seen: { file: "src/pay.ts", line: 12 } };
+
+describe("inRanges", () => {
+  it.each([
+    { names: [], ranges: [] },
+    { names: ["audit-1"], ranges: ["audit-1"] },
+    { names: ["rubric-1", "spec-gap-1", "rubric-2", "rubric-3", "rubric-5", "spec-gap-2"], ranges: ["rubric-1..3", "spec-gap-1..2", "rubric-5"] },
+  ])("writes $names as $ranges", ({ names, ranges }) => {
+    expect(inRanges(names)).toEqual(ranges);
+  });
+});
 
 describe("parseHandedIn", () => {
   it("reads plain lines as the answers, findings and verdicts they are", () => {

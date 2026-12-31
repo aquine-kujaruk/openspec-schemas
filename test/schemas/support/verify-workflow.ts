@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { inRanges } from "../../../factory/inspection/domain/schemas/checkpoint.schema.ts";
 import { runWorkflow, type WorkflowCall } from "./workflow-double.ts";
 
 const script = readFileSync(new URL("../../../schemas/shared/workflows/verify.workflow.js", import.meta.url), "utf8");
@@ -14,7 +15,7 @@ type Checkpoint = { kind?: "inspection" | "walk" | "audit"; waitsFor?: string; f
 const findingOf = (family: string, number: number) => ({ finding: `${family}-${number}`, verdict: "not judged" });
 
 const namedByVerdict = (findings: ReturnType<typeof findingOf>[]) =>
-  Object.fromEntries(["not judged", "stands", "refuted"].map((judged) => [judged, findings.filter(({ verdict }) => verdict === judged).map(({ finding }) => finding)]));
+  Object.fromEntries(["not judged", "stands", "refuted"].map((judged) => [judged, inRanges(findings.filter(({ verdict }) => verdict === judged).map(({ finding }) => finding))]));
 
 /** The findings a refuter was asked to judge. */
 export const judgedBy = (prompt: string): string[] => [...prompt.matchAll(/--finding (\S+)/g)].map(([, finding]) => finding!);

@@ -62,7 +62,7 @@ import type { GaugeRunAdapterInterface } from "../../infrastructure/adapter-inte
 
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
 import type { CheckpointRepositoryInterface } from "../../application/repository-interfaces/checkpoint.repository-interface.ts";
-import { CheckpointKindSchema, parseHandedIn, type CheckpointBriefParams, type CheckpointDefectParams, type CheckpointFaultParams, type CheckpointReadingParams, type HandedInParams, type VerdictParams } from "../../domain/schemas/checkpoint.schema.ts";
+import { CheckpointKindSchema, inRanges, parseHandedIn, type CheckpointBriefParams, type CheckpointDefectParams, type CheckpointFaultParams, type CheckpointReadingParams, type HandedInParams, type VerdictParams } from "../../domain/schemas/checkpoint.schema.ts";
 import { CheckpointRouteValueObject } from "../../domain/value-objects/checkpoint-route.value-object.ts";
 import { InspectSaga } from "../sagas/inspect.saga.ts";
 import type { StageHoldValueObject } from "../../domain/value-objects/stage-hold.value-object.ts";
@@ -380,10 +380,10 @@ export class InspectionController extends BaseController {
     return {
       ...verdict,
       checkpoints: checkpoints.map(({ note, findings, ...reading }) => ({
-        ...reading, findings: Object.fromEntries((["not judged", "stands", "refuted"] as const).map((judged) => [judged, this.namedAs({ findings }, judged)])),
+        ...reading, findings: Object.fromEntries((["not judged", "stands", "refuted"] as const).map((judged) => [judged, inRanges(this.namedAs({ findings }, judged))])),
         ...(note === undefined ? {} : { note: note.length > NOTE_SHOWN ? `${note.slice(0, NOTE_SHOWN)}…` : note }),
       })),
-      raised: raised.map(({ findings, ...feedback }) => ({ ...feedback, findings: findings.map(({ finding }) => finding) })),
+      raised: raised.map(({ findings, ...feedback }) => ({ ...feedback, findings: inRanges(findings.map(({ finding }) => finding)) })),
     };
   }
 

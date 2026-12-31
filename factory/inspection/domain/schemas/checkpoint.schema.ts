@@ -191,6 +191,22 @@ const FindingsBriefSchema = z.object({
 
 export type FindingsBriefParams = z.infer<typeof FindingsBriefSchema>;
 
+/** The names of findings with each run of numbers as one, `rubric-1..61`, so that hundreds of them fit in what an agent sees of a command. */
+export function inRanges(names: string[]): string[] {
+  const runs: { family: string; first: number; last: number }[] = [];
+
+  for (const name of names) {
+    const [, family = name, written = ""] = /^(.*)-(\d+)$/.exec(name) ?? [];
+    const number = Number(written);
+    const run = runs.find((other) => other.family === family && other.last === number - 1);
+
+    if (run) run.last = number;
+    else runs.push({ family, first: number, last: number });
+  }
+
+  return runs.map(({ family, first, last }) => `${family}-${first}${last > first ? `..${last}` : ""}`);
+}
+
 /** What a finder or a refuter hands in: a finding answers its cell, so `answers` holds only the others. */
 const HandedInSchema = z.object({
   answers: z.array(z.object({

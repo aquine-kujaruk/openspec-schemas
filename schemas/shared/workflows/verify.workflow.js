@@ -17,7 +17,7 @@ const flag = { type: 'boolean' }
 const list = (items) => ({ type: 'array', items })
 const record = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required })
 
-// The names of the findings, under their verdict.
+// The names of the findings, in ranges, under their verdict.
 const FINDINGS = record({ 'not judged': list(text), stands: list(text), refuted: list(text) }, ['not judged'])
 const CHECKPOINT = record({
   name: text, kind: text, state: text, kept: flag, commit: text, note: text, waitsFor: list(text), moved: list(text),
@@ -45,7 +45,13 @@ const told = (checkpoint, asked) =>
 const familiesOf = async ({ name, title }) =>
   (await factory(`checkpoint brief ${change} ${name} --json`, FAMILIES, title))?.families ?? []
 
-const unjudged = ({ findings }) => findings['not judged']
+/** The findings nobody judged, one by one: the command writes a run of them as `rubric-1..61`. */
+const unjudged = ({ findings }) => findings['not judged'].flatMap((named) => {
+  const [, family, first, last] = /^(.*)-(\d+)\.\.(\d+)$/.exec(named) ?? []
+  if (!family) return [named]
+
+  return Array.from({ length: Number(last) - Number(first) + 1 }, (_, index) => `${family}-${Number(first) + index}`)
+})
 
 // A checkpoint that closed as failed in this run opens its cells for the round after the repair, which is not this one.
 const closed = new Set()
