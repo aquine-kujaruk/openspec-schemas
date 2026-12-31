@@ -97,7 +97,7 @@ export class ChangeControlController extends BaseController {
     ]);
 
     const lines = registered.map(({ name, root: folder, config: line }) => ({
-      name, folder, roots: products.productRoots(line), acceptance: line.acceptance,
+      name, folder, roots: products.productRoots(line), acceptance: line.acceptance, ignore: line.ignore,
       // With module packages the kinds of test are a closed list, and the guard reads where each one lives.
       ...(line.modulePackages ? { tests: { unit: line.unit, acceptance: line.acceptance, integration: line.integration, e2e: line.e2e } } : {}),
     }));
