@@ -1,6 +1,6 @@
 import { inspectWithFeedback } from "../../../shared/framework/saga.ts";
 import type { InspectionOptions, InspectionOutcome } from "../../application/use-cases/inspect-work-order.use-case.ts";
-import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
+import type { VerdictParams } from "../../domain/schemas/checkpoint.schema.ts";
 import type { FindingParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 
 type InspectionOperations<Process> = {
@@ -25,7 +25,7 @@ export class InspectSaga<Process> {
     this.operations = operations;
   }
 
-  async execute(name: string, options: InspectionOptions = {}): Promise<QualityCertificateAggregate> {
+  async execute(name: string, options: InspectionOptions = {}): Promise<VerdictParams> {
     return (await this.workflow({ ...this.operations, name, options })).certificate;
   }
 }

@@ -5,11 +5,11 @@ import { PlanTextSchema, type PlanFeedbackParams, type PlanTextParams } from "..
 /** The sections that follow the open questions, whichever of them a plan has. */
 const AFTER_QUESTIONS = ["Architecture decisions", "Procedures", "Screens", "Phases"];
 
-/** A task of a phase, after the workstream that does it. */
-const TASK = /^\s*[-*] \[[ xX]\] ([^\s:]+):/;
+/** A task of a phase, after the workstream that does it when it names one. */
+const TASK = /^\s*[-*] \[[ xX]\] (?:([^\s:]+): )?/;
 
 /** The task that closes a phase. */
-const VERIFYING = /^\s*[-*] \[[ xX]\] [^\s:]+: verify the phase\b/;
+const VERIFYING = /^\s*[-*] \[[ xX]\] (?:[^\s:]+: )?verify the phase\b/;
 
 export class PlanTextEntity {
   readonly change!: string;
@@ -80,9 +80,10 @@ export class PlanTextEntity {
     if (last === undefined) return;
 
     const workstream = TASK.exec(lines[last]!)?.[1];
+    const owner = workstream ? `${workstream}: ` : "";
 
     lines.splice(verifying ?? last + 1, 0, ...findings.map(({ finding, file }) =>
-      `- [ ] ${workstream}: repair \`${file}\` so that the finding \`${finding}\` no longer holds, with a test that fails without the repair`));
+      `- [ ] ${owner}repair \`${file}\` so that the finding \`${finding}\` no longer holds, with a test that fails without the repair`));
   }
 
   private static section(
