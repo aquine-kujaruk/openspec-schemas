@@ -18,6 +18,7 @@ const NONE = "-";
 /** What a commit of the factory says that passed, and on which tree. */
 export class ClosingCommitValueObject {
   readonly closes?: ClosingCommitParams["closes"];
+  readonly checkpoint?: ClosingCommitParams["checkpoint"];
   readonly attests!: Attests;
   readonly rules!: string;
   readonly node!: string;

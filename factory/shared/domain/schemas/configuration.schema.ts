@@ -2,7 +2,7 @@ import { z } from "zod";
 import { PlantException } from "../exceptions/plant.exceptions.ts";
 import { ModuleRootsValueObject } from "../value-objects/module-roots.value-object.ts";
 import { PLATFORMS } from "./platform.schema.ts";
-import type { FactoryConfig, PlatformParams } from "./line-types.schema.ts";
+import { ReadingNameSchema, type FactoryConfig, type PlatformParams } from "./line-types.schema.ts";
 
 export type DeepPartial<Shape> = Shape extends readonly unknown[]
   ? Shape
@@ -35,9 +35,33 @@ export type ProjectConfig = Overrides & Record<string, unknown> & {
   committableAreas?: CommittableAreaAddition[];
   /** The language the agent shows the artifacts of `openspec/` in; `FACTORY_LANGUAGE` overrides it. */
   language?: string;
+  /** The checkpoints the project adds to the ones of the package; a product declares its own in its entry. */
+  verification?: { checkpoints?: ProjectCheckpoint[] };
   /** Where open changes live; the local folder when absent. `repository` is `owner/name`, the checkout's own when absent. */
   artifacts?: ArtifactsPlace;
 };
+
+/** A checkpoint of its own that a project, or one of its products, declares under `verification`. */
+export const ProjectCheckpointSchema = z.object({
+  name: z.string(),
+  run: z.string(),
+  reads: z.array(ReadingNameSchema).optional(),
+  waitsFor: z.array(z.string()).optional(),
+  keys: z.array(z.string()).optional(),
+  minutes: z.number().optional(),
+});
+
+type ProjectCheckpointParams = z.infer<typeof ProjectCheckpointSchema>;
+export type ProjectCheckpoint = ProjectCheckpointParams;
+
+/** The same as the configuration holds it, whatever its author wrote, so that each fault can be named. `root`: the folder of the product that declares it. */
+export const DeclaredCheckpointSchema = ProjectCheckpointSchema.extend({
+  run: z.string().optional(),
+  reads: z.array(z.string()).optional(),
+  root: z.string().optional(),
+});
+
+export type DeclaredCheckpointParams = z.infer<typeof DeclaredCheckpointSchema>;
 
 /** What a project says of its build. */
 export type ImplementParams = {
@@ -98,6 +122,7 @@ export const resolveConfig = (
     protectedAreas: _protectedAreas,
     restrictedAreas: _restrictedAreas,
     committableAreas: _committableAreas,
+    verification: _verification,
     platform,
     ...over
   } = (product ? merge(project, product) as ProjectConfig : project) ?? {};

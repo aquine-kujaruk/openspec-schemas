@@ -38,6 +38,8 @@ export type AttestedParams = z.infer<typeof AttestedSchema>;
 export const ClosingCommitSchema = z.object({
   /** Absent in a commit that only attests. */
   closes: z.object({ change: z.string(), phase: z.number(), title: z.string() }).optional(),
+  /** The checkpoint of a change it attests, with the id of each reading; `attests` is empty then. */
+  checkpoint: z.object({ change: z.string(), name: z.string(), reads: z.record(z.string(), z.string()) }).optional(),
   attests: z.array(z.object({ subject: CertificateSubjectSchema, passed: z.array(PassedCheckSchema) })),
   rules: z.string(),
   node: z.string(),

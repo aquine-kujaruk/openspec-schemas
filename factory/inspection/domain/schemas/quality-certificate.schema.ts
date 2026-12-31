@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ScenarioResultValueObject } from "../value-objects/scenario-result.value-object.ts";
+import { ScenarioResultSchema } from "./scenario-result.schema.ts";
 import { TaskProofSchema } from "./task-proof.schema.ts";
 
 const InspectionVerdictSchema = z.enum(["verified", "not verified"]);
@@ -37,6 +38,16 @@ export const QualityCertificateSchema = z.object({
   e2e: z.array(E2eResultSchema).optional(),
   tasks: z.array(TaskProofSchema).default([]),
 });
+
+/** What the evidence prints beside the checkpoints. */
+export const EvidenceSchema = z.object({
+  scenarios: z.array(ScenarioResultSchema),
+  e2e: z.array(E2eResultSchema),
+  tasks: z.array(TaskProofSchema),
+  procedures: z.array(ProcedureEvidenceSchema),
+});
+
+export type EvidenceParams = z.infer<typeof EvidenceSchema>;
 
 export type QualityCertificateParams = z.input<typeof QualityCertificateSchema>;
 export type InspectionVerdictParams = z.infer<typeof InspectionVerdictSchema>;
