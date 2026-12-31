@@ -65,9 +65,9 @@ export class ListInvoicesUseCase {
 ```
 
 ```ts src/module/domain/entities/invoice.entity.ts
-import { validateSchema } from "../../../shared/domain/schemas/validation.schema";
+import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import { InvoiceAlreadyPaidException } from "../exceptions/invoice.exceptions";
-import { InvoiceSchema, InvoiceStatus, type InvoiceParams } from "../schemas/invoice.schema";
+import { InvoiceSchema, InvoiceStatus, type InvoiceParams } from "../schemas/invoice.schema.ts";
 
 export class InvoiceEntity {
   public readonly id!: string;
@@ -110,9 +110,9 @@ export type InvoiceParams = z.infer<typeof InvoiceSchema>;
 ```ts src/module/framework/queries/list-invoices.query.ts
 import { useQuery } from "@tanstack/react-query";
 import { ListInvoicesUseCase } from "../../application/use-cases/list-invoices.use-case";
-import { invoiceAdapter } from "../../infrastructure/adapters/invoice.adapter";
+import { InvoiceAdapter } from "../../infrastructure/adapters/invoice.adapter";
 import { InvoiceRepositoryImplementation } from "../../infrastructure/repository-implementations/invoice.repository-implementation";
-const listInvoices = new ListInvoicesUseCase(new InvoiceRepositoryImplementation(invoiceAdapter));
+const listInvoices = new ListInvoicesUseCase(new InvoiceRepositoryImplementation(InvoiceAdapter.instance));
 export const listInvoicesQueryKey = () => ["invoices"] as const;
 
 export const useListInvoicesQuery = () =>
@@ -122,9 +122,9 @@ export const useListInvoicesQuery = () =>
 ```ts src/module/framework/queries/get-invoice.query.ts
 import { useQuery } from "@tanstack/react-query";
 import { GetInvoiceUseCase } from "../../application/use-cases/get-invoice.use-case";
-import { invoiceAdapter } from "../../infrastructure/adapters/invoice.adapter";
+import { InvoiceAdapter } from "../../infrastructure/adapters/invoice.adapter";
 import { InvoiceRepositoryImplementation } from "../../infrastructure/repository-implementations/invoice.repository-implementation";
-const getInvoice = new GetInvoiceUseCase(new InvoiceRepositoryImplementation(invoiceAdapter));
+const getInvoice = new GetInvoiceUseCase(new InvoiceRepositoryImplementation(InvoiceAdapter.instance));
 export const getInvoiceQueryKey = (invoiceId: string) => ["invoices", invoiceId] as const;
 
 export const useGetInvoiceQuery = (invoiceId: string) =>
@@ -182,29 +182,6 @@ export interface InvoiceAdapterInterface {
 }
 ```
 
-```ts src/module/infrastructure/adapters/http-invoice.adapter.ts
-import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions";
-import { HttpApiAdapter } from "../../../shared/infrastructure/adapters/http-api.adapter";
-import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../adapter-interfaces/invoice.adapter-interface";
-const unavailable = (response: Response) => new InvoiceUnavailableException({ cause: response });
-
-export class HttpInvoiceAdapter implements InvoiceAdapterInterface {
-  constructor(private readonly api = new HttpApiAdapter("/api")) {}
-
-  listInvoices(): Promise<InvoiceRecordResponse[]> {
-    return this.api.get("/invoices", InvoiceRecordResponseSchema.array(), unavailable);
-  }
-
-  findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null> {
-    return this.api.find(`/invoices/${invoiceId}`, InvoiceRecordResponseSchema, unavailable);
-  }
-
-  saveInvoice(invoice: InvoiceRecordResponse): Promise<void> {
-    return this.api.put(`/invoices/${invoice.id}`, invoice, unavailable);
-  }
-}
-```
-
 ```ts test/integration/module/adapters/in-memory-invoice.adapter.ts
 import { InvoiceUnavailableException } from "../../../../src/module/domain/exceptions/invoice.exceptions";
 import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../../../../src/module/infrastructure/adapter-interfaces/invoice.adapter-interface";
@@ -248,29 +225,54 @@ export class InMemoryInvoiceAdapter implements InvoiceAdapterInterface {
 ```
 
 ```ts src/module/infrastructure/adapters/invoice.adapter.ts
-import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
-import { HttpInvoiceAdapter } from "./http-invoice.adapter";
+import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions";
+import { HttpApiAdapter } from "../../../shared/infrastructure/adapters/http-api.adapter";
+import { InvoiceRecordResponseSchema, type InvoiceAdapterInterface, type InvoiceRecordResponse } from "../adapter-interfaces/invoice.adapter-interface";
 import { InMemoryInvoiceAdapter } from "../../../../test/integration/module/adapters/in-memory-invoice.adapter";
 
 declare global {
   var failingOperations: readonly string[] | undefined;
 }
 
-export const invoiceAdapter: InvoiceAdapterInterface = import.meta.env.MODE === "e2e"
-  ? new InMemoryInvoiceAdapter(new Set(globalThis.failingOperations ?? []))
-  : new HttpInvoiceAdapter();
+const unavailable = (response: Response) => new InvoiceUnavailableException({ cause: response });
+
+export class InvoiceAdapter implements InvoiceAdapterInterface {
+  constructor(private readonly api = new HttpApiAdapter("/api")) {}
+
+  listInvoices(): Promise<InvoiceRecordResponse[]> {
+    return this.api.get("/invoices", InvoiceRecordResponseSchema.array(), unavailable);
+  }
+
+  findInvoice(invoiceId: string): Promise<InvoiceRecordResponse | null> {
+    return this.api.find(`/invoices/${invoiceId}`, InvoiceRecordResponseSchema, unavailable);
+  }
+
+  saveInvoice(invoice: InvoiceRecordResponse): Promise<void> {
+    return this.api.put(`/invoices/${invoice.id}`, invoice, unavailable);
+  }
+
+  /** The adapter the build chose: this one, or the in-memory one in mode `e2e`. */
+  static readonly instance: InvoiceAdapterInterface = import.meta.env.MODE === "e2e"
+    ? new InMemoryInvoiceAdapter(new Set(globalThis.failingOperations ?? []))
+    : new InvoiceAdapter();
+}
 ```
 
 ```ts src/module/infrastructure/repository-implementations/invoice.repository-implementation.ts
 import type { InvoiceRepositoryInterface } from "../../application/repository-interfaces/invoice.repository-interface";
 import type { InvoiceParams } from "../../domain/schemas/invoice.schema";
 import type { InvoiceAdapterInterface } from "../adapter-interfaces/invoice.adapter-interface";
+import { InvoiceUnavailableException } from "../../domain/exceptions/invoice.exceptions.ts";
 
 export class InvoiceRepositoryImplementation implements InvoiceRepositoryInterface {
   constructor(private readonly invoices: InvoiceAdapterInterface) {}
 
-  listInvoices(): Promise<InvoiceParams[]> {
-    return this.invoices.listInvoices();
+  async listInvoices(): Promise<InvoiceParams[]> {
+    try {
+      return await this.invoices.listInvoices();
+    } catch (cause) {
+      throw new InvoiceUnavailableException({ cause });
+    }
   }
 
   findInvoice(invoiceId: string): Promise<InvoiceParams | null> {
@@ -354,12 +356,12 @@ export const useInvoicePaymentStore = create<InvoicePaymentState & { dispatch: D
 import type { QueryClient } from "@tanstack/react-query";
 import { PayInvoiceUseCase } from "../../application/use-cases/pay-invoice.use-case";
 import { ModuleException } from "../../domain/exceptions/invoice.exceptions";
-import { invoiceAdapter } from "../../infrastructure/adapters/invoice.adapter";
+import { InvoiceAdapter } from "../../infrastructure/adapters/invoice.adapter";
 import { InvoiceRepositoryImplementation } from "../../infrastructure/repository-implementations/invoice.repository-implementation";
 import { getInvoiceQueryKey } from "../queries/get-invoice.query";
 import { listInvoicesQueryKey } from "../queries/list-invoices.query";
 import type { InvoicePaymentEffect, InvoicePaymentEvent } from "../reducers/invoice-payment.reducer";
-const payInvoice = new PayInvoiceUseCase(new InvoiceRepositoryImplementation(invoiceAdapter));
+const payInvoice = new PayInvoiceUseCase(new InvoiceRepositoryImplementation(InvoiceAdapter.instance));
 
 const noticeOf = (failure: unknown) =>
   failure instanceof ModuleException ? failure.message : "The invoice could not be paid";

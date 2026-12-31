@@ -12,7 +12,7 @@ const infrastructure: VetoedParams = {
   patterns: ["react/*", "react-dom/*", "zustand/react*", "@tanstack/*"],
 };
 
-const PHASES = phasePerWorkstream(`The phase of \`react-framework\` starts with the screens on stub controllers and their end-to-end tests, which may be built beside the core, and ends by replacing each stub with its real controller once the phases of the core are closed. The seams it links are the use cases and the adapter instances the real controllers compose; the controller a page destructures is never a seam, since react-framework writes both sides of it.`);
+const PHASES = phasePerWorkstream(`The phase of \`react-framework\` starts once the phases of the core are closed. It begins with the screens on stub controllers and their end-to-end tests, and ends, with no wait between, by replacing each stub with its real controller. The seams it links are the use cases and the adapter instances the real controllers compose; the controller a page destructures is never a seam, since react-framework writes both sides of it.`);
 
 /** What a web plan asks the person before it names a module: the pages, where a backend asks for events. */
 const PAGES = `When a change creates a product's modules, adds a module or renames one, ask the person for the page map before naming any module in the plan. Ask one question at a time, in this order. What pages does the product have? What does each one show, and what does it let the person do? Which pages show the same data? Cut one module per family of views over the same data, and name it after what those views show, never after a layer (\`framework\`, \`domain\`, \`application\`, \`infrastructure\`). The shell with its navigation and quick actions, the router and the notices live in \`shared\`, never in a module. Write the page map in the plan, and record each family agreed with the person as a module, tagged \`@by:person\`. Never cut one module for the whole app. A change that only works inside standing modules runs no discovery.`;
@@ -48,10 +48,11 @@ export default {
     entry: ["src/*.tsx", "src/*.ts"],
     frameworks: { core, infrastructure },
     allowUnmatched: [...defaults.allowUnmatched, "index.html"],
-    // react runs beside the core's map workstreams and replaces its stubs over the core's seams.
+    // react waits for the core: its screens on stubs first, then the real controllers, in one go.
     // No workstream owns the whole product: the last phase joins the parts and verify proves they work together.
     workstreams: {
-      "react-framework": { dependsOn: [] },
+      "react-framework": { dependsOn: ["app-domain", "infrastructure", "adapters"] },
+      modules: { dependsOn: ["react-framework"] },
     },
   },
 } satisfies SchemaVariant;

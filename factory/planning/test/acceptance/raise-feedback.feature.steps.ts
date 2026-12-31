@@ -60,6 +60,11 @@ export function createSteps() {
   let determinateRule = false;
   let action: string;
 
+  const sectionHolds = async (change: string, title: string, entries: string): Promise<void> => {
+    expect(change).toBe(about);
+    expect(listItems(section(await repository.readPlan(change), title))).toHaveLength(Number(entries));
+  };
+
   return {
     // Context
     activeChangesAmong(activeBefore: string, change: string): void {
@@ -119,9 +124,7 @@ export function createSteps() {
       expect(repository.activeNames()).toHaveLength(Number(activeAfter));
     },
     async planFeedbackEntriesAfter(change: string, entriesAfter: string): Promise<void> {
-      expect(change).toBe(about);
-      const feedback = section(await repository.readPlan(change), "Feedback");
-      expect(listItems(feedback)).toHaveLength(Number(entriesAfter));
+      await sectionHolds(change, "Feedback", entriesAfter);
     },
     reviewerFindingAction(next: string): void {
       expect(action).toBe(next);
@@ -131,9 +134,7 @@ export function createSteps() {
       expect(still.join(", ") || "none").toBe(doneAfter);
     },
     async planListsOpenQuestions(change: string, open: string): Promise<void> {
-      expect(change).toBe(about);
-      const questions = section(await repository.readPlan(change), "Open questions");
-      expect(listItems(questions)).toHaveLength(Number(open));
+      await sectionHolds(change, "Open questions", open);
     },
     async validationReportsChange(readiness: string): Promise<void> {
       const verdict = await validate.execute(about);

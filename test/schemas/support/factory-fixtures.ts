@@ -1,6 +1,6 @@
 import { ARCHITECTURE_SPECS, PACKAGE_ROOT } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
 import { FileSystemAdapter } from "../../../factory/shared/infrastructure/adapters/file-system.adapter.ts";
-import { parse } from "yaml";
+import { FactoryStateAdapter } from "../../../factory/shared/infrastructure/adapters/factory-state.adapter.ts";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
@@ -171,16 +171,12 @@ export const change = (
 ): void => {
   const folder = `openspec/changes/${name}`;
   const marked = Object.keys(deltas).length ? "" : "skip_specs: true\n";
-  const metadata = join(root, folder, ".openspec.yaml");
-  const saved = existsSync(metadata) ? parse(readFileSync(metadata, "utf8"))?.["x-stage"] : undefined;
-  const previousStage = typeof saved === "string" ? saved : undefined;
-  const started = stage ?? previousStage;
   const builds = product ? `x-product: ${product}\n` : "";
 
   write(
     root,
     `${folder}/.openspec.yaml`,
-    `schema: ${schema}\ncreated: ${created}\n${marked}${builds}${started ? `x-stage: ${JSON.stringify(started)}\n` : ""}`,
+    `schema: ${schema}\ncreated: ${created}\n${marked}${builds}`,
   );
 
   for (const [spec, text] of Object.entries(deltas))
@@ -191,6 +187,17 @@ export const change = (
     `${folder}/plan.md`,
     planText(name, { bare: schema !== "clean-backend", ...parts }),
   );
+
+  if (stage) startHere(root, name, stage);
+};
+
+/** Puts a change in implementation in the checkout at `root`, as a start does. */
+export const startHere = (root: string, name: string, phase: string, number = Number(/^Phase (\d+)/.exec(phase)?.[1] ?? 1)): void => {
+  for (const checkout of new Set([root, realpathSync(root)])) {
+    const hold = new FactoryStateAdapter().fileOf(checkout, name, "hold.json");
+    mkdirSync(dirname(hold), { recursive: true });
+    writeFileSync(hold, JSON.stringify({ phase, number, failures: 0, waitingFor: "the agent", findings: [] }));
+  }
 };
 
 export const readyChange = (

@@ -34,7 +34,7 @@ export class HoldStageUseCase {
         continue;
       }
 
-      const findings = altered.length ? altered : await this.inspectStage(order, workstreams, previous.phase);
+      const findings = altered.length ? altered : await this.inspectStage(order, workstreams);
 
       if (findings.length) {
         const reported = order.reportedWhileAwaitingHelper(previous, findings);
@@ -75,8 +75,8 @@ export class HoldStageUseCase {
     };
   }
 
-  private async inspectStage(order: BuildingStageEntity, workstreams: StageWorkstream[], started?: string): Promise<string[]> {
-    const phase = order.phaseToInspect(started);
+  private async inspectStage(order: BuildingStageEntity, workstreams: StageWorkstream[]): Promise<string[]> {
+    const phase = order.phaseToInspect;
     if (!phase) return [];
 
     const { checks, tests } = order.inspectionOf(phase, workstreams);

@@ -13,7 +13,7 @@ import { RunQualityControlUseCase } from "../../application/use-cases/run-qualit
 import type { RulesLedgerParams } from "../../domain/schemas/rules-ledger.schema.ts";
 import { ReviewRulesUseCase } from "../../application/use-cases/review-rules.use-case.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
-import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering, PlantInspection, PlantProject, PlantRecordFeedback } from "../../../plant-types.ts";
+import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering, PlantInspection, PlantProject, PlantRecordFeedback, PlantRouteOf } from "../../../plant-types.ts";
 import * as path from "node:path";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import * as paths from "../../../shared/infrastructure/adapters/process.adapter.ts";
@@ -524,7 +524,8 @@ export class InspectionController extends BaseController {
 
     return Promise.all(workOrdersInProgress.map(async ({ name, schema: processName, products: named, plan }) => {
       const crosses = named.length > 1;
-      const { owner } = await records.readRecord(name);
+      const { owner, number: started } = await records.readRecord(name);
+      const route = await this.plant<PlantRouteOf>("routeOf")(root, name);
 
       const workstreams = await Promise.all((named.length ? named : [undefined]).map(async (line) => {
         const own = crosses ? (await products.productOf(root, line)).schema : processName;
@@ -541,6 +542,7 @@ export class InspectionController extends BaseController {
         stage: {
           name, process: processName, ...(crosses ? {} : { line: named[0] }), phases: plan.phases,
           pendingFeedback: workOrders.raised(root, name).length > 0, helper, ...(owner ? { owner } : {}),
+          ...(started ? { started } : {}), route: { mayStart: route?.mayStart ?? [] },
         },
         workstreams: workstreams.flat(),
       };

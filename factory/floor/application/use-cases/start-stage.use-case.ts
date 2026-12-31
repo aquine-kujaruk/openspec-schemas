@@ -1,12 +1,21 @@
+import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import type { TopologyParams } from "../../../shared/domain/schemas/route.schema.ts";
+import { RouteValueObject } from "../../../shared/domain/value-objects/route.value-object.ts";
 import { WorkOrderAggregate } from "../../domain/aggregates/work-order.aggregate.ts";
 
 import type { WorkOrderRepositoryInterface } from "../repository-interfaces/work-order.repository-interface.ts";
-import type { StagePreparation, StageStartRepositoryInterface } from "../repository-interfaces/stage-start.repository-interface.ts";
+import type { Marked, StagePreparation, StageStartRepositoryInterface } from "../repository-interfaces/stage-start.repository-interface.ts";
 
-type Started = { state: "started"; phase: string; tasks: string[]; moduleChecks: { scope: string; modules: string[] }[] }
+type Started =
+  | { state: "started"; phase: string; number: number; tasks: string[]; moduleChecks: { scope: string; modules: string[] }[]; mayStart: number[]; marked: Marked }
+  | { state: "waits"; number: number; waitsFor: number[] }
+  | { state: "refused"; reason: string }
   | { state: "not ready" | "cannot start"; findings: string[] }
   | { state: "cannot validate"; message: string }
   | { state: "nothing to build" };
+
+/** phase: the number of the one to start; the first that may start when it is left out. */
+type StartGiven = { topology: TopologyParams; preparation: StagePreparation; phase?: number };
 
 export class StartStageUseCase {
   private readonly orders: WorkOrderRepositoryInterface;
@@ -17,7 +26,7 @@ export class StartStageUseCase {
     this.setup = setup;
   }
 
-  async execute(name: string, findings: { rule: string; message: string }[], preparation: StagePreparation): Promise<Started> {
+  async execute(name: string, findings: { rule: string; message: string }[], { topology, preparation, phase }: StartGiven): Promise<Started> {
     const invalid = findings.find(({rule}) => rule === "not-validatable");
     if (invalid) return { state: "cannot validate", message: invalid.message };
 
@@ -27,27 +36,31 @@ export class StartStageUseCase {
     };
 
     const record = await this.orders.findWorkOrder(name);
-    const order = record && WorkOrderAggregate.from(record);
+    if (!record) return { state: "nothing to build" };
 
-    if (!order || order.plan.stages.every(({complete}) => complete))
-      return { state: "nothing to build" };
+    const started = (await this.setup.startedStage(name))?.number;
+    const { marks } = await this.setup.marksOf(name);
+    const route = RouteValueObject.from({ change: name, plan: parsePlan(record.plan), topology, started, marks });
+    const asked = route.startOf(phase, started);
 
-    const stage = order.startNextStage();
-    const prepared = await this.setup.prepareStage(name, stage.title, preparation);
+    if (asked.start === "nothing to build") return { state: asked.start };
+    if (asked.start === "refused") return { state: asked.start, reason: asked.reason };
+    if (asked.start === "waits") return { state: asked.start, number: asked.number, waitsFor: asked.waitsFor };
+
+    const order = WorkOrderAggregate.from(record);
+    const stage = order.stageNumbered(asked.number);
+    const { number, title } = stage;
+    const prepared = await this.setup.prepareStage(name, { number, title }, preparation);
     if (!prepared.success) return { state: "cannot start", findings: [prepared.output] };
-
-    const built = stage.linesBuilt(preparation.lines);
-    const specs = order.revisions.map(({ drawing }) => drawing);
-    // A change of one product keeps its modules as they are read; in one of several each spec is under its product.
-    const crosses = order.lines.length > 1;
 
     return {
       state: "started",
-      phase: stage.title,
+      phase: title,
+      number,
       tasks: stage.operations.filter(({ done }) => !done).map(({ text }) => text),
-      moduleChecks: preparation.modulePackages
-        .filter(({ line }) => !crosses || built.includes(line))
-        .map(({ line, scope, modulesFolder }) => ({ scope, modules: stage.modulesTouched(modulesFolder, specs, crosses ? line : undefined) })),
+      moduleChecks: order.moduleChecksOf(stage, preparation.modulePackages),
+      mayStart: route.mayStart.filter((other) => other !== number),
+      marked: await this.setup.markBuilding(name, number),
     };
   }
 }

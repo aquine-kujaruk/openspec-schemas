@@ -8,6 +8,7 @@ it.each([
   { proves: ["api/billing/pay-invoice"], path: "apps/api/src/billing/domain/invoice.ts", expected: ["billing"] },
 ])("resolves modules to check from $proves and $path", ({ proves, path, expected }) => {
   const stage = new StageEntity({
+    number: 1,
     title: "Phase 1: Pay invoices",
     proves,
     operations: [new OperationValueObject({ text: "write `" + path + "`", done: false })],

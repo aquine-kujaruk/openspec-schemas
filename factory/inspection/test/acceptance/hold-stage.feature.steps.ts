@@ -2,6 +2,8 @@
 
 import { workstreamsOf } from "./crossing.fixture.ts";
 import { expect } from "vitest";
+import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import { RouteValueObject } from "../../../shared/domain/value-objects/route.value-object.ts";
 import { HoldStageUseCase } from "../../application/use-cases/hold-stage.use-case.ts";
 import { HoldTurnUseCase } from "../../application/use-cases/hold-turn.use-case.ts";
 import type { StageAwaitingParams, StageRecordParams, StageWorkstream } from "../../domain/schemas/stage-hold.schema.ts";
@@ -16,6 +18,24 @@ const streams: StageWorkstream[] = [
   { id: "app-domain", upstream: [], tests: ["acceptance", "unit"] },
   { id: "modules", upstream: ["app-domain"], tests: [] },
 ];
+
+const FOUR: StageWorkstream[] = [
+  { id: "app-domain", upstream: [], tests: ["acceptance"] },
+  { id: "infrastructure", upstream: [], tests: ["integration"] },
+  { id: "backend-framework", upstream: ["app-domain", "infrastructure"], tests: [] },
+  { id: "modules", upstream: ["app-domain", "infrastructure", "backend-framework"], tests: [] },
+];
+
+/** The four phases of a change with the ones of `closed` ticked, and which its route says may start in the checkout that started `started`. */
+const fourPhaseStage = ({ started, closed }: { started?: number; closed: number[] }) => {
+  const plan = parsePlan(["# Orders", "## Phases", ...FOUR.map(({ id }, index) =>
+    `### Phase ${index + 1}: Part ${index + 1}\n\n- [${closed.includes(index + 1) ? "x" : " "}] ${id}: write \`Order\``)].join("\n\n"));
+
+  const topology = Object.fromEntries(FOUR.map(({ id, upstream }) => [id, upstream]));
+  const { mayStart } = RouteValueObject.from({ change: CHANGE, plan, topology, started, marks: {} });
+
+  return { started, route: { mayStart }, phases: plan.phases };
+};
 
 export function createSteps() {
   const repository = new InMemoryStageHoldRepository();
@@ -39,6 +59,7 @@ export function createSteps() {
   let finishedBy: string | undefined;
   let artifactsIn: string | undefined;
   let unpublished: string[] = [];
+  let fourPhases: { started?: number; closed: number[] } | undefined;
   let crossing: { products: string[]; workstream: string } | undefined;
 
   return {
@@ -102,6 +123,15 @@ export function createSteps() {
       artifactsIn = place;
       unpublished = published === "unpublished" ? [CHANGE] : [];
     },
+    fourPhaseChangeInImplementation(): void {
+      fourPhases = { closed: [] };
+    },
+    checkoutStartedPhase(started: string): void {
+      fourPhases!.started = Number(started);
+    },
+    numberedPhasesTicked(closed: string): void {
+      fourPhases!.closed = closed === "none" ? [] : closed.split(", ").map(Number);
+    },
 
     // Action
     async aboutToFinish(agentKind: string): Promise<void> {
@@ -110,7 +140,7 @@ export function createSteps() {
       const ticked = happened === "the awaited task was ticked";
 
       if (failed || waitsOn || startedBy || currentStage !== "task pending in phase one") records.set(CHANGE, {
-        phase: PHASE, failures: failed, waitingFor: "the agent", findings: [],
+        phase: PHASE, number: 1, failures: failed, waitingFor: "the agent", findings: [],
         ...(startedBy ? { owner: startedBy } : {}),
         ...(waitsOn ? { awaiting: { waitsOn, phase: PHASE, task: FIRST_TASK, reported: [] } } : {}),
       });
@@ -125,16 +155,19 @@ export function createSteps() {
           helper: false,
           pendingFeedback: currentStage === "feedback awaiting a decision",
           ...(startedBy ? { owner: startedBy } : {}),
+          started: 1,
+          route: { mayStart: currentStage === "phase one done, phase two pending" ? [2] : [] },
           phases: [
-            { title: PHASE, tasks: [
+            { number: 1, title: PHASE, tasks: [
               { done: currentStage !== "task pending in phase one" || ticked, text: FIRST_TASK, workstream: "app-domain" },
               { done: currentStage !== "task pending in phase one", text: "modules: wire the invoices", workstream: "modules" },
             ] },
-            { title: "phase two", tasks: [{ done: currentStage !== "phase one done, phase two pending", workstream: "modules" }] },
-          ].slice(crossing ? 2 : 0).concat(crossing ? [{ title: PHASE, tasks: [{ done: true, text: `${crossing.workstream}: write the invoice entity`, workstream: crossing.workstream }] }] : []),
+            { number: 2, title: "phase two", tasks: [{ done: currentStage !== "phase one done, phase two pending", workstream: "modules" }] },
+          ].slice(crossing ? 2 : 0).concat(crossing ? [{ number: 1, title: PHASE, tasks: [{ done: true, text: `${crossing.workstream}: write the invoice entity`, workstream: crossing.workstream }] }] : []),
+          ...(fourPhases ? fourPhaseStage(fourPhases) : {}),
         })),
         verified: currentStage === "last phase done, verified",
-        workstreams: crossing ? workstreamsOf(crossing.products, streams) : made === "spec-plan" ? [] : streams,
+        workstreams: fourPhases ? FOUR : crossing ? workstreamsOf(crossing.products, streams) : made === "spec-plan" ? [] : streams,
         harnessFindings: altered ? [`${altered}: its installed files were changed`] : [],
         records,
         failedLines: failing,
@@ -173,6 +206,10 @@ export function createSteps() {
         "fix the reported check": "the check of",
         yield: "has pending feedback",
         "verify the change": "verify the change",
+        ...Object.fromEntries(FOUR.flatMap((_center, index) => [
+          [`continue phase ${index + 1}`, `continue Phase ${index + 1}: Part ${index + 1}`],
+          [`start phase ${index + 1}`, `factory stage start ${CHANGE} ${index + 1}`],
+        ])),
       };
 
       if (instruction === "finish") expect(outcome.reasons).toEqual([]);
@@ -187,6 +224,9 @@ export function createSteps() {
     refusalNamesHarnessPart(part: string): void {
       expect(outcome.reasons.join("\n")).toContain(`${part}:`);
       expect(repository.runs).toHaveLength(0);
+    },
+    checksRunAreOf(checked: string): void {
+      expect(repository.runs.map(({ target }) => target).filter((target) => FOUR.some(({ id }) => id === target))).toEqual([checked]);
     },
   };
 }

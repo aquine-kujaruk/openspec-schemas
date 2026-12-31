@@ -1,11 +1,13 @@
 type PlantModule = typeof import("./plant.ts");
 type PlantMaintenance = typeof import("./plant-maintenance.ts");
 
-export type PlantEngineering = Pick<PlantModule, "loadValidationProcess" | "graph" | "products" | "project" | "schema" | "schemaYaml">;
+export type PlantEngineering = Pick<PlantModule, "loadValidationProcess" | "topologyOf" | "graph" | "products" | "project" | "schema" | "schemaYaml">;
 export type PlantProducts = PlantEngineering["products"];
 export type PlantProject = PlantEngineering["project"];
 export type PlantDoctor = PlantMaintenance["doctor"];
 export type PlantBuildingWorkOrders = PlantModule["buildingWorkOrders"];
+export type PlantStageStarts = PlantModule["stageStarts"];
+export type PlantRouteOf = PlantModule["routeOf"];
 export type PlantListProducts = PlantModule["listProducts"];
 export type PlantInstalled = PlantMaintenance["installed"];
 export type PlantKnownOrder = PlantModule["knownOrder"];

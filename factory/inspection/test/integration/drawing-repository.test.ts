@@ -6,6 +6,7 @@ import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspe
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startHere } from "../../../../test/schemas/support/factory-fixtures.ts";
 import { DrawingRepositoryImplementation } from "../../infrastructure/repository-implementations/drawing.repository-implementation.ts";
 
 it("keeps the drawing, scenario and generated gauge related", async () => {
@@ -44,7 +45,8 @@ it("merges in phase 1 of a change only the delta specs phase 1 proves", async ()
     writeFileSync(join(change, "specs/orders", spec, "spec.md"), "## ADDED Requirements\n");
   }
 
-  writeFileSync(join(change, ".openspec.yaml"), "schema: clean-cli\ncreated: 2026-12-01\nx-stage: 'Phase 1: Lists'\n");
+  writeFileSync(join(change, ".openspec.yaml"), "schema: clean-cli\ncreated: 2026-12-01\n");
+  startHere(root, "add-orders", "Phase 1: Lists");
   writeFileSync(join(change, "plan.md"), plan);
   const merged: { name: string; withheld: string[] }[][] = [];
 

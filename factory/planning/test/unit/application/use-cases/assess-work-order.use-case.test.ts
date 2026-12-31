@@ -33,6 +33,7 @@ const setup = (judge: Judge | LackingJudge, requests: JudgementRequestParams[]) 
     records: [".openspec.yaml"],
     products: {},
     workstreams: [],
+    topology: {},
     spikes: [],
     validator: {
       judgements: () => requests,

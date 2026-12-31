@@ -43,12 +43,26 @@ export function createSteps() {
   let goesTo = { standing: "", line: "" };
   let linkedIn = "";
   let linked = "";
+  let heldInGithub = "";
 
   const seed = () => repository.seed(name, [
     { path: "plan.md", text: planOf(name, plan) },
     { path: ".openspec.yaml", text: "schema: clean-backend\n" },
     ...deltas,
   ]);
+
+  const phaseIssue = (phase: number) => repository.github.issues.find((issue) => issue.phase === phase)!;
+
+  /** Both sides of a phase ticked in the two say another thing too, so they never hold the same text. */
+  const tickIn = (phase: number, where: string): void => {
+    expect(["in GitHub", "here", "nowhere", "in GitHub and here"]).toContain(where);
+    if (where.includes("GitHub")) repository.edit(phaseIssue(phase).number, (body) => body.replace(`- [ ] app-domain: build step ${phase}`, `- [x] app-domain: build step ${phase} there`));
+
+    if (/\bhere$/.test(where)) {
+      plan.ticked.push(phase);
+      seed();
+    }
+  };
 
   const issues = () => repository.github.issues.filter((issue) => !issue.dropped);
   const planIssue = () => issues().find((issue) => issue.labels.includes("plan"))!;
@@ -120,6 +134,12 @@ export function createSteps() {
       plan.body += "\n- Orders are sorted.";
       seed();
     },
+    phaseOneTickedIn(first: string): void {
+      tickIn(1, first);
+    },
+    phaseTwoTickedIn(second: string): void {
+      tickIn(2, second);
+    },
     planSays(change: string, text: string): void {
       name = change;
       plan.body = text.startsWith("@") ? `- Taken ${text.replaceAll("`", "")} today.` : `- See the ${text}.`;
@@ -189,10 +209,25 @@ export function createSteps() {
     standingHeld(held: string): void {
       repository.standing = held === "none" ? [] : [`${held}/spec.md`];
     },
+    phaseOneIssueMarked(before: string): void {
+      expect(["building", "closed", "nothing"]).toContain(before);
+      repository.label(phaseIssue(1).number, "urgent");
+      if (before !== "nothing") repository.label(phaseIssue(1).number, before);
+    },
+    phaseOneTasksLeft(tasks: string): void {
+      expect(["all ticked", "one pending"]).toContain(tasks);
+
+      if (tasks === "all ticked") plan.ticked = [1];
+      else plan.proves = "orders/list-orders";
+
+      seed();
+    },
 
     // Action
     async publishChange(change: string): Promise<void> {
       expect(change).toBe(name);
+
+      heldInGithub = phaseIssue(1)?.body ?? "";
 
       if (living === "GitHub") await attempt(publish);
       else await publishInTheFolder();
@@ -230,6 +265,20 @@ export function createSteps() {
       expect(outcome).toBe("written");
       expect(failure).toBeUndefined();
       expect(planIssue().body).toContain("Orders are sorted.");
+    },
+    publicationWrote(written: string): void {
+      expect([...repository.updated].sort((left, right) => left - right).map((number) => named([number])).join(", ") || "nothing").toBe(written);
+      expect([...repository.created, ...repository.closed]).toEqual([]);
+
+      if (written === "nothing") expect(String(failure)).toContain(`factory artifact fetch ${name}`);
+      else expect(failure).toBeUndefined();
+    },
+    phaseOneLeft(left: string): void {
+      const { body } = phaseIssue(1);
+      expect(["as GitHub holds it", "as it is written here"]).toContain(left);
+
+      if (left === "as it is written here") expect(body).toContain("- [x] app-domain: build step 1\n");
+      else expect(body).toBe(heldInGithub);
     },
     issueReadsAndMentions(text: string, mentioned: string): void {
       expect(mentioned).toBe("nobody");
@@ -332,6 +381,10 @@ export function createSteps() {
 
       expect(Object.keys(lines)).toContain(said);
       expect(goesTo.line).toBe(lines[said]);
+    },
+    phaseOneIssueLeft(after: string): void {
+      expect(failure).toBeUndefined();
+      expect(repository.labelsOf(phaseIssue(1).number)).toEqual(after === "nothing" ? ["urgent"] : ["urgent", after]);
     },
   };
 }

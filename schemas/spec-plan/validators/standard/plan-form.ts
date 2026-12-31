@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
-import { anchorOf, type BlockParams, isRequirementTagLine, tagOf } from "factory/sdk";
+import { anchorOf, type BlockParams, isRequirementTagLine, RouteValueObject, tagOf } from "factory/sdk";
 import type { Candidate, FindingParams, JudgementRequestParams } from "factory/sdk";
 
 /** The form of a plan: the plan says what changes, each phase says how one part is built, and what a rule can read of it is held here. */
@@ -32,11 +32,9 @@ const cut = (text: string): { prose: string[]; blocks: { language: string; lines
   return { prose, blocks };
 };
 
-/** The product a phase builds: the one its workstreams name, or none in a change of a single one. */
-const productOf = ({ tasks }: Phase): string => /^(.+)\//.exec(tasks.find(({ workstream }) => workstream)?.workstream ?? "")?.[1] ?? "";
-
-const isLastOfItsProduct = (phases: Phase[], index: number): boolean =>
-  index === phases.length - 1 || !phases.slice(index + 1).some((later) => productOf(later) === productOf(phases[index]!));
+/** Which phase of the plan waits for which, before any is built. */
+const routeOf = ({ change, plan, topology }: Pick<Candidate, "change" | "plan" | "topology">): RouteValueObject =>
+  RouteValueObject.from({ change: change.name, plan, topology, started: undefined, marks: {} });
 
 const phaseHoldsItsBlocks: Rule = ({ plan }) => {
   if (!plan.phases.length) return [];
@@ -203,25 +201,83 @@ const arrowsOf = (lines: string[]): { labels: Map<string, string>; arrows: { fro
   return { labels, arrows };
 };
 
-const phasesAreBuiltAtOnce: Rule = ({ plan }) => {
-  const { phases } = plan;
-  if (!phases.some(({ tasks }) => tasks.some(({ workstream }) => workstream))) return [];
+type PhaseArrow = { from: number; to: number; solid: boolean };
 
-  return cut(plan.opening).blocks.filter(({ language, lines }) => language === "mermaid" && lines.some((line) => /^\s*(?:flowchart|graph)\b/.test(line))).flatMap(({ lines }) => {
+/** The arrows the drawings of a plan have from one phase to another, by their numbers; undefined when none draws two phases. */
+const phaseArrowsOf = (plan: Candidate["plan"]): PhaseArrow[] | undefined => {
+  const flowcharts = cut(plan.opening).blocks.filter(({ language, lines }) => language === "mermaid" && lines.some((line) => /^\s*(?:flowchart|graph)\b/.test(line)));
+  const drawn = new Set<number>();
+
+  const arrows = flowcharts.flatMap(({ lines }) => {
     const { labels, arrows } = arrowsOf(lines);
-    const phaseAt = (node: string): number => {
-      const number = /^(?:phase\s+)?(\d+)\b/i.exec(labels.get(node) ?? "")?.[1] ?? /^P(?:hase)?_?(\d+)$/i.exec(node)?.[1];
-      return number && phases[Number(number) - 1] ? Number(number) - 1 : -1;
+
+    const phaseAt = (node: string): number | undefined => {
+      const number = Number(/^(?:phase\s+)?(\d+)\b/i.exec(labels.get(node) ?? "")?.[1] ?? /^P(?:hase)?_?(\d+)$/i.exec(node)?.[1]);
+      return plan.phases.some((phase) => phase.number === number) ? number : undefined;
     };
 
-    return arrows
-      .map(({ from, to, solid }) => ({ from: phaseAt(from), to: phaseAt(to), solid }))
-      .filter(({ from, to, solid }) => solid && from >= 0 && to >= 0 && !isLastOfItsProduct(phases, to))
-      .map(({ from, to }) => ({
-        rule: "phases-are-built-at-once",
-        message: `the drawing of the plan makes phase ${to + 1} wait for phase ${from + 1}: only the last phase of a product waits for others, and the rest are built at once over the signatures written first; join each to the last one, or draw a dotted arrow for a signature they share`,
-      }));
+    for (const node of [...labels.keys(), ...arrows.flatMap(({ from, to }) => [from, to])]) {
+      const number = phaseAt(node);
+      if (number !== undefined) drawn.add(number);
+    }
+
+    return arrows.flatMap(({ from, to, solid }) => {
+      const [first, second] = [phaseAt(from), phaseAt(to)];
+      return first === undefined || second === undefined || first === second ? [] : [{ from: first, to: second, solid }];
+    });
   });
+
+  return drawn.size > 1 ? arrows : undefined;
+};
+
+/** Whether the solid arrows lead from one phase to another, directly or through others. */
+const leads = (arrows: PhaseArrow[], from: number, to: number, seen = new Set<number>()): boolean =>
+  arrows.some((arrow) => {
+    if (!arrow.solid || arrow.from !== from || seen.has(arrow.to)) return false;
+    if (arrow.to === to) return true;
+    return leads(arrows, arrow.to, to, seen.add(arrow.to));
+  });
+
+const drawingDrawsTheRoute: Rule = (c) => {
+  if (!c.plan.phases.some(({ tasks }) => tasks.some(({ workstream }) => workstream))) return [];
+  const arrows = phaseArrowsOf(c.plan);
+  if (!arrows) return [];
+  const rule = "drawing-draws-the-route";
+  const route = routeOf(c);
+
+  const lacking = route.phases.flatMap(({ number, waitsFor }) => waitsFor.filter((earlier) => !leads(arrows, earlier, number)).map((earlier) => ({
+    rule, message: `the drawing of the plan lacks that phase ${number} waits for phase ${earlier}: draw a solid arrow from phase ${earlier} to phase ${number}, or a chain of them`,
+  })));
+
+  const unbacked = arrows.filter(({ from, to, solid }) => solid && !route.waits(to, from)).map(({ from, to }) => ({
+    rule, message: `the drawing of the plan makes phase ${to} wait for phase ${from}, and it does not: delete the arrow, or make it dotted when phase ${to} uses a signature of phase ${from}; a wait the schema cannot know is written under the heading of phase ${to}, \`**Waits for** [Phase ${from}: …](#…)\``,
+  }));
+
+  return [...lacking, ...unbacked];
+};
+
+const seamArrowIsLinked: Rule = (c) => {
+  const route = routeOf(c);
+
+  return (phaseArrowsOf(c.plan) ?? [])
+    .filter(({ from, to, solid }) => !solid && !route.stage(to)!.reads.some(({ phase }) => phase === from))
+    .map(({ from, to }) => ({
+      rule: "seam-arrow-is-linked",
+      message: `the drawing of the plan says that phase ${to} uses a signature of phase ${from}, and the text of phase ${to} links nothing of phase ${from}: link there the heading that holds the signature, or delete the arrow`,
+    }));
+};
+
+const faultsOf = (rule: string): Rule => (c) => routeOf(c).faults.filter((fault) => fault.rule === rule).map(({ message }) => ({ rule, message }));
+
+const onlyAnAggregatorWaits = faultsOf("only-an-aggregator-waits");
+const phaseFollowsItsWaits = faultsOf("phase-follows-its-waits");
+
+const stageStateLeftTheChange: Rule = ({ change }) => {
+  const metadata = join(change.dir, ".openspec.yaml");
+
+  return existsSync(metadata) && /^x-stage\s*:/m.test(readFileSync(metadata, "utf8"))
+    ? [{ rule: "stage-state-left-the-change", message: "`.openspec.yaml` holds `x-stage`, which no longer says what is being built: delete that line and start the phase again with `pnpm exec factory stage start <change> <phase>`" }]
+    : [];
 };
 
 const LINK = /!?\[(?:[^[\]]|\[[^\]]*\])*\]\(\s*<?([^()\s>]+(?:\([^()\s]*\)[^()\s>]*)?)>?(?:\s+"[^"]*")?\s*\)/g;
@@ -386,7 +442,11 @@ export const FORM: Rule[] = [
   planSaysOnlyWhat,
   testComesFirst,
   taskFollowsItsContext,
-  phasesAreBuiltAtOnce,
+  onlyAnAggregatorWaits,
+  phaseFollowsItsWaits,
+  drawingDrawsTheRoute,
+  seamArrowIsLinked,
+  stageStateLeftTheChange,
   linkLeadsSomewhere,
   screenIsPictured,
   tagsAreHidden,
@@ -407,21 +467,25 @@ const QUESTIONS = {
     instructions: "Below are some tasks of a phase of a plan, with the text written just before them. Phases are built at the same time: the signatures they share are written beforehand, and the last phase joins the real code. Must whoever does these tasks stop and wait until another phase has written its real code? Answer no when the task only writes a file, even a test that will pass later, once the parts are joined; answer no when it is proved against a double or a stub, or when the text leaves that proof to the last phase. Answer yes when the task runs or proves something here against the real code of another phase.",
     refuses: (answer: number) => answer >= 0.9,
     holds: (answer: number) => answer < 0.5,
-    fault: "a task needs what another phase builds: move it to the last phase, or prove it in memory over the signature they share",
+    fault: "a task needs what another phase builds: move it to a phase that waits for that one, or prove it in memory over the signature they share",
   },
 } as const;
 
 type Asked = { key: string; question: keyof typeof QUESTIONS; at: string; state: string };
 
-/** The questions of a plan: none about the task that closes a phase or one marked `@unchanged`, nor whether the last phase of a product waits. A ticked task reads as an unticked one. */
-const askedOf = ({ plan }: Pick<Candidate, "plan">): Asked[] => plan.phases.flatMap((phase, index) => runsOf(phase).flatMap(({ text, tasks }, run) => {
-  const asked = tasks.filter((task) => !task.closing && !/@unchanged\s*$/.test(task.text)).map((task) => `- [ ] ${task.text}`);
-  if (!text || !asked.length) return [];
-  const about = { at: `${phase.title}, from "${asked[0]!.slice(6, 66)}"`, state: `Phase: ${phase.title}\n\n${text.slice(-2500)}\n\n${asked.join("\n")}` };
-  const questions: Asked["question"][] = isLastOfItsProduct(plan.phases, index) ? ["explains"] : ["explains", "waits"];
+/** The questions of a plan: none about the task that closes a phase or one marked `@unchanged`, nor whether a phase waits for another when its route already says so or no other phase exists. A ticked task reads as an unticked one. */
+const askedOf = (c: Pick<Candidate, "change" | "plan" | "topology">): Asked[] => {
+  const route = routeOf(c);
 
-  return questions.map((question) => ({ ...about, question, key: `${question}:${index + 1}.${run + 1}` }));
-}));
+  return c.plan.phases.flatMap((phase, index) => runsOf(phase).flatMap(({ text, tasks }, run) => {
+    const asked = tasks.filter((task) => !task.closing && !/@unchanged\s*$/.test(task.text)).map((task) => `- [ ] ${task.text}`);
+    if (!text || !asked.length) return [];
+    const about = { at: `${phase.title}, from "${asked[0]!.slice(6, 66)}"`, state: `Phase: ${phase.title}\n\n${text.slice(-2500)}\n\n${asked.join("\n")}` };
+    const questions: Asked["question"][] = route.stage(phase.number)!.aggregator || c.plan.phases.length === 1 ? ["explains"] : ["explains", "waits"];
+
+    return questions.map((question) => ({ ...about, question, key: `${question}:${index + 1}.${run + 1}` }));
+  }));
+};
 
 export const formJudgements = (c: Omit<Candidate, "judged">): JudgementRequestParams[] =>
   askedOf(c).map(({ key, question, state }) => ({ block: key, state, instructions: QUESTIONS[question].instructions }));

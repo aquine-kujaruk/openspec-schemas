@@ -2,6 +2,30 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## Phases wait as data
+
+Which phase waits for which is now worked out by the command. The framework of a product waits for its core, and the last phase waits for every other. A wait the schema cannot know is a line under the heading of the phase. Three commands read it:
+
+| Command | What it gives |
+| --- | --- |
+| `factory work-order route <change> [--json]` | what each phase waits for, how far it is and which may start now |
+| `factory stage brief <change> <phase> [--json]` | all that whoever builds that phase needs, and nothing else of the change |
+| `factory stage start <change> [<phase>]` | starts that phase, or says what it waits for; with no number, the one open in this checkout or the first that may start |
+
+This breaks the changes that are open. A drawing made before leaves the framework beside its core, and a change that was being built holds `x-stage` in its `.openspec.yaml`, because the start is now kept outside the change. Validation reports both (`drawing-draws-the-route`, `stage-state-left-the-change`), and no phase starts until they are adapted. The rule `phases-are-built-at-once` is gone. A schema of your own whose framework or last workstream waits for others says so in `workstreams.<id>.dependsOn`.
+
+In each open change:
+
+1. Delete the line `x-stage` from its `.openspec.yaml`.
+2. In the drawing of the plan, draw a solid arrow for each wait: from each phase of the core to the framework, and from the framework to the last phase. A chain says the waits it goes through.
+3. Link, in the text of each phase that a dotted arrow reaches, the heading that holds the signature it uses.
+4. Where a phase waits for one of another product, write under its heading `**Waits for** [Phase <n>: <title>](#phase-<n>-<title>)`.
+5. Run `pnpm exec factory work-order validate <change>`, and `pnpm exec factory work-order route <change>` to read the result.
+6. In a project that keeps its changes in GitHub, run `pnpm exec factory artifact publish <change>` once from the checkout that holds the change. From then on each phase is published by itself, so two checkouts may publish two phases of one change.
+7. Start again the phase that was being built, by its number: `pnpm exec factory stage start <change> <phase>`.
+
+In GitHub, the issue of a phase carries the label `building` while a checkout builds it and `closed` once all its tasks are ticked and published. Whoever looks from outside, such as another session or a board, can read them there. When GitHub does not answer, the route says `marks of the issues: unreachable` and goes on with what the checkout knows.
+
 ## Interaction state lives in a reducer
 
 In a web product, what is on its way, what failed and what was lost is now decided by a reducer: a pure function, `transition(state, event)`, in a new folder, `framework/reducers`. It returns the next state and the effects it asks for. The store of that reducer only dispatches, a mutation is a plain function that runs one effect and dispatches what happened, and nothing reads the state of a mutation from React Query.

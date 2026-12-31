@@ -5,7 +5,9 @@ export class PublishArchivedArtifactsUseCase extends ChangePublicationUseCase {
   async execute(change: string, origin: string) {
     const issues = await this.readArchived(change, origin, change);
     const published = await this.plans.listIssues(change);
-    issues.requireUnedited(published, await this.plans.readPublished(change));
+    const { both, left } = issues.settle(published, await this.plans.readPublished(change));
+    // Its files leave the checkout, so an edit that was never fetched would be lost.
+    issues.requireMerged([...both, ...left]);
 
     const publication = await this.publish(issues, published);
     issues.requireHeldBy(await this.plans.listIssues(String(publication.plan)));

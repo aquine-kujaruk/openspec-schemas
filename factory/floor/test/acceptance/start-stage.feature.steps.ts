@@ -1,12 +1,18 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
-import { existsSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, expect, onTestFinished } from "vitest";
 import { startDecisionModel } from "../../../shared/test/integration/decision-model.fixture.ts";
+import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
-import { crossingProject, modulePackageProject } from "../../../shared/test/integration/module-packages.fixture.ts";
-import { CHANGE, writeCrossingChange, writeReadyChange } from "../../../shared/test/integration/ready-change.fixture.ts";
+import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
+import { copyToAnotherFolder, crossingProject, installWorkspaceTool, modulePackageProject } from "../../../shared/test/integration/module-packages.fixture.ts";
+import { CHANGE, writeCrossingChange, writeFourPhaseChange, writeReadyChange } from "../../../shared/test/integration/ready-change.fixture.ts";
+import { StartStageUseCase } from "../../application/use-cases/start-stage.use-case.ts";
+import { BACKEND, FOUR, planText, type PlannedPhase } from "./planned-change.fixture.ts";
+import { InMemoryStageStartRepository } from "./repositories/in-memory-stage-start.repository.ts";
+import { InMemoryWorkOrderRepository } from "./repositories/in-memory-work-order.repository.ts";
 
 // The command judges each plan with a model on this machine.
 const decisionModel = await startDecisionModel();
@@ -17,7 +23,21 @@ afterAll(() => decisionModel.stop());
 const SESSION = "CLAUDE_CODE_SESSION_ID";
 const DEFAULT_TASK = "src/billing/domain/entities/invoice.entity.ts";
 
+/** Every file of the change in a checkout, by its path. */
+const filesOf = (checkout: string): Record<string, string> => Object.fromEntries(
+  readdirSync(join(checkout, CHANGE), { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name)).map((path) => [path, readFileSync(path, "utf8")]),
+);
+
+const phasesNamed = (numbers: number[]) => `phase${numbers.length > 1 ? "s" : ""} ${numbers.join(" and ")}`;
+
 export function createSteps() {
+  const orders = new InMemoryWorkOrderRepository();
+  const starts = new InMemoryStageStartRepository();
+  let phases: PlannedPhase[] = [];
+  let checkout = "";
+  let written: Record<string, string> = {};
+  let given: Awaited<ReturnType<StartStageUseCase["execute"]>>;
   let project: ReturnType<typeof modulePackageProject>;
   let crossing: ReturnType<typeof crossingProject> | undefined;
   let result: { status: number; output: string };
@@ -50,6 +70,23 @@ export function createSteps() {
     phaseBuilds(workstream: string): void {
       writeCrossingChange(crossing!, { first: workstream });
     },
+    readyChangeOfFourPhases(): void {
+      phases = FOUR.map((workstream) => ({ workstream }));
+    },
+    numberedPhasesTicked(closed: string): void {
+      if (closed !== "none") for (const number of closed.split(", ")) phases[Number(number) - 1]!.done = true;
+    },
+    checkoutStartedPhaseWithTasks(building: string, tasks: string): void {
+      expect(["pending", "all ticked"]).toContain(tasks);
+      phases[Number(building) - 1]!.done = tasks === "all ticked";
+      starts.start(Number(building));
+    },
+    changesPlaceAndGithub(place: string, answering: string): void {
+      starts.keepChangesIn(place, answering);
+    },
+    phaseOneIssueMarked(mark: string): void {
+      starts.markFirst(mark);
+    },
 
     // Action
     stageStarted() {
@@ -57,6 +94,23 @@ export function createSteps() {
         ? crossing.cli(environment, "stage", "start", "check-order")
         : project.cliWithEnvironment(environment, "stage", "start", "check-order");
 
+      expect(result.status, result.output).toBe(0);
+    },
+    async namedStageStarted(named: string): Promise<void> {
+      orders.seed({ name: "add-orders", plan: planText(phases) });
+
+      given = await new StartStageUseCase(orders, starts).execute("add-orders", [], {
+        topology: BACKEND, preparation: { code: true, lines: [], modulePackages: [] }, ...(named === "no phase" ? {} : { phase: Number(named) }),
+      });
+    },
+    phaseStartedIn(where: string): void {
+      expect(["this checkout", "another checkout of the repository"]).toContain(where);
+      project = modulePackageProject();
+      writeFourPhaseChange(project);
+      installWorkspaceTool(project.root);
+      checkout = where === "this checkout" ? project.root : copyToAnotherFolder(project.root);
+      written = filesOf(checkout);
+      result = new ProcessAdapter().self(checkout, ["stage", "start", "check-order", "1"], environment);
       expect(result.status, result.output).toBe(0);
     },
 
@@ -81,6 +135,40 @@ export function createSteps() {
     productsHoldTests(products: string): void {
       for (const product of products.split(", "))
         expect(existsSync(join(crossing!.root, `apps/${product}/src/billing/test/acceptance/pay-invoice.feature.test.ts`)), product).toBe(true);
+    },
+    startGives(outcome: string): void {
+      if (given.state === "started") {
+        const number = Number(/^phase (\d+) started/.exec(outcome)?.[1]);
+        const marked = { "its mark written": "written", "already marked": "already building", "its mark not written": "unreachable", "with no mark": "none" };
+        const said = outcome.split(", ")[1] as keyof typeof marked | undefined;
+
+        expect(given).toMatchObject({ number, phase: `Phase ${number}: Part ${number}`, ...(said ? { marked: marked[said] } : {}) });
+        expect(starts.starts.map(({ stage }) => stage)).toEqual([{ number, title: `Phase ${number}: Part ${number}` }]);
+        expect(given.tasks).toHaveLength(2);
+        expect(given.mayStart).not.toContain(number);
+
+        return;
+      }
+
+      const told = {
+        waits: () => `refused: it waits for ${phasesNamed((given as { waitsFor: number[] }).waitsFor)}`,
+        refused: () => `refused: ${(given as { reason: string }).reason}`,
+        "nothing to build": () => "nothing to build",
+      };
+
+      expect(Object.keys(told)).toContain(given.state);
+      expect(told[given.state as keyof typeof told]()).toContain(outcome);
+      expect([starts.starts, starts.marked]).toEqual([[], []]);
+    },
+    changeFilesAre(files: string): void {
+      expect(files).toBe("as they were");
+      expect(filesOf(checkout)).toEqual(written);
+    },
+    inImplementationHere(here: string): void {
+      expect(new OpenSpecAdapter(realpathSync(project.root)).isStarted(realpathSync(project.root), "check-order")).toBe(here === "yes");
+    },
+    phaseOneIssueLeft(left: string): void {
+      expect(starts.markOf(1) ?? "nothing").toBe(left);
     },
   };
 }

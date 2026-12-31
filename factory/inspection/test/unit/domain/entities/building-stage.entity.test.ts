@@ -6,12 +6,12 @@ const PHASE = "Phase 1: List orders";
 const TASK = "app-domain: write the order entity";
 
 const stageOf = (helper: boolean, { done = false, pendingFeedback = false } = {}) => new BuildingStageEntity({
-  name: "add-orders", process: "clean-backend", helper, pendingFeedback,
-  phases: [{ title: PHASE, tasks: [{ done, text: TASK, workstream: "app-domain" }] }],
+  name: "add-orders", process: "clean-backend", helper, pendingFeedback, started: 1, route: { mayStart: [] },
+  phases: [{ number: 1, title: PHASE, tasks: [{ done, text: TASK, workstream: "app-domain" }] }],
 });
 
 const recordOf = (waitsOn?: StageAwaitingParams["waitsOn"]): StageRecordParams => ({
-  phase: PHASE, failures: 1, waitingFor: "the agent", findings: ["the check of app-domain fails"], owner: "s-1",
+  phase: PHASE, number: 1, failures: 1, waitingFor: "the agent", findings: ["the check of app-domain fails"], owner: "s-1",
   ...(waitsOn ? { awaiting: { waitsOn, phase: PHASE, task: TASK, reported: [] } } : {}),
 });
 
@@ -33,7 +33,7 @@ describe("a stage a helper finishes", () => {
   ])("keeps a wait on $waitsOn after passing with helper $helper: $stands", ({ waitsOn, helper, stands }) => {
     const { record } = stageOf(helper).passed(recordOf(waitsOn));
 
-    expect(record).toMatchObject({ phase: PHASE, failures: 0, waitingFor: "the agent", findings: [], owner: "s-1" });
+    expect(record).toMatchObject({ phase: PHASE, number: 1, failures: 0, waitingFor: "the agent", findings: [], owner: "s-1" });
     expect(record.awaiting?.waitsOn).toBe(stands ? waitsOn : undefined);
   });
 
@@ -52,6 +52,28 @@ describe("a stage a helper finishes", () => {
   });
 });
 
+describe("the phase a checkout goes on with", () => {
+  const built = (started: number | undefined, closed: number[], mayStart: number[]) => new BuildingStageEntity({
+    name: "add-orders", process: "clean-backend", helper: false, started, route: { mayStart },
+    phases: [1, 2, 3].map((number) => ({ number, title: `Phase ${number}`, tasks: [{ done: closed.includes(number), text: `task ${number}` }] })),
+  });
+
+  it.each([
+    { started: 2, closed: [], mayStart: [1], next: 2, inspected: 2 },
+    { started: 2, closed: [2], mayStart: [1], next: 1, inspected: 2 },
+    { started: undefined, closed: [1], mayStart: [2], next: 2, inspected: 2 },
+    { started: 3, closed: [1, 2, 3], mayStart: [], next: undefined, inspected: 3 },
+  ])("is $next with $started started, $closed closed and $mayStart free to start, and $inspected is inspected", ({ started, closed, mayStart, next, inspected }) => {
+    const stage = built(started, closed, mayStart);
+
+    expect([stage.nextPhase?.number, stage.phaseToInspect?.number]).toEqual([next, inspected]);
+  });
+
+  it("names the command that starts another phase by its number", () => {
+    expect(built(2, [2], [1]).passed(recordOf()).refused).toEqual(["add-orders: start Phase 1 with factory stage start add-orders 1 — task 1"]);
+  });
+});
+
 describe("what the gate runs of a phase", () => {
   const listed = ["api", "web"].flatMap((line) => [
     { id: `${line}/app-domain`, upstream: [], tests: ["acceptance" as const, "unit" as const] },
@@ -59,7 +81,7 @@ describe("what the gate runs of a phase", () => {
   ]);
 
   const inspected = (...named: string[]) => stageOf(false).inspectionOf(
-    { title: PHASE, tasks: named.map((workstream) => ({ done: true, workstream })) }, listed,
+    { number: 1, title: PHASE, tasks: named.map((workstream) => ({ done: true, workstream })) }, listed,
   );
 
   it("is the workstream it builds and the tests of its product, each kind once", () => {

@@ -35,6 +35,12 @@ describe("Rule: The spike workstream builds the approved screens and writes thei
     expect(implement).toContain("Those tests keep passing with `pnpm exec factory gauge run e2e` as the real code takes the stubs' place");
   });
 
+  it("the screens start once the core of their product is closed, with no wait before the real controllers", () => {
+    expect(framework).toContain("The phase starts with the phases of the core closed.");
+    expect(framework).toContain("the real controllers, follows with no wait between");
+    expect(implement).toContain("starts once the phases of the core of its product are closed, and begins with its own");
+  });
+
   const stubKeepsWrites = () => {
     expect(framework).toContain("the stub keeps its literal data in local state and the action changes it, so that the journey's end-to-end test sees the result against the stubs");
     expect(framework).toContain("no store, no query cache, nothing else");
@@ -287,6 +293,12 @@ describe("Rule: A phase that waits for the person leaves its question in the iss
 // Spec flow/implement: Requirement "Every pending phase is built in one run, in order".
 describe("Rule: Every pending phase is built in one run, in order", () => {
   const implement = read("schemas/shared/phases/implement/SKILL.md");
+
+  it("the implement skill asks the route, starts each phase by its number and hands a helper its brief", () => {
+    expect(implement).toContain("`pnpm exec factory work-order route <change>` prints what each phase waits for");
+    expect(implement).toContain("2. `pnpm exec factory stage start <change> <phase>`, with the number of a phase the route says may start");
+    expect(implement).toContain("Hand that helper what `pnpm exec factory stage brief <change> <phase>` prints, never a text you compose");
+  });
 
   it.each([3, 2, 1])("a run on a change with `%i` pending phase(s) leaves `0`", () => {
     expect(implement).toContain("One run builds every phase of the plan that has an unchecked task, then verifies the change, without asking the person between phases.");

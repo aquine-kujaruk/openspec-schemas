@@ -99,6 +99,10 @@ export function createSteps() {
   let phaseTasks = [`app-domain: ${useCase}`, verify];
   /** The tasks of the phases after the first, one list per phase. */
   let laterPhases: string[][] = [];
+  /** What the phases after the first say before their tasks, by their number. */
+  const laterProse: Record<number, string> = {};
+  /** A line of the metadata of the change that no other step writes. */
+  let metadataLine = "";
   let firstTaskTicked = false;
   let strayTasks: string[] = [];
   let specCount = 1;
@@ -163,6 +167,27 @@ export function createSteps() {
   let hasPhases = true;
   /** The text a phase writes before its tasks, and how many of them stand together before the next one. */
   let told = { text: "The orders come from a store that answers in pages.", together: 4 };
+  /** Gives the plan one phase per entry, each building a workstream or, for the empty one, none. */
+  const planPhases = (workstreams: string[]) => {
+    const [first, ...rest] = workstreams.map((workstream) => [workstream ? `${workstream}: ${useCase}` : "run `pnpm run lint`", verify]);
+    phaseTasks = first!;
+    laterPhases = rest;
+  };
+
+  const CROSSING = ["api/app-domain", "api/modules", "web/app-domain", "web/modules"];
+
+  /** The line a phase of the crossing carries, as a scenario names it; empty for none. */
+  const waitLine = (line: string): string => {
+    if (line === "none") return "";
+    if (line === "Waits for nothing") return "**Waits for** nothing";
+    const [, section, awaited] = /^Waits for (a section of )?(\S+)$/.exec(line) ?? [];
+    const number = CROSSING.indexOf(awaited ?? "") + 1;
+    expect(number, line).toBeGreaterThan(1);
+    if (section) laterProse[number] = "#### The table of orders\n\nIt keeps each order once.";
+
+    return `**Waits for** [${awaited}](#${section ? "the-table-of-orders" : `phase-${number}-part-${number}-works`})`;
+  };
+
   /** The questions about the part of a phase a scenario names. */
   let asksAbout = "";
 
@@ -199,7 +224,7 @@ export function createSteps() {
         ...(told.text ? ["**Seams**\n\n```ts\nexport interface OrderRepositoryInterface {}\n```"] : []),
         ...(blocksStand === "in a phase" && inPhase.length ? [...inPhase, "#### What the tasks do"] : []),
         tasksTold(phaseTasks, firstTaskTicked),
-        ...laterPhases.flatMap((tasks, i) => [`### Phase ${i + 2}: Part ${i + 2} works`, tasksTold(tasks)]),
+        ...laterPhases.flatMap((tasks, i) => [`### Phase ${i + 2}: Part ${i + 2} works`, laterProse[i + 2] ?? "", tasksTold(tasks)]),
       ] : []),
       ["## Feedback", strayTasks.map((t) => `- [ ] ${t}`).join("\n")].join("\n\n"),
     ].join("\n\n");
@@ -209,7 +234,7 @@ export function createSteps() {
     const change = `openspec/changes/${name}`;
     files[`${change}/.openspec.yaml`] =
       `schema: ${made}\ncreated: 2026-11-13\n${noBehaviour ? "skip_specs: true\n" : ""}` +
-      `${product ? `x-product: ${product}\n` : ""}${products.length ? `x-product: [${products.join(", ")}]\n` : ""}${links.length ? `x-linked: [${links.join(", ")}]\n` : ""}`;
+      `${product ? `x-product: ${product}\n` : ""}${products.length ? `x-product: [${products.join(", ")}]\n` : ""}${links.length ? `x-linked: [${links.join(", ")}]\n` : ""}${metadataLine}`;
     files[`${change}/plan.md`] = plan();
     if (screenBlocks.length) files[`${change}/${PICTURE}`] = "a picture\n";
     for (const path of specs()) files[`${change}/specs/${path}`] = extraSpecs[path] ?? "## ADDED Requirements\n";
@@ -581,12 +606,6 @@ export function createSteps() {
       told = { text: text === "no text" ? "" : told.text, together: count };
       phaseTasks = phaseOf(count, "app-domain");
     },
-    planDraws(arrow: string): void {
-      const [first, ...rest] = ["app-domain", "infrastructure", "adapters"].map((workstream) => [`${workstream}: ${useCase}`, verify]);
-      phaseTasks = first!;
-      laterPhases = rest;
-      prose.plan = `\`\`\`mermaid\nflowchart LR\n  P1[1 the core]\n  P2[2 the repository]\n  P3[3 the adapter]\n  ${arrow}\n\`\`\``;
-    },
     planLinksTarget(target: string): void {
       const address = {
         "a delta spec it holds": "specs/orders/use-case-0/spec.md",
@@ -613,7 +632,7 @@ export function createSteps() {
     },
     async phasePart(part: string): Promise<void> {
       phaseTasks = [`app-domain: ${useCase}`, "app-domain: run `pnpm run lint` @unchanged", verify];
-      laterPhases = [["infrastructure: write `OrderRepositoryImplementation`", verify]];
+      laterPhases = [["modules: write `OrderRepositoryImplementation`", verify]];
       asksAbout = {
         "a task of the first phase": useCase,
         "a task of the last phase": "write `OrderRepositoryImplementation`",
@@ -690,6 +709,42 @@ export function createSteps() {
       decisionModel = await decisionModelAt(0.95, () => false);
       decisionModel.status = statuses[model]!;
       decisionModel.answersLeft = 0;
+    },
+    threePhasePlanDraws(arrows: string): void {
+      planPhases(["app-domain", "backend-framework", "modules"]);
+      const nodes = ["P1[1 the core]", "P2[2 the command]", "P3[3 the parts joined]"];
+      if (arrows !== "no drawing") prose.plan = `\`\`\`mermaid\nflowchart LR\n  ${[...nodes, ...arrows.split(", ")].join("\n  ")}\n\`\`\``;
+    },
+    phaseTwoLinks(linked: string): void {
+      const said = {
+        "the heading of phase 1": "It answers with [the orders](#phase-1-orders-are-listed).",
+        "a section of phase 1": "It answers with [the orders the repository gives](#the-repository).",
+        "nothing of phase 1": "It answers with the orders.",
+      }[linked];
+      expect(said, linked).toBeDefined();
+      prose.phase = "#### The repository\n\nIt gives each order once.";
+      laterProse[2] = said!;
+    },
+    async readyCrossingChangeWithFivePhases(): Promise<void> {
+      await this.projectDeclaresProducts("api with clean-backend, web with clean-react");
+      await this.changeNamesProducts("api, web");
+      planPhases([...CROSSING, ""]);
+    },
+    phaseCarriesWaitLine(phase: string, line: string): void {
+      const number = phase === "the one with no workstream" ? 5 : CROSSING.indexOf(phase) + 1;
+      expect(number, phase).toBeGreaterThan(1);
+      laterProse[number] = waitLine(line);
+    },
+    twoPhasesCarryWaitLines(first: string, second: string): void {
+      laterProse[2] = waitLine(first);
+      laterProse[4] = waitLine(second);
+    },
+    phasesWrittenInOrder(order: string): void {
+      planPhases(list(order));
+    },
+    metadataHolds(held: string): void {
+      expect(held).toMatch(/^(?:no stage|x-stage: ".+")$/);
+      metadataLine = held === "no stage" ? "" : `${held}\n`;
     },
 
     // Action
@@ -777,6 +832,10 @@ export function createSteps() {
       expect(said, cause).toBeDefined();
       expect(found.map(({ message }) => message)).toEqual([expect.stringContaining(said!)]);
       expect(found[0]!.message).toContain(count);
+    },
+    stageStateFindings(findings: string): void {
+      const found = verdict!.findings.filter(({ rule }) => rule === "stage-state-left-the-change");
+      expect(found, found.map(({ message }) => message).join("\n")).toHaveLength(Number(findings));
     },
   };
 }

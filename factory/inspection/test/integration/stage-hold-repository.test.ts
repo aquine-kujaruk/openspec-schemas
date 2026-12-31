@@ -100,7 +100,7 @@ describe("the stage hold repository", () => {
       const order = join(root, ORDERS, ORDER);
       mkdirSync(order, { recursive: true });
       expect((await stages.readRecord(ORDER)).failures).toBe(0);
-      const record = { phase: "Measure", failures: 2, waitingFor: "the agent", findings: ["test fails"] } as const;
+      const record = { phase: "Measure", number: 1, failures: 2, waitingFor: "the agent", findings: ["test fails"] } as const;
       await stages.saveRecord(ORDER, { ...record, findings: [...record.findings] });
       expect(await stages.readRecord(ORDER)).toEqual(record);
       const state = new FactoryStateAdapter().fileOf(root, ORDER, "hold.json");
@@ -108,6 +108,9 @@ describe("the stage hold repository", () => {
       expect(existsSync(join(order, "gate.json"))).toBe(false);
       await stages.resetRecord(ORDER);
       expect(existsSync(state)).toBe(false);
+      // The mark an older version left in the change starts nothing once the state of the checkout is lost.
+      writeFileSync(join(order, ".openspec.yaml"), "schema: clean-backend\nx-stage: Measure\n");
+      expect((await stages.readRecord(ORDER)).phase).toBeUndefined();
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -135,7 +138,7 @@ it.each(centers)("holds a phase with the check and the tests of `$workstream` in
   const adapter = new StageHoldAdapter("/plant", { installed: () => undefined, linked: () => false, hooks: () => [], places: {} });
   vi.spyOn(adapter, "run").mockImplementation((_stage, args, line) => run(args, line));
   const stages = new StageHoldRepositoryImplementation(adapter);
-  const stage = { name: "check-order", process: "clean-backend", helper: false, phases: [] };
+  const stage = { name: "check-order", process: "clean-backend", helper: false, route: { mayStart: [] }, phases: [] };
 
   await stages.runCheck(stage, center);
   await stages.runTests(stage, "acceptance", center);

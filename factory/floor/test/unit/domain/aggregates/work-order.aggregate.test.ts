@@ -13,8 +13,9 @@ import { DrawingRevisionValueObject } from "../../../../domain/value-objects/dra
 const RELEASED_ON = "2026-11-17";
 const CLOSED_ON = "2026-11-20";
 
-const stage = (title: string, ...done: boolean[]) =>
+const stage = (number: number, title: string, ...done: boolean[]) =>
   new StageEntity({
+    number,
     title,
     operations: done.map((finished, index) => new OperationValueObject({
       text: `Operation ${index + 1}`,
@@ -40,41 +41,40 @@ const orderFor = (plan: PlanEntity) => new WorkOrderAggregate({
 
 describe("a work order", () => {
   it("records release before a stage can start", () => {
-    const first = stage("Build", false);
+    const first = stage(1, "Build", false);
     const order = orderFor(new PlanEntity({ stages: [first] }));
 
-    expect(() => order.startNextStage()).toThrow(WorkOrderException);
+    expect(() => order.stageNumbered(1)).toThrow(WorkOrderException);
     order.release(RELEASED_ON);
 
     expect(order.plan.releasedOn).toBe(RELEASED_ON);
-    expect(order.startNextStage()).toBe(first);
+    expect(order.stageNumbered(1)).toBe(first);
   });
 
   it("refuses release and progression while the plan has open questions", () => {
-    const stages = [stage("Build", false)];
+    const stages = [stage(1, "Build", false)];
     const openQuestions = ["Which currency?"];
     const order = orderFor(new PlanEntity({ stages, openQuestions }));
     const reopened = orderFor(new PlanEntity({ stages, openQuestions, releasedOn: RELEASED_ON }));
 
     expect(() => order.release(RELEASED_ON)).toThrow("the plan has open questions");
-    expect(() => reopened.startNextStage()).toThrow("the plan has open questions");
+    expect(() => reopened.stageNumbered(1)).toThrow("the plan has open questions");
   });
 
-  it("selects the first stage with an unchecked operation and does not tick it", () => {
-    const finished = stage("Build", true);
-    const next = stage("Verify", true, false);
-    const later = stage("Roll out", false);
-    const order = orderFor(new PlanEntity({ stages: [finished, next, later], releasedOn: RELEASED_ON }));
+  it("gives the stage of a number, whatever is done, and does not tick it", () => {
+    const finished = stage(1, "Build", true);
+    const next = stage(2, "Verify", true, false);
+    const order = orderFor(new PlanEntity({ stages: [finished, next], releasedOn: RELEASED_ON }));
 
-    expect(order.startNextStage()).toBe(next);
-    expect(order.startNextStage()).toBe(next);
+    expect(order.stageNumbered(1)).toBe(finished);
+    expect(order.stageNumbered(2)).toBe(next);
     expect(next.operations.map((operation) => operation.done)).toEqual([true, false]);
   });
 
-  it("has no stage to start when every operation is checked", () => {
-    const order = orderFor(new PlanEntity({ stages: [stage("Build", true)], releasedOn: RELEASED_ON }));
+  it("has no stage of a number the plan lacks", () => {
+    const order = orderFor(new PlanEntity({ stages: [stage(1, "Build", true)], releasedOn: RELEASED_ON }));
 
-    expect(() => order.startNextStage()).toThrow("nothing to build");
+    expect(() => order.stageNumbered(7)).toThrow("the plan has no phase 7");
   });
 
   it("takes a dated snapshot that stands apart from a later release", () => {

@@ -1,10 +1,11 @@
-import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
 import { PlanningException } from "../../domain/exceptions/planning.exceptions.ts";
 import { ChangeIssuesValueObject } from "../../domain/value-objects/change-issues.value-object.ts";
 import type { PlanIssuesRepositoryInterface } from "../repository-interfaces/plan-issues.repository-interface.ts";
 
-type Fetched = { plan: number; files: string[] } | { incoming: string };
+/** `updated` names the pieces it wrote and `files` the files that hold them; `incoming`, the pieces changed on both sides and the folder with what GitHub says. */
+type Fetched = { plan: number; updated: string[]; files: string[]; incoming?: { pieces: string[]; folder: string } };
 
+/** Brings into the checkout what only GitHub changed, piece by piece, and leaves what the checkout wrote. */
 export class FetchArtifactsUseCase {
   private readonly plans: PlanIssuesRepositoryInterface;
 
@@ -21,20 +22,18 @@ export class FetchArtifactsUseCase {
     const remote = ChangeIssuesValueObject.fromIssues(published);
     const state = await this.plans.readPublished(remote.change);
     const plan = published[0]!.number;
+    const local = await this.plans.listFiles(remote.change);
+    const { files, updated, incoming } = remote.mergedInto(local, published, state);
+    const written = files.filter(({ path, text }) => !local.some((file) => file.path === path && file.text === text));
 
-    if (remote.canReplace(await this.plans.listFiles(remote.change), state)) {
-      await this.plans.saveFiles(remote.change, remote.files);
+    if (updated.length) await this.plans.saveFiles(remote.change, files);
+    await this.plans.savePublished(remote.change, remote.fetchedAs(published, state, incoming.map(({ piece }) => piece)));
 
-      await this.plans.savePublished(remote.change, {
-        files: new ChangeFilesValueObject({ change: remote.change, files: remote.files }).fingerprint,
-        issues: Object.fromEntries(published.map(({ number, body }) => [number, ChangeFilesValueObject.fingerprintOf(body)])),
-      });
-
-      return { plan, files: remote.files.map(({ path }) => `openspec/changes/${remote.change}/${path}`) };
-    }
-
-    if (remote.isRecordedIn(published, state)) return { plan, files: [] };
-
-    return { incoming: await this.plans.saveIncoming(remote.change, remote.files) };
+    return {
+      plan,
+      updated,
+      files: written.map(({ path }) => `openspec/changes/${remote.change}/${path}`),
+      ...(incoming.length ? { incoming: { pieces: incoming.map(({ piece }) => piece), folder: await this.plans.saveIncoming(remote.change, incoming) } } : {}),
+    };
   }
 }

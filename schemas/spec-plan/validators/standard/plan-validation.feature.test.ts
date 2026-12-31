@@ -3573,46 +3573,8 @@ describe('Feature: flow/plan-validation Specification', () => {
     })
   })
 
-  describe('Rule: The drawing of a plan chains no phase but the last', () => {
-    // Line 826
-    test('a drawing with the arrow `P1 --> P3` between three phases is reported `ready`', async () => {
-      const steps = createSteps()
-
-      // Given a ready change of three phases whose plan draws `P1 --> P3`
-      await steps.planDraws('P1 --> P3')
-      // When the change is validated
-      await steps.validateChange()
-      // Then the change is reported `ready`
-      await steps.changeReportedAs('ready')
-    })
-
-    // Line 826
-    test('a drawing with the arrow `P1 --> P2` between three phases is reported `not ready`', async () => {
-      const steps = createSteps()
-
-      // Given a ready change of three phases whose plan draws `P1 --> P2`
-      await steps.planDraws('P1 --> P2')
-      // When the change is validated
-      await steps.validateChange()
-      // Then the change is reported `not ready`
-      await steps.changeReportedAs('not ready')
-    })
-
-    // Line 826
-    test('a drawing with the arrow `P1 -.-> P2` between three phases is reported `ready`', async () => {
-      const steps = createSteps()
-
-      // Given a ready change of three phases whose plan draws `P1 -.-> P2`
-      await steps.planDraws('P1 -.-> P2')
-      // When the change is validated
-      await steps.validateChange()
-      // Then the change is reported `ready`
-      await steps.changeReportedAs('ready')
-    })
-  })
-
   describe('Rule: A link of a change leads somewhere', () => {
-    // Line 843
+    // Line 826
     test('a plan that links `a delta spec it holds` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3624,7 +3586,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 843
+    // Line 826
     test('a plan that links `a delta spec it does not hold` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -3636,7 +3598,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 843
+    // Line 826
     test('a plan that links `the heading of a phase` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3648,7 +3610,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 843
+    // Line 826
     test('a plan that links `a heading it does not have` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -3660,7 +3622,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 843
+    // Line 826
     test('a plan that links `an address of the web` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3674,7 +3636,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A screen is seen without opening its spike', () => {
-    // Line 862
+    // Line 845
     test('a screen approved `2026-11-16` with `a picture the change holds` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3686,7 +3648,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 862
+    // Line 845
     test('a screen approved `2026-11-16` with `a picture that does not exist` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -3698,7 +3660,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 862
+    // Line 845
     test('a screen approved `2026-11-16` with `no picture` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -3710,7 +3672,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 862
+    // Line 845
     test('a screen approved `declined` with `no picture` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3724,7 +3686,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: The decision model refuses only a fault it is sure of', () => {
-    // Line 880
+    // Line 863
     test('with the key `configured`, `does the text explain` answered `1.00` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3740,7 +3702,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.formAdvice('0')
     })
 
-    // Line 880
+    // Line 863
     test('with the key `configured`, `does the text explain` answered `0.40` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3756,7 +3718,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.formAdvice('1')
     })
 
-    // Line 880
+    // Line 863
     test('with the key `configured`, `does the text explain` answered `0.20` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -3772,7 +3734,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.formAdvice('0')
     })
 
-    // Line 880
+    // Line 863
     test('with the key `configured`, `does a task wait for a phase` answered `0.10` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3788,7 +3750,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.formAdvice('0')
     })
 
-    // Line 880
+    // Line 863
     test('with the key `configured`, `does a task wait for a phase` answered `0.80` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3804,7 +3766,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.formAdvice('1')
     })
 
-    // Line 880
+    // Line 863
     test('with the key `configured`, `does a task wait for a phase` answered `0.90` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -3820,7 +3782,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.formAdvice('0')
     })
 
-    // Line 880
+    // Line 863
     test('with the key `configured`, `does the text explain` answered `none` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3836,7 +3798,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.formAdvice('1')
     })
 
-    // Line 880
+    // Line 863
     test('with the key `missing`, `does the text explain` answered `none` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -3854,7 +3816,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: The decision model is not asked where the form allows it', () => {
-    // Line 904
+    // Line 887
     test('`a task of the first phase` is asked `does the text explain, does a task wait for a phase`', async () => {
       const steps = createSteps()
 
@@ -3868,7 +3830,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.questionsAsked('does the text explain, does a task wait for a phase')
     })
 
-    // Line 904
+    // Line 887
     test('`a task of the last phase` is asked `does the text explain`', async () => {
       const steps = createSteps()
 
@@ -3882,7 +3844,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.questionsAsked('does the text explain')
     })
 
-    // Line 904
+    // Line 887
     test('`the closing task of a phase` is asked `nothing`', async () => {
       const steps = createSteps()
 
@@ -3896,7 +3858,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.questionsAsked('nothing')
     })
 
-    // Line 904
+    // Line 887
     test('`a task marked @unchanged` is asked `nothing`', async () => {
       const steps = createSteps()
 
@@ -3912,7 +3874,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A hidden tag is read like a visible one', () => {
-    // Line 923
+    // Line 906
     test('a `architecture decision` that writes its tags `in a comment` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3924,7 +3886,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 923
+    // Line 906
     test('a `architecture decision` that writes its tags `in sight` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3936,7 +3898,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 923
+    // Line 906
     test('a `architecture decision` that writes its tags `in a comment with other words` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -3948,7 +3910,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 923
+    // Line 906
     test('a `procedure` that writes its tags `in a comment` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3960,7 +3922,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 923
+    // Line 906
     test('a `procedure` that writes its tags `in a comment with other words` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -3972,7 +3934,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 923
+    // Line 906
     test('a `added requirement` that writes its tags `in a comment` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -3984,7 +3946,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 923
+    // Line 906
     test('a `added requirement` that writes its tags `in a comment with other words` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -3996,7 +3958,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 923
+    // Line 906
     test('a `sentence that makes a large change one` that writes its tags `in a comment` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4008,7 +3970,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 923
+    // Line 906
     test('a `sentence that makes a large change one` that writes its tags `in a comment with other words` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -4022,7 +3984,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A new plan shows no tag', () => {
-    // Line 946
+    // Line 929
     test('a plan created on `2026-12-28` with a tag `in sight` in `an architecture decision` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -4036,7 +3998,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 946
+    // Line 929
     test('a plan created on `2026-12-28` with a tag `in a comment` in `an architecture decision` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4050,7 +4012,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 946
+    // Line 929
     test('a plan created on `2026-12-28` with a tag `in sight` in `a sentence of the plan` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -4064,7 +4026,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 946
+    // Line 929
     test('a plan created on `2026-12-28` with a tag `in a comment` in `a sentence of the plan` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4078,7 +4040,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 946
+    // Line 929
     test('a plan created on `2026-12-28` with a tag `in a code span` in `a sentence of the plan` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4092,7 +4054,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 946
+    // Line 929
     test('a plan created on `2026-12-28` with a tag `in sight` in `a requirement` is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -4106,7 +4068,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 946
+    // Line 929
     test('a plan created on `2026-12-28` with a tag `in a comment` in `a requirement` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4120,7 +4082,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 946
+    // Line 929
     test('a plan created on `2026-12-28` with a tag `in sight` in `the line above a removed requirement` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4134,7 +4096,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 946
+    // Line 929
     test('a plan created on `2026-12-27` with a tag `in sight` in `an architecture decision` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4148,7 +4110,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 946
+    // Line 929
     test('a plan created on `2026-12-27` with a tag `in sight` in `a requirement` is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4164,7 +4126,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A phase of a new plan comes in short pieces', () => {
-    // Line 971
+    // Line 954
     test('a plan created on `2026-12-28` with a `paragraph` of `80` words in a phase is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4178,7 +4140,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 971
+    // Line 954
     test('a plan created on `2026-12-28` with a `paragraph` of `81` words in a phase is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -4192,7 +4154,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 971
+    // Line 954
     test('a plan created on `2026-12-28` with a `paragraph of several lines` of `81` words in a phase is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -4206,7 +4168,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 971
+    // Line 954
     test('a plan created on `2026-12-28` with a `task` of `50` words in a phase is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4220,7 +4182,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 971
+    // Line 954
     test('a plan created on `2026-12-28` with a `task` of `51` words in a phase is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -4234,7 +4196,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 971
+    // Line 954
     test('a plan created on `2026-12-28` with a `item of a list` of `51` words in a phase is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -4248,7 +4210,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 971
+    // Line 954
     test('a plan created on `2026-12-28` with a `step of a procedure` of `51` words in a phase is reported `not ready`', async () => {
       const steps = createSteps()
 
@@ -4262,7 +4224,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
     })
 
-    // Line 971
+    // Line 954
     test('a plan created on `2026-12-28` with a `block of code` of `81` words in a phase is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4276,7 +4238,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 971
+    // Line 954
     test('a plan created on `2026-12-28` with a `table` of `81` words in a phase is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4290,7 +4252,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('ready')
     })
 
-    // Line 971
+    // Line 954
     test('a plan created on `2026-12-27` with a `paragraph` of `81` words in a phase is reported `ready`', async () => {
       const steps = createSteps()
 
@@ -4306,7 +4268,7 @@ describe('Feature: flow/plan-validation Specification', () => {
   })
 
   describe('Rule: A plan is not ready while a judgement it needs was not made', () => {
-    // Line 996
+    // Line 979
     test('a plan with `3` text(s) to judge, `0` of them kept, and the decision model `answering` is `ready` naming `nothing`', async () => {
       const steps = createSteps()
 
@@ -4324,7 +4286,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.outageFindingNames('nothing')
     })
 
-    // Line 996
+    // Line 979
     test('a plan with `3` text(s) to judge, `0` of them kept, and the decision model `without its key` is `not ready` naming `OPEN_CODE_API_KEY and 3 judgements`', async () => {
       const steps = createSteps()
 
@@ -4342,7 +4304,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.outageFindingNames('OPEN_CODE_API_KEY and 3 judgements')
     })
 
-    // Line 996
+    // Line 979
     test('a plan with `3` text(s) to judge, `1` of them kept, and the decision model `without its key` is `not ready` naming `OPEN_CODE_API_KEY and 2 judgements`', async () => {
       const steps = createSteps()
 
@@ -4360,7 +4322,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.outageFindingNames('OPEN_CODE_API_KEY and 2 judgements')
     })
 
-    // Line 996
+    // Line 979
     test('a plan with `3` text(s) to judge, `3` of them kept, and the decision model `without its key` is `ready` naming `nothing`', async () => {
       const steps = createSteps()
 
@@ -4378,7 +4340,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.outageFindingNames('nothing')
     })
 
-    // Line 996
+    // Line 979
     test('a plan with `0` text(s) to judge, `0` of them kept, and the decision model `without its key` is `ready` naming `nothing`', async () => {
       const steps = createSteps()
 
@@ -4396,7 +4358,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.outageFindingNames('nothing')
     })
 
-    // Line 996
+    // Line 979
     test('a plan with `3` text(s) to judge, `0` of them kept, and the decision model `refusing the key` is `not ready` naming `the key refused and 3 judgements`', async () => {
       const steps = createSteps()
 
@@ -4414,7 +4376,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.outageFindingNames('the key refused and 3 judgements')
     })
 
-    // Line 996
+    // Line 979
     test('a plan with `3` text(s) to judge, `0` of them kept, and the decision model `out of allowance` is `not ready` naming `the allowance used up and 3 judgements`', async () => {
       const steps = createSteps()
 
@@ -4432,7 +4394,7 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.outageFindingNames('the allowance used up and 3 judgements')
     })
 
-    // Line 996
+    // Line 979
     test('a plan with `3` text(s) to judge, `0` of them kept, and the decision model `not answering` is `not ready` naming `no answer and 3 judgements`', async () => {
       const steps = createSteps()
 
@@ -4448,6 +4410,316 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.changeReportedAs('not ready')
       // And the finding of the decision model names `no answer and 3 judgements`
       await steps.outageFindingNames('no answer and 3 judgements')
+    })
+  })
+
+  describe('Rule: The drawing of a plan draws the waits of its phases', () => {
+    // Line 1004
+    test('a drawing with the arrows `P1 --> P2, P2 --> P3` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `P1 --> P2, P2 --> P3`
+      await steps.threePhasePlanDraws('P1 --> P2, P2 --> P3')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1004
+    test('a drawing with the arrows `P1 --> P2, P1 --> P3, P2 --> P3` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `P1 --> P2, P1 --> P3, P2 --> P3`
+      await steps.threePhasePlanDraws('P1 --> P2, P1 --> P3, P2 --> P3')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1004
+    test('a drawing with the arrows `P1 --> P3, P2 --> P3` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `P1 --> P3, P2 --> P3`
+      await steps.threePhasePlanDraws('P1 --> P3, P2 --> P3')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 1004
+    test('a drawing with the arrows `P1 --> P2` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `P1 --> P2`
+      await steps.threePhasePlanDraws('P1 --> P2')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 1004
+    test('a drawing with the arrows `P1 --> P2, P2 --> P3, P3 --> P1` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `P1 --> P2, P2 --> P3, P3 --> P1`
+      await steps.threePhasePlanDraws('P1 --> P2, P2 --> P3, P3 --> P1')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 1004
+    test('a drawing with the arrows `P1 -.-> P2, P2 --> P3` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `P1 -.-> P2, P2 --> P3`
+      await steps.threePhasePlanDraws('P1 -.-> P2, P2 --> P3')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 1004
+    test('a drawing with the arrows `no drawing` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `no drawing`
+      await steps.threePhasePlanDraws('no drawing')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+  })
+
+  describe('Rule: A dotted arrow of the drawing is a signature its phase links', () => {
+    // Line 1025
+    test('a dotted arrow from phase 1 to phase 2, whose text links `the heading of phase 1`, is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `P1 --> P2, P2 --> P3, P1 -. the repository .-> P2`
+      await steps.threePhasePlanDraws('P1 --> P2, P2 --> P3, P1 -. the repository .-> P2')
+      // And the text of phase 2 links `the heading of phase 1`
+      await steps.phaseTwoLinks('the heading of phase 1')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1025
+    test('a dotted arrow from phase 1 to phase 2, whose text links `a section of phase 1`, is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `P1 --> P2, P2 --> P3, P1 -. the repository .-> P2`
+      await steps.threePhasePlanDraws('P1 --> P2, P2 --> P3, P1 -. the repository .-> P2')
+      // And the text of phase 2 links `a section of phase 1`
+      await steps.phaseTwoLinks('a section of phase 1')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1025
+    test('a dotted arrow from phase 1 to phase 2, whose text links `nothing of phase 1`, is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose phases are 1 `app-domain`, 2 `backend-framework` and 3 `modules`, and whose plan draws `P1 --> P2, P2 --> P3, P1 -. the repository .-> P2`
+      await steps.threePhasePlanDraws('P1 --> P2, P2 --> P3, P1 -. the repository .-> P2')
+      // And the text of phase 2 links `nothing of phase 1`
+      await steps.phaseTwoLinks('nothing of phase 1')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+  })
+
+  describe('Rule: Only a phase that joins others says what it waits for', () => {
+    // Line 1043
+    test('the phase of `web/modules` with the line `none` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of the products `api` and `web` whose phases are, in order, `api/app-domain`, `api/modules`, `web/app-domain`, `web/modules` and one that names no workstream
+      await steps.readyCrossingChangeWithFivePhases()
+      // And the phase `web/modules` carries the line `none`
+      await steps.phaseCarriesWaitLine('web/modules', 'none')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1043
+    test('the phase of `web/modules` with the line `Waits for api/modules` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of the products `api` and `web` whose phases are, in order, `api/app-domain`, `api/modules`, `web/app-domain`, `web/modules` and one that names no workstream
+      await steps.readyCrossingChangeWithFivePhases()
+      // And the phase `web/modules` carries the line `Waits for api/modules`
+      await steps.phaseCarriesWaitLine('web/modules', 'Waits for api/modules')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1043
+    test('the phase of `web/app-domain` with the line `Waits for api/modules` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of the products `api` and `web` whose phases are, in order, `api/app-domain`, `api/modules`, `web/app-domain`, `web/modules` and one that names no workstream
+      await steps.readyCrossingChangeWithFivePhases()
+      // And the phase `web/app-domain` carries the line `Waits for api/modules`
+      await steps.phaseCarriesWaitLine('web/app-domain', 'Waits for api/modules')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 1043
+    test('the phase of `web/modules` with the line `Waits for a section of api/modules` makes the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of the products `api` and `web` whose phases are, in order, `api/app-domain`, `api/modules`, `web/app-domain`, `web/modules` and one that names no workstream
+      await steps.readyCrossingChangeWithFivePhases()
+      // And the phase `web/modules` carries the line `Waits for a section of api/modules`
+      await steps.phaseCarriesWaitLine('web/modules', 'Waits for a section of api/modules')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 1043
+    test('the phase of `the one with no workstream` with the line `Waits for nothing` makes the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of the products `api` and `web` whose phases are, in order, `api/app-domain`, `api/modules`, `web/app-domain`, `web/modules` and one that names no workstream
+      await steps.readyCrossingChangeWithFivePhases()
+      // And the phase `the one with no workstream` carries the line `Waits for nothing`
+      await steps.phaseCarriesWaitLine('the one with no workstream', 'Waits for nothing')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1057
+    test('the lines `none` and `Waits for api/modules` together make the change `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of the products `api` and `web` whose phases are, in order, `api/app-domain`, `api/modules`, `web/app-domain`, `web/modules` and one that names no workstream
+      await steps.readyCrossingChangeWithFivePhases()
+      // And the phase `api/modules` carries the line `none` and the phase `web/modules` the line `Waits for api/modules`
+      await steps.twoPhasesCarryWaitLines('none', 'Waits for api/modules')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1057
+    test('the lines `Waits for web/modules` and `Waits for api/modules` together make the change `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change of the products `api` and `web` whose phases are, in order, `api/app-domain`, `api/modules`, `web/app-domain`, `web/modules` and one that names no workstream
+      await steps.readyCrossingChangeWithFivePhases()
+      // And the phase `api/modules` carries the line `Waits for web/modules` and the phase `web/modules` the line `Waits for api/modules`
+      await steps.twoPhasesCarryWaitLines('Waits for web/modules', 'Waits for api/modules')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+  })
+
+  describe('Rule: A phase is written after the phases it waits for', () => {
+    // Line 1074
+    test('a plan whose phases are written `app-domain, backend-framework, modules` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose phases build, in this order, `app-domain, backend-framework, modules`
+      await steps.phasesWrittenInOrder('app-domain, backend-framework, modules')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1074
+    test('a plan whose phases are written `infrastructure, app-domain, modules` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose phases build, in this order, `infrastructure, app-domain, modules`
+      await steps.phasesWrittenInOrder('infrastructure, app-domain, modules')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1074
+    test('a plan whose phases are written `backend-framework, app-domain, modules` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose phases build, in this order, `backend-framework, app-domain, modules`
+      await steps.phasesWrittenInOrder('backend-framework, app-domain, modules')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 1074
+    test('a plan whose phases are written `app-domain, modules, backend-framework` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose phases build, in this order, `app-domain, modules, backend-framework`
+      await steps.phasesWrittenInOrder('app-domain, modules, backend-framework')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+  })
+
+  describe('Rule: A change keeps no stage in its metadata', () => {
+    // Line 1092
+    test('a change whose metadata holds `no stage` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose `.openspec.yaml` holds `no stage`
+      await steps.metadataHolds('no stage')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+      // And `0` finding(s) of the rule `stage-state-left-the-change` are listed
+      await steps.stageStateFindings('0')
+    })
+
+    // Line 1092
+    test('a change whose metadata holds `x-stage: "Phase 1: The core"` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose `.openspec.yaml` holds `x-stage: "Phase 1: The core"`
+      await steps.metadataHolds('x-stage: "Phase 1: The core"')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+      // And `1` finding(s) of the rule `stage-state-left-the-change` are listed
+      await steps.stageStateFindings('1')
     })
   })
 })

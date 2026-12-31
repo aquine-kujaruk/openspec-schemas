@@ -4,6 +4,7 @@ import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work
 import type { OperationValueObject } from "../value-objects/operation.value-object.ts";
 
 export class StageEntity {
+  readonly number!: number;
   readonly title!: string;
   readonly proves!: string[];
   readonly operations!: OperationValueObject[];

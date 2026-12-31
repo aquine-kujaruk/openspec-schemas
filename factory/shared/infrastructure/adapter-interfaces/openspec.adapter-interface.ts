@@ -52,9 +52,15 @@ export type ChangeFileResponse = { path: string; text: string };
 export const PublishedStateResponseSchema = z.object({
   files: z.string(),
   issues: z.record(z.string(), z.string()),
+  pieces: z.record(z.string(), z.object({ issue: z.number().int(), text: z.string() })).optional(),
 });
 
 export type PublishedStateResponse = z.infer<typeof PublishedStateResponseSchema>;
+
+/** The phase a checkout started; one started before its number was kept has only its title. */
+export const StartedPhaseResponseSchema = z.object({ phase: z.string().min(1), number: z.number().int().positive().optional() });
+
+export type StartedPhaseResponse = z.infer<typeof StartedPhaseResponseSchema>;
 
 export type FeedbackAdapterInterface = Pick<OpenSpecAdapterInterface, "readPlan" | "savePlan" | "closeSignal" | "raise">;
 
@@ -67,7 +73,6 @@ export const CHANGES = "openspec/changes";
 export const SPECIFICATIONS = harnessPaths.specifications;
 /** The files of a change that are published, beside its delta specs. */
 export const PLAN_FILES = ["plan.md", ".openspec.yaml", "feedback.json"] as const;
-export const STAGE_KEY = "x-stage";
 export const VERIFIED_KEY = "x-verified";
 export const DECISIONS = harnessPaths.decisions;
 export const PROCEDURES = harnessPaths.procedures;
@@ -88,7 +93,6 @@ export const ChangeMetadataResponseSchema = z.object({
   created: z.union([z.string(), z.date()]).optional(),
   "x-product": z.union([z.string(), z.array(z.string())]).optional(),
   [VERIFIED_KEY]: z.string().min(1).optional(),
-  [STAGE_KEY]: z.string().min(1).optional(),
   "x-linked": z.array(z.string()).optional(),
 });
 

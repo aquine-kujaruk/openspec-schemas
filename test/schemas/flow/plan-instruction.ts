@@ -209,7 +209,10 @@ describe("Rule: A change has one phase per workstream and a last one that joins 
   for (const name of ["clean-backend", "clean-react"]) {
     it.each([
       ["one phase per workstream, and two of one workstream are two changes", ["Write one phase per workstream the change touches", "When a workstream would need two phases, they are two different things: split the change in two"]],
-      ["the phases are built in parallel, in memory, over shared signatures", ["The phases are built in parallel, each in memory", "every seam is written before any phase starts"]],
+      ["the phases that wait for nothing are built at once, over shared signatures", ["The phases that wait for nothing are built at once, each in memory", "every seam is written before any phase starts"]],
+      ["the framework waits for the core, and the last phase for every other", ["the phase of the framework waits for the phases of the core of its product, and the last phase waits for every other of its product", "A phase that waits starts once the phases it waits for are closed"]],
+      ["a wait the schema cannot know is written under the heading of the phase", ["A wait the schema cannot know, on a phase of another product or of a phase that names no workstream, is one line under the heading of the phase that waits, `**Waits for** [Phase 2: …](#phase-2-…)`"]],
+      ["a solid arrow of the drawing is a wait", ["In the drawing of the plan, a solid arrow is a wait", "a dotted arrow, with its words, is a signature the second phase uses and links in its text"]],
       ["each phase starts from its tests", ["Each phase starts from its tests, the acceptance tests in the core and the end-to-end tests in the framework.", "the task of a test comes before the task of the code it proves"]],
       ["the last phase joins the parts", ["The last phase joins the parts", "a test that needs two workstreams goes there"]],
       ["a change of several products has one phase per workstream of each", ["A change of several products has one phase per workstream of each product, every task written `<product>/<workstream>: <task>`", "the phases of each product link the seams of the others they reach: the call, the message or the record they share"]],

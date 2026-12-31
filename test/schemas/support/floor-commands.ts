@@ -1,0 +1,59 @@
+import { rmSync } from "node:fs";
+import { onTestFinished } from "vitest";
+import { startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
+import { crossingProject } from "../../../factory/shared/test/integration/module-packages.fixture.ts";
+import { CHANGE } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
+
+const NAME = "check-order";
+const PARTS = ["api/app-domain", "api/infrastructure", "api/modules", "web/app-domain", "web/modules"];
+const SPEC_TAGS = "`@by:person`";
+
+type Closed = { closed?: number[] };
+
+const phaseText = (workstream: string, index: number, closed: number[]) => {
+  const number = index + 1;
+  const box = `- [${closed.includes(number) ? "x" : " "}]`;
+  const [product] = workstream.split("/");
+
+  return [
+    `### Phase ${number}: Part ${number}`,
+    ...(number === PARTS.length ? ["**Waits for** [Part 3](#phase-3-part-3)"] : []),
+    "An unpaid invoice is paid once.",
+    `${box} ${workstream}: write \`InvoiceEntity\` of the ${product}\n${box} verify with \`pnpm run test\``,
+  ];
+};
+
+const planOf = (closed: number[]) => [
+  "---\nname: check-order\napproved_at: 2026-12-25\n---",
+  "# Check order", "Pay an invoice from its page.", "## Phases",
+  ...PARTS.flatMap((workstream, index) => phaseText(workstream, index, closed)),
+  "#### Procedure: local-walk · Walk the payment",
+  "@adds @purpose:operate @topic:local-walk @env:local @product:api,web @by:agent",
+  "**When** Verifying.\n\n**Requires** Both products.\n\n**Steps**\n\n1. Pay an invoice on its page.\n\n**Verification** The invoice is paid in the api.",
+].join("\n\n") + "\n";
+
+const specOf = (product: string) => [
+  "## Purpose", `Pay an invoice in the ${product}, so that whoever owes it can settle it from its page.`,
+  "## ADDED Requirements", "### Requirement: Invoices are paid", SPEC_TAGS, "An invoice SHALL be paid.",
+  "#### Scenario: Paying an invoice",
+  "- **GIVEN** an unpaid invoice <!-- unpaidInvoice -->\n- **WHEN** the invoice is paid <!-- paidInvoice -->\n- **THEN** the invoice is paid <!-- invoiceIsPaid -->",
+].join("\n\n") + "\n";
+
+/** A project of two products with a ready change of five phases, the last of the web waiting for the last of the server, and the command run as a process over it. */
+export async function changeOfFivePhases({ closed = [] }: Closed = {}) {
+  const decisionModel = await startDecisionModel();
+  const project = crossingProject();
+
+  onTestFinished(() => {
+    decisionModel.stop();
+    rmSync(project.root, { recursive: true, force: true });
+  });
+
+  project.write(`${CHANGE}.openspec.yaml`, "schema: clean-backend\ncreated: 2026-12-25\nx-product: [api, web]\n");
+  project.write(`${CHANGE}plan.md`, planOf(closed));
+  for (const product of ["api", "web"]) project.write(`${CHANGE}specs/${product}/billing/pay-invoice/spec.md`, specOf(product));
+
+  const environment = { ...process.env, ...decisionModel.environment };
+
+  return { name: NAME, run: (...args: string[]) => project.cli(environment, ...args) };
+}
