@@ -15,9 +15,9 @@ export function createSteps() {
   const repository = new InMemoryStageCheckoutRepository();
   const open = new OpenStageUseCase(repository);
   let phases: PlannedPhase[] = FIVE.map((workstream) => ({ workstream }));
-  let atOnce: number | undefined;
-  let configured: Record<string, string> = {};
-  let answer: OpeningParams;
+  let limit: number | undefined;
+  let projectModels: Record<string, string> = {};
+  let opening: OpeningParams;
 
   const plan = () => repository.plan = planText(phases);
 
@@ -28,19 +28,19 @@ export function createSteps() {
   };
 
   const ask = async (phase?: number, order?: string) => {
-    answer = await open.execute(CHANGE, phase, { atOnce, session: "s-1", ordered: orderedModels(order) });
+    opening = await open.execute(CHANGE, phase, { atOnce: limit, session: "s-1", ordered: orderedModels(order) });
   };
 
-  const opened = (): StageCheckoutParams[] => {
-    expect(answer.state, JSON.stringify(answer)).toBe("opened");
+  const openedNow = (): StageCheckoutParams[] => {
+    expect(opening.state, JSON.stringify(opening)).toBe("opened");
 
-    return answer.state === "opened" ? answer.open : [];
+    return opening.state === "opened" ? opening.open : [];
   };
 
   const refusal = (): string => {
-    expect(answer.state).toBe("refused");
+    expect(opening.state).toBe("refused");
 
-    return answer.state === "refused" ? answer.findings.join("\n") : "";
+    return opening.state === "refused" ? opening.findings.join("\n") : "";
   };
 
   /** A project of two products whose change crosses both, five phases of the server and one of the web. */
@@ -69,8 +69,8 @@ export function createSteps() {
       if (stale) repository.stale.set(Number(stale), ["infrastructure of billing is stale (files)"]);
       else expect(["no commit attests anything", "every merged phase is certified"]).toContain(state);
     },
-    projectSetsAtOnce(number: string): void {
-      atOnce = number === "nothing" ? undefined : Number(number);
+    projectSetsAtOnce(atOnce: string): void {
+      limit = atOnce === "nothing" ? undefined : Number(atOnce);
     },
     changeWhosePhasesRead(reads: string): void {
       expect(["two sections", "nothing"]).toContain(reads);
@@ -144,8 +144,8 @@ export function createSteps() {
       expect(Object.keys(faults)).toContain(fault);
       faults[fault]!();
     },
-    projectModelsAndBuilders(models: string): void {
-      configured = models === "nothing" ? {} : Object.fromEntries(models.split(", ").map((entry) => entry.split(": ") as [string, string]));
+    projectModelsAndBuilders(configured: string): void {
+      projectModels = configured === "nothing" ? {} : Object.fromEntries(configured.split(", ").map((entry) => entry.split(": ") as [string, string]));
     },
     changeWhosePhaseOneBuildsApiCore(): void {
       crossProducts();
@@ -165,32 +165,32 @@ export function createSteps() {
       await ask(2);
     },
     async namedChangeOpened(change: string): Promise<void> {
-      answer = await open.execute(change, undefined, {});
+      opening = await open.execute(change, undefined, {});
     },
     async phaseOneOpenedWithOrder(order: string): Promise<void> {
       await ask(1, order === "nothing" ? undefined : order);
     },
 
     // Outcome
-    openingAnswers(expected: string): void {
-      expect(EVERY_ANSWER).toContain(expected);
-      expect(answer.state).toBe(expected);
+    openingAnswers(answer: string): void {
+      expect(EVERY_ANSWER).toContain(answer);
+      expect(opening.state).toBe(answer);
     },
-    phasesOpened(numbers: string): void {
+    phasesOpened(opened: string): void {
       const made = repository.made.map(({ phase }) => phase).join(", ");
-      expect(made || "none").toBe(numbers);
+      expect(made || "none").toBe(opened);
     },
     checkoutPlace(place: string, branch: string): void {
-      expect(opened()).toEqual([expect.objectContaining({ checkout: place, branch })]);
+      expect(openedNow()).toEqual([expect.objectContaining({ checkout: place, branch })]);
     },
     checkoutBuilder(builder: string): void {
-      expect(opened()[0]!.agentType).toBe(builder);
+      expect(openedNow()[0]!.agentType).toBe(builder);
     },
     phaseStartedThere(): void {
-      expect(repository.heldBy(opened()[0]!).started).toBe(true);
+      expect(repository.heldBy(openedNow()[0]!).started).toBe(true);
     },
     checkoutHolds(held: string): void {
-      expect(repository.heldBy(opened()[0]!).environment).toBe(held === "no .env" ? undefined : ENVIRONMENT);
+      expect(repository.heldBy(openedNow()[0]!).environment).toBe(held === "no .env" ? undefined : ENVIRONMENT);
     },
     phaseTwoAfter(after: string): void {
       const checkout = checkoutOf(CHANGE, 2, "infrastructure");
@@ -199,7 +199,7 @@ export function createSteps() {
 
       const states: Record<string, () => void> = {
         "has a new checkout, started": () => expect([made.length, repository.heldBy(held!).started]).toEqual([1, true]),
-        "has the same checkout, with nothing made": () => expect([made, opened().filter(({ phase }) => phase === 2)]).toEqual([[], [checkout]]),
+        "has the same checkout, with nothing made": () => expect([made, openedNow().filter(({ phase }) => phase === 2)]).toEqual([[], [checkout]]),
         "has a new checkout on that branch": () => expect([made.length, repository.heldBy(held!).commits.map(({ id }) => id)]).toEqual([1, ["w2"]]),
         "has no checkout, and the opening names the step": () => {
           expect(held).toBeUndefined();
@@ -212,7 +212,7 @@ export function createSteps() {
     },
     openingGives(outcome: string): void {
       if (outcome.startsWith("refused: ")) expect(refusal()).toBe(outcome.replace("refused: ", ""));
-      else expect(opened().map(({ phase, repair }) => [phase, repair])).toEqual([[2, outcome === "opened as a repair"]]);
+      else expect(openedNow().map(({ phase, repair }) => [phase, repair])).toEqual([[2, outcome === "opened as a repair"]]);
     },
     refusedNaming(named: string): void {
       const said = refusal();
@@ -222,16 +222,16 @@ export function createSteps() {
       expect(repository.made).toEqual([]);
     },
     checkoutAnswersModel(answered: string): void {
-      expect(opened()[0]!.model ?? "none").toBe(answered);
+      expect(openedNow()[0]!.model ?? "none").toBe(answered);
     },
     builderRunsOn(runs: string): void {
       // The file of the builder names what the project configures, and the call that starts it passes what the order names.
-      const model = opened()[0]!.model ?? modelFor(configured, { product: "api", kind: "app-domain" });
+      const model = openedNow()[0]!.model ?? modelFor(projectModels, { product: "api", kind: "app-domain" });
       expect(model ?? "the model of the session").toBe(runs);
     },
     orderedOpeningIs(outcome: string): void {
       if (outcome.startsWith("refused, naming the key ")) expect(refusal()).toContain(outcome.replace("refused, naming the key ", ""));
-      else expect(opened()[0]!.model).toBe(outcome === "opened" ? "sonnet" : undefined);
+      else expect(openedNow()[0]!.model).toBe(outcome === "opened" ? "sonnet" : undefined);
     },
   };
 }

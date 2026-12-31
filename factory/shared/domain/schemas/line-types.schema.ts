@@ -235,8 +235,8 @@ export type Installed = {
   builders: Record<string, string>;
   /** Each saved workflow, by its name. */
   workflows: Record<string, string>;
-  /** The oldest version of Claude Code the builders run on. */
-  claudeCode: string;
+  /** The oldest version of Claude Code the builders run on; absent in a package of an earlier release. */
+  claudeCode?: string;
   packageManager: PackageManifest["packageManager"];
   project: PackageManifest["project"];
 };

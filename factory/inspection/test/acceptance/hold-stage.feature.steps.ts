@@ -189,13 +189,6 @@ export function createSteps() {
       builders!.checks = { 1: one, 2: two };
     },
 
-    /** Not a step: the checks of a workstream fail in the checkout of its phase. */
-    changeFailsIn(workstream: string): void {
-      fails = (zone) => zone.workstream === workstream;
-    },
-    /** Not a step: what the gate of a checkout answered. */
-    outcomeOf: () => outcome,
-
     // Action
     async aboutToFinish(agentKind: string): Promise<void> {
       expect(["main", "helper"]).toContain(agentKind);
@@ -281,13 +274,12 @@ export function createSteps() {
     async builderAboutToFinish(agentType: string, session: string): Promise<void> {
       // The gate of each checkout is the one every other scenario tries: the phase it started and the checks of it.
       repository.gateOf = async (phase) => {
-        const there = createSteps();
-        there.fourPhaseChangeInImplementation();
-        there.checkoutStartedPhaseWithTasks(String(phase), "all ticked");
-        if (builders!.checks[phase] === "fail") there.changeFailsIn(FOUR[phase - 1]!.id);
-        await there.aboutToFinish("helper");
+        this.fourPhaseChangeInImplementation();
+        this.checkoutStartedPhaseWithTasks(String(phase), "all ticked");
+        if (builders!.checks[phase] === "fail") fails = (zone) => zone.workstream === FOUR[phase - 1]!.id;
+        await this.aboutToFinish("helper");
 
-        return there.outcomeOf();
+        return outcome;
       };
 
       outcome = await new HoldBuilderUseCase(repository).execute(agentType, session);

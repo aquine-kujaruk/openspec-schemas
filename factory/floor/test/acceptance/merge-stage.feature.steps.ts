@@ -12,9 +12,9 @@ const BASE = "root";
 export function createSteps() {
   const repository = new InMemoryStageCheckoutRepository();
   const merge = new MergeStageUseCase(repository);
-  let held: Held;
+  let building: Held;
   let merged = 1;
-  let answer: MergingParams;
+  let merging: MergingParams;
   let before: Commit[] = [];
   let planBefore = "";
   let earlier: Promise<MergingParams> | undefined;
@@ -34,32 +34,32 @@ export function createSteps() {
   const run = async () => {
     before = [...repository.history];
     planBefore = repository.plan;
-    answer = await merge.execute(CHANGE, merged);
+    merging = await merge.execute(CHANGE, merged);
     if (earlier) expect((await earlier).state).toBe("merged");
   };
 
   return {
     // Context
     checkoutOpenForPhase(phase: string): void {
-      held = holdCheckout(Number(phase));
+      building = holdCheckout(Number(phase));
     },
     phaseIs(state: string): void {
       const states: Record<string, () => unknown> = {
-        "closed and certified": () => held.commits.push(closing(merged)),
-        "the seams, written": () => held.uncommitted.push("signatures.ts"),
-        "left with one task unticked": () => held.pending.push("verify the phase"),
+        "closed and certified": () => building.commits.push(closing(merged)),
+        "the seams, written": () => building.uncommitted.push("signatures.ts"),
+        "left with one task unticked": () => building.pending.push("verify the phase"),
         "fully ticked, with no closing commit": () => undefined,
         "closed, with a zone that went stale since": () => {
-          held.commits.push(closing(merged));
-          held.lacking.push("app-domain of billing is stale (files)");
+          building.commits.push(closing(merged));
+          building.lacking.push("app-domain of billing is stale (files)");
         },
         "closed, by a commit that was amended since": () => {
-          held.commits.push(closing(merged));
-          held.lacking.push("app-domain of billing is missing");
+          building.commits.push(closing(merged));
+          building.lacking.push("app-domain of billing is missing");
         },
         "closed and certified, with a file uncommitted": () => {
-          held.commits.push(closing(merged));
-          held.uncommitted.push("notes.md");
+          building.commits.push(closing(merged));
+          building.uncommitted.push("notes.md");
         },
       };
 
@@ -67,7 +67,7 @@ export function createSteps() {
       states[state]!();
     },
     phaseTwoClosedAndCertified(): void {
-      held = holdCheckout(2, { commits: [closing(2)] });
+      building = holdCheckout(2, { commits: [closing(2)] });
     },
     mergeSituation(situation: string): void {
       const situations: Record<string, () => unknown> = {
@@ -87,7 +87,7 @@ export function createSteps() {
       expect(["GitHub", "the folder"]).toContain(place);
     },
     phaseTwoClosedBesideOne(): void {
-      held = holdCheckout(2, { commits: [closing(2)], text: phaseIn(planText(phases(2)), 2) });
+      building = holdCheckout(2, { commits: [closing(2)], text: phaseIn(planText(phases(2)), 2) });
       // Phase 1 has ticked tasks of its own in a checkout nobody merges yet.
       repository.hold(checkoutOf(CHANGE, 1, "app-domain"), { text: phaseIn(planText(phases(1)), 1) });
     },
@@ -102,16 +102,16 @@ export function createSteps() {
     },
 
     // Outcome
-    mergingAnswers(expected: string): void {
-      expect(answer.state, JSON.stringify(answer)).toBe(expected);
-      if (answer.state !== "merged") expect(answer.findings).not.toEqual([]);
+    mergingAnswers(answer: string): void {
+      expect(merging.state, JSON.stringify(merging)).toBe(answer);
+      if (merging.state !== "merged") expect(merging.findings).not.toEqual([]);
     },
     checkoutLeft(checkout: string): void {
       const { branch } = checkoutOf(CHANGE, merged);
       expect(["removed", "as it was"]).toContain(checkout);
       expect([repository.open.length, repository.branches.has(branch)]).toEqual(checkout === "removed" ? [0, false] : [1, true]);
     },
-    changeBranchHolds(what: string, holds: string): void {
+    changeBranchHolds(held: string, holds: string): void {
       const { history } = repository;
       const [mergeCommit] = history.filter(({ parents }) => parents);
       const closed = history.find(({ closes }) => closes === merged);
@@ -124,8 +124,8 @@ export function createSteps() {
         "a closing commit of phase 0 that attests no zone": () => closed?.trailers?.length === 1,
       };
 
-      expect(Object.keys(answers)).toContain(what);
-      expect(answers[what]!() ? "yes" : "no").toBe(holds);
+      expect(Object.keys(answers)).toContain(held);
+      expect(answers[held]!() ? "yes" : "no").toBe(holds);
     },
     changeBranchIs(change: string): void {
       const added = repository.history.slice(before.length).map(({ id }) => id);
