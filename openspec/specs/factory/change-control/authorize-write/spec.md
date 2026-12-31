@@ -171,11 +171,9 @@ In a project with products, a path inside a product's folder SHALL be writable o
 
 ### Requirement: A write the policy already resolved reads no work order
 
-`@by:agent` [`@origin:2026-12-01-factory-runs-on-clean-backend`](https://github.com/aquine-kujaruk/openspec-schemas/issues/283)
+From the plan [2026-12-31-suites-outside-the-product](https://github.com/aquine-kujaruk/openspec-schemas/issues/653). <!-- @origin:2026-12-31-suites-outside-the-product @by:agent -->
 
-`@by:agent`
-
-When the write policy resolves a path as harness or as outside every product and every restricted area, the guard SHALL decide without reading the work orders in implementation. It SHALL read them only for a path that belongs to a product or to a restricted area.
+When the write policy resolves a path as harness or as outside every product and every restricted area, the guard SHALL decide without reading the work orders in implementation. It SHALL read them only for a path that belongs to a product or to a restricted area, or for a test in a path the product ignores.
 
 #### Scenario Outline: a write to `<path>` reads the work orders `<reads>` time(s)
 
@@ -208,6 +206,21 @@ When the write policy resolves a path as harness or as outside every product and
   | --------- | ---------------- | ------- | --------------------------- | ------- | ----- |
   | factory/* | rules at schemas | 1       | schemas/clean-backend/schema.ts | allowed | 1     |
   | factory/* | rules at schemas | 1       | README.md                   | allowed | 0     |
+
+#### Scenario Outline: in a product that ignores `<ignored>`, a write to `<path>` reads the work orders `<reads>` time(s)
+
+- **GIVEN** a product with module packages that ignores `<ignored>` <!-- productIgnores -->
+- **AND** `<changes>` change(s) in implementation <!-- changesInImplementation -->
+- **WHEN** an agent is about to write `<path>` <!-- aboutToWrite -->
+- **THEN** the write is `<verdict>` <!-- writeVerdict -->
+- **AND** the work orders are read `<reads>` time(s) <!-- workOrdersRead -->
+
+##### Examples:
+
+  | ignored         | changes | path                             | verdict | reads |
+  | --------------- | ------- | -------------------------------- | ------- | ----- |
+  | test/schemas/** | 1       | test/schemas/flow/commit.test.ts | allowed | 1     |
+  | test/schemas/** | 1       | test/schemas/README.md           | allowed | 0     |
 
 ### Requirement: A project protects more of its tree and unprotects none
 
@@ -322,9 +335,11 @@ In a project that declares a product as legacy, a path inside that product's fol
 
 ### Requirement: A test outside the declared kinds is never written
 
-`@by:person` [`@origin:2026-12-25-specs-are-their-own-issues`](https://github.com/aquine-kujaruk/openspec-schemas/issues/391)
+From the plan [2026-12-31-suites-outside-the-product](https://github.com/aquine-kujaruk/openspec-schemas/issues/653). <!-- @origin:2026-12-31-suites-outside-the-product @by:person -->
 
 In a product with module packages the guard SHALL refuse the write of a file whose name or folder marks it as a test, or as what supports one, and that has the place and the form of no declared kind: a unit, acceptance, integration or end-to-end test in the test root of its kind inside a module, a fixture of one of them, an in-memory repository in the acceptance root or an in-memory adapter in the integration root. It SHALL refuse it whatever change is in implementation, before the file exists. It SHALL refuse the same way the configuration of a test runner the product does not use. The refusal SHALL tell the agent not to move the file or rename it to pass, to say what it was trying to prove and which kind proves it, and, when no kind does, to stop, have a separate agent review what took the work outside the design, and ask the person only if that reason stands. A product whose modules are folders, a legacy product and a path outside every product SHALL be judged as before.
+
+A test in a path the product ignores in its configuration belongs to no kind, because the product does not read it, so the guard SHALL NOT refuse it for its place or its form. It SHALL be writable only while a change is in implementation: any change, or one of the product where the project declares its products. Without one, the refusal SHALL name the `plan` phase. An ignored path SHALL open neither the harness nor the configuration of a test runner the product does not use.
 
 #### Scenario Outline: with module packages `<packages>` in `<changeProduct>`, writing `<path>` is `<verdict>`
 
@@ -374,6 +389,75 @@ In a product with module packages the guard SHALL refuse the write of a file who
   | api at apps/api | api           | on       | apps/api/src/orders/test/contract/orders.test.ts | to stop and have a separate agent review its reason |
   | api at apps/api | api           | on       | apps/api/src/orders/test/contract/orders.test.ts | to ask the person only if the reason stands         |
   | api at apps/api | api           | on       | apps/api/jest.config.ts                          | not to move the file or rename it to pass           |
+
+#### Scenario Outline: in a product that ignores `<ignored>`, with `<changes>` change(s) in implementation, writing `<path>` is `<verdict>`
+
+- **GIVEN** a product with module packages that ignores `<ignored>` <!-- productIgnores -->
+- **AND** `<changes>` change(s) in implementation <!-- changesInImplementation -->
+- **WHEN** an agent is about to write `<path>` <!-- aboutToWrite -->
+- **THEN** the write is `<verdict>` <!-- writeVerdict -->
+
+##### Examples:
+
+  | ignored                   | changes | path                                         | verdict |
+  | ------------------------- | ------- | -------------------------------------------- | ------- |
+  | test/schemas/**           | 1       | test/schemas/flow/commit.test.ts             | allowed |
+  | test/schemas/**           | 1       | test/schemas/support/factory-fixtures.ts     | allowed |
+  | test/schemas              | 1       | test/schemas/flow/commit.test.ts             | allowed |
+  | test/schemas/**, tools/** | 1       | tools/build.feature.steps.ts                 | allowed |
+  | test/schemas/**           | 0       | test/schemas/flow/commit.test.ts             | refused |
+  | test/schemas/**           | 0       | test/schemas/support/factory-fixtures.ts     | refused |
+  | test/schemas/**           | 1       | test/flow/commit.test.ts                     | refused |
+  | test/schemas/**           | 1       | src/orders/domain/order.entity.test.ts       | refused |
+  | test/schemas/**           | 1       | src/orders/test/contract/orders.test.ts      | refused |
+  | test/schemas/**           | 1       | test/schemas/jest.config.ts                  | refused |
+  | openspec/**               | 1       | openspec/specs/orders/create-order.test.ts   | refused |
+  | test/schemas/**           | 1       | factory.config.ts                            | refused |
+
+#### Scenario Outline: a test at `<path>` that the product ignores opens to a change made with the schema `<schema>`
+
+- **GIVEN** a product with module packages that ignores `<ignored>` <!-- productIgnores -->
+- **AND** a change in implementation made with the schema `<schema>` <!-- changeInImplementationWithSchema -->
+- **WHEN** an agent is about to write `<path>` <!-- aboutToWrite -->
+- **THEN** the write is `<verdict>` <!-- writeVerdict -->
+
+##### Examples:
+
+  | ignored         | schema        | path                             | verdict |
+  | --------------- | ------------- | -------------------------------- | ------- |
+  | test/schemas/** | clean-backend | test/schemas/flow/commit.test.ts | allowed |
+  | test/schemas/** | spec-plan     | test/schemas/flow/commit.test.ts | allowed |
+
+#### Scenario Outline: with no change in implementation, the refused write of the ignored test `<path>` names the `<phase>` phase
+
+- **GIVEN** a product with module packages that ignores `<ignored>` <!-- productIgnores -->
+- **AND** the project restricts the area `<restricted>` <!-- projectRestrictsArea -->
+- **AND** `<changes>` change(s) in implementation <!-- changesInImplementation -->
+- **WHEN** an agent is about to write `<path>` <!-- aboutToWrite -->
+- **THEN** the refusal names the `<phase>` phase <!-- refusalNamesPhase -->
+
+##### Examples:
+
+  | ignored                   | restricted           | changes | path                             | phase |
+  | ------------------------- | -------------------- | ------- | -------------------------------- | ----- |
+  | test/schemas/**, tools/** | build-tools at tools | 0       | test/schemas/flow/commit.test.ts | plan  |
+  | test/schemas/**, tools/** | build-tools at tools | 0       | tools/build.feature.steps.ts     | plan  |
+
+#### Scenario Outline: with a change of `<changeProduct>` in implementation, writing `<path>` in a product that ignores `<ignored>` is `<verdict>`
+
+- **GIVEN** the project declares the products `<products>` <!-- projectDeclaresProducts -->
+- **AND** the product `<ignoring>` has module packages and ignores `<ignored>` <!-- declaredProductIgnores -->
+- **AND** a change of the product `<changeProduct>` in implementation <!-- changeOfProductInImplementation -->
+- **WHEN** an agent is about to write `<path>` <!-- aboutToWrite -->
+- **THEN** the write is `<verdict>` <!-- writeVerdict -->
+
+##### Examples:
+
+  | products                         | ignoring | ignored             | changeProduct | path                           | verdict |
+  | -------------------------------- | -------- | ------------------- | ------------- | ------------------------------ | ------- |
+  | api at apps/api, web at apps/web | api      | apps/api/scripts/** | api           | apps/api/scripts/smoke.test.ts | allowed |
+  | api at apps/api, web at apps/web | api      | apps/api/scripts/** | web           | apps/api/scripts/smoke.test.ts | refused |
+  | api at apps/api, web at apps/web | api      | apps/api/scripts/** | api           | apps/api/checks/smoke.test.ts  | refused |
 
 ### Requirement: A write is judged by the project its path stands in
 
