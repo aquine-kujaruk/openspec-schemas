@@ -33,9 +33,9 @@ Publishing a change already in GitHub SHALL write only the issues whose text dif
 
 ### Requirement: An edit made in GitHub is never overwritten
 
-`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
+From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:agent -->
 
-When an issue of the change was edited in GitHub after the last publication or fetch of this checkout, publishing SHALL write nothing and SHALL say to fetch the change. Once the person or the agent merged both versions, publishing with that said SHALL write the merged one.
+Publishing SHALL compare each issue of the change with what this checkout last published or fetched. It SHALL write an issue only this checkout changed, and SHALL leave an issue only GitHub changed as GitHub holds it, saying that a fetch brings it. When an issue changed both in GitHub and here, publishing SHALL write nothing and SHALL say to fetch the change. Once the person or the agent merged both versions, publishing with that said SHALL write the merged one.
 
 #### Scenario Outline: an issue edited in GitHub `<edited>` and published `<how>` is `<outcome>`
 
@@ -52,6 +52,24 @@ When an issue of the change was edited in GitHub after the last publication or f
   | add-orders | no     | plainly   | written |
   | add-orders | yes    | plainly   | refused |
   | add-orders | yes    | as merged | written |
+
+#### Scenario Outline: with phase 1 changed `<first>` and phase 2 changed `<second>`, publishing writes `<written>` and leaves phase 1 `<left>`
+
+- **GIVEN** a published change `<change>` with two phases <!-- publishedChange -->
+- **AND** since then a task of phase 1 was ticked `<first>` <!-- phaseOneTickedIn -->
+- **AND** since then a task of phase 2 was ticked `<second>` <!-- phaseTwoTickedIn -->
+- **WHEN** the change `<change>` is published <!-- publishChange -->
+- **THEN** it writes `<written>` <!-- publicationWrote -->
+- **AND** phase 1 is left `<left>` in GitHub <!-- phaseOneLeft -->
+
+##### Examples:
+
+  | change     | first              | second | written          | left                    |
+  | ---------- | ------------------ | ------ | ---------------- | ----------------------- |
+  | add-orders | in GitHub          | here   | phase 2          | as GitHub holds it      |
+  | add-orders | here               | here   | phase 1, phase 2 | as it is written here   |
+  | add-orders | nowhere            | here   | phase 2          | as GitHub holds it      |
+  | add-orders | in GitHub and here | here   | nothing          | as GitHub holds it      |
 
 ### Requirement: Publishing mentions nobody and links nothing by accident
 
@@ -228,3 +246,26 @@ The sub-issue of each delta spec SHALL be titled with its path, which names its 
   | add-orders | 2      | api/orders/list-orders | none                   | while open       | openspec/specs/api/orders/list-orders/spec.md | text, not in GitHub yet |
   | add-orders | 2      | api/orders/list-orders | web/orders/list-orders | while open       | openspec/specs/api/orders/list-orders/spec.md | text, not in GitHub yet |
   | add-orders | 2      | api/orders/list-orders | none                   | as it is archived | openspec/specs/api/orders/list-orders/spec.md | a link                  |
+
+### Requirement: The issue of a phase says when the phase is closed
+
+From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:person -->
+
+When publishing writes the issue of a phase, it SHALL give that issue the label `closed` exactly when none of the tasks it writes is pending, SHALL take `building` off an issue it marks `closed`, and SHALL leave every other label of the issue as it holds it.
+
+#### Scenario Outline: publishing phase 1 with its tasks `<tasks>` on an issue marked `<before>` leaves it marked `<after>`
+
+- **GIVEN** a published change `<change>` with two phases <!-- publishedChange -->
+- **AND** the issue of phase 1 is marked `<before>` <!-- phaseOneIssueMarked -->
+- **AND** since then the tasks of phase 1 were left `<tasks>` here <!-- phaseOneTasksLeft -->
+- **WHEN** the change `<change>` is published <!-- publishChange -->
+- **THEN** the issue of phase 1 is left marked `<after>` <!-- phaseOneIssueLeft -->
+
+##### Examples:
+
+  | change     | before   | tasks       | after    |
+  | ---------- | -------- | ----------- | -------- |
+  | add-orders | building | all ticked  | closed   |
+  | add-orders | building | one pending | building |
+  | add-orders | closed   | one pending | nothing  |
+  | add-orders | nothing  | all ticked  | closed   |

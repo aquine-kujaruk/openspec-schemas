@@ -128,14 +128,6 @@ On a person's machine, an agent session SHALL delete whatever it created for one
 
 **Why** What git ignores is invisible to a review, so it piles up on the person's machine: caches, screenshots and test folders that served once.
 
-### Decision: plan-says-what-phase-says-how · A plan says what changes and a phase says how one workstream builds it
-
-[@origin:2026-12-26-plan-form-is-checked](https://github.com/aquine-kujaruk/openspec-schemas/issues/478) @applies:schemas,phases @enforced:one-phase-per-workstream,phase-holds-its-blocks,plan-says-only-what,test-comes-first,phases-are-built-at-once @by:person
-
-A plan SHALL say what changes, why, what each phase does, how the phases join and when the change is done. A phase SHALL say how one part is built, with the context, the decisions, the procedures, the screens and what was found beside the task that uses each, and never in a list. A delta spec SHALL say what the product guarantees, and no phase SHALL hold it. A change SHALL have one phase per workstream it touches, counted apart in each product it builds. While planning, two phases of one workstream are two changes; once the plan is approved, they are one phase, because the number of changes no longer moves. The phases SHALL be built in parallel, in memory, over signatures written first, each starting from its tests, and the last one SHALL join them. Validation SHALL refuse a plan that breaks this form.
-
-**Why** The person, 2026-12-25: a plan was a list of decisions followed by one phase with everything in it, so neither who approves it nor who builds it could follow it. The person, 2026-12-26: an instruction nobody checks was not followed by the next plan.
-
 ### Decision: nothing-waits-with-a-machine-on · What needs the person never waits on a running machine
 
 [@origin:2026-12-25-plans-tell-the-change](https://github.com/aquine-kujaruk/openspec-schemas/issues/395) @applies:phases @enforced:plan-skill,implement-skill @by:person

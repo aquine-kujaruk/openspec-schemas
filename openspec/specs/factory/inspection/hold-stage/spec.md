@@ -290,3 +290,43 @@ In a project whose artifacts live in GitHub, the gate SHALL refuse the main agen
   | being planned | GitHub           | unpublished | main      | refused |
   | being planned | GitHub           | unpublished | helper    | allowed |
   | being planned | the local folder | unpublished | main      | allowed |
+
+### Requirement: The gate judges the phase its checkout started
+
+From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:person -->
+
+The gate SHALL run the checks of the phase the checkout started, whatever tasks other phases still have. After a pass it SHALL direct the main agent to the first pending task of that phase or, once that phase is closed, to start the first phase that may start now, by its number, or to verification when no task is left. It SHALL never direct an agent to a task of a phase that waits for one that is not closed.
+
+#### Scenario Outline: with phase `<started>` started here and the phases `<closed>` closed, a passing gate directs the `<agentKind>` agent to `<instruction>`
+
+- **GIVEN** a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass <!-- fourPhaseChangeInImplementation -->
+- **AND** this checkout started phase `<started>` <!-- checkoutStartedPhase -->
+- **AND** every task of the phases `<closed>` is ticked <!-- numberedPhasesTicked -->
+- **WHEN** the `<agentKind>` agent is about to finish <!-- aboutToFinish -->
+- **THEN** the gate directs the agent to `<instruction>` <!-- gateDirectsTo -->
+
+##### Examples:
+
+  | agentKind | started | closed     | instruction                  |
+  | --------- | ------- | ---------- | ---------------------------- |
+  | main      | 1       | none       | continue phase 1             |
+  | main      | 2       | none       | continue phase 2             |
+  | main      | 1       | 1          | start phase 2                |
+  | main      | 2       | 2          | start phase 1                |
+  | main      | 2       | 1, 2       | start phase 3                |
+  | main      | 3       | 1, 2, 3    | start phase 4                |
+  | main      | 4       | 1, 2, 3, 4 | verify the change            |
+
+#### Scenario Outline: with phase `<started>` started here, the gate of the `<agentKind>` agent runs the checks of `<checked>`
+
+- **GIVEN** a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass <!-- fourPhaseChangeInImplementation -->
+- **AND** this checkout started phase `<started>` <!-- checkoutStartedPhase -->
+- **WHEN** the `<agentKind>` agent is about to finish <!-- aboutToFinish -->
+- **THEN** the checks run are those of `<checked>` <!-- checksRunAreOf -->
+
+##### Examples:
+
+  | agentKind | started | checked        |
+  | --------- | ------- | -------------- |
+  | helper    | 1       | app-domain     |
+  | helper    | 2       | infrastructure |

@@ -26,9 +26,9 @@ Fetching a change by its name or by the number of its issue SHALL write its plan
 
 ### Requirement: Fetching never loses what this checkout wrote
 
-`@by:agent` [`@origin:2026-12-08-artifacts-live-in-github`](https://github.com/aquine-kujaruk/openspec-schemas/issues/343)
+From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:agent -->
 
-When only GitHub changed, fetching SHALL update the files. When only the files changed, it SHALL leave them. When both changed, it SHALL leave the files, SHALL write the incoming version in a temporary folder and SHALL name that folder.
+Fetching SHALL compare each piece of the change, which is what its plan says outside its phases, each phase, each delta spec and each record, with what this checkout last published or fetched. It SHALL update a piece only GitHub changed and SHALL leave a piece only this checkout changed. When a piece changed in both, it SHALL leave the files of that piece, SHALL write its incoming version in a temporary folder and SHALL name that folder, and SHALL still update the pieces only GitHub changed.
 
 #### Scenario Outline: with changes in GitHub `<remote>` and here `<local>`, the files are `<files>` and the incoming version is `<incoming>`
 
@@ -45,6 +45,24 @@ When only GitHub changed, fetching SHALL update the files. When only the files c
   | add-orders | add-orders | yes    | no    | the ones in GitHub    | not written           |
   | add-orders | add-orders | no     | yes   | the ones written here | not written           |
   | add-orders | add-orders | yes    | yes   | the ones written here | in a temporary folder |
+
+#### Scenario Outline: with phase 1 changed `<first>` and phase 2 changed `<second>`, fetching leaves phase 1 `<one>`, phase 2 `<two>` and the incoming version `<incoming>`
+
+- **GIVEN** a published change `<change>` with two phases <!-- publishedChange -->
+- **AND** since then a task of phase 1 was ticked `<first>` <!-- phaseOneTickedIn -->
+- **AND** since then a task of phase 2 was ticked `<second>` <!-- phaseTwoTickedIn -->
+- **WHEN** the change is fetched by `<change>` <!-- fetchChangeByName -->
+- **THEN** phase 1 is `<one>` and phase 2 is `<two>` <!-- phasesAre -->
+- **AND** the incoming version is `<incoming>` <!-- incomingIs -->
+
+##### Examples:
+
+  | change     | first              | second    | one                 | two                 | incoming                          |
+  | ---------- | ------------------ | --------- | ------------------- | ------------------- | --------------------------------- |
+  | add-orders | in GitHub          | here      | as GitHub holds it  | as written here     | not written                       |
+  | add-orders | in GitHub          | in GitHub | as GitHub holds it  | as GitHub holds it  | not written                       |
+  | add-orders | in GitHub          | nowhere   | as GitHub holds it  | as it was           | not written                       |
+  | add-orders | in GitHub and here | in GitHub | as written here     | as GitHub holds it  | of phase 1, in a temporary folder |
 
 ### Requirement: Fetching an unknown change writes nothing
 
