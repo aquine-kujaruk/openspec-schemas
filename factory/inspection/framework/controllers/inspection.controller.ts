@@ -377,15 +377,13 @@ export class InspectionController extends BaseController {
    * whose brief tells them whole, the start of each note, and nothing of the proof, which the evidence keeps.
    */
   private static verdictData({ proof: _proof, checkpoints, raised, ...verdict }: VerdictParams) {
-    const namedAs = (findings: CheckpointDefectParams[], judged: CheckpointDefectParams["verdict"]) => findings.filter((found) => found.verdict === judged).map(({ finding }) => finding);
-
     return {
       ...verdict,
       checkpoints: checkpoints.map(({ note, findings, ...reading }) => ({
-        ...reading, findings: Object.fromEntries((["not judged", "stands", "refuted"] as const).map((judged) => [judged, namedAs(findings, judged)])),
+        ...reading, findings: Object.fromEntries((["not judged", "stands", "refuted"] as const).map((judged) => [judged, this.namedAs({ findings }, judged)])),
         ...(note === undefined ? {} : { note: note.length > NOTE_SHOWN ? `${note.slice(0, NOTE_SHOWN)}…` : note }),
       })),
-      raised: raised.map(({ findings, ...on }) => ({ ...on, findings: findings.map(({ finding }) => finding) })),
+      raised: raised.map(({ findings, ...feedback }) => ({ ...feedback, findings: findings.map(({ finding }) => finding) })),
     };
   }
 
@@ -524,7 +522,7 @@ export class InspectionController extends BaseController {
         ...(reading.note?.split("\n").map((line) => `  ${line}`) ?? []),
       ]),
       ...(data.evidence ? [`- evidence: ${data.evidence}`] : []),
-      ...(data.checkpoints.some((reading) => reading.mayRun && (reading.open || this.unjudgedIn(reading))) ? ["run the pending ones with the workflow `factory-verify`"] : []),
+      ...(data.checkpoints.some((reading) => reading.mayRun && (reading.open || this.namedAs(reading, "not judged").length)) ? ["run the pending ones with the workflow `factory-verify`"] : []),
     ];
   }
 
@@ -534,13 +532,14 @@ export class InspectionController extends BaseController {
     return `${state}${said.length ? ` (${said.join(", ")})` : ""}`;
   }
 
-  private static unjudgedIn({ findings }: CheckpointReadingParams): number {
-    return findings.filter(({ verdict }) => verdict === "not judged").length;
+  /** The names of the findings of a checkpoint that were judged so. */
+  private static namedAs({ findings }: Pick<CheckpointReadingParams, "findings">, judged: CheckpointDefectParams["verdict"]): string[] {
+    return findings.filter(({ verdict }) => verdict === judged).map(({ finding }) => finding);
   }
 
   private static detailsOf(reading: CheckpointReadingParams, { checkpoints, raised, proof: { scenarios } }: VerdictParams): string[] {
     const { name, kind, state, waitsFor, moved, open, standing, families } = reading;
-    const unjudged = this.unjudgedIn(reading);
+    const unjudged = this.namedAs(reading, "not judged").length;
     const isOfIt = (finding: string) => [name, ...families].includes(finding.replace(/-\d+$/, "")) || finding === name;
     const raisedOn = raised.filter(({ findings }) => findings.some(({ finding }) => isOfIt(finding))).map(({ names }) => names);
     const awaited = waitsFor.filter((other) => checkpoints.some((reading) => reading.name === other && reading.state !== "passed"));

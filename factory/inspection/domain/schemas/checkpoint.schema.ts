@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CheckpointDeclarationSchema, CheckpointRunSchema, ReadingNameSchema } from "../../../shared/domain/schemas/line-types.schema.ts";
+import { QualityException } from "../exceptions/quality.exceptions.ts";
 import { EvidenceSchema } from "./quality-certificate.schema.ts";
 import { ScenarioResultSchema } from "./scenario-result.schema.ts";
 
@@ -228,7 +229,7 @@ function entriesOf(text: string): Record<string, string>[] {
     const [, field = "", value = ""] = /^([a-z]+):\s*(.*)$/.exec(line) ?? [];
     if (ENTRY_STARTS.includes(field)) entries.push({});
     const entry = entries.at(-1);
-    if (!entry) throw new Error(`\`${line}\` comes before any \`cell:\` or \`finding:\``);
+    if (!entry) throw new QualityException(`\`${line}\` comes before any \`cell:\` or \`finding:\``);
 
     if (ENTRY_FIELDS.includes(field)) entry[last = field] = value;
     else entry[last!] = `${entry[last!]} ${line}`.trim();
