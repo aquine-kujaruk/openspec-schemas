@@ -1,6 +1,8 @@
 import { RuleComparisonResponseSchema } from "../adapter-interfaces/equipment.adapter-interface.ts";
 import { EnvironmentAdapter } from "../../../shared/infrastructure/adapters/environment.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { WorktreeAdapter } from "../../../shared/infrastructure/adapters/worktree.adapter.ts";
+import { CHANGES } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import { EquipmentInstallationService } from "../../domain/services/equipment-installation.service.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
@@ -8,8 +10,8 @@ import { dirname, join, relative } from "node:path";
 import { parse, parseAllDocuments, parseDocument } from "yaml";
 import { MaintenanceException } from "../../domain/exceptions/maintenance.exceptions.ts";
 
-import { CompilationRecordSchema, DEFAULTS, DeploymentLockRecordSchema, EquipmentManifestSchema, GuardsFileRecordSchema, InstalledRecordSchema, PackageVersionRecordSchema, RepairKind, RETIRED_KEY,
-  SchemaConfigurationRecordSchema, SECTION, TargetsRecordSchema, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type RetiredAgentReadingResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
+import { BuilderTypeValueObject, CompilationRecordSchema, DEFAULTS, DeploymentLockRecordSchema, EquipmentManifestSchema, GuardsFileRecordSchema, InstalledRecordSchema, PackageVersionRecordSchema, RepairKind, RETIRED_KEY,
+  SchemaConfigurationRecordSchema, SECTION, TargetsRecordSchema, VersionLockSchema, type EquipmentAdapterInterface, type EquipmentAuthority, type EquipmentInstallationResponse, type HarnessFileResponse, type OwnRuleResponse, type RetiredAgentReadingResponse, type RuleConformanceRecordResponse } from "../adapter-interfaces/equipment.adapter-interface.ts";
 
 const runtime = new ProcessAdapter();
 const { capture } = runtime;
@@ -47,12 +49,14 @@ type ProjectProducts = {
 };
 
 export class EquipmentAdapter implements EquipmentAdapterInterface {
-  static forProject(products: ProjectProducts, readProcedures: EquipmentAuthority["readProcedures"], isKeptCheck: (text: string) => boolean): EquipmentAdapter {
+  static forProject(products: ProjectProducts, readProcedures: EquipmentAuthority["readProcedures"], isKeptCheck: (text: string) => boolean, readBuilt: EquipmentAuthority["readBuilt"]): EquipmentAdapter {
     const environment = new EnvironmentAdapter();
     const installation = new EquipmentInstallationService();
 
     return new EquipmentAdapter({
       readProcedures,
+      readBuilt,
+      worktrees: (root) => new WorktreeAdapter(root),
       listLegacyProducts: async (root) => (await products.legacyProducts(root)).map(({ name }) => name),
       listProductRoots: async (root) => Object.values((await products.readProjectConfig(root))?.products ?? {}).map((product) => product.root),
       listWebRoots: async (root) => (await products.projectProducts(root)).filter(({ config }) => config.platform.name === "web").map((product) => product.root),
@@ -210,6 +214,9 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
         text: text(inRoot(IGNORE_FILE)),
       },
       environmentFile: this.environmentFileOf(root),
+      harnessFiles: await this.harnessFilesOf(root, equipment),
+      claudeCode: equipment.claudeCode ? /^\d+(?:\.\d+)+/.exec(this.authority.run("claude", ["--version"], root).stdout.trim())?.[0] : undefined,
+      leftCheckouts: this.authority.worktrees(root).left((checkout, change) => existsSync(join(checkout, CHANGES, change, "plan.md"))),
     };
 
     return reading;
@@ -297,6 +304,23 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
         if (result.status !== 0) throw new MaintenanceException(`git fetch --unshallow failed:\n${result.stderr}`, { cause: result });
         break;
       }
+      case RepairKind.HarnessFile:
+        for (const { file, expected } of repair.files) {
+          if (expected === undefined) {
+            rmSync(inRoot(file));
+            continue;
+          }
+
+          mkdirSync(dirname(inRoot(file)), { recursive: true });
+          writeFileSync(inRoot(file), expected);
+        }
+
+        break;
+      case RepairKind.Checkout: {
+        const worktrees = this.authority.worktrees(root);
+        worktrees.remove(repair.checkout, repair.branch, worktrees.putAway(repair.checkout, repair.branch, `chore: put ${repair.branch} away unfinished`));
+        break;
+      }
       case RepairKind.EmptyGuards: {
         const folder = dirname(inRoot(repair.file));
         rmSync(inRoot(repair.file));
@@ -304,6 +328,30 @@ export class EquipmentAdapter implements EquipmentAdapterInterface {
         break;
       }
     }
+  }
+
+  /** Every builder and saved workflow the package ships, and every other file there that bears its name, as the project holds each. */
+  private async harnessFilesOf(root: string, { builders, workflows }: Parameters<EquipmentAdapterInterface["inspectEquipment"]>[1]): Promise<HarnessFileResponse[]> {
+    const { agentTypes, workflows: saved } = PLACES.claude!;
+    const types = Object.keys(builders).length ? BuilderTypeValueObject.allOf(builders, await this.authority.readBuilt(root)) : [];
+
+    const shipped: HarnessFileResponse[] = [
+      ...types.map(({ name, file }) => ({ part: "the builders" as const, file: `${agentTypes}/${name}.md`, expected: file })),
+      ...Object.entries(workflows).map(([name, script]) => ({ part: "the saved workflows" as const, file: `${saved}/${name}.js`, expected: script })),
+    ];
+
+    const others = [{ part: "the builders" as const, folder: agentTypes }, { part: "the saved workflows" as const, folder: saved }].flatMap(({ part, folder }) =>
+      globSync(`${folder}/${COMMAND}-*`, { cwd: root }).filter((file) => !shipped.some((ship) => ship.file === file)).sort().map((file) => ({ part, file })));
+
+    return [...shipped, ...others].map((file) => ({ ...file, held: text(join(root, file.file)) }));
+  }
+
+  listOwnRules(root: string): OwnRuleResponse[] {
+    const { instructions } = this.readInstalled(root)?.installed ?? { instructions: {} };
+    const { rules } = PLACES.claude!.instruction;
+
+    return globSync(`${rules}/**/*.md`, { cwd: root }).filter((file) => !Object.keys(instructions).some((name) => file === `${rules}/${name}.md`)).sort()
+      .map((file) => ({ file, body: readFileSync(join(root, file), "utf8") }));
   }
 
   private targetsOf(record: unknown): string[] {

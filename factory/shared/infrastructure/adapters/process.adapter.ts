@@ -157,9 +157,10 @@ const runFactory = (
   root: string,
   args: string[],
   env: NodeJS.ProcessEnv = process.env,
+  input?: string,
 ): { status: number; output: string } => {
   const cli = join(FACTORY_REPOSITORY, "factory", DEVELOPING ? "main.ts" : `main${SOURCE_EXT}`);
-  const result = capture(process.execPath, [cli, ...args], { cwd: root, env });
+  const result = capture(process.execPath, [cli, ...args], { cwd: root, env, ...(input === undefined ? {} : { input }) });
 
   const output = `${result.stdout}${result.stderr}`
     .replace(/\u001b\[[0-9;]*m/g, "")

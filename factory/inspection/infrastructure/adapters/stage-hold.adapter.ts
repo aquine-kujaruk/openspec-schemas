@@ -5,12 +5,15 @@ import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-
 import { replaceFile } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
+import { WorktreeAdapter } from "../../../shared/infrastructure/adapters/worktree.adapter.ts";
+import type { StageHoldParams } from "../../domain/schemas/stage-hold.schema.ts";
 import { dirname, join } from "node:path";
 import { parse } from "yaml";
 import { capture, jsonOf, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
-import { GateRecordResponseSchema, StageCertificationResponseSchema, type GateRecordResponse, type OpenChangeResponse, type StageCertificationResponse, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
+import { GateRecordResponseSchema, StageCertificationResponseSchema, type BuilderCheckoutResponse, type GateRecordResponse, type OpenChangeResponse, type StageCertificationResponse, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
-const { self } = new ProcessAdapter();
+const runtime = new ProcessAdapter();
+const { self } = runtime;
 
 const { existsSync, readFileSync, rmSync } = new FileSystemAdapter();
 
@@ -158,6 +161,18 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
 
   async removeRecord(name: string): Promise<void> {
     rmSync(this.path(name), { force: true });
+  }
+
+  checkouts(): BuilderCheckoutResponse[] {
+    return new WorktreeAdapter(this.root).opened();
+  }
+
+  gateOf(checkout: string, session: string): StageHoldParams {
+    const environment = { ...runtime.environment(), CLAUDE_PROJECT_DIR: checkout };
+    const { status, output } = self(checkout, ["stage", "hold", "--helper"], environment, JSON.stringify({ session_id: session }));
+
+    // It lets the helper finish with 0, and says what it has to say all the same.
+    return { held: status !== 0, reasons: output ? [output] : [] };
   }
 
   async certify(name: string, phase: number): Promise<StageCertificationResponse> {
