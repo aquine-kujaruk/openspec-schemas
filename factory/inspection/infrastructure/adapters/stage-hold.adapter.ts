@@ -6,11 +6,10 @@ import { replaceFile } from "../../../shared/infrastructure/adapters/run-files.a
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { WorktreeAdapter } from "../../../shared/infrastructure/adapters/worktree.adapter.ts";
-import type { StageHoldParams } from "../../domain/schemas/stage-hold.schema.ts";
 import { dirname, join } from "node:path";
 import { parse } from "yaml";
 import { capture, jsonOf, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
-import { GateRecordResponseSchema, StageCertificationResponseSchema, type BuilderCheckoutResponse, type GateRecordResponse, type OpenChangeResponse, type StageCertificationResponse, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
+import { GateRecordResponseSchema, StageCertificationResponseSchema, type BuilderCheckoutResponse, type GateRecordResponse, type GateResponse, type OpenChangeResponse, type StageCertificationResponse, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
 const runtime = new ProcessAdapter();
 const { self } = runtime;
@@ -167,7 +166,7 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
     return new WorktreeAdapter(this.root).opened();
   }
 
-  gateOf(checkout: string, session: string): StageHoldParams {
+  gateOf(checkout: string, session: string): GateResponse {
     const environment = { ...runtime.environment(), CLAUDE_PROJECT_DIR: checkout };
     const { status, output } = self(checkout, ["stage", "hold", "--helper"], environment, JSON.stringify({ session_id: session }));
 

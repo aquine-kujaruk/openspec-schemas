@@ -1,5 +1,4 @@
 import { basename, dirname, join } from "node:path";
-import { headingsOf } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { CHANGES, type RaisedResponse } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
@@ -7,7 +6,7 @@ import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.
 import { capture, jsonOf, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { WorktreeAdapter } from "../../../shared/infrastructure/adapters/worktree.adapter.ts";
 import { WorkOrderException } from "../../domain/exceptions/work-order.exceptions.ts";
-import { SeamsClosingResponseSchema, type RouteResponse, type StageCheckoutAdapterInterface } from "../adapter-interfaces/stage-checkout.adapter-interface.ts";
+import { headingsOf, SeamsClosingResponseSchema, type RouteResponse, type StageCheckoutAdapterInterface } from "../adapter-interfaces/stage-checkout.adapter-interface.ts";
 import type { StageMarkAdapterInterface } from "../adapter-interfaces/stage-mark.adapter-interface.ts";
 import type { CertificationResponse } from "../adapter-interfaces/stage-start.adapter-interface.ts";
 import { StageStartAdapter } from "./stage-start.adapter.ts";

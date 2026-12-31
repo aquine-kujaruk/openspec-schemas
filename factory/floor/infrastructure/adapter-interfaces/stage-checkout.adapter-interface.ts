@@ -3,6 +3,8 @@ import type { WorktreeAdapterInterface } from "../../../shared/infrastructure/ad
 import { z } from "zod";
 import type { CertificationResponse } from "./stage-start.adapter-interface.ts";
 
+export { headingsOf } from "../../../shared/domain/schemas/plan-document.schema.ts";
+
 export type RouteResponse = RouteParams;
 
 /** What `stage certify <change> 0 --json` answers of the commit it wrote. */

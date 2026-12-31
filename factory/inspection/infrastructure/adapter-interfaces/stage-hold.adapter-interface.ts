@@ -29,11 +29,13 @@ export type OpenChangeResponse = {
 
 export type BuilderCheckoutResponse = BuilderCheckoutParams & { session?: string };
 
+export type GateResponse = StageHoldParams;
+
 export interface StageHoldAdapterInterface {
   /** The checkouts of phases open now in the whole repository, with the session that opened each. */
   checkouts(): BuilderCheckoutResponse[];
   /** The gate of a checkout, started in it as when a helper of that session finishes there. */
-  gateOf(checkout: string, session: string): StageHoldParams;
+  gateOf(checkout: string, session: string): GateResponse;
   keepsArtifactsInGithub(): Promise<boolean>;
   openChanges(): Promise<OpenChangeResponse[]>;
   hasCurrentVerification(name: string): Promise<boolean>;
