@@ -58,13 +58,26 @@ export function createSteps() {
   let active: string | undefined;
   let named: string[] = [];
   let declared: Array<LineParams & { process: string }> = [];
-  let implicitRoots = configuredRoots;
+  const implicit: LineParams = { name: "", folder: ".", roots: configuredRoots, acceptance: "test/acceptance" };
   const additions: unknown[] = [];
   const restrictedAreas: RestrictedAreaParams[] = [];
   let authorization: AuthorizationValueObject;
 
+  const declaredProduct = (name: string): LineParams => {
+    const product = declared.find((line) => line.name === name);
+    expect(product, name).toBeDefined();
+
+    return product!;
+  };
+
+  const packageModules = (product: LineParams, modules: string): void => {
+    const root = (kind: string) => `${modules}/{module}/test/${kind}`;
+
+    product.tests = { unit: root("unit"), acceptance: root("acceptance"), integration: root("integration"), e2e: root("e2e") };
+  };
+
   const judge = async (files: string[]): Promise<void> => {
-    const lines = declared.length ? declared : [{ name: "", folder: ".", roots: implicitRoots, acceptance: "test/acceptance" }];
+    const lines = declared.length ? declared : [implicit];
     const root = "/plant";
     const layout = new PlantAdapter(root, root, { root, lines, additions, restrictedAreas });
     const definition = active ? (await loadSchema(made)).definition : undefined;
@@ -98,8 +111,8 @@ export function createSteps() {
   return {
     // Context
     productRoots(roots: string): void {
-      implicitRoots = roots.split(", ").map((root) => root.replace(/\/\*$/, ""));
-      for (const root of implicitRoots) expect([...configuredRoots, "factory"]).toContain(root);
+      implicit.roots = roots.split(", ").map((root) => root.replace(/\/\*$/, ""));
+      for (const root of implicit.roots) expect([...configuredRoots, "factory"]).toContain(root);
     },
     changesInImplementation(changes: string): void {
       building = Number(changes);
@@ -141,6 +154,11 @@ export function createSteps() {
 
       restrictedAreas.push({ name: name!, paths: [path!], guidance: "open a change for this area" });
     },
+    productIgnores(ignored: string): void {
+      implicit.roots = ["src"];
+      implicit.ignore = ignored.split(", ");
+      packageModules(implicit, "src");
+    },
     projectAddsProtectedArea(added: string): void {
       if (added !== "nothing") additions.push({ name: added, paths: [added], guidance: "the person handles infrastructure" });
     },
@@ -152,13 +170,14 @@ export function createSteps() {
       made = schema;
     },
     productHasModulePackages(changeProduct: string, packages: string): void {
-      const product = declared.find(({ name }) => name === changeProduct);
-      expect(product, changeProduct).toBeDefined();
+      const product = declaredProduct(changeProduct);
       expect(["on", "off"]).toContain(packages);
-      if (packages === "off") return;
-      const root = (kind: string) => `${product!.folder}/src/{module}/test/${kind}`;
-
-      product!.tests = { unit: root("unit"), acceptance: root("acceptance"), integration: root("integration"), e2e: root("e2e") };
+      if (packages === "on") packageModules(product, `${product.folder}/src`);
+    },
+    declaredProductIgnores(ignoring: string, ignored: string): void {
+      const product = declaredProduct(ignoring);
+      product.ignore = ignored.split(", ");
+      packageModules(product, `${product.folder}/src`);
     },
     sessionStartedInCheckout(): void {
       registerOneProduct();

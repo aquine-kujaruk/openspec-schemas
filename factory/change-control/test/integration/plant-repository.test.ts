@@ -122,6 +122,30 @@ describe("the command as an agent's hook", () => {
     ]);
   }, 60_000);
 
+  // Spec factory/change-control/authorize-write: a test in a path the product ignores only needs a change in implementation.
+  it("lets a test of an ignored path through once a change is started, and refuses a misplaced test and the configuration all the same", () => {
+    const root = project();
+    write(root, "factory.config.ts", 'export default { schema: "clean-backend", transports: ["cli"], modulePackages: true, ignore: ["test/schemas/**"] };\n');
+    const suite = "test/schemas/flow/commit.test.ts";
+    const run = (path: string) => hook("write authorize", root, { cwd: root, tool_name: "Write", tool_input: { file_path: join(root, path) } });
+
+    const unstarted = run(suite);
+    expect(unstarted.status, unstarted.stderr).toBe(2);
+    expect(unstarted.stderr).toContain(`${suite} is a test in a path the product ignores and no change is in implementation: start with the \`plan\` phase`);
+
+    readyChange(root, "add-orders");
+    const started = run(suite);
+    expect([started.status, started.stdout, started.stderr]).toEqual([0, "", ""]);
+
+    const misplaced = run("src/orders/domain/order.entity.test.ts");
+    expect(misplaced.status, misplaced.stderr).toBe(2);
+    expect(misplaced.stderr).toContain("in the place and the form of no kind of its product");
+
+    const configuration = run("factory.config.ts");
+    expect(configuration.status, configuration.stderr).toBe(2);
+    expect(configuration.stderr).toContain("factory configuration");
+  }, 60_000);
+
   it("refuses a commit that adds a file with no place, and lets a command that does not commit through", () => {
     const root = project();
     for (const args of [["init", "-q"], ["add", "factory.config.ts"]]) spawnSync("git", args, { cwd: root });
