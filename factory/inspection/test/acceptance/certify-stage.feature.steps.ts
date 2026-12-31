@@ -157,7 +157,7 @@ export function createSteps() {
     },
     closingCommitTreated(treated: string): void {
       const attests = zones.filter(({ subject }) => subject.name === "app-domain").map((zone) => ({ subject: zone.subject, passed: passing(zone).passed }));
-      const { message } = new ClosingCommitValueObject({ closes: { change: CHANGE, phase: 1, title: "Part 1" }, attests, rules: "5.10.0", node: "22", tree: "9c1f" });
+      const message = new ClosingCommitValueObject({ closes: { change: CHANGE, phase: 1, title: "Part 1" }, attests, rules: "5.10.0", node: "22", tree: "9c1f" }).messageOver(0);
 
       // A merge keeps the commit; anything that writes it again gives it the tree of what it holds now.
       const trees: Record<string, string> = {

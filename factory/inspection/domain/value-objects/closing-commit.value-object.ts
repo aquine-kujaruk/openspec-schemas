@@ -99,8 +99,8 @@ export class ClosingCommitValueObject {
     return [product, name].filter(Boolean).join("/") + (module ? ` of ${module}` : "");
   }
 
-  /** The subject, the tests that passed and the trailers. */
-  get message(): string {
+  /** The subject, the tests that passed and the trailers. With no file it changes nothing a version could name, so it is typed as a chore. */
+  messageOver(files: number): string {
     const { closes, attests } = this;
 
     const tests = attests.flatMap(({ passed }) => passed.flatMap(({ check, tests = [] }) =>
@@ -114,7 +114,7 @@ export class ClosingCommitValueObject {
     ];
 
     const subject = closes
-      ? `feat(${closes.change}): phase ${closes.phase}, ${closes.title.replace(/\s+/g, " ")}`
+      ? `${files ? "feat" : "chore"}(${closes.change}): phase ${closes.phase}, ${closes.title.replace(/\s+/g, " ")}`
       : `chore(certificates): attest ${attests.length} part${attests.length === 1 ? "" : "s"} that passed again`;
 
     return [subject, ...(tests.length ? [tests.join("\n")] : []), trailers.join("\n")].join("\n\n") + "\n";

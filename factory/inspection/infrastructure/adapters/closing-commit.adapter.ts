@@ -122,7 +122,7 @@ export class ClosingCommitAdapter implements ClosingCommitAdapterInterface {
 
   commit(closing: Parameters<ClosingCommitAdapterInterface["commit"]>[0], files: string[]): { id: string; tree: string } {
     if (files.length) this.told(["--literal-pathspecs", "add", "--all", "--pathspec-from-file=-", "--pathspec-file-nul"], files.join("\0"));
-    this.told(["commit", "--allow-empty", "--quiet", "--cleanup=verbatim", "--file=-"], new ClosingCommitValueObject(closing).message);
+    this.told(["commit", "--allow-empty", "--quiet", "--cleanup=verbatim", "--file=-"], new ClosingCommitValueObject(closing).messageOver(files.length));
     this.history = undefined;
 
     const [id, tree] = this.told(["show", "--no-patch", "--format=%H %T", "HEAD"]).trim().split(" ");

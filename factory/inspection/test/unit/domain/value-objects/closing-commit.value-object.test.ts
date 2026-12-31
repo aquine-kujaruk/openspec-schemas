@@ -19,7 +19,7 @@ const props: ClosingCommitParams = {
 const readBack = (message: string, tree = "9c1f") => ClosingCommitValueObject.read({ id: "c01", tree, message });
 
 describe("a closing commit", () => {
-  const { message } = new ClosingCommitValueObject(props);
+  const message = new ClosingCommitValueObject(props).messageOver(3);
 
   it("says the phase it closes, each test that passed in order and what it attests", () => {
     expect(message).toBe([
@@ -28,6 +28,13 @@ describe("a closing commit", () => {
       "Factory-Stage: add-orders 1", "Factory-Attests: api app-domain billing rules=4 acceptance=2", "Factory-Attests: - whole - rules=5",
       "Factory-Rules: 9.0.0", "Factory-Node: 22", "Factory-Tree: 9c1f", "",
     ].join("\n"));
+  });
+
+  it("releases nothing when it holds no file", () => {
+    const empty = new ClosingCommitValueObject(props).messageOver(0);
+
+    expect(empty.split("\n")[0]).toBe("chore(add-orders): phase 1, Orders are listed");
+    expect(readBack(empty)?.closes).toEqual(props.closes);
   });
 
   it("is read back as it was written, each subject with its own tests", () => {
@@ -46,7 +53,7 @@ describe("a closing commit", () => {
 
   it("may only attest", () => {
     const { closes: _closes, ...attesting } = props;
-    const only = new ClosingCommitValueObject(attesting).message;
+    const only = new ClosingCommitValueObject(attesting).messageOver(0);
 
     expect(only.split("\n")[0]).toBe("chore(certificates): attest 2 parts that passed again");
     expect(readBack(only)?.closes).toBeUndefined();

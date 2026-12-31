@@ -87,7 +87,7 @@ export class InMemoryClosingCommitAdapter implements ClosingCommitAdapterInterfa
   }
 
   commit(closing: Parameters<ClosingCommitAdapterInterface["commit"]>[0], files: string[]) {
-    const { message } = new ClosingCommitValueObject(closing);
+    const message = new ClosingCommitValueObject(closing).messageOver(files.length);
     this.commits.push({ message, files });
     this.write(this.hook);
     this.committed = this.files;
