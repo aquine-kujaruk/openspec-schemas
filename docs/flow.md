@@ -5,12 +5,12 @@ A change goes through five skills, each calling the command:
 | Skill | What it does | Command behind it |
 | --- | --- | --- |
 | `plan` | Picks the schema the intention calls for, opens a change with it, writes its plan and delta specs while asking the person, ends with the person's approval and hands the change to the implementation | `factory process list`, `factory work-order validate <change>`, `factory work-order dispatch <change>` |
-| `implement` | Writes the signatures the phases of a ready change share, builds every pending phase, at once the ones the route says may start, each closed by a commit that says what passed, then verifies the change | `factory work-order route <change>`, `factory stage brief <change> <phase>`, `factory stage start <change> <phase>`, `factory module check <module> --workstream <workstream>`, `factory stage certify <change> <phase>` |
+| `implement` | Starts the saved workflow `factory-implement`: a builder and a checkout for each pending phase, at once the ones that may be built now, each closed by a commit that says what passed and merged as it is, then verifies the change | `factory stage open <change>`, `factory stage brief <change> <phase>`, `factory module check <module> --workstream <workstream>`, `factory stage merge <change> <phase>`, `factory stage drop <change>` |
 | `verify` | Reads what the closing commits attest, runs only what none does or what changed since, and writes the evidence | `factory work-order inspect <change>` |
 | `archive` | Consolidates the change's specs, decisions and procedures and archives it | `factory work-order standardize [change]` |
 | `feedback` | Takes a correction back into the change it is about | `factory feedback manage <change>` |
 
-The implement phase starts every short, rule-fixed file (schemas, entities, value objects, exception families, repository interfaces, adapter interfaces, in-memory repositories and the shared bases) from a scaffold kept in the `## scaffolds` section of its layer's examples, rendered with `pnpm dlx ejs@7.0.2`; the first render on a machine needs the network.
+The signatures the phases of a change read of each other are its phase 0: one builder writes them and they are merged before any other phase opens. The builders start every short, rule-fixed file (schemas, entities, value objects, exception families, repository interfaces, adapter interfaces, in-memory repositories and the shared bases) from a scaffold kept in the `## scaffolds` section of its layer's examples, rendered with `pnpm dlx ejs@7.0.2`; the first render on a machine needs the network.
 
 ## How a change is told
 
@@ -89,7 +89,7 @@ Three guards hold the flow: a write guard lets product code through only for a s
 
 The completion gate reads the phase this checkout started and the route of its change. What a checkout started is kept in the factory state, outside the repository, so starting a phase changes no file of the change, and two worktrees that build two phases of one change never conflict. In a project that keeps its changes in GitHub, the issue of a phase carries the label `building` from its start and `closed` once its closing commit is written. When the open tasks of the change belong to phases that wait for another checkout, the gate lets the turn end.
 
-The completion gate holds only the session that ran `stage start`: `stage start` records that session, when the agent exposes one (Claude Code does, as `CLAUDE_CODE_SESSION_ID`), in the hold record under the factory state, outside the repository, and another session that shares the checkout is not held by the change. A stage that records no session holds every session. The agent tells the gate what its turn waits on with `factory stage wait <change> --on helper|person`, which records the phase and the first pending task: with a helper building the phase, or with the next task one only the person can take, a main agent whose checks pass may end its turn without being sent back to the pending task. A wait on a helper ends when a helper finishes with the checks passing, or when the phase changes; until then a failing check is reported to the main agent once and does not count toward handing the change to the person. A wait on the person ends when the task it named is ticked, and a failing check is judged as it is with no wait. Once a wait ends, the gate sends the main agent back to the pending work.
+The completion gate holds only the session that ran `stage start`: `stage start` records that session, when the agent exposes one (Claude Code does, as `CLAUDE_CODE_SESSION_ID`), in the hold record under the factory state, outside the repository, and another session that shares the checkout is not held by the change. A stage that records no session holds every session. A builder is judged in the checkout of its phase, wherever the session started: the gate finds it by its agent type among the ones `stage open` recorded for that session. The agent tells the gate what its turn waits on with `factory stage wait <change> --on helper|person`, which records the phase and the first pending task: with a helper building the phase, or with the next task one only the person can take, a main agent whose checks pass may end its turn without being sent back to the pending task. A wait on a helper ends when a helper finishes with the checks passing, or when the phase changes; until then a failing check is reported to the main agent once and does not count toward handing the change to the person. A wait on the person ends when the task it named is ticked, and a failing check is judged as it is with no wait. Once a wait ends, the gate sends the main agent back to the pending work.
 
 ## Who decided what
 
@@ -133,6 +133,23 @@ export default {
 ```
 
 A command runner takes the change wherever it runs: the plan and specs must reach that place (push them, sync the folder) before the command starts the implementation there.
+
+### The builders and their models
+
+Setup writes, from the installed command, an agent type for each workstream of each product under `.claude/agents/factory-*.md` and the workflow at `.claude/workflows/factory-implement.js`. An agent never edits them: `pnpm exec factory equipment inspect --fix` writes them again. The session in charge starts the workflow and reads one answer, `built` or `stopped`; the builders read their own brief, and nothing of the instructions of the project.
+
+```ts
+export default {
+  implement: {
+    atOnce: 3, // how many builders work at the same time
+    models: { "app-domain": "opus", "web/react-framework": "sonnet", default: "sonnet" }, // by workstream, by product and workstream, by seams, phase or step, or for every builder
+  },
+};
+```
+
+With no model named, a builder runs on the model of the session. Whoever orders a build may name others for that build alone, which win: `factory work-order dispatch <change> --models default=sonnet,api/app-domain=opus,3=haiku`. A command runner receives them in place of `{models}`.
+
+In a session with no workflow tool, the skill runs the same round by hand, with the same commands and the same builders.
 
 ## Runs at the same time
 

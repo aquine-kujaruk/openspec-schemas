@@ -1,44 +1,110 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { BuilderTypeValueObject } from "../../../factory/maintenance/domain/value-objects/builder-type.value-object.ts";
 
-describe("Rule: The implementer declares what a phase waits on before it yields", () => {
-  const skill = readFileSync(new URL("../../../schemas/shared/phases/implement/SKILL.md", import.meta.url), "utf8");
+const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
+const BUILDER = "schemas/shared/builders/builder.md";
 
-  it("the implement skill tells the agent to run `pnpm exec factory stage wait <change> --on helper` when `a helper builds the phase`", () => {
-    expect(skill).toContain("When you end a turn because a helper is building the phase, first run `pnpm exec factory stage wait <change> --on helper`.");
-    expect(skill).toContain("The wait ends by itself when a helper finishes with the checks passing");
+// Spec flow/implement: Requirement "Every pending phase is built in one run, in order".
+describe("Rule: Every pending phase is built in one run, in order", () => {
+  const skill = read("schemas/shared/phases/implement/SKILL.md");
+
+  it.each([
+    ["a ready change is to be built", "Start the workflow `factory-implement` with `{ change }`"],
+    ["the workflow answers built", "`built`: follow the `verify` skill."],
+    ["the order that started the build names models", "when the order names models, those as `models`, unchanged"],
+    ["the workflow answers stopped", "`stopped`: follow the `feedback` skill with what it raised"],
+    ["the session has no workflow tool", "With no workflow tool in this session, repeat this round by hand until `stage open` answers `built`"],
+  ])("the skill tells the agent what to do when `%s`", (_situation, says) => {
+    expect(skill).toContain(says);
   });
 
-  it("the implement skill tells the agent to run `pnpm exec factory stage wait <change> --on person` when `the next task is one only the person takes`", () => {
-    expect(skill).toContain("ask them for it, then run `pnpm exec factory stage wait <change> --on person` before you end the turn.");
-    expect(skill).toContain("it still reports a failing check");
-    expect(skill).toContain("when the person's task is ticked");
+  it("the round by hand is the one of the workflow: open, one helper per checkout, merge, and drop what cannot be closed", () => {
+    for (const command of ["stage open <change> --json", "stage merge <change> <phase> --json", "stage drop <change> --raise <phase>"])
+      expect(skill).toContain(`pnpm exec factory ${command}`);
+
+    expect(skill).toContain("One helper of each `agentType` it names, all at once, on its `model` when it has one, whose prompt is three lines: the change, the phase and the checkout.");
+  });
+
+  it("holds in under 400 words only what the session in charge does", () => {
+    expect(skill.replace(/^---\n[\s\S]*?\n---\n/, "").split(/\s+/).filter(Boolean).length).toBeLessThan(400);
+    for (const ofTheBuilders of ["work-order route", "stage start", "module check", "stage brief"]) expect(skill).not.toContain(ofTheBuilders);
   });
 });
 
-const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
+// Spec flow/implement: Requirement "A builder holds its skill and reads its brief itself".
+describe("Rule: A builder holds its skill and reads its brief itself", () => {
+  const texts = Object.fromEntries(["builder", "seams", "phase", "step"].map((kind) => [kind, read(`schemas/shared/builders/${kind}.md`)]));
+  const joined = { ...texts, "app-domain": `${texts.builder}\n${read("schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md")}` };
+  const builders = BuilderTypeValueObject.allOf(joined, { declared: false, products: [{ name: "", root: ".", workstreams: ["app-domain"] }] });
+  const fileOf = (name: string) => builders.find((builder) => builder.name === name)!.file;
+
+  it.each([
+    ["factory-app-domain", "tools: Read, Edit, Write, Bash, Glob, Grep"],
+    ["factory-app-domain", "disallowedTools: mcp__*"],
+    ["factory-app-domain", "omitClaudeMd: true"],
+    ["factory-step", "tools: Bash"],
+  ])("the builder `%s` has `%s`", (name, line) => {
+    expect(fileOf(name).split("\n")).toContain(line);
+  });
+
+  it("no builder names a model by itself", () => {
+    for (const { file } of builders) expect(file).not.toMatch(/^model:/m);
+  });
+
+  it("a builder reads its brief first, works only in its checkout and runs no git", () => {
+    expect(texts.builder).toContain("1. Run `cd <checkout> && pnpm exec factory stage brief <change> <phase>` first. What it prints is your whole task");
+    expect(texts.builder).toContain("Every command starts with `cd <checkout> &&`, and every path you read or write is absolute under it.");
+    expect(texts.builder).toContain("Never run git.");
+    expect(texts.builder).toContain("the completion gate checks the phase and writes the commit that closes it");
+    expect(texts.builder).toContain('pnpm exec factory feedback manage <change> raise --from "the implement phase"');
+    expect(texts.builder).not.toMatch(/`git |CLAUDE\.md|stage certify|stage merge/);
+  });
+
+  it("a step runs its one command and answers what it printed", () => {
+    expect(texts.step).toContain("Run it once, exactly as it is written");
+    expect(texts.step).toContain("Then answer what it printed, unchanged");
+  });
+
+  it("the builder of the seams writes each signature as its brief signs it", () => {
+    expect(texts.seams).toContain("Write each signature exactly as the brief signs it");
+    expect(texts.seams).toContain("render first each scaffold whose destination names no `<module>` or `<name>` and does not exist yet");
+  });
+});
+
+// Spec flow/implement: Requirement "The implementer declares what a phase waits on before it yields".
+describe("Rule: The implementer declares what a phase waits on before it yields", () => {
+  const skill = read("schemas/shared/phases/implement/SKILL.md");
+
+  it("the implement skill tells the agent to run `pnpm exec factory stage wait <change> --on person` when `the next task is one only the person takes`", () => {
+    expect(skill).toContain("ask them, run `pnpm exec factory stage wait <change> --on person` and end the session");
+    expect(skill).toContain("The wait ends when their task is ticked.");
+    expect(skill).not.toContain("--on helper");
+  });
+});
+
 
 // Spec flow/implement: Requirement "The spike workstream builds the approved screens and writes their end-to-end tests".
 describe("Rule: The spike workstream builds the approved screens and writes their end-to-end tests", () => {
   const framework = read("schemas/clean-react/workstreams/react-framework/SKILL.md");
-  const implement = read("schemas/shared/phases/implement/SKILL.md");
+  const implement = read(BUILDER);
 
   it("the journey `cancel a pending order` is `passing against the stub controllers` once `react-framework, its screens against stubs` is built", () => {
     expect(framework).toContain("Run `pnpm exec factory gauge run e2e` until they pass against the stubs");
-    expect(implement).toContain("writes the end-to-end test of each journey the screen lists under the end-to-end root of the screen's module (`src/<module>/test/e2e/` at the defaults), passing against the stubs");
+    expect(implement).toContain("write the end-to-end test of each journey the screen lists, passing against the stubs");
   });
 
   it("the journey `cancel a pending order` is `passing against the in-memory adapters` once `react-framework, its real controllers after the core` is built", () => {
     expect(framework).toContain("The body of each stub is replaced by queries, mutations, stores and view-models, keeping the shape the JSX reads.");
     expect(framework).toContain("The end-to-end tests written against the stubs are the proof of both parts.");
     expect(framework).toContain("the same rows, totals and messages show once the real controllers are behind the screens");
-    expect(implement).toContain("Those tests keep passing with `pnpm exec factory gauge run e2e` as the real code takes the stubs' place");
+    expect(implement).toContain("The tests keep passing as the real code takes their place.");
   });
 
   it("the screens start once the core of their product is closed, with no wait before the real controllers", () => {
     expect(framework).toContain("The phase starts with the phases of the core closed.");
     expect(framework).toContain("the real controllers, follows with no wait between");
-    expect(implement).toContain("starts once the phases of the core of its product are closed, and begins with its own");
+    expect(implement).toContain("their phase begins with its own `#### Screen` blocks");
   });
 
   const stubKeepsWrites = () => {
@@ -113,7 +179,7 @@ describe("Rule: The infrastructure workstream writes the in-memory adapters with
 // Spec flow/implement: Requirement "The framework workstream of a backend writes the end-to-end tests of its entries".
 describe("Rule: The framework workstream of a backend writes the end-to-end tests of its entries", () => {
   const framework = read("schemas/clean-backend/workstreams/backend-framework/SKILL.md");
-  const implement = read("schemas/shared/phases/implement/SKILL.md");
+  const builder = read(BUILDER);
   const verify = read("schemas/shared/phases/verify/SKILL.md");
 
   it("the `backend-framework` skill tells the agent `where the end-to-end test of an entry lives`", () => {
@@ -132,9 +198,8 @@ describe("Rule: The framework workstream of a backend writes the end-to-end test
     expect(framework).toContain("targets: [{ name: \"server\", platform: \"http\" }]");
   });
 
-  it("the `implement` skill tells the agent `to close a phase that has an end-to-end task with the end-to-end gauge, screens or not`", () => {
-    expect(implement).toContain("A phase with an end-to-end task closes with `pnpm exec factory gauge run e2e` passing, whether or not the plan lists screens.");
-    expect(implement).toContain("In a backend, `backend-framework` writes the end-to-end tests of each entry the phase adds or changes");
+  it("the `builder` text tells the agent `to close a phase that has an end-to-end task with the end-to-end gauge, screens or not`", () => {
+    expect(builder).toContain("A phase with an end-to-end task closes with `pnpm exec factory gauge run e2e` passing, whether or not the plan lists screens.");
   });
 
   it("the `verify` skill tells the agent `that a production-walk procedure is carried out only after the deploy`", () => {
@@ -232,16 +297,16 @@ describe("Rule: Verify proves the crossing of several products on the real local
 
 // Spec flow/implement: Requirement "What shows up while building is judged by the approved scenarios".
 describe("Rule: What shows up while building is judged by the approved scenarios", () => {
-  const implement = read("schemas/shared/phases/implement/SKILL.md");
+  const builder = read(BUILDER);
   const feedback = read("schemas/shared/phases/feedback/SKILL.md");
 
   it.each([
-    ["work an approved scenario needs", "a task or a step of this change, with no new approval", "When it does, it is a task or a step of this change: add it to the phase of its workstream and build it, with no new change and no new approval.", "What serves one is a task or a step of this change, with no new change and no new approval."],
-    ["work no approved scenario needs", "a new intention, recorded outside this change, that nothing waits for", "When it does not, it is a new intention: record it outside this change, where the project keeps its intentions, and go on. The work in progress never waits for it.", "What serves none is a new intention: record it outside this change, where the project keeps its intentions"],
-    ["an approved scenario false or impossible", "a question for the person", "When an approved scenario turns out false or impossible, stop: that alters what the person approved, so raise it as above and ask them.", "or an approved one turns out false or impossible, what they approved is altered: it is a question for the person"],
+    ["work an approved scenario needs", "a task or a step of this change, with no new approval", "When it does, it is a task or a step of this change: build it, with no new change and no new approval.", "What serves one is a task or a step of this change, with no new change and no new approval."],
+    ["work no approved scenario needs", "a new intention, recorded outside this change, that nothing waits for", "When it does not, it is a new intention: record it outside this change, where the project keeps its intentions (its `AGENTS.md` says where), and go on. The work in progress never waits for it.", "What serves none is a new intention: record it outside this change, where the project keeps its intentions"],
+    ["an approved scenario false or impossible", "a question for the person", "When an approved scenario turns out false or impossible, stop: that alters what the person approved, so raise it as above for them to answer.", "or an approved one turns out false or impossible, what they approved is altered: it is a question for the person"],
   ])("`%s` is treated as `%s`", (_found, _treatment, whileBuilding, whileTakingFeedback) => {
-    expect(implement).toContain("does it serve an approved scenario?");
-    expect(implement).toContain(whileBuilding);
+    expect(builder).toContain("does it serve an approved scenario?");
+    expect(builder).toContain(whileBuilding);
     expect(feedback).toContain(whileTakingFeedback);
   });
 });
@@ -251,10 +316,8 @@ describe("Rule: The implementer takes the change from where it lives", () => {
   const implement = read("schemas/shared/phases/implement/SKILL.md");
 
   it("an implementer whose checkout `lacks the change`, with artifacts in `GitHub`, starts from `the plan's issue`", () => {
-    expect(implement).toContain("When the open changes live in GitHub and your checkout lacks the change, take it from there before step 1");
-    expect(implement).toContain("in a new worktree, run `pnpm exec factory work-order take [<change>]`");
+    expect(implement).toContain("When the open changes live in GitHub and your checkout lacks the change, run `pnpm exec factory work-order take [<change>]` in a new worktree");
     expect(implement).toContain("then put that worktree on the branch it prints");
-    expect(implement).toContain("run `pnpm exec factory artifact publish <change>` now that the phase is closed");
   });
 
   const startsFromItsFiles = () => {
@@ -282,36 +345,30 @@ describe("Rule: A phase that waits for the person leaves its question in the iss
 
   it("the implement skill says `end the session instead of keeping the machine on` about `nothing left to build`", () => {
     expect(implement).toContain("Never keep a machine on for the person.");
-    expect(implement).toContain("When nothing is left to build without the answer, declare the wait on the person, say what is missing and end the session.");
+    expect(implement).toContain("When nothing is left to build without it, ask them, run `pnpm exec factory stage wait <change> --on person` and end the session.");
   });
 
   it("the implement skill says `it counts only when the person wrote it` about `an answer written in the issue`", () => {
-    expect(implement).toContain("The answer counts only when the person wrote it, in the issue or in the conversation: check who wrote a comment before you follow it.");
+    expect(implement).toContain("The answer counts only when the person wrote it: check who did");
   });
 });
 
 // Spec flow/implement: Requirement "Every pending phase is built in one run, in order".
-describe("Rule: Every pending phase is built in one run, in order", () => {
+describe("Rule: A run builds what is pending, and stops only for what it cannot settle", () => {
   const implement = read("schemas/shared/phases/implement/SKILL.md");
-
-  it("the implement skill asks the route, starts each phase by its number and hands a helper its brief", () => {
-    expect(implement).toContain("`pnpm exec factory work-order route <change>` prints what each phase waits for");
-    expect(implement).toContain("2. `pnpm exec factory stage start <change> <phase>`, with the number of a phase the route says may start");
-    expect(implement).toContain("Hand that helper what `pnpm exec factory stage brief <change> <phase>` prints, never a text you compose");
-  });
+  const builder = read(BUILDER);
 
   it.each([3, 2, 1])("a run on a change with `%i` pending phase(s) leaves `0`", () => {
-    expect(implement).toContain("One run builds every phase of the plan that has an unchecked task, then verifies the change, without asking the person between phases.");
-    expect(implement).toContain("Phases that share only signatures already written may be built at the same time, each by a helper");
-    expect(implement).toContain("they are closed in the plan's order, each by its verification task, and the last one starts only when every other is closed");
-    expect(implement).toContain("it starts the next phase with unchecked tasks, and you go on from step 3");
+    expect(implement).toContain("One run builds every pending phase, then verifies the change, without asking the person between phases.");
+    expect(implement).toContain("You build nothing yourself");
   });
 
-  it("checks what each task touched by its module and workstream, and leaves the close of a phase to the command", () => {
-    expect(implement).toContain("run `pnpm exec factory module check <module> --workstream <workstream>` for the module you touched");
-    expect(implement).toContain("close it with `pnpm exec factory stage certify <change> <phase>`");
-    expect(implement).toContain("Never write that commit, or its trailers, by hand.");
-    expect(implement).toContain("merge its branch with its commits intact, never squashed or rebased, and run `pnpm exec factory stage certify <change>`");
+  it("a run on a change with `0` pending phase(s) leaves `0`, and verifies the change", () => {
+    expect(implement).toContain("`built`: follow the `verify` skill.");
+  });
+
+  it("each task is checked as it is done, and the close of a phase is left to the gate", () => {
+    expect(builder).toContain("After each task, run the check the brief names for the module you touched. Tick the task in the plan of the checkout once it passes.");
     expect(read("schemas/shared/phases/verify/SKILL.md")).toContain("A closing commit is written by the command and never by hand");
     expect(read("schemas/shared/phases/feedback/SKILL.md")).toContain("Reopening a phase removes no commit");
     expect(read("schemas/shared/instructions/flow.md")).toContain("The branch of a change reaches `main` with its commits intact, by a merge commit, never squashed or rebased");
@@ -328,42 +385,25 @@ describe("Rule: Every pending phase is built in one run, in order", () => {
     const skill = read(`${folder}/SKILL.md`);
 
     expect(skill).toContain(`pnpm exec factory module check <module> --workstream ${workstream}`);
-    expect([skill, implement].filter((text) => /\bvp run\b|Vite Plus/.test(text))).toEqual([]);
+    expect([skill, implement, builder].filter((text) => /\bvp run\b|Vite Plus/.test(text))).toEqual([]);
   });
 
-  it("a run on a change with `0` pending phase(s) leaves `0`", () => {
-    expect(implement).toContain("When it prints that every task is done, follow the `verify` skill.");
-  });
-
-  it("a run whose phase `none` of `3` meets `nothing` builds `3` phase(s)", () => {
-    expect(implement).toContain("The run stops early only when feedback is raised, when a check keeps failing and you cannot make it pass, or when something only the person can give is missing");
-  });
-
-  it("a run whose phase `2` of `3` meets `a decision the plan does not settle` builds `1` phase(s)", () => {
-    expect(implement).toContain("When a task needs one the plan does not settle, stop the phase with the plan and the delta specs as they are, and raise it");
-  });
-
-  it("a run whose phase `3` of `3` meets `a key only the person can add` builds `2` phase(s)", () => {
-    expect(implement).toContain("when something only the person can give is missing (a key, approval to read `prod`): then tell the person exactly what it is.");
+  it.each([
+    ["a decision the plan does not settle", "A decision a user would notice, a signature the plan lacks or a rule future changes would inherit is the plan's."],
+    ["a key only the person can add", "A key, or a step only the person can take, is theirs."],
+    ["a check the agent cannot make pass", "do the same with a check you cannot make pass"],
+  ])("a builder that meets `%s` raises it, and the run stops there", (_obstacle, says) => {
+    expect(builder).toContain(says);
+    expect(builder).toContain("Leave the task unticked, raise what is missing and stop");
+    expect(implement).toContain("Tell the person only what they alone can give.");
     expect(implement).toContain("Go on with every phase that does not depend on the answer");
-    expect(implement).toContain("The last phase, which joins the others, waits with the one that is blocked.");
-  });
-
-  it("a run whose phase `1` of `2` meets `a check the agent cannot make pass` builds `0` phase(s)", () => {
-    expect(implement).toContain("when a check keeps failing and you cannot make it pass");
-    expect(implement).toContain("run the check of the workstream it names and tick it when it passes");
-  });
-
-  it("once `0` phase(s) are left, the run `verifies the change`", () => {
-    expect(implement).toContain("When it prints that every task is done, follow the `verify` skill.");
   });
 });
 
 // Spec flow/implement: Requirement "The seams of a phase exist before any workstream starts".
 describe("Rule: The seams of a phase exist before any workstream starts", () => {
-  const implement = read("schemas/shared/phases/implement/SKILL.md");
-
   it.each([3, 0])("a phase declaring `%i` seam(s) has them when its first workstream starts", () => {
-    expect(implement).toContain("Before the first task of the first phase starts, write every seam the phases of the plan declare, signed exactly as the plan signs it: from then on no phase waits for another's signature.");
+    expect(read("schemas/shared/builders/seams.md")).toContain("They exist before any phase starts, so that every builder writes against the same ones.");
+    expect(read(BUILDER)).toContain("What the phase reads of others is signed already: build against it and wait for nobody's code.");
   });
 });

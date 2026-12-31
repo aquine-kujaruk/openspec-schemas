@@ -101,7 +101,7 @@ export class InMemoryStageCheckoutRepository implements StageCheckoutRepositoryI
   async listOrderable() {
     const kinds = Object.keys(BACKEND);
 
-    return [...kinds, "seams", "phase", ...["api", "web"].flatMap((product) => kinds.map((kind) => `${product}/${kind}`))];
+    return [...kinds, "seams", "phase", "step", ...["api", "web"].flatMap((product) => kinds.map((kind) => `${product}/${kind}`))];
   }
 
   async makeCheckout(_change: string, checkout: StageCheckoutParams) {

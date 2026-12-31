@@ -78,7 +78,7 @@ describe("what a change answers before it is opened", () => {
     expect(await repository.getPlace()).toEqual({ home: "/home/ana", repository: "shop", declared: false });
     expect(await repository.routeOf(CHANGE)).toBe(route);
     expect(await repository.installedBuilders()).toEqual(["factory-app-domain", "factory-seams"]);
-    expect(await repository.listOrderable()).toEqual(["seams", "phase", "app-domain", "infrastructure"]);
+    expect(await repository.listOrderable()).toEqual(["seams", "phase", "step", "app-domain", "infrastructure"]);
   });
 });
 

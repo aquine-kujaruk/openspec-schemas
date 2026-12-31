@@ -42,7 +42,7 @@ export class StageCheckoutRepositoryImplementation implements StageCheckoutRepos
   }
 
   async listOrderable(): Promise<string[]> {
-    return ["seams", "phase", ...await this.project.kinds()];
+    return ["seams", "phase", "step", ...await this.project.kinds()];
   }
 
   async makeCheckout(change: string, opened: StageCheckoutParams) {

@@ -1,6 +1,6 @@
 # Install by hand
 
-The [installer](../install.sh) does these steps for you. By hand, from the project's root, with APM 0.35.1 installed (`curl -sSL https://aka.ms/apm-unix | sh -s -- @v0.35.1`):
+The [installer](../install.sh) does these steps for you. By hand, from the project's root, with APM 0.35.1 installed (`curl -sSL https://aka.ms/apm-unix | sh -s -- @v0.35.1`) and Claude Code 2.1.271 or later, which the builders of a change need:
 
 1. Install the package for Claude Code, at a release (`packages-v<version>`):
 
@@ -22,7 +22,7 @@ The [installer](../install.sh) does these steps for you. By hand, from the proje
    pnpm exec factory equipment inspect --fix
    ```
 
-It links the package's schemas under `openspec/schemas`, sets the default schema when the project has none, and creates `openspec/specs`, `openspec/adr` and `openspec/runbooks`. It reports as `missing` what only the project can add: its test runner (`vitest`), its type checker (`typescript`) and the key of the [decision model](flow.md#the-decision-model), without which no plan is ready. In a worktree with no `.env` it copies the one of the original checkout. It adds a `note` for each key a runbook lists under `@keys` that neither the environment nor `.env` holds; only the person can add it, and the phase goes on. It prints as `suspect` each runbook that runs a package script, a binary of `node_modules/.bin` or a file of the repository that the project no longer has; the phase goes on, and the plan phase investigates it: it updates or removes the runbook in the change it plans when that change made it stale, opens a change of its own for it when the evidence is conclusive, and otherwise tells the person.
+It links the package's schemas under `openspec/schemas`, sets the default schema when the project has none, creates `openspec/specs`, `openspec/adr` and `openspec/runbooks`, and writes the builders and the workflow of the implement phase under `.claude/agents` and `.claude/workflows`: commit them. It reports as `missing` what only the project can add: its test runner (`vitest`), its type checker (`typescript`) and the key of the [decision model](flow.md#the-decision-model), without which no plan is ready. In a worktree with no `.env` it copies the one of the original checkout. It adds a `note` for each key a runbook lists under `@keys` that neither the environment nor `.env` holds; only the person can add it, and the phase goes on. It prints as `suspect` each runbook that runs a package script, a binary of `node_modules/.bin` or a file of the repository that the project no longer has; the phase goes on, and the plan phase investigates it: it updates or removes the runbook in the change it plans when that change made it stale, opens a change of its own for it when the evidence is conclusive, and otherwise tells the person.
 
 `pnpm exec factory process list` then lists the schemas the project has and when each is used.
 
