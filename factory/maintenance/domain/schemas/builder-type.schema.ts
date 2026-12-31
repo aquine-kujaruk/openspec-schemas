@@ -20,7 +20,7 @@ const ProductBuiltSchema = z.object({
 });
 
 /** What a project builds: its products when it declares them, the workstreams of its only one otherwise. */
-export const BuiltProjectSchema = z.object({
+const BuiltProjectSchema = z.object({
   declared: z.boolean(),
   products: z.array(ProductBuiltSchema),
   models: z.record(z.string(), z.string()).optional(),

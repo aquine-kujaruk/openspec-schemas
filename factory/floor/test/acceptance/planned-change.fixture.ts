@@ -1,3 +1,4 @@
+import { expect } from "vitest";
 import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import type { TopologyParams } from "../../../shared/domain/schemas/route.schema.ts";
 import type { StageCheckoutParams } from "../../domain/schemas/stage-checkout.schema.ts";
@@ -59,8 +60,7 @@ export const numbersIn = (listed: string): number[] => listed === "none" ? [] : 
 
 /** Runs the case a row names; a row that names none of them fails. */
 export function runCase<Given>(cases: Record<string, () => Given>, named: string): Given {
-  const run = cases[named];
-  if (!run) throw new Error(`no case is called «${named}»`);
+  expect(Object.keys(cases)).toContain(named);
 
-  return run();
+  return cases[named]!();
 }
