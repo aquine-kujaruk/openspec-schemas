@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { StageCertificationSchema } from "../../domain/schemas/certificate.schema.ts";
-import { StageRecordSchema, type StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
+import { StageRecordSchema, type BuilderCheckoutParams, type StageHoldParams, type StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
 
 /** The hold record as read back from the factory state: its owner session and the wait its main agent declared stay in it. */
 export const GateRecordResponseSchema = StageRecordSchema.pick({
@@ -27,7 +27,13 @@ export type OpenChangeResponse = {
   published: string | null;
 };
 
+export type BuilderCheckoutResponse = BuilderCheckoutParams & { session?: string };
+
 export interface StageHoldAdapterInterface {
+  /** The checkouts of phases open now in the whole repository, with the session that opened each. */
+  checkouts(): BuilderCheckoutResponse[];
+  /** The gate of a checkout, started in it as when a helper of that session finishes there. */
+  gateOf(checkout: string, session: string): StageHoldParams;
   keepsArtifactsInGithub(): Promise<boolean>;
   openChanges(): Promise<OpenChangeResponse[]>;
   hasCurrentVerification(name: string): Promise<boolean>;

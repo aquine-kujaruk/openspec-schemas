@@ -2,10 +2,20 @@ import type { StageMarkParams } from "../../../shared/domain/schemas/route.schem
 import type { Marked, StagePreparation, StageStartRepositoryInterface } from "../../application/repository-interfaces/stage-start.repository-interface.ts";
 import type { PhaseStandingParams } from "../../domain/schemas/stage-checkout.schema.ts";
 import type { StageMarkAdapterInterface } from "../adapter-interfaces/stage-mark.adapter-interface.ts";
-import type { StageStartAdapterInterface } from "../adapter-interfaces/stage-start.adapter-interface.ts";
+import type { CertificationResponse, StageStartAdapterInterface } from "../adapter-interfaces/stage-start.adapter-interface.ts";
 
 const CLOSED = "closed";
 const BUILDING = "building";
+
+/** How each phase stands, with a line for each part it lacks. */
+export const standingsOf = ({ phases }: CertificationResponse): PhaseStandingParams[] => phases.map(({ number, closed, certified, zones }) => ({
+  number, closed, certified,
+  lacking: certified ? [] : [
+    ...(closed ? [] : ["it has no closing commit"]),
+    ...zones.filter(({ state, commit }) => state !== "current" || !commit).map(({ subject, state, moved }) =>
+      `${[subject.product, subject.name].filter(Boolean).join("/")}${subject.module ? ` of ${subject.module}` : ""} is ${state === "current" ? "attested by no commit" : state}${moved.length ? ` (${moved.join(", ")})` : ""}`),
+  ],
+}));
 
 export class StageStartRepositoryImplementation implements StageStartRepositoryInterface {
   private readonly control: StageStartAdapterInterface;
@@ -43,16 +53,7 @@ export class StageStartRepositoryImplementation implements StageStartRepositoryI
   }
 
   async certificationOf(name: string): Promise<PhaseStandingParams[]> {
-    const { phases } = await this.control.certification(name);
-
-    return phases.map(({ number, closed, certified, zones }) => ({
-      number, closed, certified,
-      lacking: certified ? [] : [
-        ...(closed ? [] : ["it has no closing commit"]),
-        ...zones.filter(({ state, commit }) => state !== "current" || !commit).map(({ subject, state, moved }) =>
-          `${[subject.product, subject.name].filter(Boolean).join("/")}${subject.module ? ` of ${subject.module}` : ""} is ${state === "current" ? "attested by no commit" : state}${moved.length ? ` (${moved.join(", ")})` : ""}`),
-      ],
-    }));
+    return standingsOf(await this.control.certification(name));
   }
 
   async markBuilding(name: string, phase: number): Promise<Marked> {

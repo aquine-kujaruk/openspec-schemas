@@ -38,6 +38,10 @@ export class EquipmentRepositoryImplementation implements EquipmentRepositoryInt
     return this.read(() => this.resources.listProcedures(root));
   }
 
+  listOwnRules(root: string) {
+    return this.read(() => this.resources.listOwnRules(root));
+  }
+
   readHoldings(root: string) {
     return this.resources.readHoldings(root);
   }

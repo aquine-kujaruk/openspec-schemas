@@ -58,7 +58,7 @@ export const PublishedStateResponseSchema = z.object({
 export type PublishedStateResponse = z.infer<typeof PublishedStateResponseSchema>;
 
 /** The phase a checkout started; one started before its number was kept has only its title. */
-export const StartedPhaseResponseSchema = z.object({ phase: z.string().min(1), number: z.number().int().positive().optional() });
+export const StartedPhaseResponseSchema = z.object({ phase: z.string().min(1), number: z.number().int().nonnegative().optional() });
 
 export type StartedPhaseResponse = z.infer<typeof StartedPhaseResponseSchema>;
 

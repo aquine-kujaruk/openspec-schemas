@@ -18,7 +18,9 @@
       "instruction": {
         "rules": ".claude/rules"
       },
-      "hooks": ".claude/settings.json"
+      "hooks": ".claude/settings.json",
+      "agentTypes": ".claude/agents",
+      "workflows": ".claude/workflows"
     }
   },
   "retired": {
