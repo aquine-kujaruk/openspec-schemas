@@ -2,6 +2,14 @@
 
 What each release asks a project to change, newest first. The guide ships inside the command: a project reads it at `node_modules/factory/docs/upgrading.md`, at the version it installed.
 
+## A test in an ignored path opens to a started change
+
+In a product with module packages, the write guard refused every test outside the declared kinds, even one in a path the product lists under `ignore` in `factory.config.ts`. It now lets an agent write that test, and what supports it, while a change is in implementation: any change, or one of that product when the project declares its products. With no change started it refuses it and sends the agent to the `plan` phase.
+
+It still refuses, with a change started or without one, a test outside the declared kinds in a path the product does read, the harness (`factory.config.ts` and `openspec/specs` among it) and the configuration of a test runner the product does not use, in an ignored path or not.
+
+There is nothing to do.
+
 ## The build runs as a workflow
 
 The `implement` skill no longer builds in the session you talk to. It starts a saved workflow, `factory-implement`, that gives each phase a checkout and a builder of its own, and merges each phase once its close is certified. The session in charge reads one answer. Three commands do what an agent did by hand:

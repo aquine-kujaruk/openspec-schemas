@@ -70,6 +70,46 @@ describe("the plant", () => {
   });
 });
 
+describe("a test the product ignores", () => {
+  const path = "test/schemas/flow/commit.test.ts";
+  const revision = [{ name: "revise-rules", process: "spec-plan", builds: false }];
+
+  const ignoring = PlantAggregate.from({
+    root: "/plant",
+    lines: [{ name: "", folder: ".", roots: ["src"], acceptance: "src/{module}/test/acceptance", tests: { unit: "src/{module}/test/unit" }, ignore: ["test/schemas/**", "src/generated"] }],
+    protectedAreas: [],
+    restrictedAreas: [],
+  });
+
+  it("is refused with no change in implementation, naming the path and the phase that opens it", () => {
+    expect(ignoring.needsReleasedWorkOrders([path])).toBe(true);
+
+    expect(ignoring.authorize([path], []).refusals).toEqual([{
+      path,
+      reason: `${path} is a test in a path the product ignores and no change is in implementation: start with the \`plan\` phase`,
+    }]);
+  });
+
+  it.each([path, "src/generated/client.test.ts"])("opens at %s to any change in implementation", (ignored) => {
+    expect(ignoring.authorize([ignored], started).allowed).toBe(true);
+    expect(ignoring.authorize([ignored], revision).allowed).toBe(true);
+  });
+
+  it("does not open the configuration of another test runner, and leaves that of its own runners as it was", () => {
+    expect(ignoring.authorize(["test/schemas/jest.config.ts"], started).allowed).toBe(false);
+    expect(ignoring.needsReleasedWorkOrders(["test/schemas/vitest.config.ts"])).toBe(false);
+    expect(ignoring.authorize(["test/schemas/vitest.config.ts"], []).allowed).toBe(true);
+  });
+
+  it("has a place in a commit only where the project declares it", () => {
+    const files = [{ path, forced: false, tracked: false }];
+    const places = { scratch: [], standard: [], committable: [] };
+
+    expect(ignoring.admitToHistory(files, places).refusals.map((refusal) => refusal.path)).toEqual([path]);
+    expect(ignoring.admitToHistory(files, { ...places, committable: [{ name: "suites", paths: ["test/schemas"] }] }).allowed).toBe(true);
+  });
+});
+
 describe("a legacy line", () => {
   const folder = "apps/api-legacy";
   const path = `${folder}/config/settings.json`;
