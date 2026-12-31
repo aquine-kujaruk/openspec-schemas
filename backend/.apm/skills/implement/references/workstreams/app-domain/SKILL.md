@@ -43,4 +43,4 @@ When a use case reads records, hydrate them once through the static factory of t
 
 Leave a blank line between consecutive statements when either spans multiple lines, and before a `return` or `throw` that follows another statement (`code-breathes`). Separate distinct logical steps even when each uses a single line (S24). Keep a comment only when it gives the next agent context they cannot infer from code and artifacts (S20).
 
-**Check:** `pnpm exec factory line check --workstream app-domain [--module <module>]`, plus `pnpm exec factory gauge run acceptance` and `pnpm exec factory gauge run unit`.
+**Check:** `pnpm exec factory module check <module> --workstream app-domain`. It runs the rules of this workstream and the acceptance and unit tests of the module, and only when something that decides them changed since they last passed.

@@ -22,4 +22,4 @@ description: Build the infrastructure workstream of the implementer: repository 
 
 Name the repository operation in its bounded context's language (S13). Inject adapters through their adapter interface (`repository-depends-on-adapter-interface`). Name what an adapter interface's methods return `XResponse`, and its schema `XResponseSchema` (`adapter-response-ends-in-response`). The adapter validates external records and the repository maps them into props (`repository-parses-nothing`). The use case hydrates the domain (`repository-returns-records`, S05, S19). A backend saga supplies results from other contexts as use-case input. Use the repository implementation suffix (`infrastructure-names-the-role`) and check the caller before exporting a helper.
 
-**Check:** `pnpm exec factory line check --workstream infrastructure [--module <module>]`, plus `pnpm exec factory gauge run integration`.
+**Check:** `pnpm exec factory module check <module> --workstream infrastructure`. It runs the rules of this workstream and the integration tests of the module, and only when something that decides them changed since they last passed.
