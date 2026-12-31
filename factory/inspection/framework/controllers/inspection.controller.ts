@@ -383,7 +383,7 @@ export class InspectionController extends BaseController {
         ...reading, findings: Object.fromEntries((["not judged", "stands", "refuted"] as const).map((judged) => [judged, inRanges(this.namedAs({ findings }, judged))])),
         ...(note === undefined ? {} : { note: note.length > NOTE_SHOWN ? `${note.slice(0, NOTE_SHOWN)}…` : note }),
       })),
-      raised: raised.map(({ findings, ...feedback }) => ({ ...feedback, findings: inRanges(findings.map(({ finding }) => finding)) })),
+      raised: raised.map(({ findings, ...feedback }) => ({ ...feedback, findings: findings.length })),
     };
   }
 

@@ -23,7 +23,7 @@ const CHECKPOINT = record({
   name: text, kind: text, state: text, kept: flag, commit: text, note: text, waitsFor: list(text), moved: list(text),
   open: number, standing: number, findings: FINDINGS, families: list(text), mayRun: flag,
 }, ['name', 'kind', 'state', 'open', 'findings', 'mayRun'])
-const RAISED = record({ names: text, phase: number, findings: list(text) }, ['names', 'findings'])
+const RAISED = record({ names: text, phase: number, findings: number }, ['names', 'findings'])
 // Without a verdict, what the command refused: a checkpoint badly declared.
 const VERDICT = record({
   change: text, verdict: { enum: ['verified', 'not verified'] }, checkpoints: list(CHECKPOINT), raised: list(RAISED), evidence: text,

@@ -7,6 +7,7 @@ describe("inRanges", () => {
   it.each([
     { names: [], ranges: [] },
     { names: ["audit-1"], ranges: ["audit-1"] },
+    { names: ["orders-walk@local", "orders-walk@sandbox"], ranges: ["orders-walk@local", "orders-walk@sandbox"] },
     { names: ["rubric-1", "spec-gap-1", "rubric-2", "rubric-3", "rubric-5", "spec-gap-2"], ranges: ["rubric-1..3", "spec-gap-1..2", "rubric-5"] },
   ])("writes $names as $ranges", ({ names, ranges }) => {
     expect(inRanges(names)).toEqual(ranges);
