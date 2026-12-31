@@ -153,10 +153,12 @@ describe("a checkout made for a phase", () => {
 
     try {
       for (const [name, value] of Object.entries(decisionModel.environment)) vi.stubEnv(name, value ?? "");
+
       write(root, ".claude/skills/setup/assets/manifest.json", JSON.stringify({
         package: "backend", version: "1.2.0", command: "factory-1.2.0.tgz", agents: ["claude"], schemas: [], phases: [], instructions: {}, guards: [],
         packageManager: { name: "apm", version: "0.35.1" }, project: { testRunner: "factory", typeChecker: { name: "factory", version: "1.2.0" } },
       }));
+
       git("add", "--all");
       git("commit", "--quiet", "-m", "chore: equipment");
       change(root, CHANGE, { parts: { phases: [false] } });

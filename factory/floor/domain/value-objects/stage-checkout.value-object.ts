@@ -30,7 +30,7 @@ export class StageCheckoutValueObject {
     validateSchema(this, StageCheckoutSchema, props);
   }
 
-  static of({ home, repository, declared, change, stage, session, repair = false, ordered }: Opened): StageCheckoutValueObject {
+  static openedFor({ home, repository, declared, change, stage, session, repair = false, ordered }: Opened): StageCheckoutValueObject {
     const { number, title, product, workstream } = stage === "seams" ? { number: SEAMS, title: SEAMS_TITLE } as Partial<RouteStageParams> & { number: number; title: string } : stage;
     const kind = workstream ?? (stage === "seams" ? "seams" : "phase");
     const branch = `${change}--${number}`;

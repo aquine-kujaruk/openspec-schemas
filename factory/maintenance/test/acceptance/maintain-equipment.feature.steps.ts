@@ -400,10 +400,12 @@ export function createSteps() {
     },
     projectHoldsLeft(left: string): void {
       const branch = "add-orders--2";
+
       const leave = (reason: string, holdsWork: boolean) => {
         repository.branches.set(branch, holdsWork);
         leftCheckouts.push({ checkout: `/home/ana/.worktrees/shop/${branch}`, branch, reason });
       };
+
       const procedure = (body: string) => repository.procedures.set("build-a-phase", { file: "openspec/runbooks/operate/build-a-phase.md", body });
 
       const holds: Record<string, () => unknown> = {

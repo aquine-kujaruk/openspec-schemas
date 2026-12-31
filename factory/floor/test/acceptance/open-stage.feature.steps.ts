@@ -66,6 +66,7 @@ export function createSteps() {
     },
     attestedState(state: string): void {
       const stale = /^a zone of phase (\d) is stale since its commit$/.exec(state)?.[1];
+
       if (stale) repository.stale.set(Number(stale), ["infrastructure of billing is stale (files)"]);
       else expect(["no commit attests anything", "every merged phase is certified"]).toContain(state);
     },
@@ -74,6 +75,7 @@ export function createSteps() {
     },
     changeWhosePhasesRead(reads: string): void {
       expect(["two sections", "nothing"]).toContain(reads);
+
       if (reads === "nothing") plan();
       else readEachOther();
     },
@@ -93,9 +95,11 @@ export function createSteps() {
       }
 
       const index = Number(phase) - 1;
+
       if (workstream === "no workstream") phases[index] = {};
       else expect(phases[index]!.workstream).toBe(workstream);
       // What the phase waits for is merged before it opens.
+
       if (index === 4) this.phasesMerged("1, 2, 3, 4");
       plan();
     },
@@ -127,6 +131,7 @@ export function createSteps() {
     phaseTwoIs(state: string): void {
       if (state === "ready to start") return;
       this.phasesMerged("2");
+
       if (state === "closed, with a zone that fails") repository.stale.set(2, ["infrastructure of billing is failed"]);
       else expect(state).toBe("closed and certified");
     },

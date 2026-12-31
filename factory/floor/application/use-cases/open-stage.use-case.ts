@@ -40,7 +40,7 @@ export class OpenStageUseCase {
 
     const place = await this.checkouts.getPlace();
 
-    const wanted = opens.map((opening) => StageCheckoutValueObject.of({
+    const wanted = opens.map((opening) => StageCheckoutValueObject.openedFor({
       ...place, change, stage: this.stageOf(route, opening.phase), repair: opening.repair, session, ordered,
     }));
 
@@ -68,7 +68,7 @@ export class OpenStageUseCase {
     return round.answer(made, phase);
   }
 
-  private stageOf({ phases }: RouteParams, number: number): Parameters<typeof StageCheckoutValueObject.of>[0]["stage"] {
+  private stageOf({ phases }: RouteParams, number: number): Parameters<typeof StageCheckoutValueObject.openedFor>[0]["stage"] {
     return number === SEAMS ? "seams" : phases.find((stage) => stage.number === number)!;
   }
 }

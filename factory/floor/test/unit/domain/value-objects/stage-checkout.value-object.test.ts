@@ -15,24 +15,24 @@ describe("the builder of a phase", () => {
     { phase: "no workstream", declared: true, stage: stageOf({ product: "api", workstream: undefined }), agentType: "factory-phase" },
     { phase: "the seams", declared: true, stage: "seams" as const, agentType: "factory-seams" },
   ])("is $agentType for a phase that is $phase", ({ declared, stage, agentType }) => {
-    expect(StageCheckoutValueObject.of({ ...PLACE, declared, stage }).agentType).toBe(agentType);
+    expect(StageCheckoutValueObject.openedFor({ ...PLACE, declared, stage }).agentType).toBe(agentType);
   });
 });
 
 describe("the checkout of a phase", () => {
   it("is under the home folder, in the folder of its repository, on a branch of the same name", () => {
-    expect(StageCheckoutValueObject.of({ ...PLACE, stage: stageOf(), session: "s-1" })).toMatchObject({
+    expect(StageCheckoutValueObject.openedFor({ ...PLACE, stage: stageOf(), session: "s-1" })).toMatchObject({
       phase: 2, checkout: "/home/ana/.worktrees/shop/add-orders--2", branch: "add-orders--2", repair: false, session: "s-1",
     });
   });
 
-  it.each<{ by: string; ordered: Record<string, string>; model?: string }>([
-    { by: "its number", ordered: { default: "sonnet", "app-domain": "opus", "2": "haiku" }, model: "haiku" },
-    { by: "its workstream", ordered: { default: "sonnet", "app-domain": "opus" }, model: "opus" },
-    { by: "default", ordered: { default: "sonnet" }, model: "sonnet" },
-    { by: "nothing of it", ordered: { "3": "sonnet" }, model: undefined },
-    { by: "an empty entry", ordered: { default: "" }, model: undefined },
-  ])("answers $model when the order names it by $by", ({ ordered, model }) => {
-    expect(StageCheckoutValueObject.of({ ...PLACE, stage: stageOf(), ordered }).model).toBe(model);
+  it.each<{ named: string; ordered: Record<string, string>; model?: string }>([
+    { named: "its number", ordered: { default: "sonnet", "app-domain": "opus", "2": "haiku" }, model: "haiku" },
+    { named: "its workstream", ordered: { default: "sonnet", "app-domain": "opus" }, model: "opus" },
+    { named: "default", ordered: { default: "sonnet" }, model: "sonnet" },
+    { named: "nothing of it", ordered: { "3": "sonnet" }, model: undefined },
+    { named: "an empty entry", ordered: { default: "" }, model: undefined },
+  ])("answers $model when the order names it by $named", ({ ordered, model }) => {
+    expect(StageCheckoutValueObject.openedFor({ ...PLACE, stage: stageOf(), ordered }).model).toBe(model);
   });
 });

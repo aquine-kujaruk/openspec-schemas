@@ -112,6 +112,7 @@ export function createSteps() {
       if (state === "ready to start") return;
       phases[1]!.done = true;
       starts.close(2);
+
       if (state === "closed, with a zone that fails") starts.lack(2, FAILING_ZONE);
       else expect(state).toBe("closed and certified");
     },
