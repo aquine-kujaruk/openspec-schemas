@@ -197,7 +197,11 @@ export const ProjectConfigModuleResponseSchema = z.object({
       z.object({ root: z.string().min(1), legacy: z.literal(true) }),
       ProductEntryResponseSchema,
     ])).optional(),
-    implement: z.object({ runner: z.union([z.literal("session"), z.object({ command: z.string() })]).optional() }).optional(),
+    implement: z.object({
+      runner: z.union([z.literal("session"), z.object({ command: z.string() })]).optional(),
+      atOnce: z.number().int().min(1).optional(),
+      models: z.record(z.string(), z.string()).optional(),
+    }).optional(),
     protectedAreas: z.array(guidance).optional(),
     restrictedAreas: z.array(guidance).optional(),
     committableAreas: z.array(guidance.omit({ guidance: true })).optional(),

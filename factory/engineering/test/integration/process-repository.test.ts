@@ -5,7 +5,7 @@ import { resolveConfig } from "../../../shared/domain/schemas/configuration.sche
 import { EngineeringException } from "../../domain/exceptions/engineering.exceptions.ts";
 import { CatalogAdapter } from "../../infrastructure/adapters/catalog.adapter.ts";
 import { validatorModuleResponseSchema } from "../../infrastructure/adapter-interfaces/catalog.adapter-interface.ts";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 
 import { ProcessRepositoryImplementation } from "../../infrastructure/repository-implementations/process.repository-implementation.ts";
 import { ProcessEntity } from "../../domain/entities/process.entity.ts";
@@ -53,4 +53,28 @@ it("surfaces a malformed process module as an engineering exception", async () =
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+/** What the project of a folder says of its build, once its configuration holds `implement`. */
+const implementationOf = async (implement: object) => {
+  const root = mkdtempSync(join(tmpdir(), "project-configuration-"));
+  onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  writeFileSync(join(root, "factory.config.ts"), `export default ${JSON.stringify({ schema: "clean-backend", implement })};`);
+
+  const adapter = new CatalogAdapter(
+    root, root, ".ts", () => ({}), resolveConfig, (specifier) => import(specifier),
+    ProcessEntity.loadWorkstreams, validatorModuleResponseSchema(),
+  );
+
+  return (await adapter.products.readProjectConfig(root))?.implement;
+};
+
+it("reads how a project asks for its builds", async () => {
+  const asked = { runner: { command: "build {change} {models}" }, atOnce: 1, models: { default: "sonnet", "api/app-domain": "opus" } };
+
+  expect(await implementationOf(asked)).toEqual(asked);
+});
+
+it("refuses a build of no builder at once", async () => {
+  await expect(implementationOf({ atOnce: 0 })).rejects.toBeInstanceOf(EngineeringException);
 });

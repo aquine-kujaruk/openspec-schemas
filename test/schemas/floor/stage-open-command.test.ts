@@ -45,3 +45,14 @@ it("refuses with 1 what the order names wrongly, and with 2 a change or a phase 
   expect(run("stage", "open", name, "9").status).toBe(2);
   expect(git("worktree", "list")).toBe(before);
 }, 240_000);
+
+it("opens one phase at a time when the project asks for one builder at once", async () => {
+  const { name, run, git, read, write } = await buildableProject();
+  write("factory.config.ts", read("factory.config.ts").replace("export default {", "export default { implement: { atOnce: 1 },"));
+  git("commit", "--quiet", "--all", "--message", "chore: one builder at once");
+
+  const { status, output } = run("stage", "open", name, "--json");
+
+  expect(status, output).toBe(0);
+  expect((JSON.parse(output) as { open: { phase: number }[] }).open.map(({ phase }) => phase)).toEqual([1]);
+}, 240_000);
