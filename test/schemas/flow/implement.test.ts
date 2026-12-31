@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BuilderTypeValueObject } from "../../../factory/maintenance/domain/value-objects/builder-type.value-object.ts";
+import { build, BUILT, CHANGE, checkoutOf, DROP, NOT_CERTIFIED, NOT_CLOSED, opened, STALE } from "../support/implement-workflow.ts";
 
 const read = (path: string) => readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
 const BUILDER = "schemas/shared/builders/builder.md";
@@ -9,13 +10,54 @@ const BUILDER = "schemas/shared/builders/builder.md";
 describe("Rule: Every pending phase is built in one run, in order", () => {
   const skill = read("schemas/shared/phases/implement/SKILL.md");
 
+  const builder = read(BUILDER);
+  const oneByOne = (pending: number) => [...Array.from({ length: pending }, (_phase, index) => opened(index + 1)), BUILT];
+
+  it.each([3, 2, 1, 0])("a run on a change with `%i` pending phase(s) leaves `0`", async (pending) => {
+    const { result, builders } = await build({ rounds: oneByOne(pending) });
+
+    expect(result.state).toBe("built");
+    expect(result.built).toHaveLength(pending);
+    expect(builders).toHaveLength(pending);
+    expect(skill).toContain("One run builds every pending phase, then verifies the change, without asking the person between phases.");
+    expect(skill).toContain("You build nothing yourself");
+  });
+
+  it("a run whose phase `none` of `3` meets `nothing` builds `3` phase(s)", async () => {
+    const { result, commands } = await build({ rounds: oneByOne(3) });
+
+    expect(result.built).toHaveLength(3);
+    expect(commands.filter((command) => command.startsWith("stage drop"))).toEqual([]);
+  });
+
   it.each([
-    ["a ready change is to be built", "Start the workflow `factory-implement` with `{ change }`"],
-    ["the workflow answers built", "`built`: follow the `verify` skill."],
-    ["the order that started the build names models", "when the order names models, those as `models`, unchanged"],
-    ["the workflow answers stopped", "`stopped`: follow the `feedback` skill with what it raised"],
-    ["the session has no workflow tool", "With no workflow tool in this session, repeat this round by hand until `stage open` answers `built`"],
-  ])("the skill tells the agent what to do when `%s`", (_situation, says) => {
+    [2, 3, "a decision the plan does not settle", 1, "A decision a user would notice, a signature the plan lacks or a rule future changes would inherit is the plan's."],
+    [3, 3, "a key only the person can add", 2, "A key, or a step only the person can take, is theirs."],
+    [1, 2, "a check the agent cannot make pass", 0, "do the same with a check you cannot make pass"],
+  ] as const)("a run whose phase `%i` of `%i` meets `%s` builds `%i` phase(s)", async (stoppedAt, pending, _obstacle, phasesBuilt, says) => {
+    const { result, commands } = await build({ rounds: oneByOne(pending), refused: stoppedAt, merges: [NOT_CLOSED] });
+
+    expect(result).toMatchObject({ state: "stopped", phase: stoppedAt });
+    expect(result.built).toHaveLength(phasesBuilt);
+    expect(commands.filter((command) => command.startsWith("stage drop"))).toEqual([`stage drop ${CHANGE} --raise ${stoppedAt} --json`]);
+    expect(builder).toContain(says);
+    expect(builder).toContain("Leave the task unticked, raise what is missing and stop");
+    expect(skill).toContain("Tell the person only what they alone can give.");
+    expect(skill).toContain("Go on with every phase that does not depend on the answer");
+  });
+
+  it("once `0` phase(s) are left, the run `verifies the change`", async () => {
+    expect((await build({ rounds: oneByOne(2) })).result.state).toBe("built");
+    expect(skill).toContain("`built`: follow the `verify` skill.");
+  });
+
+  it.each([
+    ["a ready change is to be built", "start the workflow factory-implement with the change", "Start the workflow `factory-implement` with `{ change }`"],
+    ["the workflow answers built", "follow the verify skill", "`built`: follow the `verify` skill."],
+    ["the order that started the build names models", "pass them to the workflow as models, unchanged", "when the order names models, those as `models`, unchanged"],
+    ["the workflow answers stopped", "follow the feedback skill with what it raised", "`stopped`: follow the `feedback` skill with what it raised"],
+    ["the session has no workflow tool", "run stage open, one helper per checkout and stage merge, by round", "With no workflow tool in this session, repeat this round by hand until `stage open` answers `built`"],
+  ])("the implement skill the package installs tells the agent, when `%s`, to `%s`", (_situation, _action, says) => {
     expect(skill).toContain(says);
   });
 
@@ -35,17 +77,36 @@ describe("Rule: Every pending phase is built in one run, in order", () => {
 // Spec flow/implement: Requirement "A builder holds its skill and reads its brief itself".
 describe("Rule: A builder holds its skill and reads its brief itself", () => {
   const texts = Object.fromEntries(["builder", "seams", "phase", "step"].map((kind) => [kind, read(`schemas/shared/builders/${kind}.md`)]));
-  const joined = { ...texts, "app-domain": `${texts.builder}\n${read("schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md")}` };
-  const builders = BuilderTypeValueObject.allOf(joined, { declared: false, products: [{ name: "", root: ".", workstreams: ["app-domain"] }] });
+  const CORE_SKILL = read("schemas/shared/cores/clean-core/workstreams/app-domain/SKILL.md");
+  const REACT_SKILL = read("schemas/clean-react/workstreams/react-framework/SKILL.md");
+  const joined = { ...texts, "app-domain": `${texts.builder}\n${CORE_SKILL}`, "react-framework": `${texts.builder}\n${REACT_SKILL}` };
+  const builders = BuilderTypeValueObject.allOf(joined, { declared: false, products: [{ name: "", root: ".", workstreams: ["app-domain", "react-framework"] }] });
   const fileOf = (name: string) => builders.find((builder) => builder.name === name)!.file;
 
   it.each([
-    ["factory-app-domain", "tools: Read, Edit, Write, Bash, Glob, Grep"],
-    ["factory-app-domain", "disallowedTools: mcp__*"],
-    ["factory-app-domain", "omitClaudeMd: true"],
-    ["factory-step", "tools: Bash"],
-  ])("the builder `%s` has `%s`", (name, line) => {
-    expect(fileOf(name).split("\n")).toContain(line);
+    ["factory-app-domain", "tools", "Read, Edit, Write, Bash, Glob, Grep"],
+    ["factory-app-domain", "disallowedTools", "mcp__*"],
+    ["factory-app-domain", "omitClaudeMd", "true"],
+    ["factory-step", "tools", "Bash"],
+  ])("the builder `%s` has `%s` as `%s`", (name, field, value) => {
+    expect(fileOf(name).split("\n")).toContain(`${field}: ${value}`);
+  });
+
+  it.each(["factory-app-domain", "factory-step"])("the builder `%s` has `model` as `absent`", (name) => {
+    expect(fileOf(name)).not.toMatch(/^model:/m);
+  });
+
+  it.each([
+    ["factory-app-domain", "text", "what every builder does, then the skill of app-domain", [texts.builder!.trim(), CORE_SKILL.trim()]],
+    ["factory-app-domain", "first command", "factory stage brief of its change and phase", ["1. Run `cd <checkout> && pnpm exec factory stage brief <change> <phase>` first. What it prints is your whole task"]],
+    ["factory-react-framework", "text", "what every builder does, then the skill of react-framework", [texts.builder!.trim(), REACT_SKILL.trim()]],
+    ["factory-step", "text", "run the one command and answer what it printed", ["Run it once, exactly as it is written", "Then answer what it printed, unchanged"]],
+    ["factory-seams", "text", "write each signature as its brief signs it", ["Write each signature exactly as the brief signs it", "Render first each of those that a signature you write imports and that does not exist yet, and no other"]],
+  ])("the builder `%s` has `%s` as `%s`", (name, _field, _value, says) => {
+    const places = says.map((part) => fileOf(name).indexOf(part));
+
+    expect(places).not.toContain(-1);
+    expect(places).toEqual(places.toSorted((one, other) => one - other));
   });
 
   it("no builder names a model by itself", () => {
@@ -59,16 +120,6 @@ describe("Rule: A builder holds its skill and reads its brief itself", () => {
     expect(texts.builder).toContain("the completion gate checks the phase and writes the commit that closes it");
     expect(texts.builder).toContain('pnpm exec factory feedback manage <change> raise --from "the implement phase"');
     expect(texts.builder).not.toMatch(/`git |CLAUDE\.md|stage certify|stage merge/);
-  });
-
-  it("a step runs its one command and answers what it printed", () => {
-    expect(texts.step).toContain("Run it once, exactly as it is written");
-    expect(texts.step).toContain("Then answer what it printed, unchanged");
-  });
-
-  it("the builder of the seams writes each signature as its brief signs it", () => {
-    expect(texts.seams).toContain("Write each signature exactly as the brief signs it");
-    expect(texts.seams).toContain("Render first each of those that a signature you write imports and that does not exist yet, and no other");
   });
 });
 
@@ -198,7 +249,7 @@ describe("Rule: The framework workstream of a backend writes the end-to-end test
     expect(framework).toContain("targets: [{ name: \"server\", platform: \"http\" }]");
   });
 
-  it("the `builder` text tells the agent `to close a phase that has an end-to-end task with the end-to-end gauge, screens or not`", () => {
+  it("the `builder` skill tells the agent `to close a phase that has an end-to-end task with the end-to-end gauge, screens or not`", () => {
     expect(builder).toContain("A phase with an end-to-end task closes with `pnpm exec factory gauge run e2e` passing, whether or not the plan lists screens.");
   });
 
@@ -354,18 +405,9 @@ describe("Rule: A phase that waits for the person leaves its question in the iss
 });
 
 // Spec flow/implement: Requirement "Every pending phase is built in one run, in order".
-describe("Rule: A run builds what is pending, and stops only for what it cannot settle", () => {
+describe("What a builder checks as it works", () => {
   const implement = read("schemas/shared/phases/implement/SKILL.md");
   const builder = read(BUILDER);
-
-  it.each([3, 2, 1])("a run on a change with `%i` pending phase(s) leaves `0`", () => {
-    expect(implement).toContain("One run builds every pending phase, then verifies the change, without asking the person between phases.");
-    expect(implement).toContain("You build nothing yourself");
-  });
-
-  it("a run on a change with `0` pending phase(s) leaves `0`, and verifies the change", () => {
-    expect(implement).toContain("`built`: follow the `verify` skill.");
-  });
 
   it("each task is checked as it is done, and the close of a phase is left to the gate", () => {
     expect(builder).toContain("After each task, run the check the brief names for the module you touched. Tick the task in `openspec/changes/<change>/plan.md` of the checkout once it passes.");
@@ -387,17 +429,6 @@ describe("Rule: A run builds what is pending, and stops only for what it cannot 
     expect(skill).toContain(`pnpm exec factory module check <module> --workstream ${workstream}`);
     expect([skill, implement, builder].filter((text) => /\bvp run\b|Vite Plus/.test(text))).toEqual([]);
   });
-
-  it.each([
-    ["a decision the plan does not settle", "A decision a user would notice, a signature the plan lacks or a rule future changes would inherit is the plan's."],
-    ["a key only the person can add", "A key, or a step only the person can take, is theirs."],
-    ["a check the agent cannot make pass", "do the same with a check you cannot make pass"],
-  ])("a builder that meets `%s` raises it, and the run stops there", (_obstacle, says) => {
-    expect(builder).toContain(says);
-    expect(builder).toContain("Leave the task unticked, raise what is missing and stop");
-    expect(implement).toContain("Tell the person only what they alone can give.");
-    expect(implement).toContain("Go on with every phase that does not depend on the answer");
-  });
 });
 
 // Spec flow/implement: Requirement "The seams of a phase exist before any workstream starts".
@@ -405,5 +436,98 @@ describe("Rule: The seams of a phase exist before any workstream starts", () => 
   it.each([3, 0])("a phase declaring `%i` seam(s) has them when its first workstream starts", () => {
     expect(read("schemas/shared/builders/seams.md")).toContain("They exist before any phase starts, so that every builder writes against the same ones.");
     expect(read(BUILDER)).toContain("What the phase reads of others is signed already: build against it and wait for nobody's code.");
+  });
+});
+
+// Spec flow/implement: Requirement "The saved workflow walks what the factory opens".
+describe("Rule: The saved workflow walks what the factory opens", () => {
+  it("over a change whose rounds open `phase 0; phases 1, 2, 3; phase 4; phase 5; built`, the workflow starts the builders `one; three at once; one; one` and answers `built, with six merges`", async () => {
+    const { result, builders, together, commands } = await build({ rounds: [opened(0), opened(1, 2, 3), opened(4), opened(5), BUILT] });
+
+    expect(together).toEqual([1, 3, 1, 1]);
+    expect(builders).toHaveLength(6);
+    expect(result).toEqual({ state: "built", change: CHANGE, built: [0, 1, 2, 3, 4, 5].map((phase) => ({ phase, title: `Phase ${phase}`, commit: `c${phase}` })) });
+    expect(commands.filter((command) => command.startsWith("stage merge"))).toHaveLength(6);
+  });
+
+  it("over a change whose rounds open `built`, the workflow starts the builders `none` and answers `built, with no merge`", async () => {
+    const { result, builders, commands } = await build({ rounds: [BUILT] });
+
+    expect(result).toEqual({ state: "built", change: CHANGE, built: [] });
+    expect(builders).toEqual([]);
+    expect(commands).toEqual([`stage open ${CHANGE} --json`]);
+  });
+
+  it("over a change whose rounds open `refused: the plan is not approved`, the workflow starts the builders `none` and answers `stopped, with the finding`", async () => {
+    const { result, builders } = await build({ rounds: [{ state: "refused", findings: ["the plan is not approved"] }] });
+
+    expect(result).toEqual({ state: "stopped", change: CHANGE, reason: "the plan is not approved", built: [] });
+    expect(builders).toEqual([]);
+  });
+});
+
+// Spec flow/implement: Requirement "The workflow sends a refused phase back, and stops when it cannot be closed".
+describe("Rule: The workflow sends a refused phase back, and stops when it cannot be closed", () => {
+  it.each([
+    ["a first merge that answers not closed, then merged", "starts a second builder with the pending task in its prompt", NOT_CLOSED, "not done: write the order"],
+    ["a first merge that answers not certified, then merged", "starts a second builder with the failing zone in its prompt", NOT_CERTIFIED, "app-domain of orders is stale"],
+  ])("when `%s`, the workflow `%s` and answers `built`", async (_refusal, _acts, refusal, finding) => {
+    const { result, ofPhaseTwo } = await build({ rounds: [opened(1, 2), BUILT], merges: [refusal, { state: "merged" }] });
+
+    expect(ofPhaseTwo.map(({ prompt }) => prompt.includes(finding))).toEqual([false, true]);
+    expect(new Set(ofPhaseTwo.map(({ prompt }) => prompt.split("\n")[2]))).toEqual(new Set([`/home/ana/${CHANGE}--2`]));
+    expect(result.state).toBe("built");
+  });
+
+  it.each([
+    ["two merges that answer not closed", "drops the change raising phase 2", NOT_CLOSED, 2],
+    ["a merge that answers conflict", "drops the change raising phase 2, with no second builder", { state: "conflict", findings: ["src/order.ts"] }, 1],
+  ])("when `%s`, the workflow `%s` and answers `stopped, at phase 2`", async (_refusal, _acts, merge, started) => {
+    const { result, ofPhaseTwo, commands } = await build({ rounds: [opened(1, 2), BUILT], merges: [merge] });
+
+    expect(ofPhaseTwo).toHaveLength(started);
+    expect(commands.at(-1)).toBe(DROP);
+    expect(result).toMatchObject({ state: "stopped", phase: 2, built: [{ phase: 1 }] });
+    expect(result.reason).toContain(merge.findings[0]);
+  });
+
+  it("when `a zone left stale by its merge, certified by a step`, the workflow `starts no builder for it` and answers `built`", async () => {
+    const { result, builders, commands } = await build({ rounds: [STALE, BUILT], certified: true });
+
+    expect(commands).toEqual([`stage open ${CHANGE} --json`, `stage certify ${CHANGE} 2 --json`, `stage open ${CHANGE} --json`]);
+    expect(builders).toEqual([]);
+    expect(result.state).toBe("built");
+  });
+
+  it("when `a zone that fails after its merge, repaired once`, the workflow `opens phase 2 again and starts one builder with the findings` and answers `built`", async () => {
+    const { result, ofPhaseTwo, commands } = await build({ rounds: [STALE, BUILT] });
+
+    expect(commands).toContain(`stage open ${CHANGE} 2 --json`);
+    expect(ofPhaseTwo.map(({ prompt }) => prompt.includes("app-domain of orders fails"))).toEqual([true]);
+    expect(result.state).toBe("built");
+  });
+
+  it("when `a zone that still fails after two repairs`, the workflow `drops the change raising phase 2` and answers `stopped, at phase 2`", async () => {
+    const { result, ofPhaseTwo, commands } = await build({ rounds: [STALE, STALE, STALE] });
+
+    expect(ofPhaseTwo).toHaveLength(2);
+    expect(commands.at(-1)).toBe(DROP);
+    expect(result).toMatchObject({ state: "stopped", phase: 2, reason: "its checks still fail" });
+  });
+});
+
+// Spec flow/implement: Requirement "The workflow passes on the models its order names".
+describe("Rule: The workflow passes on the models its order names", () => {
+  it.each<[string, string, string, string, Record<string, string> | undefined]>([
+    ["none", "stage open add-orders --json", "no model", "no model", undefined],
+    ["default: sonnet", "stage open add-orders --models default=sonnet --json", "sonnet", "no model", { default: "sonnet" }],
+    ["default: sonnet, step: haiku", "stage open add-orders --models default=sonnet,step=haiku --json", "sonnet", "haiku", { default: "sonnet", step: "haiku" }],
+  ])("the workflow started with the models `%s` asks `%s`, starts the builder of phase 1 on `%s` and its steps on `%s`", async (_models, opening, builderModel, stepModel, models) => {
+    const answered = { ...opened(), open: [checkoutOf(1, models?.default)] };
+    const { steps, builders, commands } = await build({ rounds: [answered, BUILT], ...(models ? { models } : {}) });
+
+    expect(commands[0]).toBe(opening);
+    expect(builders.map((call) => "model" in call ? call.model : "no model")).toEqual([builderModel]);
+    expect(new Set(steps.map((call) => "model" in call ? call.model : "no model"))).toEqual(new Set([stepModel]));
   });
 });
