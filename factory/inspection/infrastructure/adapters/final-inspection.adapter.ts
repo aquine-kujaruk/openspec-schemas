@@ -2,17 +2,13 @@ import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-
 import { join } from "node:path";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { RunFilesAdapter } from "../../../shared/infrastructure/adapters/run-files.adapter.ts";
-import { certificationOf } from "./stage-hold.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { FileGaugeReportSchema, FinalInspectionRecordResponseSchema } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
 
 import type {
   FileGaugeRecordResponse, FinalInspectionAdapterInterface, FinalInspectionRecordResponse,
-  InspectionCertificateRecordResponse, InspectionLineRunResponse,
+  InspectionLineRunResponse,
 } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
-
-import type { StageCertificationResponse } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
-import type { QualityCertificateFileAdapterInterface } from "../adapter-interfaces/quality-certificate-file.adapter-interface.ts";
 
 const { capture, self } = new ProcessAdapter();
 
@@ -22,21 +18,33 @@ export type InspectionResources = {
   snapshot: FinalInspectionRecordResponse;
   /** The products of the change, each checked and tested on its own; none when the project declares none. */
   lines: string[];
-  /** The products among them whose schema has a rubric to review with. */
-  audited: string[];
-  auditEnvironment: NodeJS.ProcessEnv;
   findWorkstream(file: string, line?: string): string | undefined;
 };
+
+/** What git lists since the branch left its base; undefined where there is none, or git refuses. */
+const listedSinceBase = (root: string, listings: (base: string) => string[][]): string[] | undefined => {
+  const git = (args: string[]) => capture("git", args, { cwd: root });
+  // A clone made on the branch of a change has only the `main` of its remote.
+  const base = ["main", "origin/main"].map((name) => git(["merge-base", "HEAD", name])).find(({ status }) => status === 0);
+  if (!base) return undefined;
+  const results = listings(base.stdout.trim()).map(git);
+  if (results.some(({ status }) => status !== 0)) return undefined;
+
+  return [...new Set(results.flatMap(({ stdout }) => stdout.split("\0")).filter(Boolean))];
+};
+
+export const changedSinceBase = (root: string): string[] | undefined => listedSinceBase(root, (base) => [
+  ["diff", "--name-only", "--no-renames", "-z", base],
+  ["ls-files", "--others", "--exclude-standard", "-z"],
+]);
 
 export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
   private readonly root: string;
   private readonly resources: InspectionResources;
-  private readonly certificates: QualityCertificateFileAdapterInterface;
 
-  constructor(root: string, resources: InspectionResources, certificates: QualityCertificateFileAdapterInterface) {
+  constructor(root: string, resources: InspectionResources) {
     this.root = root;
     this.resources = resources;
-    this.certificates = certificates;
   }
 
   async load(): Promise<FinalInspectionRecordResponse> {
@@ -77,41 +85,22 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
     }
   }
 
-  async runEach(args: string[], lines = this.resources.lines): Promise<InspectionLineRunResponse[]> {
-    return FinalInspectionAdapter.selections(lines).map((selection, index) => ({ ...self(this.root, [...args, ...selection]), line: lines[index] }));
-  }
+  async runEach(args: string[]): Promise<InspectionLineRunResponse[]> {
+    const { lines } = this.resources;
 
-  async certify(name: string): Promise<StageCertificationResponse> {
-    return certificationOf(self(this.root, ["stage", "certify", name, "--json"]));
+    return FinalInspectionAdapter.selections(lines).map((selection, index) => ({ ...self(this.root, [...args, ...selection]), line: lines[index] }));
   }
 
   async findWorkstream(file: string, line?: string): Promise<string | undefined> {
     return this.resources.findWorkstream(file, line);
   }
 
-  async audit(): Promise<string[]> {
-    return FinalInspectionAdapter.selections(this.resources.audited).flatMap((selection) => {
-      const result = self(this.root, ["line", "audit", ...selection], this.resources.auditEnvironment);
-
-      if (result.status !== 0)
-        throw new QualityException(result.output, { cause: result });
-
-      return result.output.split("\n").filter((line) => /^S\d{2} p=/.test(line));
-    });
-  }
-
   changedPaths(): string[] | undefined {
-    return this.pathsSinceBase((base) => [
-      this.git("diff", "--name-only", "--no-renames", "-z", base),
-      this.git("ls-files", "--others", "--exclude-standard", "-z"),
-    ]);
+    return changedSinceBase(this.root);
   }
 
   knownPaths(): string[] | undefined {
-    return this.pathsSinceBase((base) => [
-      this.git("ls-tree", "-r", "--name-only", "-z", base),
-      this.git("ls-tree", "-r", "--name-only", "-z", "HEAD"),
-    ]);
+    return listedSinceBase(this.root, (base) => [base, "HEAD"].map((tree) => ["ls-tree", "-r", "--name-only", "-z", tree]));
   }
 
   ignoredPaths(paths: string[]): string[] {
@@ -125,26 +114,5 @@ export class FinalInspectionAdapter implements FinalInspectionAdapterInterface {
 
   presentPaths(paths: string[]): string[] {
     return paths.filter((path) => existsSync(join(this.root, path)));
-  }
-
-  private pathsSinceBase(list: (base: string) => ReturnType<typeof capture>[]): string[] | undefined {
-    const base = this.git("merge-base", "HEAD", "main");
-    if (base.status !== 0) return undefined;
-    const results = list(base.stdout.trim());
-    if (results.some(({ status }) => status !== 0)) return undefined;
-
-    return [...new Set(results.flatMap(({ stdout }) => stdout.split("\0")).filter(Boolean))];
-  }
-
-  private git(...args: string[]) {
-    return capture("git", args, { cwd: this.root });
-  }
-
-  digest(name: string): Promise<string> {
-    return this.certificates.digestOf(name);
-  }
-
-  async save(record: InspectionCertificateRecordResponse): Promise<void> {
-    this.certificates.writeEvidence(record);
   }
 }

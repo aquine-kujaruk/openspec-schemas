@@ -4722,4 +4722,80 @@ describe('Feature: flow/plan-validation Specification', () => {
       await steps.stageStateFindings('1')
     })
   })
+
+  describe('Rule: The verdict of an earlier release is not read from a change', () => {
+    // Line 1109
+    test('a change whose metadata holds `no verdict` is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose metadata holds `no verdict`
+      await steps.readyChangeWithMetadata('no verdict')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1109
+    test('a change whose metadata holds `x-verified with a digest` is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change whose metadata holds `x-verified with a digest`
+      await steps.readyChangeWithMetadata('x-verified with a digest')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+  })
+
+  describe('Rule: A change is not ready while the project declares a checkpoint badly', () => {
+    // Line 1125
+    test('with a project checkpoint that `names a command and reads the code`, a change is reported `ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change in a project whose configuration declares a checkpoint that `names a command and reads the code`
+      await steps.projectCheckpointThat('names a command and reads the code')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `ready`
+      await steps.changeReportedAs('ready')
+    })
+
+    // Line 1125
+    test('with a project checkpoint that `waits for a checkpoint nobody declares`, a change is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change in a project whose configuration declares a checkpoint that `waits for a checkpoint nobody declares`
+      await steps.projectCheckpointThat('waits for a checkpoint nobody declares')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 1125
+    test('with a project checkpoint that `has the name of a checkpoint of the package`, a change is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change in a project whose configuration declares a checkpoint that `has the name of a checkpoint of the package`
+      await steps.projectCheckpointThat('has the name of a checkpoint of the package')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+
+    // Line 1125
+    test('with a project checkpoint that `names no command`, a change is reported `not ready`', async () => {
+      const steps = createSteps()
+
+      // Given a ready change in a project whose configuration declares a checkpoint that `names no command`
+      await steps.projectCheckpointThat('names no command')
+      // When the change is validated
+      await steps.validateChange()
+      // Then the change is reported `not ready`
+      await steps.changeReportedAs('not ready')
+    })
+  })
 })

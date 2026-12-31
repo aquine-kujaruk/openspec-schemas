@@ -32,6 +32,7 @@ const setup = (judge: Judge | LackingJudge, requests: JudgementRequestParams[]) 
     artifacts: ["plan.md"],
     records: [".openspec.yaml"],
     products: {},
+    checkpointFaults: [],
     workstreams: [],
     topology: {},
     spikes: [],

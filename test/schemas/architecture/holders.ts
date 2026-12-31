@@ -23,6 +23,7 @@ const repository = (): string => {
     "schemas/spec-plan",
     "schemas/clean-backend",
     "schemas/shared/cores/clean-core",
+    "schemas/shared/verification",
     "factory",
   ].forEach(link);
   const write = (path: string, text: string) => {

@@ -10,7 +10,11 @@ import type { AuditFindingValueObject } from "../../domain/value-objects/audit-f
 import { AuditScopeValueObject } from "../../domain/value-objects/audit-scope.value-object.ts";
 import type { AuditRepositoryInterface } from "../repository-interfaces/audit.repository-interface.ts";
 
-export type AuditInputParams = { root: string; modules: string; config: ReviewParams; rubrics: string[]; key?: string; full?: boolean };
+export type AuditInputParams = {
+  root: string; modules: string; config: ReviewParams; rubrics: string[]; key?: string; full?: boolean;
+  /** The paths the branch changed: only they are judged, and the last pass stays as it was. */
+  changed?: string[];
+};
 
 type Coverage = { judged: number; selected: number };
 
@@ -23,6 +27,7 @@ export type AuditResultParams =
     rubric: string;
     skippedRows: string[];
     full: boolean;
+    changed: boolean;
   }
   | { code: 2 | 3; issue: string }
   | { code: 4; incomplete: string[]; findings: AuditFindingValueObject[]; counts?: Coverage };
@@ -34,7 +39,7 @@ export class AuditUseCase {
     this.repository = repository;
   }
 
-  async execute({ root, modules, config, rubrics, key, full = false }: AuditInputParams): Promise<AuditResultParams> {
+  async execute({ root, modules, config, rubrics, key, full = false, changed }: AuditInputParams): Promise<AuditResultParams> {
     const issue = RubricEntity.precondition(key, rubrics, config.keyVariable);
     if (issue) return { code: 2, issue };
 
@@ -67,12 +72,12 @@ export class AuditUseCase {
       });
 
       const gaps = rubric.gapsFor(scope.selectionCount(rubric), scope.coreCount);
-      if (gaps.length) return { code: 4, incomplete: gaps, findings: rubric.missingEntities(scope.domainFiles.map((file) => file.path), layout) };
+      if (gaps.length) return { code: 4, incomplete: gaps, findings: rubric.missingEntities(scope.domainFiles.map((file) => file.path), layout, changed) };
 
       const ledger = new AuditLedgerEntity({ root: root || ".", pass: this.repository.readPass(root) });
-      const files = scope.toJudge(ledger, rubric, full);
+      const { files, isPass } = scope.toJudge(ledger, rubric, { full, changed });
       const commit = this.repository.findCommit(root);
-      round = AuditRoundEntity.open(rubric, files, { ...config, layout, domainFiles: scope.domainFiles, commit });
+      round = AuditRoundEntity.open(rubric, files, { ...config, layout, domainFiles: scope.domainFiles, changed, commit });
 
       let outline: AuditSpan[][] | undefined;
 
@@ -101,9 +106,9 @@ export class AuditUseCase {
       const incomplete = round.incompleteReasons;
       if (incomplete.length) return { code: 4, incomplete, findings, counts };
 
-      this.repository.savePass(root, ledger.recordPass(files, commit, rubric.id, hashContent));
+      if (isPass) this.repository.savePass(root, ledger.recordPass(files, commit, rubric.id, hashContent));
 
-      return { code: 0, findings, counts, ledger, rubric: rubric.id, skippedRows: rubric.skippedRows(), full };
+      return { code: 0, findings, counts, ledger, rubric: rubric.id, skippedRows: rubric.skippedRows(), full, changed: !isPass };
     } catch (cause) {
       const incomplete = round?.incompleteReasons ?? [];
       if (incomplete.length) return { code: 4, incomplete, findings: [] };

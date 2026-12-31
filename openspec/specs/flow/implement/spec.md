@@ -233,9 +233,9 @@ In a web change, the adapters workstream SHALL write one contract test for each 
 
 ### Requirement: Verify walks every action of a web product in the real local app
 
-`@by:person` [`@origin:2026-12-06-clean-react-pages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/329)
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
 
-The verify skill SHALL tell the agent to carry out a procedure of topic `local-walk` on the real local app: the product served by its `local-run` procedure in development mode, with its HTTP adapters against the local API and the data that API already holds, never in mode `e2e`. It SHALL perform every action the procedure lists and record the walk as passed only when every action reached the result the procedure names, and as failed otherwise, which makes the change not verified.
+The verify skill SHALL tell the agent that a procedure of topic `local-walk` is carried out on the real local app: the product served by its `local-run` procedure in development mode, with its HTTP adapters against the local API and the data that API already holds, never in mode `e2e`. Every action the procedure lists SHALL be performed, and each one SHALL be answered as a cell of the checkpoint `walk`: clear only when it reached the result the procedure names, and a finding otherwise, which makes the change not verified.
 
 #### Scenario Outline: a walk where `<reached>` records `<outcome>`
 
@@ -245,10 +245,10 @@ The verify skill SHALL tell the agent to carry out a procedure of topic `local-w
 
 ##### Examples:
 
-  | reached                                   | outcome                                   |
-  | ----------------------------------------- | ----------------------------------------- |
-  | every action reached its result           | --procedure local-walk@local=passed       |
-  | one action did not reach its result       | --procedure local-walk@local=failed       |
+  | reached                                   | outcome                                        |
+  | ----------------------------------------- | ---------------------------------------------- |
+  | every action reached its result           | every cell of the walk answered clear          |
+  | one action did not reach its result       | a finding in the cell of that action           |
 
 ### Requirement: The implementer takes the change from where it lives
 
@@ -408,9 +408,9 @@ The text every builder holds and the feedback skill SHALL ask one question of ev
 
 ### Requirement: Verify proves the crossing of several products on the real local ones
 
-`@by:person` [`@origin:2026-12-25-crossings-of-any-products`](https://github.com/aquine-kujaruk/openspec-schemas/issues/427)
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
 
-In a change of several products, the verify skill SHALL tell the agent to serve together the products each walk names in `@product`, each one with its `local-run` procedure in development mode, joined by what really joins them and none replaced by a double, and to carry out every walk of the change. For an effect that does not come at once, it SHALL tell the agent to wait for it where the walk says it is seen. It SHALL record a walk as passed only when it reached every product it names and every scenario that crosses left its result in the last one, and as failed otherwise, which makes the change not verified. The checks and tests of each product alone SHALL NOT stand for it.
+In a change of several products, the verify skill SHALL tell the agent to serve together the products each walk names in `@product`, each one with its `local-run` procedure in development mode, joined by what really joins them and none replaced by a double, and to carry out every walk of the change. For an effect that does not come at once, it SHALL tell the agent to wait for it where the walk says it is seen. Each step of a walk SHALL be answered as a cell of the checkpoint `walk`: clear only when it reached what the walk names, and a finding otherwise, which makes the change not verified. The checks and tests of each product alone SHALL NOT stand for it.
 
 #### Scenario Outline: a crossing where `<reached>` records `<outcome>`
 
@@ -420,12 +420,12 @@ In a change of several products, the verify skill SHALL tell the agent to serve 
 
 ##### Examples:
 
-  | reached                                       | outcome                             |
-  | --------------------------------------------- | ----------------------------------- |
-  | every scenario reached its end                | --procedure <slug>@local=passed     |
-  | one scenario stopped, or met a double         | --procedure <slug>@local=failed     |
-  | an effect did not come in the time it gives   | --procedure <slug>@local=failed     |
-  | a product it names was never reached          | --procedure <slug>@local=failed     |
+  | reached                                       | outcome                                  |
+  | --------------------------------------------- | ---------------------------------------- |
+  | every scenario reached its end                | every cell of the walk answered clear    |
+  | one scenario stopped, or met a double         | a finding in the cell of that step       |
+  | an effect did not come in the time it gives   | a finding in the cell of that step       |
+  | a product it names was never reached          | a finding in the cell of that step       |
 
 ### Requirement: The saved workflow walks what the factory opens
 
@@ -521,3 +521,59 @@ The saved workflow `factory-implement` SHALL take, beside the change, the models
   | none                        | none     | stage open add-orders --json                         | no model | no model |
   | default: sonnet             | sonnet   | stage open add-orders --models default=sonnet --json | sonnet   | no model |
   | default: sonnet, step: haiku | sonnet  | stage open add-orders --models default=sonnet,step=haiku --json | sonnet | haiku |
+
+### Requirement: Verification is run by a saved workflow of the package
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+The package SHALL install a saved workflow that verifies a change, `factory-verify`, and the agent types it starts, and the verify skill SHALL tell the agent to start it with the name of the change. The workflow SHALL start one finder per family of fault of each checkpoint that may run, at once, each with the brief of its family and nothing of the session; SHALL ask a family again while its last pass raised something new; SHALL start one inspector per batch of findings that tries to refute them; and SHALL end by asking the command for the verdict, which it returns. It SHALL write no file itself.
+
+#### Scenario Outline: the saved workflow of verification `<does>`
+
+- **GIVEN** the saved workflow of verification the package installs <!-- verifyWorkflow -->
+- **WHEN** its text is read <!-- workflowTextRead -->
+- **THEN** it `<does>` <!-- workflowDoes -->
+
+##### Examples:
+
+  | does                                                                    |
+  | ----------------------------------------------------------------------- |
+  | asks `work-order inspect --json` first and last                         |
+  | starts the finders of the families of one pass at once                  |
+  | gives each finder the command `checkpoint brief` of its family          |
+  | asks a family again while its last pass raised a new finding            |
+  | starts one refuter per batch of findings, never one per finding         |
+  | starts the walk with the agent type of the walker                       |
+  | runs each command of the factory through the agent type factory-step    |
+  | returns the verdict the command printed                                 |
+
+#### Scenario Outline: the agent type `<type>` of verification has `<has>`
+
+- **GIVEN** the agent types of verification the package installs <!-- verifyAgentTypes -->
+- **WHEN** the type `<type>` is read <!-- agentTypeRead -->
+- **THEN** it has `<has>` <!-- agentTypeHas -->
+
+##### Examples:
+
+  | type            | has                                                   |
+  | --------------- | ----------------------------------------------------- |
+  | factory-finder  | no tool that writes a file                            |
+  | factory-finder  | no instruction of the project                         |
+  | factory-finder  | no tool of a connected server                         |
+  | factory-refuter | no tool that writes a file                            |
+  | factory-walker  | the tools of the session, to drive the real app       |
+
+#### Scenario Outline: the verify skill tells the agent to `<step>` when `<situation>`
+
+- **GIVEN** the verify skill the package installs <!-- verifySkill -->
+- **WHEN** it is read for `<situation>` <!-- skillReadFor -->
+- **THEN** it tells the agent to `<step>` <!-- skillTellsStep -->
+
+##### Examples:
+
+  | situation                                  | step                                                                |
+  | ------------------------------------------ | ------------------------------------------------------------------- |
+  | a change with no task left                 | start the saved workflow of verification with the change            |
+  | a session that cannot start a workflow     | run the same commands by hand, one helper per brief                 |
+  | the verdict is verified                    | follow the archive skill                                            |
+  | the verdict is not verified                | follow the feedback skill, which the command already raised it for  |

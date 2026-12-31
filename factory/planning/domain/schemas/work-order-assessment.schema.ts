@@ -45,6 +45,11 @@ const ProductSchema = z.object({ root: z.string(), schema: z.string().optional()
 
 export type ProductParams = z.infer<typeof ProductSchema>;
 
+// What is wrong with a checkpoint the project declares, and what its author has to write.
+const CheckpointFaultSchema = z.object({ checkpoint: z.string(), fault: z.string(), repair: z.string() });
+
+export type CheckpointFaultParams = z.infer<typeof CheckpointFaultSchema>;
+
 export type Candidate = {
   artifacts: string[];
   records: string[];
@@ -59,6 +64,8 @@ export type Candidate = {
   spikes: string[];
   /** The products the project declares, by name. */
   products: Record<string, ProductParams>;
+  /** What is wrong with the checkpoints the project declares. */
+  checkpointFaults: CheckpointFaultParams[];
   judged: JudgedParams;
 };
 

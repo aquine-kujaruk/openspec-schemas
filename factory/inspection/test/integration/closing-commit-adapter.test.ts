@@ -84,12 +84,22 @@ it("commits the files it is given and reads the commit back", () => {
   expect(git("show", "--name-only", "--no-renames", "--format=", "HEAD").split("\n").sort()).toEqual(["gone.ts", "new [1].ts"]);
 });
 
-it("writes a commit with no file", () => {
-  const { git, open } = checkout();
-  const tree = open().checkoutTree()!;
+it("gives the tree of the last commit, and none before the first one", () => {
+  const { git, write, open } = checkout();
+  write("kept.ts", "2\n");
+  expect(open().headTree()).toBe(git("rev-parse", "HEAD^{tree}"));
+  expect(checkout({ started: false }).open().headTree()).toBeUndefined();
+});
+
+it("writes a commit with no file, and leaves what the person staged where it was", () => {
+  const { git, write, open } = checkout();
+  const tree = open().headTree()!;
+  write("kept.ts", "2\n");
+  git("add", "kept.ts");
 
   expect(open().commit({ attests: ATTESTS, ...RAN, tree }, []).tree).toBe(tree);
   expect(git("show", "--name-only", "--format=", "HEAD")).toBe("");
+  expect(git("diff", "--cached", "--name-only")).toBe("kept.ts");
 });
 
 it("reads a rebased commit, over another tree than its message names, as one that closed its phase and attests nothing", () => {

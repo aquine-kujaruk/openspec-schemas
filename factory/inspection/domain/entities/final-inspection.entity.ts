@@ -1,7 +1,4 @@
-import { OutageReason } from "../../../shared/domain/exceptions/decision-model.exceptions.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
-
-import { DecisionOutageValueObject } from "../../../shared/domain/value-objects/decision-outage.value-object.ts";
 import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 
 import {
@@ -13,13 +10,14 @@ import {
 } from "../schemas/inspect-work-order.schema.ts";
 
 import type { CertificateSubjectParams, StageCertificationParams, ZoneReadingParams } from "../schemas/certificate.schema.ts";
-import type { CheckFailureParams, ProcedureEvidenceParams, QualityCertificateParams } from "../schemas/quality-certificate.schema.ts";
+import type { CheckFailureParams, EvidenceParams } from "../schemas/quality-certificate.schema.ts";
 import type { TaskProofParams } from "../schemas/task-proof.schema.ts";
 import { ClosingCommitValueObject } from "../value-objects/closing-commit.value-object.ts";
 import { GaugeValueObject } from "../value-objects/gauge.value-object.ts";
 import { ScenarioResultValueObject } from "../value-objects/scenario-result.value-object.ts";
+import { TaskProofValueObject } from "../value-objects/task-proof.value-object.ts";
 
-type EndToEndRun = NonNullable<QualityCertificateParams["e2e"]>[number];
+type EndToEndRun = EvidenceParams["e2e"][number];
 
 /** A file a task names: no spaces, no placeholder, and a known extension or a folder ending in "/". */
 const NAMED_PATH = /^[^\s<>*$…]+$/;
@@ -49,7 +47,6 @@ export class FinalInspectionEntity {
   readonly drawings!: FinalInspectionParams["drawings"];
   readonly workstreams!: WorkstreamParams[];
   readonly procedures!: FinalInspectionParams["procedures"];
-  readonly review!: FinalInspectionParams["review"];
   readonly tickedTasks!: { text: string; workstream?: string; root?: string }[];
 
   constructor(props: FinalInspectionParams) {
@@ -58,13 +55,6 @@ export class FinalInspectionEntity {
 
   static filesNamedIn(output: string): string[] {
     return [...new Set(output.match(/[\w@.\/-]+\.(?:tsx?|jsx?|mts|cts)\b/g) ?? [])];
-  }
-
-  static incompleteReview(failure: unknown): QualityCertificateParams["review"] {
-    return {
-      state: "incomplete", warnings: [],
-      note: `the review could not run: ${failure instanceof Error ? failure.message : String(failure)}`,
-    };
   }
 
   static pathsNamedIn(task: string): string[] {
@@ -201,14 +191,16 @@ export class FinalInspectionEntity {
 
   /** The zones a certification found failing, told apart by who answers for them: their workstream, or whoever owns the files a check of the whole product names. */
   failingZones(certification: StageCertificationParams): { failures: CheckFailureParams[]; whole: LineRunParams[] } {
-    const failed = FinalInspectionEntity.zonesOf(certification).filter(({ state, kinds }) => state === "failed" && !kinds.includes("e2e"));
-    const outputs = new Map<string, string[]>();
-
-    for (const { subject, findings } of failed.filter(({ wholeChecks }) => !wholeChecks))
-      outputs.set(this.workstreamOf(subject), [...(outputs.get(this.workstreamOf(subject)) ?? []), ...findings]);
+    // An end-to-end test that failed is told by itself; a run with none never started, and only its findings say why.
+    const failed = FinalInspectionEntity.zonesOf(certification).filter(({ state, kinds, failed: tests }) => state === "failed" && !(kinds.includes("e2e") && tests.length));
+    const own = failed.filter(({ wholeChecks }) => !wholeChecks).map((zone) => ({ ...zone, workstream: this.workstreamOf(zone.subject) }));
 
     return {
-      failures: [...outputs].map(([workstream, findings]) => ({ workstream, output: findings.join("\n") })),
+      failures: [...new Set(own.map(({ workstream }) => workstream))].map((workstream) => {
+        const zones = own.filter((zone) => zone.workstream === workstream);
+
+        return { workstream, output: zones.flatMap(({ findings }) => findings).join("\n"), file: zones.flatMap((zone) => zone.failed)[0]?.file };
+      }),
       whole: failed.filter(({ wholeChecks }) => wholeChecks).map(({ subject, findings }) => ({ line: subject.product, status: 1, output: findings.join("\n") })),
     };
   }
@@ -224,20 +216,39 @@ export class FinalInspectionEntity {
   }
 
   /** One failure per product whose generated tests are stale, on its first workstream. */
-  freshnessFailures(fresh: LineRunParams[], failing: CheckFailureParams[]): CheckFailureParams[] {
-    if (failing.length) return [];
-
+  freshnessFailures(fresh: LineRunParams[]): CheckFailureParams[] {
     return fresh.filter(({ status }) => status !== 0).map(({ line, output }) => ({
       workstream: this.workstreams.find(({ id }) => !line || (WorkCenterValueObject.named(id).line ?? line) === line)?.id ?? line ?? "generated tests",
       output: `the generated tests are not fresh:\n${output}`,
     }));
   }
 
-  /** The failure of a check of the product or of its modules on each workstream that owns a file it names, or on the product when none does. */
-  wholeFailures(owners: string[], { line, output }: LineRunParams): CheckFailureParams[] {
-    const product = this.crosses ? line : undefined;
+  /** Each scenario no passing test proves, on the workstream that proves its spec. */
+  scenarioFailures(results: ScenarioResultValueObject[]): CheckFailureParams[] {
+    return results.filter(({ result }) => result !== "passed").map(({ spec, scenario, result }) => ({
+      workstream: this.proverOf(spec), output: `${spec}: ${scenario || "no generated test ran"} ${result}`, file: this.drawings.find((drawing) => drawing.spec === spec)?.gauge,
+    }));
+  }
 
-    return (owners.length ? owners : [product ?? this.name]).map((workstream) => ({ workstream, output }));
+  /** Each ticked task that changed nothing it names, on the workstream it names or on the change. */
+  taskFailures(proofs: TaskProofParams[]): CheckFailureParams[] {
+    return proofs.filter((proof) => !new TaskProofValueObject(proof).proved).map(({ task, workstream, unchanged }) => ({
+      workstream: workstream ?? this.name, file: unchanged[0],
+      output: `the ticked task "${task}" names ${unchanged.map((path) => `\`${path}\``).join(", ")}, which did not change on the branch: do the task or correct the plan through feedback`,
+    }));
+  }
+
+  /** The failure of a check of the product or of its modules on each workstream that owns a file it names, or on the product when none does. */
+  wholeFailures(owners: { workstream: string; file: string }[], { line, output }: LineRunParams): CheckFailureParams[] {
+    const product = this.crosses ? line : undefined;
+    if (!owners.length) return [{ workstream: product ?? this.name, output }];
+
+    return owners.filter(({ workstream }, index) => owners.findIndex((owner) => owner.workstream === workstream) === index).map((owner) => ({ ...owner, output }));
+  }
+
+  /** The first phase that answers for a workstream, as a certification tells its parts. */
+  phaseOf(workstream: string, certification: StageCertificationParams | undefined): number | undefined {
+    return certification?.phases.find(({ zones }) => zones.some(({ subject }) => this.workstreamOf(subject) === workstream))?.number;
   }
 
   /** Each end-to-end test of the products the change builds, with its result. */
@@ -251,32 +262,6 @@ export class FinalInspectionEntity {
   endToEndFailures(e2e: EndToEndRun[]): CheckFailureParams[] {
     return e2e.filter(({ result }) => result === "failed")
       .map(({ test, output }) => ({ workstream: this.name, output: output || `the end-to-end test ${test} fails` }));
-  }
-
-  skippedReview(): QualityCertificateParams["review"] | undefined {
-    const { hasRubric, keyVariable, configured } = this.review;
-    if (!hasRubric) return { state: "skipped", warnings: [], note: "the schema this project is checked with has no rubric" };
-
-    if (!configured) {
-      const { sentence } = new DecisionOutageValueObject({ reason: OutageReason.NoKey, variable: keyVariable });
-
-      return { state: "incomplete", warnings: [], note: sentence };
-    }
-
-    return undefined;
-  }
-
-  procedureEvidence(outcomes: Record<string, "passed" | "failed"> = {}): ProcedureEvidenceParams[] {
-    return this.procedures.flatMap(({ slug, environments, declined }) =>
-      environments.map((env): ProcedureEvidenceParams => {
-        if (env !== "local" && env !== "sandbox") return { slug, env, treatment: "reviewed only" };
-
-        const outcome = outcomes[`${slug}@${env}`];
-        if (outcome) return { slug, env, treatment: "executed", outcome };
-
-        return { slug, env, treatment: declined ? "declined" : "not executed" };
-      }),
-    );
   }
 
   /** What the run says of `file`: of the paths that end in it, the shortest, since a product's folder may be the end of another's. */

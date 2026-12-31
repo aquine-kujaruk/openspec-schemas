@@ -139,6 +139,49 @@ export type Architecture = {
   checks?: Check[];
 };
 
+/** What a checkpoint may read: when one of them moves, what was judged on it is judged again. */
+export const ReadingNameSchema = z.enum(["certificates", "specs", "plan", "procedures", "tests", "code", "changes", "rubric", "product"]);
+type ReadingNameParams = z.infer<typeof ReadingNameSchema>;
+export type ReadingName = ReadingNameParams;
+
+export const CheckpointRunSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("certificates") }),
+  z.object({ kind: z.literal("scenarios") }),
+  z.object({ kind: z.literal("tasks") }),
+  z.object({ kind: z.literal("command"), command: z.string(), root: z.string().optional(), keys: z.array(z.string()), minutes: z.number() }),
+  /** The decision model reviews the rubric. */
+  z.object({ kind: z.literal("audit") }),
+  z.object({ kind: z.literal("inspection"), families: z.array(z.string()) }),
+  z.object({ kind: z.literal("walk"), families: z.array(z.string()) }),
+]);
+
+type CheckpointRunParams = z.infer<typeof CheckpointRunSchema>;
+export type CheckpointRun = CheckpointRunParams;
+
+export const CheckpointDeclarationSchema = z.object({
+  name: z.string(),
+  waitsFor: z.array(z.string()),
+  reads: z.array(ReadingNameSchema),
+  run: CheckpointRunSchema,
+});
+
+type CheckpointDeclarationParams = z.infer<typeof CheckpointDeclarationSchema>;
+export type CheckpointDeclaration = CheckpointDeclarationParams;
+
+export const FamilyDeclarationSchema = z.object({
+  name: z.string(),
+  over: z.enum(["requirements", "scenarios", "changed-files", "entries", "screens", "steps"]),
+  /** Only for `changed-files` and `entries`: the ones whose changed files it reads. */
+  layers: z.array(z.string()),
+  /** `layers`: the ones of one row of the rubric. */
+  questions: z.array(z.object({ question: z.string(), asks: z.string(), layers: z.array(z.string()).optional() })),
+  /** How to look, and what this family looked like when it was missed. */
+  text: z.string(),
+});
+
+type FamilyDeclarationParams = z.infer<typeof FamilyDeclarationSchema>;
+export type FamilyDeclaration = FamilyDeclarationParams;
+
 export type ArtifactDefinition = {
   id: string;
   generates: string;
@@ -171,6 +214,9 @@ export type SchemaDefinition = {
   settings?: z.ZodType<Record<string, unknown>>;
   exampleSettings?: Record<string, unknown>;
   checks?: Check[];
+  /** The checkpoints that verify a change made with it, and the families of fault their inspectors look for. */
+  checkpoints?: CheckpointDeclaration[];
+  families?: FamilyDeclaration[];
   spike?: { workstream: string };
 };
 

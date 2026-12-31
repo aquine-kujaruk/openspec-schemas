@@ -10,7 +10,7 @@ import type { CatalogSchema } from "./engineering/infrastructure/adapter-interfa
 import { CatalogAdapter } from "./engineering/infrastructure/adapters/catalog.adapter.ts";
 import { PlantAdapter } from "./engineering/infrastructure/adapters/plant.adapter.ts";
 import { PlantRepositoryImplementation } from "./engineering/infrastructure/repository-implementations/plant.repository-implementation.ts";
-import { resolveConfig } from "./shared/domain/schemas/configuration.schema.ts";
+import { declaredCheckpointsOf, resolveConfig, type DeclaredCheckpointParams } from "./shared/domain/schemas/configuration.schema.ts";
 import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 import * as path from "node:path";
@@ -20,14 +20,12 @@ import { DrawingProjectionAdapter } from "./inspection/infrastructure/adapters/d
 import { GaugeRunAdapter } from "./inspection/infrastructure/adapters/gauge-run.adapter.ts";
 import { GherkinAdapter } from "./inspection/infrastructure/adapters/gherkin.adapter.ts";
 import { LintAdapter } from "./inspection/infrastructure/adapters/lint.adapter.ts";
-import { QualityCertificateFileAdapter } from "./inspection/infrastructure/adapters/quality-certificate-file.adapter.ts";
 import { RubricEvidenceAdapter } from "./inspection/infrastructure/adapters/rubric-evidence.adapter.ts";
-import type { InspectionCertificateRecordResponse } from "./inspection/infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts";
 import { DrawingProjectionRepositoryImplementation } from "./inspection/infrastructure/repository-implementations/drawing-projection.repository-implementation.ts";
 import * as paths from "./shared/infrastructure/adapters/process.adapter.ts";
 import { EnvironmentAdapter } from "./shared/infrastructure/adapters/environment.adapter.ts";
 import { OpenSpecAdapter } from "./shared/infrastructure/adapters/openspec.adapter.ts";
-import { CHANGES, DECISIONS, PROCEDURES } from "./shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import { DECISIONS, PROCEDURES } from "./shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
 import { PACKAGE_ROOT, PROJECT_ROOT, SOURCE_EXT, ProcessAdapter } from "./shared/infrastructure/adapters/process.adapter.ts";
 import { indexStanding } from "./shared/domain/schemas/standing-record.schema.ts";
 import { BaseController } from "./shared/framework/router/index.ts";
@@ -53,7 +51,26 @@ const catalog = new CatalogAdapter<Validator>(
   validatorModuleResponseSchema<Validator["ready"], NonNullable<Validator["judgements"]>>(),
 );
 
-export const { schema, products, project, loadValidationProcess, topologyOf } = catalog;
+export const { schema, products, project, topologyOf } = catalog;
+
+/** What a change is validated against, with what is wrong in the checkpoints its project declares. */
+export async function loadValidationProcess(root: string, ...named: [name: string, products?: string[]]) {
+  return { ...await catalog.loadValidationProcess(root, ...named), checkpointFaults: await faultsDeclaredIn(await products.readProjectConfig(root) ?? {}) };
+}
+
+/** A declaration that cannot be read has a fault too, so that validation names it instead of failing. */
+async function faultsDeclaredIn(config: Parameters<typeof declaredCheckpointsOf>[0]): ReturnType<typeof checkpointFaults> {
+  let declared: DeclaredCheckpointParams[];
+
+  try {
+    declared = declaredCheckpointsOf(config);
+  } catch (cause) {
+    return [{ checkpoint: "verification.checkpoints", fault: `it cannot be read, ${cause instanceof Error ? cause.message : cause}`, repair: "give each checkpoint a name and each field its type" }];
+  }
+
+  return declared.length ? checkpointFaults(declared) : [];
+}
+
 export const schemaYaml = { schemaFiles: catalog.schemaFiles, emitSchema: catalog.emitSchema };
 
 export const sdkLoadSchema = schema.loadSchema;
@@ -160,29 +177,26 @@ export const test = new GaugeRunAdapter({
 
 });
 
-export const certificateFiles = (root: string) => new QualityCertificateFileAdapter(root, CHANGES, async (name) => {
-  const lines = documents.readChange(root, name)?.products ?? [];
-  if (lines.length > 1) return (await Promise.all(lines.map((line) => products.productOf(root, line)))).map(({ root: folder }) => folder);
-
-  const [named] = lines;
-  const legacy = named && (await products.legacyProducts(root)).find(({ name }) => name === named);
-  if (legacy) return [legacy.root];
-
-  const product = await products.productOf(root, named);
-
-  return product.name ? [product.root] : products.productRoots(product.config);
-});
-
-export function digestOf(root: string, name: string): Promise<string> {
-  return certificateFiles(root).digestOf(name);
+/** Removes what a checkout keeps of the checkpoints of a change. */
+export async function dropRecords(root: string, name: string): Promise<void> {
+  const { CheckpointFileAdapter } = await import("./inspection/infrastructure/adapters/checkpoint-file.adapter.ts");
+  new CheckpointFileAdapter(root).remove(name);
 }
 
-export function readEvidence(root: string, name: string) {
-  return certificateFiles(root).readEvidence(name);
+/** What the branch changed against its base, but the feedback a verification raises. */
+export async function changedPaths(root: string): Promise<string[]> {
+  const { CheckpointFileAdapter } = await import("./inspection/infrastructure/adapters/checkpoint-file.adapter.ts");
+
+  return new CheckpointFileAdapter(root).changedPaths();
 }
 
-export function writeEvidence(root: string, record: InspectionCertificateRecordResponse): void {
-  certificateFiles(root).writeEvidence(record);
+/** What is wrong with the checkpoints a project declares, beside the ones the schemas of the package ship. */
+export async function checkpointFaults(declared: DeclaredCheckpointParams[]) {
+  const { CheckpointRouteValueObject } = await import("./inspection/domain/value-objects/checkpoint-route.value-object.ts");
+  const definitions = await Promise.all(schema.schemaNames().map((name) => schema.loadSchema(name)));
+  const shipped = new Map(definitions.flatMap(({ definition }) => definition.checkpoints ?? []).map((checkpoint) => [checkpoint.name, checkpoint]));
+
+  return CheckpointRouteValueObject.from({ shipped: [...shipped.values()], declared }).faults;
 }
 
 const drawingProjection = new ProjectDrawingsUseCase(
@@ -232,7 +246,7 @@ export async function judgements(layer: string, dir: string) {
 BaseController.register({
   graph, schema, products, project, schemaYaml, sdkLoadSchema, listProducts, loadValidationProcess, topologyOf,
   builtProject, buildingWorkOrders, stageStarts, routeOf, markClosed, refusedCommit, isKeptCheck, archiveOrder, publishArchived, knownOrder, findings,
-  projectDrawings, readEvidence, digestOf, writeEvidence, certificateFiles, gaugeLayout, inImplementation,
+  projectDrawings, dropRecords, changedPaths, checkpointFaults, gaugeLayout, inImplementation,
   exampleFile, examples, expectFile, rules, test, judgementCases,
   sdkArchitecture, sdkExampleArchitecture, sdkExamples, sdkExpectations, sdkRuleIds,
   assess, recordFeedback, judgements,

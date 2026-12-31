@@ -7,9 +7,11 @@ import { writeFourPhaseChange } from "../../../factory/shared/test/integration/r
 
 const CHANGE = "check-order";
 export const ENTITY = `apps/api/src/billing/${INVOICE_ENTITY}`;
-const UNIT_TEST = `apps/api/src/billing/test/unit/${INVOICE_ENTITY.replace(/\.ts$/, ".test.ts")}`;
+/** Where a module keeps the unit test of its invoice, from the folder of the module. */
+export const INVOICE_TEST = `test/unit/${INVOICE_ENTITY.replace(/\.ts$/, ".test.ts")}`;
+const UNIT_TEST = `apps/api/src/billing/${INVOICE_TEST}`;
 
-const testOf = (amount: number) => [
+export const testOf = (amount: number) => [
   'import { expect, it } from "vitest";',
   'import { InvoiceEntity } from "../../../../domain/entities/invoice.entity.ts";', "",
   `it("keeps the amount", () => expect(new InvoiceEntity({ amount: 1 })).toEqual({ amount: ${amount} }));`, "",

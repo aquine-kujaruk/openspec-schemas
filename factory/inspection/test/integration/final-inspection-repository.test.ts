@@ -1,29 +1,18 @@
-import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
-import { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
-import { ScenarioResultValueObject } from "../../domain/value-objects/scenario-result.value-object.ts";
-import { FileGaugeReportSchema, type FinalInspectionAdapterInterface } from "../../infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts";
+import { FileGaugeReportSchema } from "../../infrastructure/adapter-interfaces/final-inspection.adapter-interface.ts";
 import { FinalInspectionAdapter } from "../../infrastructure/adapters/final-inspection.adapter.ts";
-import { QualityCertificateFileAdapter } from "../../infrastructure/adapters/quality-certificate-file.adapter.ts";
 import { FinalInspectionRepositoryImplementation } from "../../infrastructure/repository-implementations/final-inspection.repository-implementation.ts";
-import { scratchProject } from "../../../../test/schemas/support/factory-fixtures.ts";
 
 const NAME = "add-orders";
-const ORDERS = "openspec/changes";
 const GAUGE = "test/acceptance/orders/list.feature.test.ts";
 
 const RESOURCES = {
-  snapshot: {
-    name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],
-    review: { hasRubric: false, keyVariable: "REVIEW_API_KEY", configured: false },
-  },
+  snapshot: { name: NAME, repository: false, drawings: [], workstreams: [], procedures: [] },
   lines: [],
-  audited: [],
-  auditEnvironment: {},
   findWorkstream: () => undefined,
 };
 
@@ -33,92 +22,19 @@ describe("the final inspection repository", () => {
     expect(FileGaugeReportSchema.safeParse({ testResults: [{ name: GAUGE, assertionResults: [{ ...assertion, status: true }] }] }).success).toBe(false);
   });
 
-  it("reads the runner's report and persists the verified certificate without touching the product", async () => {
-    const root = scratchProject("quality-certificate-");
+  it("reads the runner's report by requirement and scenario, and a suite that could not run as a failure", async () => {
+    const adapter = new FinalInspectionAdapter("/plant", RESOURCES);
+    const passed = { ancestorTitles: ["Feature: Orders", "Rule: Orders can be listed"], title: "lists red | green orders", status: "passed" };
+    const run = { name: GAUGE, assertionResults: [passed] };
+    const asked = vi.spyOn(adapter, "gauges").mockResolvedValue([run, { ...run, status: "failed" }]);
+    const listed = { requirement: "Orders can be listed", scenario: "lists red | green orders", passed: true };
 
-    try {
-      const dir = join(root, ORDERS, NAME);
-      mkdirSync(dir, { recursive: true });
-      mkdirSync(join(root, "src"));
-      const plan = join(dir, "plan.md");
-      const code = join(root, "src", "orders.ts");
-      writeFileSync(join(dir, ".openspec.yaml"), "schema: clean-backend\n");
-      writeFileSync(plan, "- [ ] build orders\n");
-      writeFileSync(code, "export const orders = [];\n");
-      const files = new QualityCertificateFileAdapter(root, ORDERS, async () => ["src"]);
+    expect(await new FinalInspectionRepositoryImplementation(adapter).runGauges([GAUGE])).toEqual([
+      { name: GAUGE, assertions: [listed] },
+      { name: GAUGE, assertions: [listed, { requirement: "", scenario: "Vitest suite execution", passed: false }] },
+    ]);
 
-      const adapter: FinalInspectionAdapterInterface = {
-        async load() {
-          return {
-            name: NAME, repository: false, drawings: [], workstreams: [], procedures: [],
-            review: { hasRubric: true, keyVariable: "REVIEW_API_KEY", configured: false },
-          };
-        },
-        async gauges(gauges) {
-          expect(gauges).toEqual([GAUGE]);
-
-          return [{
-            name: GAUGE,
-            assertionResults: [{
-              ancestorTitles: ["Feature: Orders", "Rule: Orders can be listed"],
-              title: "lists red | green orders",
-              status: "passed",
-            }],
-          }];
-        },
-        async runEach() { return []; },
-        async certify() { return { change: NAME, phases: [], unowned: [], certified: true, refused: [], marks: [], mayStart: [] }; },
-        async findWorkstream() { return undefined; },
-        async audit() { return []; },
-        digest: (name) => files.digestOf(name),
-        changedPaths: () => [],
-        knownPaths: () => [],
-        ignoredPaths: () => [],
-        presentPaths: () => [],
-        async save(record) { files.writeEvidence(record); },
-      };
-
-      const inspections = new FinalInspectionRepositoryImplementation(adapter);
-
-      const suiteFailure = new FinalInspectionRepositoryImplementation({
-        ...adapter,
-        async gauges(files) { return (await adapter.gauges(files)).map(run => ({ ...run, status: "failed" })); },
-      });
-
-      const [failedFile] = await suiteFailure.runGauges([GAUGE]);
-      expect(failedFile?.assertions.at(-1)).toEqual({ requirement: "", scenario: "Vitest suite execution", passed: false });
-
-      const [report] = await inspections.runGauges([GAUGE]);
-
-      const scenarios = report!.assertions.map(({ requirement, scenario, passed }) =>
-        new ScenarioResultValueObject({ spec: "orders/list", requirement, scenario, result: passed ? "passed" : "failed" }),
-      );
-
-      const digest = await inspections.readDigest(NAME);
-      writeFileSync(plan, "- [x] build orders\n");
-      expect(await inspections.readDigest(NAME)).toBe(digest);
-
-      await inspections.saveCertificate(new QualityCertificateAggregate({
-        workOrder: NAME,
-        digest,
-        scenarios,
-        failing: [],
-        procedures: [],
-        review: { state: "skipped", warnings: [] },
-      }));
-
-      expect(files.readEvidence(NAME)).toEqual({ verdict: "verified", digest });
-      expect(readFileSync(join(dir, ".openspec.yaml"), "utf8")).toContain(`x-verified: ${digest}`);
-      expect(existsSync(join(dir, "evidence.md"))).toBe(false);
-      const evidence = readFileSync(files.evidencePath(NAME), "utf8");
-      expect(evidence).toContain("Orders can be listed | lists red \\| green orders | passed");
-      expect(evidence).toContain("## Review\n\nSkipped:");
-      expect(readFileSync(code, "utf8")).toBe("export const orders = [];\n");
-      writeFileSync(code, "export const orders = [1];\n");
-      expect(await inspections.readDigest(NAME)).not.toBe(digest);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+    expect(asked).toHaveBeenCalledWith([GAUGE]);
   });
 
   it("lists both names of a renamed file and omits a file only committed on main", async () => {
@@ -145,13 +61,19 @@ describe("the final inspection repository", () => {
       git("switch", "--quiet", "change/add-orders");
       writeFileSync(join(root, "untracked.ts"), "export const untracked = 1;\n");
 
-      const files = new QualityCertificateFileAdapter(root, ORDERS, async () => []);
-      const adapter = new FinalInspectionAdapter(root, RESOURCES, files);
+      const adapter = new FinalInspectionAdapter(root, RESOURCES);
 
       const inspections = new FinalInspectionRepositoryImplementation(adapter);
 
       expect((await inspections.changedPaths())?.sort()).toEqual(["base.ts", "branch.ts", "renamed.ts", "untracked.ts"]);
       expect((await inspections.knownPaths())?.sort()).toEqual(["base.ts", "branch.ts", "renamed.ts"]);
+
+      // A clone of the branch: `main` is only the one of its remote.
+      git("update-ref", "refs/remotes/origin/main", "main");
+      git("branch", "--quiet", "-D", "main");
+      expect((await inspections.changedPaths())?.sort()).toEqual(["base.ts", "branch.ts", "renamed.ts", "untracked.ts"]);
+      git("update-ref", "-d", "refs/remotes/origin/main");
+      expect(await inspections.changedPaths()).toBeUndefined();
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
@@ -168,8 +90,7 @@ describe("the final inspection repository", () => {
       mkdirSync(join(root, ".vercel/output"), { recursive: true });
       writeFileSync(join(root, ".vercel/output/config.json"), "{}\n");
 
-      const files = new QualityCertificateFileAdapter(root, ORDERS, async () => []);
-      const adapter = new FinalInspectionAdapter(root, RESOURCES, files);
+      const adapter = new FinalInspectionAdapter(root, RESOURCES);
 
       const inspections = new FinalInspectionRepositoryImplementation(adapter);
       const named = [".vercel/output/config.json", "tracked.json", "~/.claude/settings.json", "../outside.json", "gone.json"];
@@ -183,39 +104,20 @@ describe("the final inspection repository", () => {
   });
 });
 
-it("surfaces malformed verification metadata as a quality exception", async () => {
-  const root = mkdtempSync(join(tmpdir(), "malformed-certificate-"));
-
-  try {
-    const change = join(root, ORDERS, NAME);
-    mkdirSync(change, { recursive: true });
-    writeFileSync(join(change, ".openspec.yaml"), "x-verified: 42\n");
-    const files = new QualityCertificateFileAdapter(root, ORDERS, async () => []);
-
-    expect(() => files.readEvidence(NAME)).toThrow(QualityException);
-  } finally {
-    rmSync(root, { recursive: true, force: true });
-  }
-});
-
-it("asks each product whether its generated tests are fresh, and the command that closes a phase for the certification", async () => {
-  const adapter = new FinalInspectionAdapter("/plant", RESOURCES, new QualityCertificateFileAdapter("/plant", ORDERS, async () => []));
+it("asks each product whether its generated tests are fresh", async () => {
+  const adapter = new FinalInspectionAdapter("/plant", RESOURCES);
   const runs = [{ status: 0, output: "", line: "api" }, { status: 1, output: "stale", line: "web" }];
   const ran = vi.spyOn(adapter, "runEach").mockResolvedValue(runs);
-  const answered = { change: NAME, phases: [], unowned: [], certified: true, refused: [], marks: [], mayStart: [] };
-  const asked = vi.spyOn(adapter, "certify").mockResolvedValue(answered);
   const inspections = new FinalInspectionRepositoryImplementation(adapter);
 
   expect((await inspections.checkFreshness()).map(({ line, status }) => [line, status])).toEqual([["api", 0], ["web", 1]]);
   expect(ran).toHaveBeenCalledWith(["gauge", "make", "--check"]);
-  expect(await inspections.certifyChange(NAME)).toEqual(answered);
-  expect(asked).toHaveBeenCalledWith(NAME);
 });
 
 it("looks for the owner of a file only in the product whose output names it", async () => {
   const owners = new Map([["web", "web/app-domain"], ["admin", "admin/app-domain"]]);
   const resources = { ...RESOURCES, findWorkstream: (file: string, line?: string) => file === "src/orders/order.ts" ? owners.get(line ?? "") : undefined };
-  const adapter = new FinalInspectionAdapter("/plant", resources, new QualityCertificateFileAdapter("/plant", ORDERS, async () => []));
+  const adapter = new FinalInspectionAdapter("/plant", resources);
   const inspections = new FinalInspectionRepositoryImplementation(adapter);
 
   expect(await inspections.findWorkstream("src/orders/order.ts", "web")).toBe("web/app-domain");

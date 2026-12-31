@@ -1,7 +1,12 @@
 import { ChangeFilesValueObject } from "../../../shared/domain/value-objects/change-files.value-object.ts";
-import { parsePlan, tagOf } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import { declaredCheckpointsOf, type DeclaredCheckpointParams } from "../../../shared/domain/schemas/configuration.schema.ts";
+import { headingsOf, parsePlan, stepsOf, tagOf, type BlockParams } from "../../../shared/domain/schemas/plan-document.schema.ts";
+import { ModuleRootsValueObject } from "../../../shared/domain/value-objects/module-roots.value-object.ts";
+import { optionValues } from "../../../shared/framework/command.ts";
 import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
+import { AnswerCheckpointUseCase } from "../../application/use-cases/answer-checkpoint.use-case.ts";
+import { BriefCheckpointUseCase } from "../../application/use-cases/brief-checkpoint.use-case.ts";
 import { CheckModuleUseCase } from "../../application/use-cases/check-module.use-case.ts";
 import { AwaitStageUseCase } from "../../application/use-cases/await-stage.use-case.ts";
 import { CertifyLineUseCase } from "../../application/use-cases/certify-line.use-case.ts";
@@ -12,7 +17,7 @@ import { ReviewLineUseCase } from "../../application/use-cases/review-line.use-c
 import { HoldBuilderUseCase } from "../../application/use-cases/hold-builder.use-case.ts";
 import { HoldStageUseCase } from "../../application/use-cases/hold-stage.use-case.ts";
 import { HoldTurnUseCase } from "../../application/use-cases/hold-turn.use-case.ts";
-import { type InspectionOptions, type InspectionOutcome, InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
+import { InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
 import { MakeGaugesUseCase } from "../../application/use-cases/make-gauges.use-case.ts";
 import { RunGaugesUseCase } from "../../application/use-cases/run-gauges.use-case.ts";
 import { RunQualityControlUseCase } from "../../application/use-cases/run-quality-control.use-case.ts";
@@ -21,6 +26,7 @@ import { ReviewRulesUseCase } from "../../application/use-cases/review-rules.use
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
 import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering, PlantInspection, PlantMarkClosed, PlantProject, PlantRecordFeedback, PlantRefusedCommit, PlantRouteOf } from "../../../plant-types.ts";
 import * as path from "node:path";
+import { z } from "zod";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import * as paths from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { FileSystemAdapter } from "../../../shared/infrastructure/adapters/file-system.adapter.ts";
@@ -31,9 +37,14 @@ import { GherkinAdapter } from "../../infrastructure/adapters/gherkin.adapter.ts
 import { LintAdapter } from "../../infrastructure/adapters/lint.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { RulesRecordSchema } from "../../domain/schemas/rules-ledger.schema.ts";
-import type { LineCertificationParams, StageCertificationParams, ZoneReadingParams } from "../../domain/schemas/certificate.schema.ts";
+import { TestKindSchema, type LineCertificationParams, type StageCertificationParams, type ZoneReadingParams } from "../../domain/schemas/certificate.schema.ts";
 import type { BuildingStageParams } from "../../domain/schemas/stage-hold.schema.ts";
 import { ClosingCommitValueObject } from "../../domain/value-objects/closing-commit.value-object.ts";
+import { CHANGES } from "../../../shared/infrastructure/adapter-interfaces/openspec.adapter-interface.ts";
+import type { CheckpointProjectResponse } from "../../infrastructure/adapter-interfaces/checkpoint-file.adapter-interface.ts";
+import { CheckpointFileAdapter } from "../../infrastructure/adapters/checkpoint-file.adapter.ts";
+import { CheckpointRunAdapter } from "../../infrastructure/adapters/checkpoint-run.adapter.ts";
+import { CheckpointRepositoryImplementation } from "../../infrastructure/repository-implementations/checkpoint.repository-implementation.ts";
 import { ClosingCommitAdapter } from "../../infrastructure/adapters/closing-commit.adapter.ts";
 import { ProductPlaceAdapter } from "../../infrastructure/adapters/product-place.adapter.ts";
 import { ZoneRunAdapter } from "../../infrastructure/adapters/zone-run.adapter.ts";
@@ -49,9 +60,10 @@ import { GaugeRunRepositoryImplementation } from "../../infrastructure/repositor
 import { InspectionRepositoryImplementation } from "../../infrastructure/repository-implementations/inspection.repository-implementation.ts";
 import type { GaugeRunAdapterInterface } from "../../infrastructure/adapter-interfaces/gauge-run.adapter-interface.ts";
 
-import type { FinalInspectionRepositoryInterface } from "../../application/repository-interfaces/final-inspection.repository-interface.ts";
 import type { StageHoldRepositoryInterface } from "../../application/repository-interfaces/stage-hold.repository-interface.ts";
-import type { FindingParams } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { CheckpointRepositoryInterface } from "../../application/repository-interfaces/checkpoint.repository-interface.ts";
+import { CheckpointKindSchema, inRanges, parseHandedIn, type CheckpointBriefParams, type CheckpointDefectParams, type CheckpointFaultParams, type CheckpointReadingParams, type HandedInParams, type VerdictParams } from "../../domain/schemas/checkpoint.schema.ts";
+import { CheckpointRouteValueObject } from "../../domain/value-objects/checkpoint-route.value-object.ts";
 import { InspectSaga } from "../sagas/inspect.saga.ts";
 import type { StageHoldValueObject } from "../../domain/value-objects/stage-hold.value-object.ts";
 import { HoldStageSaga } from "../sagas/hold-stage.saga.ts";
@@ -66,6 +78,17 @@ const runtime = new paths.ProcessAdapter();
 const fileSystem = new FileSystemAdapter();
 
 const SCOPES = ["--workstream", "--layer", "--module", "--whole"];
+
+/** The number every process gives its standard input. */
+const STANDARD_INPUT = 0;
+
+/** The characters of a note that the verdict holds as data. */
+const NOTE_SHOWN = 300;
+
+/** Who raises what a verification finds. */
+const RAISES = "the verify phase";
+
+type Inspected = Awaited<ReturnType<typeof InspectionController["readInspected"]>>;
 
 export class InspectionController extends BaseController {
   static async projectDrawings(request: CliRequest): Promise<ControllerResult<DrawingProjection>> {
@@ -263,6 +286,13 @@ export class InspectionController extends BaseController {
 
   /** The certificates of a checkout. With a change, a product is made of what that change builds in it: one whose schema builds no code has no part to prove. */
   private static certificates(root: string, change?: string): CertificateRepositoryImplementation {
+    const { git, places } = this.attestation(root, change);
+
+    return new CertificateRepositoryImplementation(git, places, new ZoneRunAdapter(root));
+  }
+
+  /** What says which files a product is made of, and which commits attest them. */
+  private static attestation(root: string, change?: string): { git: ClosingCommitAdapter; places: ProductPlaceAdapter } {
     const { products, schema } = this;
     const order = change === undefined ? undefined : this.workOrders(root).readChange(root, change);
     const crosses = (order?.products.length ?? 0) > 1;
@@ -293,7 +323,7 @@ export class InspectionController extends BaseController {
       markClosed: (name, phase) => this.plant<PlantMarkClosed>("markClosed")(root, name, phase),
     });
 
-    return new CertificateRepositoryImplementation(git, places, new ZoneRunAdapter(root));
+    return { git, places };
   }
 
   static async rules(request: CliRequest): Promise<ControllerResult> {
@@ -312,61 +342,217 @@ export class InspectionController extends BaseController {
     return { data, lines: lines.length ? lines : ["the rules are the ones the project last passed"] };
   }
 
-  static async verify(request: CliRequest): Promise<ControllerResult> {
-    const { args, workingDirectory: root } = request;
+  static async verify({ args, workingDirectory: root }: CliRequest): Promise<ControllerResult> {
     const [requested] = args;
     const order = this.activeOrder(root, requested, "Name the change to verify.");
     if ("failure" in order) return order;
-    const { name } = order;
+    if (args.includes("--procedure")) return { failure: { kind: "invalid", message: "A walk is answered step by step, with `checkpoint answer <change> walk --from <file>`: there is no --procedure." } };
 
-    const procedures: NonNullable<InspectionOptions["procedures"]> = {};
-    const proved = args.flatMap((arg, i) => arg === "--proved" && args[i + 1] ? [args[i + 1]!] : []);
-
-    for (const [i, arg] of args.entries()) {
-      if (arg !== "--procedure") continue;
-
-      const match = /^(.+)=(passed|failed)$/.exec(args[i + 1] ?? "");
-
-      if (!match) {
-        return { failure: { kind: "invalid", message: "Say how a procedure went as --procedure <slug>@<environment>=<passed|failed>." } };
-      }
-
-      procedures[match[1]!] = match[2] === "passed" ? "passed" : "failed";
-    }
+    const documents = this.workOrders(root);
 
     const inspect = new InspectSaga({
       loadProcess: (name) => this.loadProcess(root, name),
-      inspect: async (name, options, repository) => (await this.inspect({ ...request, args: [name] }, options, repository)).data,
-      raise: (name, finding) => this.raiseFeedback(root, name, finding),
+      inspect: (name, options, process) => this.inspect(name, options, process),
+      clear: (name) => documents.closeSignal(name, RAISES),
+      raise: async (name, { names, phase, findings }) => {
+        await this.plant<PlantRecordFeedback>("recordFeedback")(root, name, {
+          source: RAISES, names: phase === undefined ? names : `${names} (phase ${phase})`,
+          findings: findings.map(({ finding, file, says }) => `${file ? `${finding}@${file}` : finding}: ${says}`),
+        });
+      },
     });
 
-    const data = await inspect.execute(name, { procedures, proved });
-    const passed = data.scenarios.filter(({ result }) => result === "passed").length;
-    const { review, e2e } = data;
+    return this.answered("invalid", QualityException, async () => {
+      const data = await inspect.execute(order.name, { checkOnly: args.includes("--check"), proved: optionValues(args, "--proved") });
+      const asData = args.includes("--json");
 
-    const lines = [
-      `${data.verdict}: ${name}`,
-      `- scenarios: ${passed} of ${data.scenarios.length} matched to a passing test`,
-      ...data.scenarios.filter(({ vouchedBy }) => vouchedBy).map(({ spec }) => `  by the person's word: ${spec}`),
-      ...data.unproved.map(({ result, spec, scenario }) => `  ${result}: ${spec} · ${scenario || "no generated test ran"}`),
-      `- checks: ${data.failing.length ? `failing in ${data.failing.map(({ workstream }) => workstream).join(", ")}` : "every check passes"}`,
-      `- review: ${review.state === "run" ? `run, ${review.warnings.length} warning(s)` : `${review.state} (${review.note})`}`,
-    ];
+      if ("refused" in data) return { data, lines: asData ? [JSON.stringify(data)] : this.faultLines(data.refused), failure: { kind: "invalid", message: "" } };
 
-    if (e2e?.length) lines.push(`- end-to-end: ${e2e.filter(({ result }) => result === "passed").length} of ${e2e.length} passing`);
-
-    lines.push(
-      ...data.procedures.map(({ slug, env, treatment, outcome }) => `- procedure ${slug} in ${env}: ${treatment}${outcome ? `, ${outcome}` : ""}`),
-      `- evidence: ${this.plant<PlantInspection["certificateFiles"]>("certificateFiles")(root).evidencePath(name)}`,
-    );
-
-    return data.verdict === "verified" ? { data, lines } : { data, lines, failure: { kind: "broken", message: "" } };
+      return this.toldAs(data, data.verdict === "verified", asData ? [JSON.stringify(this.verdictData(data))] : this.verdictLines(data));
+    });
   }
 
-  private static async inspect(request: CliRequest, options: InspectionOptions, repository: FinalInspectionRepositoryInterface): Promise<ControllerResult<InspectionOutcome> & { data: InspectionOutcome }> {
-    const [name] = request.args;
+  /**
+   * The verdict as an agent reads it, which sees only so much of what a command prints: the names of the findings under their verdict,
+   * whose brief tells them whole, the start of each note, and nothing of the proof, which the evidence keeps.
+   */
+  private static verdictData({ proof: _proof, checkpoints, raised, ...verdict }: VerdictParams) {
+    return {
+      ...verdict,
+      checkpoints: checkpoints.map(({ note, findings, ...reading }) => ({
+        ...reading, findings: Object.fromEntries((["not judged", "stands", "refuted"] as const).map((judged) => [judged, inRanges(this.namedAs({ findings }, judged))])),
+        ...(note === undefined ? {} : { note: note.length > NOTE_SHOWN ? `${note.slice(0, NOTE_SHOWN)}…` : note }),
+      })),
+      raised: raised.map(({ findings, ...feedback }) => ({ ...feedback, findings: findings.length })),
+    };
+  }
 
-    return { data: await new InspectWorkOrderUseCase(repository).execute(name!, options) };
+  static briefCheckpoint(request: CliRequest): Promise<ControllerResult> {
+    const { args } = request;
+    const [family] = optionValues(args, "--family");
+    const [part] = optionValues(args, "--part");
+    const findings = optionValues(args, "--finding");
+
+    return this.checkpointAnswered(request, async (name, checkpoint, checkpoints, route) => {
+      if ((args.includes("--family") && !family) || (args.includes("--part") && !/^[1-9]\d*$/.test(part ?? "")) || (args.includes("--finding") && !findings.length))
+        return { failure: { kind: "invalid", message: "Name the family with --family <family> and its part with --part <number>, counted from 1, or each finding to judge with --finding <finding>." } };
+
+      const brief = new BriefCheckpointUseCase(checkpoints);
+      const data = await brief.execute(name, checkpoint, { family, ...(part ? { part: Number(part) } : {}), ...(findings.length ? { findings } : {}) });
+      const json = args.includes("--json") ? [JSON.stringify(data)] : undefined;
+
+      if ("refused" in data) {
+        const lines = json ?? [`${checkpoint}: ${data.refused}; ${this.briefRepair(name, route, checkpoint, family)}`];
+
+        return { data, lines, failure: { kind: "invalid", message: "" } };
+      }
+
+      return { data, lines: json ?? this.toldBrief(data) };
+    });
+  }
+
+  static answerCheckpoint(request: CliRequest): Promise<ControllerResult> {
+    const [from] = optionValues(request.args, "--from");
+
+    return this.checkpointAnswered(request, async (name, checkpoint, checkpoints) => {
+      if (!from) return { failure: { kind: "invalid", message: "Name the file that holds the answers with --from <file>, or give them on the standard input with --from -." } };
+
+      const answer = new AnswerCheckpointUseCase(checkpoints);
+      const data = await answer.execute(name, checkpoint, this.handedIn(request.workingDirectory, from));
+
+      return this.toldAs(data, !data.refused.length, [`taken: ${data.taken}`, ...data.refused.map((reason) => `refused: ${reason}`), `still open: ${data.open} cell(s)`]);
+    });
+  }
+
+  /** What both entries of a checkpoint ask first: a change, the name of a checkpoint, and declarations with no fault. */
+  private static async checkpointAnswered(
+    { args, workingDirectory: root }: CliRequest,
+    serve: (name: string, checkpoint: string, checkpoints: CheckpointRepositoryInterface, route: CheckpointRouteValueObject) => Promise<ControllerResult>,
+  ): Promise<ControllerResult> {
+    const [requested, checkpoint] = args;
+    const order = this.activeOrder(root, requested, "Name the change that is verified.");
+    if ("failure" in order) return order;
+    if (!checkpoint || checkpoint.startsWith("--")) return { failure: { kind: "invalid", message: "Name the checkpoint after the change." } };
+
+    return this.answered("invalid", QualityException, async () => {
+      const checkpoints = await this.checkpoints(root, order.name);
+      const route = CheckpointRouteValueObject.from(await checkpoints.declaredFor(order.name));
+      if (route.faults.length) return { data: { refused: route.faults }, lines: this.faultLines(route.faults), failure: { kind: "invalid", message: "" } };
+
+      return serve(order.name, checkpoint, checkpoints, route);
+    });
+  }
+
+  protected static async checkpoints(root: string, name: string): Promise<CheckpointRepositoryInterface> {
+    return (await this.loadProcess(root, name)).checkpoints;
+  }
+
+  private static faultLines(faults: CheckpointFaultParams[]): string[] {
+    return faults.map(({ checkpoint, fault, repair }) => `${checkpoint}: ${fault}; ${repair}`);
+  }
+
+  /** What to do about a brief that is refused. */
+  private static briefRepair(change: string, { checkpoints }: CheckpointRouteValueObject, checkpoint: string, family: string | undefined): string {
+    const run = checkpoints.find(({ name }) => name === checkpoint)?.run;
+    if (!run) return `name one of: ${checkpoints.flatMap(({ name, run: { kind } }) => kind === "inspection" || kind === "walk" ? name : []).join(", ")}`;
+    if ("families" in run && family && !run.families.includes(family)) return `name one of: ${run.families.join(", ")}`;
+
+    return `see where it stands with \`pnpm exec factory work-order inspect ${change}\``;
+  }
+
+  private static toldBrief(data: Exclude<Awaited<ReturnType<BriefCheckpointUseCase["execute"]>>, { refused: string }>): string[] {
+    if ("families" in data) return data.families.map(({ family, open, parts }) => `${family}: ${open} open cell(s) in ${parts.length} part(s)`);
+    if ("cells" in data) return this.briefLines(data);
+    const placeOf = ({ cell, file, line }: CheckpointDefectParams) => `${cell}${file ? ` at ${[file, line].filter(Boolean).join(":")}` : ""}`;
+
+    return [
+      `${data.checkpoint} of ${data.change}: ${data.findings.length} finding(s) to judge`,
+      ...data.findings.flatMap((found) => [
+        "", `${found.finding}, ${found.verdict}: ${placeOf(found)}`,
+        `- expected, in ${found.expected.path}: ${found.expected.quote}`, `- seen: ${found.observed}`,
+      ]),
+      ...(data.others.length ? ["", "others in the same files:", ...data.others.map((found) => `- ${found.finding}, ${found.verdict}: ${placeOf(found)}: ${found.observed}`)] : []),
+      "", `hand in the verdicts with: ${data.answers}`,
+    ];
+  }
+
+  private static briefLines({ change, checkpoint, family, part, parts, round, pass, text, reads, changed, cells, found, answers }: CheckpointBriefParams): string[] {
+    const listed = (title: string, items: string[]) => items.length ? ["", `${title}:`, ...items.map((item) => `- ${item}`)] : [];
+
+    return [
+      `${checkpoint} of ${change}: family ${family}, part ${part} of ${parts}, round ${round}, pass ${pass}`,
+      "", ...text.trimEnd().split("\n"),
+      ...listed("reads", reads),
+      ...listed("changed since it was judged", changed),
+      ...(cells.length ? listed("open cells", cells.map(({ cell, asks, files, optional }) => `${cell}: ${asks} (${files.join(", ")})${optional ? ", optional" : ""}`)) : ["", "no cell is open"]),
+      ...listed("already found, so `clear` says that there is nothing else", found.map(({ finding, verdict, reason, cell, file, line, observed }) =>
+        `${finding}, ${verdict}${reason ? `: ${reason}` : ""}: ${cell}${file ? ` at ${[file, line].filter(Boolean).join(":")}` : ""}: ${observed}`)),
+      "", `hand in the answers with: ${answers}`,
+    ];
+  }
+
+  /** What an inspector hands in, from a file or from the standard input. */
+  private static handedIn(root: string, from: string): HandedInParams {
+    try {
+      return parseHandedIn(fileSystem.readFileSync(from === "-" ? STANDARD_INPUT : path.resolve(root, from), "utf8"));
+    } catch (cause) {
+      const said = cause instanceof z.ZodError ? z.prettifyError(cause) : cause instanceof Error ? cause.message : String(cause);
+
+      throw new QualityException(`the answers in ${from === "-" ? "the standard input" : from} cannot be read: ${said}. Hand in lines that start with \`cell:\` or \`finding:\`, or JSON with \`answers\`, \`findings\` or \`verdicts\``, { cause });
+    }
+  }
+
+  private static inspect(
+    name: string, options: { checkOnly: boolean; proved: string[] }, { records, checkpoints }: Awaited<ReturnType<typeof InspectionController["loadProcess"]>>,
+  ): ReturnType<InspectWorkOrderUseCase["execute"]> {
+    return new InspectWorkOrderUseCase(records, checkpoints).execute(name, options);
+  }
+
+  private static verdictLines(data: VerdictParams): string[] {
+    const { scenarios } = data.proof;
+
+    return [
+      `${data.verdict}: ${data.change}`,
+      ...data.checkpoints.flatMap((reading) => [
+        `- ${reading.name}: ${[this.stateOf(reading), ...this.detailsOf(reading, data)].join(", ")}`,
+        ...(reading.kind === CheckpointKindSchema.enum.scenarios ? [
+          ...scenarios.filter(({ vouchedBy }) => vouchedBy).map(({ spec }) => `  by the person's word: ${spec}`),
+          ...scenarios.filter(({ result }) => result !== "passed").map(({ result, spec, scenario }) => `  ${result}: ${spec} · ${scenario || "no generated test ran"}`),
+        ] : []),
+        ...(reading.note?.split("\n").map((line) => `  ${line}`) ?? []),
+      ]),
+      ...(data.evidence ? [`- evidence: ${data.evidence}`] : []),
+      ...(data.checkpoints.some((reading) => reading.mayRun && (reading.open || this.namedAs(reading, "not judged").length)) ? ["run the pending ones with the workflow `factory-verify`"] : []),
+    ];
+  }
+
+  private static stateOf({ state, kept, commit }: CheckpointReadingParams): string {
+    const said = [...(kept ? ["kept"] : []), ...(commit ? [commit.slice(0, 7)] : [])];
+
+    return `${state}${said.length ? ` (${said.join(", ")})` : ""}`;
+  }
+
+  /** The names of the findings of a checkpoint that were judged so. */
+  private static namedAs({ findings }: Pick<CheckpointReadingParams, "findings">, judged: CheckpointDefectParams["verdict"]): string[] {
+    return findings.filter(({ verdict }) => verdict === judged).map(({ finding }) => finding);
+  }
+
+  private static detailsOf(reading: CheckpointReadingParams, { checkpoints, raised, proof: { scenarios } }: VerdictParams): string[] {
+    const { name, kind, state, waitsFor, moved, open, standing, families } = reading;
+    const unjudged = this.namedAs(reading, "not judged").length;
+    const isOfIt = (finding: string) => [name, ...families].includes(finding.replace(/-\d+$/, "")) || finding === name;
+    const raisedOn = raised.filter(({ findings }) => findings.some(({ finding }) => isOfIt(finding))).map(({ names }) => names);
+    const awaited = waitsFor.filter((other) => checkpoints.some((reading) => reading.name === other && reading.state !== "passed"));
+
+    return [
+      ...(kind === CheckpointKindSchema.enum.scenarios ? [`${scenarios.filter(({ result }) => result === "passed").length} of ${scenarios.length} matched to a passing test`] : []),
+      ...(state === "waiting" ? [`for ${awaited.join(", ")}`] : []),
+      ...(state !== "passed" && moved.length ? [`changed since: ${moved.join(", ")}`] : []),
+      ...(open ? [`${open} cells in ${families.length} families`] : []),
+      ...(unjudged ? [`${unjudged} finding(s) not judged`] : []),
+      ...(standing ? [`${standing} finding(s) stand`] : []),
+      ...(raisedOn.length ? [`raised on ${[...new Set(raisedOn)].join(", ")}`] : []),
+    ];
   }
 
   static async gate(request: CliRequest): Promise<ControllerResult> {
@@ -562,14 +748,23 @@ export class InspectionController extends BaseController {
     return this.lint(root).brokenBy(wanted);
   }
 
-  private static async loadProcess(root: string, name: string): Promise<FinalInspectionRepositoryInterface> {
-    const workOrders = this.workOrders(root);
-    const products = this.products;
-    const schema = this.schema;
-    const generated = this.gaugeLayout;
-    const certificateFiles = this.plant<PlantInspection["certificateFiles"]>("certificateFiles");
-    const environment = new EnvironmentAdapter();
-    const order = workOrders.readChange(root, name);
+  /** What the inspection of a change reads: how it is, and what its checkpoints keep. */
+  private static async loadProcess(root: string, name: string) {
+    const read = await this.readInspected(root, name);
+    const { git, places } = this.attestation(root, name);
+    const files = new CheckpointFileAdapter(root, { project: async () => this.checkpointProject(root, name, read) });
+
+    const runs = new CheckpointRunAdapter(root, {
+      audited: async () => read.lines.filter(({ rubrics }) => rubrics.length).map((line) => ({ name: line.name || undefined, rubrics: line.rubrics })),
+    });
+
+    return { records: this.finalInspection(root, name, read), checkpoints: new CheckpointRepositoryImplementation(git, places, files, runs) };
+  }
+
+  /** The change, its schema and the products it builds, each with its workstreams. */
+  private static async readInspected(root: string, name: string) {
+    const { products, schema, gaugeLayout } = this;
+    const order = this.workOrders(root).readChange(root, name);
     if (!order) throw new QualityException(`no active change is called ${name}`);
 
     if (!order.schema || !schema.schemaNames().includes(order.schema))
@@ -585,87 +780,139 @@ export class InspectionController extends BaseController {
       throw new QualityException(`the product ${legacy.name} is legacy: change it with a schema that builds no product code`);
 
     const crosses = named.length > 1;
-    const loadEnv = environment.loadEnv(root, runtime.environment());
 
     // A change of one product is built with its own schema; in one of several, each product with its.
     const lines = legacy ? [] : await Promise.all((named.length ? named : [undefined]).map(async (line) => {
       const product = await products.productOf(root, line);
       const lineProcess = await schema.loadSchema(product.schema);
+      const roots = ModuleRootsValueObject.of(product.config);
+      const workstreams = Object.entries((crosses ? lineProcess : workOrderProcess).workstreams).map(([workstream, definition]) => ({ workstream, definition }));
 
       return {
-        name: product.name, root: product.root, config: product.config,
-        layout: await generated.layoutOf(root, line),
-        hasRubric: lineProcess.rubrics.length > 0,
-        workstreams: Object.entries((crosses ? lineProcess : workOrderProcess).workstreams).map(([workstream, definition]) => ({ workstream, definition })),
+        name: product.name, root: product.root,
+        layout: await gaugeLayout.layoutOf(root, line),
+        rubrics: lineProcess.rubrics,
+        families: (crosses ? lineProcess : workOrderProcess).definition.families ?? [],
+        workstreams,
+        // Every pattern starts at the root of the project. The kinds of test that are no layer have the place the configuration gives them.
+        layers: workstreams.flatMap(({ workstream, definition }) => {
+          const layers = definition.layers(product.config).map(({ name: layer, fallow }) => ({ layer, workstream, patterns: (fallow?.zones ?? []).flatMap(({ patterns }) => patterns) }));
+          const kinds = (definition.tests ?? []).filter((kind) => !layers.some(({ layer }) => layer === kind));
+
+          return [...layers, ...kinds.map((kind) => ({ layer: kind, workstream, patterns: [roots.testPattern(kind)] }))];
+        }),
+        tests: TestKindSchema.options.map((kind) => roots.testPattern(kind)),
         idOf: (workstream: string) => new WorkCenterValueObject({ line: crosses ? product.name : undefined, workstream }).id,
       };
     }));
 
-    const lineOf = (spec: string) => crosses ? lines.find(({ name }) => spec.startsWith(`${name}/`)) : lines[0];
-    const audited = lines.filter(({ hasRubric }) => hasRubric);
-    const keyVariables = [...new Set((audited.length ? audited : lines).map(({ config }) => config.review.keyVariable))];
-    if (!keyVariables.length) keyVariables.push(workOrderProcess.definition.defaults.review.keyVariable);
-    const missingKey = keyVariables.find((variable) => !loadEnv[variable]);
+    return {
+      order, lines, legacy, crosses, definition: workOrderProcess.definition,
+      declared: this.declaredCheckpoints(await products.readProjectConfig(root) ?? {}),
+      lineOf: (spec: string) => crosses ? lines.find(({ name }) => spec.startsWith(`${name}/`)) : lines[0],
+    };
+  }
 
+  private static declaredCheckpoints(config: Parameters<typeof declaredCheckpointsOf>[0]): DeclaredCheckpointParams[] {
+    try {
+      return declaredCheckpointsOf(config);
+    } catch (cause) {
+      throw new QualityException(`the checkpoints in \`verification\` of the configuration cannot be read: ${cause instanceof Error ? cause.message : cause}`, { cause });
+    }
+  }
+
+  /** The test that proves a delta spec: the generated one or, in this repository, the suite kept for it. */
+  private static gaugeOf(root: string, file: string, { lineOf }: Inspected): { spec: string; gauge?: string; isSuite: boolean } {
+    const spec = file.replace(/^specs\//, "").replace(/\/spec\.md$/, "");
+    const layout = lineOf(spec)?.layout;
+    const gauge = layout && this.gaugeLayout.testOf(spec, layout);
+    const suite = path.join("test", HarnessAdapter.paths.schemaTests, spec + ".test.ts");
+    const isSuite = !gauge && layout?.repository === true && fileSystem.existsSync(path.join(root, suite));
+
+    return { spec, gauge: isSuite ? suite : gauge, isSuite };
+  }
+
+  private static procedureOf(block: BlockParams): { slug: string; environments: string[]; declined: boolean } {
+    return {
+      slug: block.slug,
+      environments: (tagOf(block, "env")?.value ?? "").split(",").filter(Boolean),
+      declined: tagOf(block, "probed")?.value === "declined",
+    };
+  }
+
+  /** The plan and the delta specs are read each time it is asked: what a checkpoint starts may write them. */
+  private static checkpointProject(root: string, name: string, read: Inspected): CheckpointProjectResponse {
+    const { definition, legacy, lines, declared } = read;
+    const folder = path.posix.join(CHANGES, name);
+    const order = this.workOrders(root).readChange(root, name) ?? read.order;
+    const text = order.plan ?? "";
+    const plan = parsePlan(text);
+    const headings = headingsOf(text);
+
+    return {
+      shipped: definition.checkpoints ?? [], declared,
+      plan: { path: path.posix.join(folder, "plan.md"), text },
+      specs: order.deltaSpecs.map((file) => {
+        const { spec, gauge } = this.gaugeOf(root, file, read);
+
+        return { spec, path: path.posix.join(folder, file), text: fileSystem.readFileSync(path.join(order.dir, file), "utf8"), test: gauge };
+      }),
+      procedures: plan.procedures.map((block) => ({ ...this.procedureOf(block), text: block.body, steps: stepsOf(text, block.slug) })),
+      screens: plan.screens.map((block) => {
+        const spike = tagOf(block, "spike")?.value;
+        const page = tagOf(block, "page")?.value;
+
+        return {
+          slug: block.slug, spike: spike && path.posix.join(folder, spike),
+          line: (headings.find(({ title }) => title.split(" ").slice(0, 2).join(" ") === `Screen: ${block.slug}`)?.line ?? 0) + 1,
+          product: lines.find((line) => line.name && page?.startsWith(`${line.root}/`))?.name,
+        };
+      }),
+      products: legacy ? [{ ...legacy, families: definition.families ?? [], rubric: "", layers: [], tests: [] }] : lines.map((line) => ({
+        name: line.name || undefined, root: line.root, families: line.families, layers: line.layers, tests: line.tests,
+        rubric: line.rubrics.map((file) => fileSystem.readFileSync(file, "utf8")).join("\n"),
+      })),
+      phases: plan.phases.flatMap(({ number, tasks }) => {
+        const workstreams = [...new Set(tasks.flatMap(({ workstream }) => workstream ?? []))];
+
+        return workstreams.length ? workstreams.map((workstream) => ({ number, workstream })) : [{ number }];
+      }),
+    };
+  }
+
+  private static finalInspection(root: string, name: string, read: Inspected): FinalInspectionRepositoryImplementation {
+    const { order, lines, crosses, lineOf } = read;
     const plan = parsePlan(order.plan ?? "");
 
-    const zones = lines.map((line) => ({
-      ...line,
-      zones: line.workstreams.flatMap(({ workstream, definition }) =>
-        definition.layers(line.config).flatMap((layer) =>
-          (layer.fallow?.zones ?? []).map(({ patterns }) => ({ id: line.idOf(workstream), patterns })),
-        ),
-      ),
-    }));
-
-    const adapter = new FinalInspectionAdapter(root, {
-      lines: named,
-      audited: named.length ? audited.map(({ name }) => name) : [],
-      auditEnvironment: { ...runtime.environment(), ...Object.fromEntries([...keyVariables, "FACTORY_DECISIONS_ENDPOINT"].map((variable) => [variable, loadEnv[variable]])) },
-      findWorkstream: (file, name) => zones.filter((line) => !name || line.name === name).flatMap((line) => {
+    return new FinalInspectionRepositoryImplementation(new FinalInspectionAdapter(root, {
+      lines: order.products,
+      findWorkstream: (file, name) => lines.filter((line) => !name || line.name === name).flatMap((line) => {
         // The output of a product's check may name its files from its own folder.
-        const relative = line.name && file.startsWith(`${line.root}/`) ? file.slice(line.root.length + 1) : file;
+        const places = [file, path.posix.join(line.root, file)];
+        const owner = line.layers.find(({ patterns }) => patterns.some((pattern) => places.some((place) => path.matchesGlob(place, pattern))));
 
-        return line.zones.find(({ patterns }) => patterns.some((pattern) => path.matchesGlob(relative, pattern)))?.id ?? [];
+        return owner ? line.idOf(owner.workstream) : [];
       })[0],
       snapshot: {
         name,
         repository: lines.some(({ layout }) => layout.repository),
         drawings: order.deltaSpecs.map((file) => {
-          const spec = file.replace(/^specs\//, "").replace(/\/spec\.md$/, "");
+          const { spec, gauge, isSuite } = this.gaugeOf(root, file, read);
           const source = path.join(order.dir, file);
-          const text = fileSystem.readFileSync(source, "utf8");
-          const layout = lineOf(spec)?.layout;
-          const gauge = layout && generated.testOf(spec, layout);
-          const suite = path.join("test", HarnessAdapter.paths.schemaTests, spec + ".test.ts");
 
-          if (!gauge && layout?.repository && fileSystem.existsSync(path.join(root, suite)))
-            return { spec, text, gauge: suite, expected: GherkinAdapter.scenariosOfDelta(source) };
-
-          return { spec, text, gauge };
+          return { spec, text: fileSystem.readFileSync(source, "utf8"), gauge, ...(isSuite ? { expected: GherkinAdapter.scenariosOfDelta(source) } : {}) };
         }),
         workstreams: !plan.phases.some((phase) => phase.tasks.length) ? [] : lines.flatMap(({ workstreams, idOf }) =>
           workstreams.map(({ workstream, definition }) => ({
             id: idOf(workstream),
             tests: definition.tests ?? [],
           }))),
-        procedures: plan.procedures.map((block) => ({
-          slug: block.slug,
-          environments: (tagOf(block, "env")?.value ?? "").split(",").filter(Boolean),
-          declined: tagOf(block, "probed")?.value === "declined",
-        })),
-        review: { hasRubric: audited.length > 0, keyVariable: missingKey ?? keyVariables[0]!, configured: missingKey === undefined },
+        procedures: plan.procedures.map((block) => this.procedureOf(block)),
         tickedTasks: plan.phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({
           text, workstream, root: crosses && workstream ? lineOf(workstream)?.root : undefined,
         }))),
       },
-    }, certificateFiles(root));
-
-    return new FinalInspectionRepositoryImplementation(adapter);
-  }
-
-  private static async raiseFeedback(root: string, name: string, finding: FindingParams): Promise<void> {
-    this.plant<PlantRecordFeedback>("recordFeedback")(root, name, finding);
+    }));
   }
 
   private static hold(root: string, helper = false): {
@@ -674,8 +921,6 @@ export class InspectionController extends BaseController {
     raise(change: string, findings: string[]): Promise<void>;
   } {
     const doctor = this.plant<PlantDoctor>("doctor");
-    const readEvidence = this.plant<PlantInspection["readEvidence"]>("readEvidence");
-    const digestOf = this.plant<PlantInspection["digestOf"]>("digestOf");
     const recordFeedback = this.plant<PlantRecordFeedback>("recordFeedback");
     const projects = this.products;
 
@@ -683,11 +928,6 @@ export class InspectionController extends BaseController {
       github: {
         keepsArtifacts: async () => (await projects.readProjectConfig(root))?.artifacts?.place === "github",
         fingerprintOf: (files) => ChangeFilesValueObject.fingerprintOfFiles(files),
-      },
-      async hasCurrentVerification(name) {
-        const evidence = readEvidence(root, name);
-
-        return evidence?.verdict === "verified" && evidence.digest === await digestOf(root, name);
       },
       installed: () => doctor.readInstalled(root)?.installed,
       linked: (process) => doctor.schemaLinkHolds(root, process),

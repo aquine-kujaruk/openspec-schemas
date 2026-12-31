@@ -27,14 +27,19 @@ const ledger = (fingerprint: string) => new AuditLedgerEntity({
 
 describe("audit scope", () => {
   it("judges every file on a full pass", () => {
-    expect(scope.toJudge(ledger(rubric.id), rubric, true)).toEqual(files);
+    expect(scope.toJudge(ledger(rubric.id), rubric, { full: true })).toEqual({ files, isPass: true });
   });
 
   it("judges only touched files on a repeated pass", () => {
-    expect(scope.toJudge(ledger(rubric.id), rubric, false)).toEqual([changed]);
+    expect(scope.toJudge(ledger(rubric.id), rubric)).toEqual({ files: [changed], isPass: true });
   });
 
   it("judges every file when the rubric changes", () => {
-    expect(scope.toJudge(ledger("older rubric"), rubric, false)).toEqual(files);
+    expect(scope.toJudge(ledger("older rubric"), rubric)).toEqual({ files, isPass: true });
+  });
+
+  it("judges again a reviewed file the branch changed, and leaves out the ones it did not", () => {
+    expect(scope.toJudge(ledger(rubric.id), rubric, { changed: [stable.path, "docs/audit.md"] })).toEqual({ files: [stable], isPass: false });
+    expect(scope.toJudge(ledger("older rubric"), rubric, { changed: [] })).toEqual({ files: [], isPass: false });
   });
 });

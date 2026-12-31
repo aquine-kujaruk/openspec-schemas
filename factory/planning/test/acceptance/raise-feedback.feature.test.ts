@@ -111,58 +111,8 @@ describe('Feature: factory/planning/raise-feedback Specification', () => {
     })
   })
 
-  describe('Rule: Feedback reopens only what it invalidates', () => {
-    // Line 43
-    test('feedback naming phase `2` turns the done phases `1, 2` into `1`', async () => {
-      const steps = createSteps()
-
-      // Given a project with `1` active change(s), `add-orders` among them
-      await steps.activeChangesAmong('1', 'add-orders')
-      // And the phases of its plan that are done are `1, 2`
-      await steps.phasesDoneBefore('1, 2')
-      // And the feedback names the phase `2`
-      await steps.feedbackNamesPhase('2')
-      // When feedback from `the verify phase` about `add-orders` is taken in
-      await steps.takeInFeedback('the verify phase', 'add-orders')
-      // Then the phases of its plan that are done are `1`
-      await steps.phasesDoneAfter('1')
-    })
-
-    // Line 43
-    test('feedback naming phase `1` turns the done phases `1, 2` into `none`', async () => {
-      const steps = createSteps()
-
-      // Given a project with `1` active change(s), `add-orders` among them
-      await steps.activeChangesAmong('1', 'add-orders')
-      // And the phases of its plan that are done are `1, 2`
-      await steps.phasesDoneBefore('1, 2')
-      // And the feedback names the phase `1`
-      await steps.feedbackNamesPhase('1')
-      // When feedback from `the verify phase` about `add-orders` is taken in
-      await steps.takeInFeedback('the verify phase', 'add-orders')
-      // Then the phases of its plan that are done are `none`
-      await steps.phasesDoneAfter('none')
-    })
-
-    // Line 43
-    test('feedback naming phase `2` turns the done phases `1` into `1`', async () => {
-      const steps = createSteps()
-
-      // Given a project with `1` active change(s), `add-orders` among them
-      await steps.activeChangesAmong('1', 'add-orders')
-      // And the phases of its plan that are done are `1`
-      await steps.phasesDoneBefore('1')
-      // And the feedback names the phase `2`
-      await steps.feedbackNamesPhase('2')
-      // When feedback from `the person` about `add-orders` is taken in
-      await steps.takeInFeedback('the person', 'add-orders')
-      // Then the phases of its plan that are done are `1`
-      await steps.phasesDoneAfter('1')
-    })
-  })
-
   describe('Rule: Feedback the agent cannot settle becomes an open question', () => {
-    // Line 62
+    // Line 43
     test('feedback needing `1` decision(s) from the person leaves the change `not ready`', async () => {
       const steps = createSteps()
 
@@ -178,7 +128,7 @@ describe('Feature: factory/planning/raise-feedback Specification', () => {
       await steps.validationReportsChange('not ready')
     })
 
-    // Line 62
+    // Line 43
     test('feedback needing `0` decision(s) from the person leaves the change `ready`', async () => {
       const steps = createSteps()
 
@@ -192,6 +142,106 @@ describe('Feature: factory/planning/raise-feedback Specification', () => {
       await steps.planListsOpenQuestions('add-orders', '0')
       // And validation reports the change `ready`
       await steps.validationReportsChange('ready')
+    })
+  })
+
+  describe('Rule: Feedback reopens the phase it names and the phases that wait for it', () => {
+    // Line 61
+    test('feedback naming phase `2` turns the done phases `1, 2, 3, 4, 5` into `1, 3`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `adapters`, 4 `backend-framework`, which waits for the first three, and 5 `modules`, which waits for the other four
+      await steps.changeOfFivePhases()
+      // And the phases of its plan that are done are `1, 2, 3, 4, 5`
+      await steps.phasesDoneBefore('1, 2, 3, 4, 5')
+      // And the feedback names the phase `2`
+      await steps.feedbackNamesPhase('2')
+      // When feedback from `the verify phase` about the change is taken in
+      await steps.takeInFeedbackAbout('the verify phase')
+      // Then the phases of its plan that are done are `1, 3`
+      await steps.phasesDoneAfter('1, 3')
+    })
+
+    // Line 61
+    test('feedback naming phase `4` turns the done phases `1, 2, 3, 4, 5` into `1, 2, 3`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `adapters`, 4 `backend-framework`, which waits for the first three, and 5 `modules`, which waits for the other four
+      await steps.changeOfFivePhases()
+      // And the phases of its plan that are done are `1, 2, 3, 4, 5`
+      await steps.phasesDoneBefore('1, 2, 3, 4, 5')
+      // And the feedback names the phase `4`
+      await steps.feedbackNamesPhase('4')
+      // When feedback from `the verify phase` about the change is taken in
+      await steps.takeInFeedbackAbout('the verify phase')
+      // Then the phases of its plan that are done are `1, 2, 3`
+      await steps.phasesDoneAfter('1, 2, 3')
+    })
+
+    // Line 61
+    test('feedback naming phase `5` turns the done phases `1, 2, 3, 4, 5` into `1, 2, 3, 4`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `adapters`, 4 `backend-framework`, which waits for the first three, and 5 `modules`, which waits for the other four
+      await steps.changeOfFivePhases()
+      // And the phases of its plan that are done are `1, 2, 3, 4, 5`
+      await steps.phasesDoneBefore('1, 2, 3, 4, 5')
+      // And the feedback names the phase `5`
+      await steps.feedbackNamesPhase('5')
+      // When feedback from `the verify phase` about the change is taken in
+      await steps.takeInFeedbackAbout('the verify phase')
+      // Then the phases of its plan that are done are `1, 2, 3, 4`
+      await steps.phasesDoneAfter('1, 2, 3, 4')
+    })
+
+    // Line 61
+    test('feedback naming phase `4` turns the done phases `1, 2, 3` into `1, 2, 3`', async () => {
+      const steps = createSteps()
+
+      // Given a change whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `adapters`, 4 `backend-framework`, which waits for the first three, and 5 `modules`, which waits for the other four
+      await steps.changeOfFivePhases()
+      // And the phases of its plan that are done are `1, 2, 3`
+      await steps.phasesDoneBefore('1, 2, 3')
+      // And the feedback names the phase `4`
+      await steps.feedbackNamesPhase('4')
+      // When feedback from `the person` about the change is taken in
+      await steps.takeInFeedbackAbout('the person')
+      // Then the phases of its plan that are done are `1, 2, 3`
+      await steps.phasesDoneAfter('1, 2, 3')
+    })
+  })
+
+  describe('Rule: A finding of verification becomes a task of the phase that owns its file', () => {
+    // Line 81
+    test('feedback with `1` finding(s) on phase 2 leaves `1` new task(s) there and `1` task(s) unchecked in phase 4', async () => {
+      const steps = createSteps()
+
+      // Given a change whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `adapters`, 4 `backend-framework`, which waits for the first three, and 5 `modules`, which waits for the other four
+      await steps.changeOfFivePhases()
+      // And every task of its plan is ticked
+      await steps.everyTaskTicked()
+      // When feedback from the verify phase with `1` finding(s) on phase 2 is taken in
+      await steps.takeInFindingsOnPhaseTwo('1')
+      // Then phase 2 holds `1` new task(s), each naming the file of its finding
+      await steps.phaseTwoHoldsNewTasks('1')
+      // And phase 4 has `1` task(s) unchecked
+      await steps.phaseFourUnchecked('1')
+    })
+
+    // Line 81
+    test('feedback with `3` finding(s) on phase 2 leaves `3` new task(s) there and `1` task(s) unchecked in phase 4', async () => {
+      const steps = createSteps()
+
+      // Given a change whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `adapters`, 4 `backend-framework`, which waits for the first three, and 5 `modules`, which waits for the other four
+      await steps.changeOfFivePhases()
+      // And every task of its plan is ticked
+      await steps.everyTaskTicked()
+      // When feedback from the verify phase with `3` finding(s) on phase 2 is taken in
+      await steps.takeInFindingsOnPhaseTwo('3')
+      // Then phase 2 holds `3` new task(s), each naming the file of its finding
+      await steps.phaseTwoHoldsNewTasks('3')
+      // And phase 4 has `1` task(s) unchecked
+      await steps.phaseFourUnchecked('1')
     })
   })
 })

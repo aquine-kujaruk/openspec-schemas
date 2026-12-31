@@ -103,6 +103,8 @@ export function createSteps() {
   const laterProse: Record<number, string> = {};
   /** A line of the metadata of the change that no other step writes. */
   let metadataLine = "";
+  /** The only rules that may refuse the change, when a step says which. */
+  let refusedBy: string[] | undefined;
   let firstTaskTicked = false;
   let strayTasks: string[] = [];
   let specCount = 1;
@@ -746,6 +748,25 @@ export function createSteps() {
       expect(held).toMatch(/^(?:no stage|x-stage: ".+")$/);
       metadataLine = held === "no stage" ? "" : `${held}\n`;
     },
+    readyChangeWithMetadata(metadata: string): void {
+      const lines: Record<string, string> = { "no verdict": "", "x-verified with a digest": `x-verified: sha256:${"4f".repeat(32)}\n` };
+      expect(Object.keys(lines)).toContain(metadata);
+      metadataLine = lines[metadata]!;
+      refusedBy = metadata === "no verdict" ? [] : ["verdict-left-the-change"];
+    },
+    projectCheckpointThat(declared: string): void {
+      const run = "pnpm run scan";
+      const declarations: Record<string, object> = {
+        "names a command and reads the code": { name: "scan", run, reads: ["code"] },
+        "waits for a checkpoint nobody declares": { name: "scan", run, waitsFor: ["nobody"] },
+        "has the name of a checkpoint of the package": { name: "certificates", run },
+        "names no command": { name: "scan" },
+      };
+      expect(Object.keys(declarations)).toContain(declared);
+      const config = { schema: "clean-backend", transports: ["cli"], verification: { checkpoints: [declarations[declared]] } };
+      files["factory.config.ts"] = `export default ${JSON.stringify(config)};\n`;
+      refusedBy = declared === "names a command and reads the code" ? [] : ["checkpoint-is-well-declared"];
+    },
 
     // Action
     async validateChange(): Promise<void> {
@@ -756,6 +777,7 @@ export function createSteps() {
     async changeReportedAs(readiness: string): Promise<void> {
       const found = verdict!.findings.map((f) => `[${f.rule}] ${f.message}`).join("\n");
       expect(verdict!.ready ? "ready" : "not ready", found).toBe(readiness);
+      if (refusedBy) expect(verdict!.findings.map(({ rule }) => rule), found).toEqual(refusedBy);
     },
     async findingsNameBlock(findings: string, slug: string): Promise<void> {
       expect(verdict!.findings.filter((f) => f.block === slug)).toHaveLength(Number(findings));

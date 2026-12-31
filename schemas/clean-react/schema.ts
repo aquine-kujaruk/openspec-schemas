@@ -2,6 +2,7 @@ import type { SchemaVariant, VetoedParams } from "factory/sdk";
 import { web } from "factory/sdk";
 import { artifacts, defaults, phasePerWorkstream, planInstruction, records } from "../spec-plan/schema.ts";
 import { typeCheck } from "../shared/cores/clean-core/checks.ts";
+import { coreRubric, familiesOf } from "../shared/verification/families.ts";
 
 const REACT = ["react", "react-dom", "react-router-dom", "@tanstack/react-query", "zustand"];
 
@@ -39,6 +40,7 @@ export default {
   core: "clean-core",
   workstreams: ["react-framework"],
   checks: [typeCheck({ lib: ["es2024", "dom", "dom.iterable"], jsx: "react-jsx", types: ["vite/client"] })],
+  families: familiesOf({ own: ["screen-differs"], rubrics: [coreRubric, new URL("./review/RUBRIC.md", import.meta.url)] }),
   // react builds the approved spikes first, against the stub controllers it writes.
   spike: { workstream: "react-framework" },
   defaults: {

@@ -28,7 +28,6 @@ export const certificationOf = ({ status, output }: { status: number; output: st
 };
 
 export type StageHoldResources = {
-  hasCurrentVerification?(name: string): Promise<boolean>;
   github?: {
     keepsArtifacts(): Promise<boolean>;
     fingerprintOf(files: { path: string; text: string }[]): string;
@@ -51,8 +50,9 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
     this.resources = resources;
   }
 
-  hasCurrentVerification(name: string): Promise<boolean> {
-    return this.resources.hasCurrentVerification?.(name) ?? Promise.resolve(false);
+  /** The command judges it only to check: it exits with 0 when every checkpoint holds, and runs none. */
+  async hasCurrentVerification(name: string): Promise<boolean> {
+    return self(this.root, ["work-order", "inspect", name, "--check"]).status === 0;
   }
 
   keepsArtifactsInGithub(): Promise<boolean> {

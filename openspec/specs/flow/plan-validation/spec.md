@@ -1277,3 +1277,43 @@ Validation SHALL report a change as not ready while its `.openspec.yaml` holds `
   | ---------------------------- | --------- | -------- |
   | no stage                     | ready     | 0        |
   | x-stage: "Phase 1: The core" | not ready | 1        |
+
+### Requirement: The verdict of an earlier release is not read from a change
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+Validation SHALL report a change as not ready while its metadata holds `x-verified`, the verdict an earlier release recorded there, and the finding SHALL say to remove the line and to verify the change again.
+
+#### Scenario Outline: a change whose metadata holds `<metadata>` is reported `<readiness>`
+
+- **GIVEN** a ready change whose metadata holds `<metadata>` <!-- readyChangeWithMetadata -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | metadata                 | readiness |
+  | ------------------------ | --------- |
+  | no verdict               | ready     |
+  | x-verified with a digest | not ready |
+
+### Requirement: A change is not ready while the project declares a checkpoint badly
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:agent -->
+
+Validation SHALL report a change as not ready while a checkpoint the project declares has a fault, so that no change reaches its verification with a checkpoint that cannot run. The finding SHALL name the checkpoint, the fault and that the configuration is the person's to correct.
+
+#### Scenario Outline: with a project checkpoint that `<declared>`, a change is reported `<readiness>`
+
+- **GIVEN** a ready change in a project whose configuration declares a checkpoint that `<declared>` <!-- projectCheckpointThat -->
+- **WHEN** the change is validated <!-- validateChange -->
+- **THEN** the change is reported `<readiness>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | declared                                    | readiness |
+  | ------------------------------------------- | --------- |
+  | names a command and reads the code          | ready     |
+  | waits for a checkpoint nobody declares      | not ready |
+  | has the name of a checkpoint of the package | not ready |
+  | names no command                            | not ready |

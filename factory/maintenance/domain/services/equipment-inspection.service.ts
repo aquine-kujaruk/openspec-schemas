@@ -148,7 +148,7 @@ export class EquipmentInspectionService {
     for (const { file, executor } of reading.foreignExecutors)
       missing("the end-to-end tool", `${file} runs its steps on \`${executor}\`: use \`claudeCode\` of \`@e2e-dev/acp\` in its place`);
 
-    found.push(...EquipmentInspectionService.buildFindings(equipment, reading));
+    found.push(...EquipmentInspectionService.buildFindings(equipment, reading), ...EquipmentInspectionService.checkpointFindings(reading));
 
     return [...found, ...reading.retired.flatMap((retired) => EquipmentInspectionService.leftoversOf(retired))];
   }
@@ -221,6 +221,22 @@ export class EquipmentInspectionService {
       }] : []),
       ...leftCheckouts.map(({ checkout, branch, reason }): EquipmentFinding => ({
         kind: MaintenanceKind.Drift, requirement: "phase checkouts", detail: `${checkout} is left of a build: ${reason}`, repair: { kind: RepairKind.Checkout, checkout, branch },
+      })),
+    ];
+  }
+
+  /** What the checkpoints of the project lack: nothing repairs one, because the configuration is the person's. */
+  private static checkpointFindings({ checkpoints }: EquipmentReadingParams): EquipmentFinding[] {
+    if (!checkpoints) return [];
+
+    return [
+      ...checkpoints.faults.map(({ checkpoint, fault, repair }) => ({
+        kind: MaintenanceKind.Missing, requirement: "a checkpoint",
+        detail: `\`${checkpoint}\` is badly declared in factory.config.ts, so verification refuses to run: ${fault}; ${repair}`,
+      })),
+      ...checkpoints.unset.map(({ checkpoint, variable }) => ({
+        kind: MaintenanceKind.Note, requirement: variable,
+        detail: `the checkpoint \`${checkpoint}\` needs \`${variable}\`, which is in neither the environment nor \`.env\`: only the person can add it`,
       })),
     ];
   }

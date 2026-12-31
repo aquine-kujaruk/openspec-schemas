@@ -1,3 +1,4 @@
+import { askedOf } from "../../../shared/domain/schemas/rubric-table.schema.ts";
 import { validateSchema } from "../../../shared/domain/schemas/validation.schema.ts";
 import type { AuditFileParams } from "../schemas/audit-material.schema.ts";
 import { RubricRowSchema, type RubricRowParams } from "../schemas/rubric-row.schema.ts";
@@ -22,6 +23,6 @@ export class RubricRowValueObject {
   }
 
   questionForModel(): string {
-    return this.checklist.length ? `${this.question} Look for: ${this.checklist.join("; ")}.` : this.question;
+    return askedOf(this);
   }
 }

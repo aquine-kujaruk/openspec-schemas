@@ -62,6 +62,10 @@ const VARIANTS: Record<string, { base: string; own?: string; workstreams: string
 };
 
 const WORKFLOW_FILE = "schemas/shared/workflows/implement.workflow.js";
+/** The workflows a built command carries, by the name each is saved with. */
+const WORKFLOWS = { "factory-implement": WORKFLOW_FILE, "factory-verify": "schemas/shared/workflows/verify.workflow.js" };
+/** The agent types that build nothing, each with its own text alone. */
+const ALONE = ["step", "finder", "refuter", "walker"];
 
 const definition = (name: string, overrides: Record<string, unknown> = {}) => ({
   name,
@@ -136,8 +140,8 @@ export const repository = (): string => {
     "docs/upgrading.md": "# Upgrading\n\n## A release\n\n1. Move the tests.\n",
     "schemas/shared/skills/setup/SKILL.md": skillText("setup"),
     "schemas/shared/builders/builder.md": "What every builder does.\n",
-    ...Object.fromEntries(["step", "seams", "phase"].map((kind) => [`schemas/shared/builders/${kind}.md`, `What a ${kind} does.\n`])),
-    [WORKFLOW_FILE]: "export const meta = {};\nreturn args;\n",
+    ...Object.fromEntries([...ALONE, "seams", "phase"].map((kind) => [`schemas/shared/builders/${kind}.md`, `What a ${kind} does.\n`])),
+    ...Object.fromEntries(Object.entries(WORKFLOWS).map(([name, file]) => [file, `export const meta = { name: "${name}" };\nreturn args;\n`])),
     "schemas/shared/instructions/flow.md":
       "---\ndescription: The flow\n---\n\nEnter through plan.\n",
     ...Object.fromEntries(
@@ -611,13 +615,15 @@ export function createSteps() {
       expect(claudeCode).toMatch(/^\d+\.\d+\.\d+$/);
 
       if (held === "yes")
-        expect(says).toBe(builder === "step" ? "What a step does.\n" : `What every builder does.\n\n# ${builder}\n`);
+        expect(says).toBe(ALONE.includes(builder) ? `What a ${builder} does.\n` : `What every builder does.\n\n# ${builder}\n`);
+      expect(ALONE.map((kind) => builders[kind])).toEqual(ALONE.map((kind) => `What a ${kind} does.\n`));
     },
     builtCommandHoldsWorkflow(workflow: string): void {
       expect(failure?.message).toBeUndefined();
-      const written = readFileSync(join(root, WORKFLOW_FILE), "utf8");
-      expect(shipped(`workflows/${workflow}.js`)).toBe(written);
-      expect(installedRecord().workflows).toEqual({ [workflow]: written });
+      const written = Object.fromEntries(Object.entries(WORKFLOWS).map(([name, file]) => [name, readFileSync(join(root, file), "utf8")]));
+      expect(Object.keys(written)).toContain(workflow);
+      for (const [name, script] of Object.entries(written)) expect(shipped(`workflows/${name}.js`)).toBe(script);
+      expect(installedRecord().workflows).toEqual(written);
     },
     async freshnessReports(packageStep: string, freshness: string): Promise<void> {
       const { fresh: isFresh } = await checkFresh(packageStep, { root, out });

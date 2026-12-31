@@ -1,4 +1,4 @@
-import { cpSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { onTestFinished } from "vitest";
@@ -23,7 +23,8 @@ export const runFilesIn = (folder: string) => ({
 export function crossingProject(products: object = CROSSED) {
   const { root, write } = packageProject(true);
   write("factory.config.ts", `export default ${JSON.stringify({ products })};`);
-  symlinkSync(join(PACKAGE_ROOT, "node_modules/vite"), join(root, "node_modules/vite"), "dir");
+  // The one vitest brings: this repository installs none of its own.
+  symlinkSync(join(realpathSync(join(PACKAGE_ROOT, "node_modules/vitest")), "../vite"), join(root, "node_modules/vite"), "dir");
 
   return { root, write, cli: (environment: NodeJS.ProcessEnv, ...args: string[]) => new ProcessAdapter().self(root, args, environment) };
 }

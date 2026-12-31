@@ -25,7 +25,7 @@ const phaseText = (workstream: string, index: number, closed: number[]) => {
     `### Phase ${number}: Part ${number}`,
     ...(number === PARTS.length ? ["**Waits for** [Part 3](#phase-3-part-3)"] : []),
     "An unpaid invoice is paid once.",
-    `${box} ${workstream}: write \`InvoiceEntity\` of the ${product}\n${box} verify with \`pnpm run test\``,
+    `${box} ${workstream}: write \`InvoiceEntity\` of the ${product}\n${box} ${workstream}: verify the phase: \`pnpm run test\``,
   ];
 };
 
@@ -75,7 +75,10 @@ export async function changeOfFivePhases({ closed = [] }: Closed = {}) {
 
   const environment = { ...process.env, ...decisionModel.environment };
 
-  return { name: NAME, run: (...args: string[]) => project.cli(environment, ...args) };
+  return {
+    name: NAME, run: (...args: string[]) => project.cli(environment, ...args),
+    plan: () => readFileSync(join(project.root, CHANGE, "plan.md"), "utf8"),
+  };
 }
 
 const BUILDERS = ["app-domain", "infrastructure", "backend-framework", "modules"];

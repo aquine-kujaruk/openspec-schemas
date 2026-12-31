@@ -69,8 +69,8 @@ const GUIDE = "docs/upgrading.md";
 /** The oldest version of Claude Code whose agent types leave the instructions of the project out, which the builders need. */
 const CLAUDE_CODE = "2.1.271";
 
-/** Beside the text every builder shares: the one that builds nothing holds only its own. */
-const STEP = "step";
+/** The ones that build nothing: each holds only its own text, without the one every builder shares. */
+const ALONE = ["step", "finder", "refuter", "walker"];
 
 const body = (markdown: string): string =>
   markdown.replace(/^---\n[\s\S]*?\n---\n/, "").trim();
@@ -311,7 +311,7 @@ export const build = async (
     const builders = Object.fromEntries([
       ...workstreamDirs.map(([id, dir]) => [id, text(join(dir, "SKILL.md"))] as const),
       ...Object.entries(kinds),
-    ].map(([kind, says]) => [kind, `${kind === STEP ? says : `${everyBuilder}\n\n${says}`}\n`]));
+    ].map(([kind, says]) => [kind, `${ALONE.includes(kind) ? says : `${everyBuilder}\n\n${says}`}\n`]));
     const workflows = Object.fromEntries(files(shared("workflows"), "*.workflow.js").map((file) =>
       [`${COMMAND}-${basename(file, ".workflow.js")}`, readFileSync(used(join(root, file)), "utf8")]));
     for (const [kind, says] of Object.entries(builders))
@@ -340,6 +340,8 @@ export const build = async (
     for (const file of [
       "schemas/shared/layout.json",
       "schemas/shared/harness-paths.json",
+      // The schemas read their families of fault when they load.
+      ...files(shared("verification"), "**/*.md"),
       ...new Set([...references.values()].flat().map((file) => relative(root, file))),
       ...found(["question policy", "template"]),
       ...new Set(

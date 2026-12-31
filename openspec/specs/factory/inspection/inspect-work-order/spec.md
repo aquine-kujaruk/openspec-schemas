@@ -50,56 +50,6 @@ When a check or a test fails, the verify phase SHALL raise feedback naming the w
   | 3         | infrastructure | not verified | 0            |
   | 3         | modules        | not verified | 0            |
 
-### Requirement: The rubric review runs only where its key is configured
-
-From the plan [2026-12-30-decision-model-on-opencode](https://github.com/aquine-kujaruk/openspec-schemas/issues/630). <!-- @origin:2026-12-30-decision-model-on-opencode @by:person -->
-
-The verify phase SHALL run the rubric review of each product whose schema has a rubric, with the key the project configures for its decision model. The evidence SHALL say what happened. While that key is absent the review does not run: the evidence SHALL record it as incomplete, naming the variable, and the change SHALL be reported not verified. When the review reports itself incomplete, for a key the model refused, an allowance used up or any other cause, the evidence SHALL record it as incomplete with its causes and the change SHALL be reported not verified until a complete review runs.
-
-#### Scenario Outline: with the review key `<key>` the review is `<review>` and the change is `<verdict>`
-
-- **GIVEN** a built change with `<scenarios>` scenario(s) <!-- builtChangeWithScenarios -->
-- **AND** `<passing>` of them pass their acceptance test <!-- scenariosPassing -->
-- **AND** every check of its workstreams passes <!-- everyCheckPasses -->
-- **AND** the project's review key is `<key>` <!-- reviewKeyIs -->
-- **AND** the review run is `<run>` <!-- reviewRunIs -->
-- **WHEN** the change is verified <!-- verifyChange -->
-- **THEN** the evidence records the review as `<review>` <!-- evidenceRecordsReviewAs -->
-- **AND** the change is reported `<verdict>` <!-- changeReportedAs -->
-
-##### Examples:
-
-  | scenarios | passing | key        | run        | review     | verdict      |
-  | --------- | ------- | ---------- | ---------- | ---------- | ------------ |
-  | 3         | 3       | configured | complete   | run        | verified     |
-  | 3         | 3       | absent     | not run    | incomplete | not verified |
-  | 3         | 3       | configured | incomplete | incomplete | not verified |
-  | 3         | 3       | refused    | incomplete | incomplete | not verified |
-
-### Requirement: A review warning is recorded and fails nothing
-
-`@by:agent`
-
-Each warning the rubric review raises SHALL be listed in the evidence with its row and its certainty. A warning SHALL NOT make the change not verified.
-
-#### Scenario Outline: `<warnings>` review warning(s) leave the change `<verdict>`
-
-- **GIVEN** a built change with `<scenarios>` scenario(s) <!-- builtChangeWithScenarios -->
-- **AND** `<passing>` of them pass their acceptance test <!-- scenariosPassing -->
-- **AND** every check of its workstreams passes <!-- everyCheckPasses -->
-- **AND** the project's review key is `<key>` <!-- reviewKeyIs -->
-- **AND** the review raises `<warnings>` warning(s) <!-- reviewRaisesWarnings -->
-- **WHEN** the change is verified <!-- verifyChange -->
-- **THEN** the evidence lists `<warnings>` review warning(s) <!-- evidenceListsWarnings -->
-- **AND** the change is reported `<verdict>` <!-- changeReportedAs -->
-
-##### Examples:
-
-  | scenarios | passing | key        | warnings | verdict  |
-  | --------- | ------- | ---------- | -------- | -------- |
-  | 3         | 3       | configured | 2        | verified |
-  | 3         | 3       | configured | 0        | verified |
-
 ### Requirement: A procedure is exercised only in the environments where that is safe
 
 `@by:agent`
@@ -272,29 +222,6 @@ For a repository capability with no generated adapter, verify SHALL execute its 
   | other requirement | missing | not verified |
   | other title | missing | not verified |
 
-### Requirement: Verify leaves its evidence outside the change
-
-`@by:person` [`@origin:2026-12-01-artifacts-are-declared`](https://github.com/aquine-kujaruk/openspec-schemas/issues/272)
-
-The verify phase SHALL record a passing verdict as the digest of the verified code in the change's metadata (`x-verified`), SHALL remove it when the change is not verified, and SHALL write the readable evidence to a file under the system's temporary folder, printing its path, so that it goes into the pull request. It SHALL write no file into the change's folder.
-
-#### Scenario Outline: verifying a change `<verdict>` records `<metadata>` and writes `<files>` file(s) into the change
-
-- **GIVEN** a built change with `<scenarios>` scenario(s) <!-- builtChangeWithScenarios -->
-- **AND** `<passing>` of them pass their acceptance test <!-- scenariosPassing -->
-- **AND** every check of its workstreams passes <!-- everyCheckPasses -->
-- **WHEN** the change is verified <!-- verifyChange -->
-- **THEN** the change is reported `<verdict>` <!-- changeReportedAs -->
-- **AND** its metadata records `<metadata>` <!-- metadataRecords -->
-- **AND** verify wrote `<files>` file(s) into the change's folder <!-- filesWrittenIntoChange -->
-
-##### Examples:
-
-  | scenarios | passing | verdict      | metadata               | files |
-  | --------- | ------- | ------------ | ---------------------- | ----- |
-  | 3         | 3       | verified     | the digest of the code | 0     |
-  | 3         | 2       | not verified | no verification        | 0     |
-
 ### Requirement: Verify proves each ticked task by what it changes
 
 `@by:agent` [`@origin:2026-12-05-verify-proves-what-a-task-changes`](https://github.com/aquine-kujaruk/openspec-schemas/issues/327)
@@ -381,9 +308,9 @@ Verify SHALL run, for every product a change names, the checks, the tests, the w
 
 ### Requirement: Verify runs nothing a commit that still holds covers
 
-From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
 
-Verify SHALL certify the change: every phase with no pending task, and the zones of each product the change builds that no phase of it builds. It SHALL run nothing that a commit attests as current, SHALL run what none does and attest it in a commit when it passes, and SHALL start no rule and no test in any other way, except the suites a repository keeps for the specs that have no generated test. A zone that fails SHALL make the change not verified and SHALL be raised as feedback on its workstream.
+Verify SHALL certify the change through its checkpoint `certificates`: every phase with no pending task, and the zones of each product the change builds that no phase of it builds. It SHALL run nothing that a commit attests as current, SHALL run what none does and attest it in a commit when it passes, and SHALL start no rule and no test in any other way, except the suites a repository keeps for the specs that have no generated test and the command of a checkpoint the project declares. A zone that fails SHALL make the change not verified and SHALL be raised as feedback on its workstream.
 
 #### Scenario Outline: verifying a built change whose zones are `<attested>` runs `<runs>` and reports it `<verdict>`, feedback on `<raisedOn>`
 
@@ -424,3 +351,233 @@ Verify SHALL match each scenario of the change to the acceptance test that the c
   | listed as passed | current | passed  | 0     |
   | not listed       | current | missing | 0     |
   | listed as passed | stale   | passed  | 1     |
+
+### Requirement: A change is verified only when every checkpoint is attested and still holds
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+Verify SHALL judge a change by its checkpoints: the ones the package ships and the ones the project declares. A checkpoint SHALL hold while a commit in the history of the checkout attests that it passed and what the checkpoint reads is the same as when that commit was written. The change SHALL be reported `verified` only when every checkpoint holds, and `not verified` otherwise, with one line per checkpoint that says its state.
+
+#### Scenario Outline: a built change whose checkpoints are `<checkpoints>` is reported `<verdict>`
+
+- **GIVEN** a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream <!-- builtChangeOfTwoModules -->
+- **AND** its checkpoints are `<checkpoints>` <!-- checkpointsAre -->
+- **WHEN** the change is verified <!-- verifyChange -->
+- **THEN** the change is reported `<verdict>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | checkpoints                                                      | verdict      |
+  | ---------------------------------------------------------------- | ------------ |
+  | all passed on the files as they are                              | verified     |
+  | all passed, and a source file of billing changed since           | not verified |
+  | all passed but tests-prove-plan, which no commit attests         | not verified |
+  | all passed but code-follows-plan, which holds a standing finding | not verified |
+  | all passed but a checkpoint of the project, whose command fails  | not verified |
+  | all passed but audit, which holds a warning that stands          | not verified |
+
+### Requirement: A checkpoint runs once what it waits for holds, and only when what it reads moved
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+A checkpoint SHALL run only once every checkpoint it waits for holds, and checkpoints that wait for nothing they lack MAY run at once. Verify SHALL run again only a checkpoint with a reading that moved since the commit that attests it, and SHALL leave the others as they are. Only what a checkpoint declares it reads SHALL move it. A reading that is files of the history SHALL be asked of git over its paths, and a reading no commit holds, such as the plan of a change kept in GitHub, SHALL be compared by the id git gives its text, which the commit names.
+
+#### Scenario Outline: verifying after `<edit>` runs `<runs>` and leaves `<kept>` as kept
+
+- **GIVEN** a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream <!-- builtChangeOfTwoModules -->
+- **AND** every checkpoint of the package passed on the files as they were <!-- everyCheckpointPassed -->
+- **AND** `<edit>` since then <!-- editSince -->
+- **WHEN** the change is verified <!-- verifyChange -->
+- **THEN** the command runs `<runs>` <!-- commandRuns -->
+- **AND** it leaves `<kept>` as kept <!-- checkpointsKept -->
+
+##### Examples:
+
+  | edit                                         | runs                             | kept                                                       |
+  | -------------------------------------------- | -------------------------------- | ---------------------------------------------------------- |
+  | nothing changed                              | nothing                          | every checkpoint                                           |
+  | a task of the plan was ticked                | nothing                          | every checkpoint                                           |
+  | a test file of billing changed and certified | certificates, scenarios          | tasks                                                      |
+  | a source file of billing changed, and its tests fail now | certificates         | tasks                                                      |
+  | a step of the walk in the plan changed       | tasks                            | certificates, scenarios, tests-prove-plan                  |
+  | a step of the walk changed in a plan git ignores | tasks                        | certificates, scenarios, tests-prove-plan                  |
+  | a commit that changes a document outside a product was added | nothing          | every checkpoint                                           |
+
+#### Scenario Outline: with `<held>` holding, the checkpoints that may run now are `<mayRun>`
+
+- **GIVEN** a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream <!-- builtChangeOfTwoModules -->
+- **AND** the checkpoints that hold are `<held>` <!-- checkpointsHeld -->
+- **WHEN** the change is verified only to check <!-- verifyOnlyToCheck -->
+- **THEN** the checkpoints that may run now are `<mayRun>` <!-- checkpointsMayRun -->
+
+##### Examples:
+
+  | held                                 | mayRun                                              |
+  | ------------------------------------ | --------------------------------------------------- |
+  | none                                 | certificates, tasks                                 |
+  | certificates, tasks                  | scenarios, code-follows-plan, walk, audit           |
+  | certificates, tasks, scenarios       | tests-prove-plan, code-follows-plan, walk, audit    |
+  | every one but walk                   | walk                                                |
+
+### Requirement: The command runs what a command can run and leaves an inspection to its inspectors
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:agent -->
+
+`factory work-order inspect <change> [--check] [--json] [--proved <spec>]` SHALL run the checkpoints a command runs, and SHALL never run an inspection or a walk: it SHALL report one that no commit attests as holding, and that has no answer yet, as `pending`, and SHALL close one whose cells are all answered and whose findings are all judged. It SHALL attest each checkpoint that passes in a commit that holds no file. With `--check` it SHALL run nothing and write nothing.
+
+#### Scenario Outline: a checkpoint of kind `<kind>` whose record is `<record>` is reported `<state>` when verified `<how>`
+
+- **GIVEN** a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream <!-- builtChangeOfTwoModules -->
+- **AND** a checkpoint of kind `<kind>` whose record is `<record>` <!-- checkpointOfKindWithRecord -->
+- **WHEN** the change is verified `<how>` <!-- changeVerifiedHow -->
+- **THEN** that checkpoint is reported `<state>` <!-- checkpointReportedAs -->
+
+##### Examples:
+
+  | kind       | record                                           | how           | state    |
+  | ---------- | ------------------------------------------------ | ------------- | -------- |
+  | command    | missing, and its command passes                  | to verify     | passed   |
+  | command    | missing, and its command fails                   | to verify     | failed   |
+  | command    | missing                                          | only to check | pending  |
+  | inspection | missing                                          | to verify     | pending  |
+  | inspection | answered in every cell, no finding               | to verify     | passed   |
+  | inspection | answered in every cell, one finding that stands  | to verify     | failed   |
+  | inspection | answered in every cell, one finding not judged   | to verify     | inspecting |
+  | inspection | answered in all cells but one                    | to verify     | inspecting |
+  | walk       | missing                                          | to verify     | pending  |
+
+### Requirement: The exit status of the command is its verdict
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+`factory work-order inspect` SHALL exit with status 0 only when it reports the change `verified`, with status 1 when it reports it `not verified`, and with status 2 when it could not judge it: the change is missing, or a checkpoint is badly declared. With `--json` it SHALL print the verdict, each checkpoint and each finding as data, and the same status.
+
+#### Scenario Outline: verifying `<situation>` prints `<verdict>` and exits with status `<status>`
+
+- **GIVEN** a project where `<situation>` <!-- projectWhere -->
+- **WHEN** the change add-orders is verified <!-- verifyAddOrders -->
+- **THEN** the command prints `<verdict>` <!-- commandPrints -->
+- **AND** it exits with status `<status>` <!-- commandExitStatus -->
+
+##### Examples:
+
+  | situation                                                  | verdict                    | status |
+  | ---------------------------------------------------------- | -------------------------- | ------ |
+  | every checkpoint of add-orders holds                       | verified: add-orders       | 0      |
+  | one checkpoint of add-orders failed                        | not verified: add-orders   | 1      |
+  | one checkpoint of add-orders is pending                    | not verified: add-orders   | 1      |
+  | there is no change add-orders                              | no verdict                 | 2      |
+  | the project declares a checkpoint that waits for an unknown one | no verdict            | 2      |
+
+### Requirement: A project declares checkpoints of its own
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+A project MAY declare, under `verification.checkpoints` of its configuration, checkpoints that a command of its own runs: each with a name, the command, what it reads, what it waits for, the variables of the environment it needs and the minutes it may take. A checkpoint so declared SHALL pass when its command exits with status 0, SHALL fail with the end of its output otherwise, and SHALL count for the verdict like any other. One whose variable is missing SHALL fail naming the variable, and SHALL NOT run.
+
+#### Scenario Outline: a project checkpoint `<declared>` whose command `<outcome>` is reported `<state>` and the change `<verdict>`
+
+- **GIVEN** a built change whose checkpoints of the package all hold <!-- packageCheckpointsHold -->
+- **AND** the project declares the checkpoint `<declared>` <!-- projectDeclaresCheckpoint -->
+- **AND** its command `<outcome>` <!-- projectCommandOutcome -->
+- **WHEN** the change is verified <!-- verifyChange -->
+- **THEN** that checkpoint is reported `<state>` <!-- checkpointReportedAs -->
+- **AND** the change is reported `<verdict>` <!-- changeReportedAs -->
+
+##### Examples:
+
+  | declared                                             | outcome                          | state  | verdict      |
+  | ---------------------------------------------------- | -------------------------------- | ------ | ------------ |
+  | scan, reading the code, waiting for certificates     | exits with status 0              | passed | verified     |
+  | scan, reading the code, waiting for certificates     | exits with status 1              | failed | not verified |
+  | scan, needing the variable SCAN_TOKEN, which is unset | is not started                  | failed | not verified |
+  | scan, with one minute to run                         | is still running after a minute  | failed | not verified |
+
+#### Scenario Outline: a declaration with `<fault>` is refused naming `<named>`
+
+- **GIVEN** a project that declares a checkpoint with `<fault>` <!-- projectDeclaresFaulty -->
+- **WHEN** the change add-orders is verified <!-- verifyAddOrders -->
+- **THEN** the command refuses it naming `<named>` <!-- commandRefusesNaming -->
+- **AND** it exits with status `2` <!-- faultyDeclarationExitStatus -->
+
+##### Examples:
+
+  | fault                                        | named                          |
+  | -------------------------------------------- | ------------------------------ |
+  | the name certificates, which the package has | the name taken                 |
+  | a wait for a checkpoint nobody declares      | the wait unknown               |
+  | two checkpoints that wait for each other     | the circle                     |
+  | a reading the package does not know          | the reading and the ones known |
+  | no command                                   | the command missing            |
+  | a name with a space                          | the form of a name             |
+
+### Requirement: A finding of verification is raised on the phase that owns its file
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+Verify SHALL raise each finding that stands, and each failure of a checkpoint a command runs, as feedback on the phase of the change whose workstream owns the file it names, one piece of feedback per phase with every finding of that phase. What names no file of a phase SHALL be raised on the change. Verify SHALL change no file of the product.
+
+#### Scenario Outline: a finding that names `<file>` is raised on `<raisedOn>`
+
+- **GIVEN** a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream <!-- builtChangeOfTwoModules -->
+- **AND** the checkpoint code-follows-plan holds a standing finding that names `<file>` <!-- standingFindingNames -->
+- **WHEN** the change is verified <!-- verifyChange -->
+- **THEN** feedback is raised on `<raisedOn>` <!-- feedbackRaisedOn -->
+
+##### Examples:
+
+  | file                                                         | raisedOn           |
+  | ------------------------------------------------------------ | ------------------ |
+  | src/billing/application/use-cases/pay-invoice.use-case.ts    | app-domain         |
+  | src/billing/infrastructure/adapters/ledger.adapter.ts        | adapters           |
+  | src/billing/framework/handlers/billing.routes.ts             | backend-framework  |
+  | a step of the walk and no file                               | the change         |
+
+### Requirement: Verify keeps its verdict in commits, and its work in the checkout
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+Verify SHALL attest each checkpoint that passes in a commit that holds no file, written only by the command, whose trailers name the change, the checkpoint and what it read, and SHALL read the verdict from those commits in any checkout whose history holds them. It SHALL keep the answers and the findings of a checkpoint that has not passed in the factory state of the checkout, outside the repository, so another checkout reports that checkpoint as not attested. It SHALL write the readable evidence to a file under the system's temporary folder, printing its path, SHALL write no file into the project, and SHALL record nothing in the metadata of the change.
+
+#### Scenario Outline: a change whose checkpoints `<where>` is reported `<verdict>` in another checkout of the same commit, and its metadata records `<metadata>`
+
+- **GIVEN** a built change whose checkpoints `<where>` <!-- checkpointsWhere -->
+- **WHEN** the change is verified only to check in another checkout of the same commit <!-- verifyInAnotherCheckout -->
+- **THEN** the change is reported `<verdict>` <!-- changeReportedAs -->
+- **AND** its metadata records `<metadata>` <!-- metadataRecords -->
+
+##### Examples:
+
+  | where                                                       | verdict      | metadata |
+  | ----------------------------------------------------------- | ------------ | -------- |
+  | all passed, each attested by its commit                     | verified     | nothing  |
+  | all passed, and the branch was squashed since               | not verified | nothing  |
+  | passed but one inspection, answered in half its cells       | not verified | nothing  |
+
+### Requirement: The decision model reviews the rubric at a checkpoint of its own
+
+From the plan [2026-12-31-verify-runs-in-stages](https://github.com/aquine-kujaruk/openspec-schemas/issues/599). <!-- @origin:2026-12-31-verify-runs-in-stages @by:person -->
+
+Verify SHALL review the rubric with the decision model at the checkpoint `audit`, which the command runs once `certificates` holds, over the files the change changed in each product whose schema has a rubric. Each warning of the review SHALL be kept as a finding that another agent judges, and SHALL stand unless it is refuted. The checkpoint SHALL pass when the review is complete and no warning stands. When the decision model cannot be reached, the checkpoint SHALL fail naming the cause, and the change SHALL be reported `not verified`.
+
+#### Scenario Outline: a review that `<review>` leaves the checkpoint audit `<state>` and the change `<verdict>`, feedback on `<raisedOn>`
+
+- **GIVEN** a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream <!-- builtChangeOfTwoModules -->
+- **AND** every other checkpoint of the package holds <!-- otherCheckpointsHold -->
+- **AND** the review of the rubric `<review>` <!-- reviewOfRubric -->
+- **WHEN** the change is verified <!-- verifyChange -->
+- **THEN** the checkpoint audit is reported `<state>` <!-- auditReportedAs -->
+- **AND** the change is reported `<verdict>` <!-- changeReportedAs -->
+- **AND** feedback is raised on `<raisedOn>` <!-- feedbackRaisedOn -->
+
+##### Examples:
+
+  | review                                                              | state      | verdict      | raisedOn   |
+  | ------------------------------------------------------------------- | ---------- | ------------ | ---------- |
+  | is complete and raises no warning                                   | passed     | verified     | nothing    |
+  | raises a warning on a use case of billing that nobody judged yet    | inspecting | not verified | nothing    |
+  | raised a warning on a use case of billing that was refuted          | passed     | verified     | nothing    |
+  | raised a warning on a use case of billing that stands               | failed     | not verified | app-domain |
+  | could not run because OPEN_CODE_API_KEY is not set                  | failed     | not verified | the change |
+  | could not run because the decision model refused the key            | failed     | not verified | the change |
+  | has nothing to read because the schema of the product has no rubric | passed     | verified     | nothing    |

@@ -1,13 +1,15 @@
 import type { ArchiveFinding, ClosingOrder as Order, DeltaSpec, StandingChange, StandardizationRepositoryInterface } from "../../../application/repository-interfaces/standardization.repository-interface.ts";
 
-type Certificate = { verdict: string; digest: string };
+type Certificate = Awaited<ReturnType<StandardizationRepositoryInterface["verdictOf"]>>;
 type Finding = ArchiveFinding;
 type Standing = Awaited<ReturnType<StandardizationRepositoryInterface["listStanding"]>>;
 
 export type ClosingOrderFixture = Order & {
   plan: string;
-  verdict?: string;
-  verifiedDigest?: string;
+  /** The checkpoints that do not hold. */
+  lacking: string[];
+  /** What the checkout keeps of its checkpoints. */
+  records: string[];
   findings: Finding[];
   drawings: Record<string, string>;
   /** The delta specs as written, for a change that does more than add. */
@@ -16,6 +18,7 @@ export type ClosingOrderFixture = Order & {
 
 export class InMemoryStandardizationRepository implements StandardizationRepositoryInterface {
   private readonly orders = new Map<string, ClosingOrderFixture>();
+  private readonly records = new Map<string, string[]>();
   private readonly standingFiles = new Map<string, string>();
   private readonly closedOrders = new Map<string, string>();
   private readonly drawings = new Map<string, string>();
@@ -23,7 +26,10 @@ export class InMemoryStandardizationRepository implements StandardizationReposit
   readonly recordedFindings: Array<{ name: string; block: string; message: string }> = [];
 
   seed(workOrders: ClosingOrderFixture[]): void {
-    for (const order of workOrders) this.orders.set(order.name, order);
+    for (const order of workOrders) {
+      this.orders.set(order.name, order);
+      this.records.set(order.name, order.records);
+    }
   }
 
   seedStanding(path: string, text: string): void {
@@ -36,15 +42,18 @@ export class InMemoryStandardizationRepository implements StandardizationReposit
     }));
   }
 
-  async findCertificate(name: string): Promise<Certificate | null> {
-    const order = this.orders.get(name);
-    if (!order?.verdict) return null;
+  async verdictOf(name: string): Promise<Certificate> {
+    const lacking = this.orders.get(name)?.lacking ?? [];
 
-    return { verdict: order.verdict, digest: order.verifiedDigest ?? await this.currentDigest(name) };
+    return { verdict: lacking.length ? "not verified" : "verified", lacking };
   }
 
-  async currentDigest(name: string): Promise<string> {
-    return this.orders.get(name)?.plan ?? "";
+  async dropRecords(name: string): Promise<void> {
+    this.records.delete(name);
+  }
+
+  recordsOf(name: string): string[] {
+    return this.records.get(name) ?? [];
   }
 
   async validateWorkOrder(name: string): Promise<Finding[]> {

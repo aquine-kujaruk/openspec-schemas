@@ -19,19 +19,24 @@ export class EquipmentRepositoryImplementation implements EquipmentRepositoryInt
   }
 
   async inspectEquipment(root: string, equipment: EquipmentEntity, node?: string) {
-    return await this.resources.inspectEquipment(root, equipment, node);
+    const reading = await this.resources.inspectEquipment(root, equipment, node);
+    const { declared, unset } = await this.readCheckpoints(root);
+    const faults = declared.length ? await this.resources.readCheckpointFaults(declared) : undefined;
+
+    return faults ? { ...reading, checkpoints: { faults, unset } } : reading;
   }
 
   repairEquipment(root: string, equipment: EquipmentEntity, repair: EquipmentRepairParams): void {
     this.read(() => this.resources.repairEquipment(root, equipment, repair));
   }
 
-  async readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]) {
-    try {
-      return await this.resources.readNotes(root, equipment, env);
-    } catch (cause) {
-      throw new MaintenanceException(cause instanceof Error ? cause.message : String(cause), { cause });
-    }
+  readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]) {
+    return this.ask(() => this.resources.readNotes(root, equipment, env));
+  }
+
+  /** The checkpoints the configuration declares and the variables they need that the environment lacks. */
+  readCheckpoints(root: string, env?: MaintenanceOptions["env"]) {
+    return this.ask(() => this.resources.readCheckpoints(root, env));
   }
 
   listProcedures(root: string) {
@@ -46,9 +51,13 @@ export class EquipmentRepositoryImplementation implements EquipmentRepositoryInt
     return this.resources.readHoldings(root);
   }
 
-  async inferRuleConformance(root: string): Promise<RuleConformanceParams[]> {
+  inferRuleConformance(root: string): Promise<RuleConformanceParams[]> {
+    return this.ask(() => this.resources.readRuleConformance(root));
+  }
+
+  private async ask<Result>(action: () => Promise<Result>): Promise<Result> {
     try {
-      return await this.resources.readRuleConformance(root);
+      return await action();
     } catch (cause) {
       if (cause instanceof MaintenanceException) throw cause;
 

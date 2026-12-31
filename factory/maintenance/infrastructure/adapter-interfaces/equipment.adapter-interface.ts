@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { DeclaredCheckpointSchema, type DeclaredCheckpointParams } from "../../../shared/domain/schemas/configuration.schema.ts";
 import type { Installed } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { MaintenanceOptions } from "../../application/repository-interfaces/equipment.repository-interface.ts";
 import type { EquipmentEntity } from "../../domain/entities/equipment.entity.ts";
@@ -46,6 +47,7 @@ export const DeploymentLockRecordSchema = z.object({
 export const GuardsFileRecordSchema = z.strictObject({ hooks: z.record(z.string(), z.array(z.unknown())).optional() });
 
 export const SchemaConfigurationRecordSchema = z.object({ schema: z.string().optional() });
+export const DeclaredCheckpointRecordSchema = DeclaredCheckpointSchema;
 export const PackageVersionRecordSchema = z.object({ version: z.string() });
 
 export type RuleConformanceRecordResponse = RuleConformanceParams;
@@ -64,14 +66,19 @@ import type { WorktreeAdapterInterface } from "../../../shared/infrastructure/ad
 import type { BuiltProjectParams } from "../../domain/schemas/builder-type.schema.ts";
 
 export { BuilderTypeValueObject } from "../../domain/value-objects/builder-type.value-object.ts";
+export { declaredCheckpointsOf } from "../../../shared/domain/schemas/configuration.schema.ts";
 export { DEFAULTS, RETIRED_KEY } from "../../../shared/domain/schemas/review.schema.ts";
 export { RepairKind } from "../../domain/schemas/equipment-reading.schema.ts";
 export { SECTION } from "../../domain/services/equipment-installation.service.ts";
 export type RetiredAgentReadingResponse = RetiredAgentReadingParams;
 export type EquipmentInstallationResponse = { installed: Installed; assets: string };
 
+/** The checkpoints the configuration declares, as its author wrote them, and the variables they need that the environment lacks. */
+export type DeclaredCheckpointsResponse = { declared: DeclaredCheckpointParams[]; unset: { checkpoint: string; variable: string }[] };
+
 export type OwnRuleResponse = Pick<InstructionTextParams, "file" | "body">;
 export type HarnessFileResponse = HarnessFileParams;
+type CheckpointFaultsResponse = NonNullable<EquipmentReadingParams["checkpoints"]>["faults"];
 
 export type EquipmentAuthority = {
   /** What the project builds, with the model it names for each builder. */
@@ -87,6 +94,10 @@ export type EquipmentAuthority = {
   hasGithubArtifacts(root: string): Promise<boolean>;
   /** The variables the products read the key of the decision model from, or the default one when none is declared. */
   listDecisionVariables(root: string): Promise<string[]>;
+  /** The checkpoints of the project and of each product, these with the folder of theirs. */
+  listCheckpoints?(root: string): Promise<unknown[]>;
+  /** What is wrong with declared checkpoints, said by whoever knows the ones of the package; absent where nobody asks. */
+  checkpointFaults?(declared: DeclaredCheckpointsResponse["declared"]): Promise<CheckpointFaultsResponse>;
   /** The folder of the original checkout that stands for `root`, when `root` is in a linked worktree. */
   originalCheckout(root: string): string | undefined;
   /** Copies a file with its mode, and fails when `into` exists. */
@@ -107,6 +118,9 @@ export interface EquipmentAdapterInterface {
   repairEquipment(root: string, equipment: EquipmentEntity, repair: EquipmentRepairParams): void;
   readNotes(root: string, equipment: EquipmentEntity, env?: MaintenanceOptions["env"]): Promise<EquipmentNotesParams>;
   listProcedures(root: string): Map<string, EquipmentProcedureParams>;
+  readCheckpoints(root: string, env?: MaintenanceOptions["env"]): Promise<DeclaredCheckpointsResponse>;
+  /** Undefined where nobody knows the checkpoints of the package. */
+  readCheckpointFaults(declared: DeclaredCheckpointsResponse["declared"]): Promise<CheckpointFaultsResponse | undefined>;
   /** The rules of the harness the project wrote itself. */
   listOwnRules(root: string): OwnRuleResponse[];
   readHoldings(root: string): Promise<EquipmentHoldings>;
