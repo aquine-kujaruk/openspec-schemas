@@ -1,26 +1,20 @@
 import { QualityException } from "../../../domain/exceptions/quality.exceptions.ts";
-import type { WorkCenterParams } from "../../../../shared/domain/schemas/work-center.schema.ts";
 import type { FinalInspectionRepositoryInterface } from "../../../application/repository-interfaces/final-inspection.repository-interface.ts";
 import type { QualityCertificateAggregate } from "../../../domain/aggregates/quality-certificate.aggregate.ts";
 
-import type {
-  FinalInspectionParams, FindingParams, GaugeReportParams, LineRunParams, ResourceRunParams,
-} from "../../../domain/schemas/inspect-work-order.schema.ts";
-
-import type { E2eResultParams } from "../../../domain/schemas/quality-certificate.schema.ts";
+import type { StageCertificationParams } from "../../../domain/schemas/certificate.schema.ts";
+import type { FinalInspectionParams, FindingParams, GaugeReportParams, LineRunParams } from "../../../domain/schemas/inspect-work-order.schema.ts";
+import { certifyOver } from "../certified-product.fixture.ts";
+import { InMemoryCertificateRepository } from "./in-memory-certificate.repository.ts";
 
 type Seed = {
   inspection: FinalInspectionParams;
-  gauges: GaugeReportParams;
-  checkFailures: Map<string, string>;
-  /** The products, or the project, whose whole check or generated tests fail. */
-  whole: LineRunParams[];
+  /** What the suites that belong to no module say when they run. */
+  suites: GaugeReportParams;
+  /** The products, or the project, whose generated tests fail. */
   stale?: LineRunParams[];
-  /** What the checks of the modules answer when one fails. */
-  modules?: LineRunParams[];
   /** The workstream of each file, after its product and a colon in a change of several. */
   workstreamOwners: Map<string, string>;
-  endToEnd: E2eResultParams[];
   warnings: string[];
   changed?: string[];
   known?: string[];
@@ -28,16 +22,15 @@ type Seed = {
   present?: string[];
 };
 
-const pass: ResourceRunParams = { status: 0, output: "" };
+const pass: LineRunParams = { status: 0, output: "" };
 
 export class InMemoryFinalInspectionRepository implements FinalInspectionRepositoryInterface {
   private data!: Seed;
   readonly certificates = new Map<string, QualityCertificateAggregate>();
+  /** The zones of the change and what attests them. */
+  readonly zones = new InMemoryCertificateRepository();
   readonly findings: FindingParams[] = [];
   requested: string[] = [];
-  /** The products whose module checks ran, and the kinds of test run over a whole product. */
-  readonly checkedModules: string[] = [];
-  readonly wholeTests: string[] = [];
   auditUnavailable = false;
 
   seed(data: Seed): void {
@@ -51,37 +44,15 @@ export class InMemoryFinalInspectionRepository implements FinalInspectionReposit
   async runGauges(files: string[]): Promise<GaugeReportParams> {
     this.requested = files;
 
-    return this.data.gauges.filter(({ name }) => files.includes(name));
+    return this.data.suites.filter(({ name }) => files.includes(name));
   }
 
-  async runCheck({ line, workstream }: WorkCenterParams): Promise<ResourceRunParams> {
-    const output = this.data.checkFailures.get(line ? `${line}/${workstream}` : workstream);
-
-    return output ? { status: 1, output } : pass;
-  }
-
-  async runTests(kind: "unit" | "integration"): Promise<ResourceRunParams> {
-    this.wholeTests.push(kind);
-
-    return pass;
-  }
-
-  async runModuleChecks(products: string[]): Promise<LineRunParams[]> {
-    this.checkedModules.push(...products);
-
-    return [pass, ...this.data.modules ?? []];
+  async certifyChange(name: string): Promise<StageCertificationParams> {
+    return certifyOver(this.zones, name);
   }
 
   async checkFreshness(): Promise<LineRunParams[]> {
     return [pass, ...this.data.stale ?? []];
-  }
-
-  async runWholeCheck(): Promise<LineRunParams[]> {
-    return [pass, ...this.data.whole];
-  }
-
-  async runEndToEnd(): Promise<E2eResultParams[]> {
-    return this.data.endToEnd;
   }
 
   async findWorkstream(file: string, line?: string): Promise<string | undefined> {

@@ -57,9 +57,6 @@ describe("working on the factory repository", () => {
   it("gives each group of tests a check that the check of the repository runs", () => {
     const { checks, ...groups } = tasks;
 
-    const contexts = globSync("factory/*/test", { cwd: PACKAGE_ROOT }).sort()
-      .map((folder) => (JSON.parse(readFileSync(join(PACKAGE_ROOT, folder, "../package.json"), "utf8")) as { name: string }).name);
-
     expect(Object.values(groups).map(({ command }) => /--project (\S+)/.exec(command)?.[1]).sort())
       .toEqual(projects.map(({ name }) => name).filter((name) => name !== "factory").sort());
 
@@ -70,10 +67,16 @@ describe("working on the factory repository", () => {
 
     // `editor-check` runs this script, and its check does not read the manifest.
     expect((JSON.parse(readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8")) as { scripts: { check: string } }).scripts.check)
-      .toMatch(/^pnpm run typecheck && /);
+      .toMatch(/^pnpm run typecheck && .*&& pnpm run factory:dev line certify && vp run checks$/);
 
-    expect(contexts.length).toBeGreaterThan(1);
-    expect(checks!.dependsOn).toEqual([...Object.keys(groups), ...contexts.map((name) => `${name}#check`)]);
+    expect(checks!.dependsOn).toEqual(Object.keys(groups));
+  });
+
+  it("checks each context of `factory/` through its closing commits, and keeps no other check of them", () => {
+    const contributing = readFileSync(join(PACKAGE_ROOT, "CONTRIBUTING.md"), "utf8");
+
+    expect(contributing).toMatch(/Each context of `factory\/`[^\n]*`pnpm run factory:dev line certify`[^\n]*closing commit/);
+    expect(globSync("factory/*/vite.config.ts", { cwd: PACKAGE_ROOT })).toEqual([]);
   });
 
   it("runs its checks at once without the notes the test runner shares between them, which it empties after an installation", () => {
@@ -81,10 +84,9 @@ describe("working on the factory repository", () => {
   });
 
   // Decision an-installed-release-voids-no-check.
-  it("leaves what installing a release commits out of every kept check, except the one of the whole repository", async () => {
+  it("leaves what installing a release commits out of every kept check, except the one of the whole repository", () => {
     const script = readFileSync(join(PACKAGE_ROOT, ".github/scripts/install-release.sh"), "utf8");
     const committed = /^git add (.+)$/m.exec(script)![1]!.split(" ").map((path) => (path.includes(".", 1) ? path : `${path}/any/file`));
-    const { default: contextConfig } = await import("../../factory/planning/vite.config.ts") as { default: Tasks };
 
     const patternsOf = ({ cache }: Tasks["run"]["tasks"][string]) =>
       cache!.input.flatMap((input) => (typeof input === "string" ? [input] : "pattern" in input ? [input.pattern] : []));
@@ -97,14 +99,9 @@ describe("working on the factory repository", () => {
     };
 
     const { checks: _all, "check:repository": repository, ...groups } = tasks;
-    const kept = { ...groups, "the check of a context": contextConfig.run.tasks.check! };
-
-    // The root has a list of its own. The contexts and the check of the schemas also leave out the open changes, which the other ones read.
-    const ofContexts = patternsOf(contextConfig.run.tasks.check!).filter((pattern) => !/^!openspec(?:\/changes\/\*\*)?$/.test(pattern));
-    for (const [name, task] of Object.entries(groups)) expect(patternsOf(task), name).toEqual(expect.arrayContaining(ofContexts));
 
     expect(committed.length).toBeGreaterThan(5);
-    for (const [name, task] of Object.entries(kept)) expect(committed.filter((path) => counts(patternsOf(task), path)), name).toEqual([]);
+    for (const [name, task] of Object.entries(groups)) expect(committed.filter((path) => counts(patternsOf(task), path)), name).toEqual([]);
     expect(committed.filter((path) => !counts(patternsOf(repository!), path))).toEqual([]);
   });
 });

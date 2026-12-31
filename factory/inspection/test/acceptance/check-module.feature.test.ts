@@ -73,10 +73,178 @@ describe('Feature: factory/inspection/check-module Specification', () => {
       // Then the module check `passes`
       await steps.moduleCheckOutcome('passes')
     })
+
+    // Line 25
+    test('checking billing for the workstream `none` runs `the rules and the tests of every workstream` and exits `0`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // When the module billing is checked for the workstream `none`
+      await steps.moduleCheckedFor('none')
+      // Then it runs `the rules and the tests of every workstream`
+      await steps.moduleCheckRuns('the rules and the tests of every workstream')
+      // And it exits with status `0`
+      await steps.moduleCheckExitStatus('0')
+    })
+
+    // Line 25
+    test('checking billing for the workstream `app-domain` runs `the rules of app-domain and the acceptance and unit tests` and exits `0`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // When the module billing is checked for the workstream `app-domain`
+      await steps.moduleCheckedFor('app-domain')
+      // Then it runs `the rules of app-domain and the acceptance and unit tests`
+      await steps.moduleCheckRuns('the rules of app-domain and the acceptance and unit tests')
+      // And it exits with status `0`
+      await steps.moduleCheckExitStatus('0')
+    })
+
+    // Line 25
+    test('checking billing for the workstream `infrastructure` runs `the rules of infrastructure and the integration tests` and exits `0`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // When the module billing is checked for the workstream `infrastructure`
+      await steps.moduleCheckedFor('infrastructure')
+      // Then it runs `the rules of infrastructure and the integration tests`
+      await steps.moduleCheckRuns('the rules of infrastructure and the integration tests')
+      // And it exits with status `0`
+      await steps.moduleCheckExitStatus('0')
+    })
+
+    // Line 25
+    test('checking billing for the workstream `adapters` runs `the rules of adapters and no test` and exits `0`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // When the module billing is checked for the workstream `adapters`
+      await steps.moduleCheckedFor('adapters')
+      // Then it runs `the rules of adapters and no test`
+      await steps.moduleCheckRuns('the rules of adapters and no test')
+      // And it exits with status `0`
+      await steps.moduleCheckExitStatus('0')
+    })
+
+    // Line 25
+    test('checking billing for the workstream `modules` runs `the rules of modules and no test` and exits `0`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // When the module billing is checked for the workstream `modules`
+      await steps.moduleCheckedFor('modules')
+      // Then it runs `the rules of modules and no test`
+      await steps.moduleCheckRuns('the rules of modules and no test')
+      // And it exits with status `0`
+      await steps.moduleCheckExitStatus('0')
+    })
+
+    // Line 25
+    test('checking billing for the workstream `billing-team` runs `nothing` and exits `2`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // When the module billing is checked for the workstream `billing-team`
+      await steps.moduleCheckedFor('billing-team')
+      // Then it runs `nothing`
+      await steps.moduleCheckRuns('nothing')
+      // And it exits with status `2`
+      await steps.moduleCheckExitStatus('2')
+    })
+
+    // Line 40
+    test('checking billing again after `nothing` runs `nothing: every result was kept`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `nothing`
+      await steps.moduleCheckedAfter('nothing')
+      // Then it runs `nothing: every result was kept`
+      await steps.moduleCheckRuns('nothing: every result was kept')
+    })
+
+    // Line 40
+    test('checking billing again after `an edit of a unit test of billing` runs `the rules of app-domain and the acceptance and unit tests and the rules of modules`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `an edit of a unit test of billing`
+      await steps.moduleCheckedAfter('an edit of a unit test of billing')
+      // Then it runs `the rules of app-domain and the acceptance and unit tests and the rules of modules`
+      await steps.moduleCheckRuns('the rules of app-domain and the acceptance and unit tests and the rules of modules')
+    })
+
+    // Line 40
+    test('checking billing again after `an edit of an integration test of billing` runs `the rules of infrastructure and the integration tests and the rules of modules`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `an edit of an integration test of billing`
+      await steps.moduleCheckedAfter('an edit of an integration test of billing')
+      // Then it runs `the rules of infrastructure and the integration tests and the rules of modules`
+      await steps.moduleCheckRuns('the rules of infrastructure and the integration tests and the rules of modules')
+    })
+
+    // Line 40
+    test('checking billing again after `an edit of a source of orders billing does not import` runs `nothing: every result was kept`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `an edit of a source of orders billing does not import`
+      await steps.moduleCheckedAfter('an edit of a source of orders billing does not import')
+      // Then it runs `nothing: every result was kept`
+      await steps.moduleCheckRuns('nothing: every result was kept')
+    })
+
+    // Line 40
+    test('checking billing again after `a later commit that changes only a source of orders` runs `nothing: every result was kept`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `a later commit that changes only a source of orders`
+      await steps.moduleCheckedAfter('a later commit that changes only a source of orders')
+      // Then it runs `nothing: every result was kept`
+      await steps.moduleCheckRuns('nothing: every result was kept')
+    })
+
+    // Line 40
+    test('checking billing again after `a start in a new clone, where no commit attests it` runs `the rules and the tests of every workstream`', async () => {
+      const steps = createSteps()
+
+      // Given a product with module packages whose modules are billing and orders
+      await steps.productWithTwoModules()
+      // And the check of billing has passed
+      await steps.moduleCheckPassed()
+      // When the check of billing is asked for again after `a start in a new clone, where no commit attests it`
+      await steps.moduleCheckedAfter('a start in a new clone, where no commit attests it')
+      // Then it runs `the rules and the tests of every workstream`
+      await steps.moduleCheckRuns('the rules and the tests of every workstream')
+    })
   })
 
   describe('Rule: A test belongs in its module\'s test folder', () => {
-    // Line 31
+    // Line 61
     test('a unit test at `apps/api/src/billing/test/unit/domain/entities/invoice.entity.test.ts` makes the module check `passes`', async () => {
       const steps = createSteps()
 
@@ -90,7 +258,7 @@ describe('Feature: factory/inspection/check-module Specification', () => {
       await steps.moduleCheckOutcome('passes')
     })
 
-    // Line 31
+    // Line 61
     test('a unit test at `apps/api/src/billing/domain/entities/invoice.entity.test.ts` makes the module check `fails naming no-tests-in-src`', async () => {
       const steps = createSteps()
 
@@ -106,7 +274,7 @@ describe('Feature: factory/inspection/check-module Specification', () => {
   })
 
   describe('Rule: An unknown module is refused', () => {
-    // Line 48
+    // Line 78
     test('checking the missing module `ledger` exits `2` listing `billing, orders, shared`', async () => {
       const steps = createSteps()
 

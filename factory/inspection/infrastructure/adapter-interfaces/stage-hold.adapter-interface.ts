@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { StageRecordSchema, type BuildingStageParams, type StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
-
-export type BuildingRecord = BuildingStageParams;
+import { StageCertificationSchema } from "../../domain/schemas/certificate.schema.ts";
+import { StageRecordSchema, type StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
 
 /** The hold record as read back from the factory state: its owner session and the wait its main agent declared stay in it. */
 export const GateRecordResponseSchema = StageRecordSchema.pick({
@@ -15,6 +14,10 @@ export const GateRecordResponseSchema = StageRecordSchema.pick({
 });
 
 export type GateRecordResponse = StageRecordParams;
+
+/** What `stage certify --json` prints. */
+export const StageCertificationResponseSchema = StageCertificationSchema;
+export type StageCertificationResponse = z.infer<typeof StageCertificationResponseSchema>;
 
 export type OpenChangeResponse = {
   name: string;
@@ -32,8 +35,8 @@ export interface StageHoldAdapterInterface {
   readRecord(name: string): Promise<GateRecordResponse | undefined>;
   writeRecord(name: string, record: GateRecordResponse): Promise<void>;
   removeRecord(name: string): Promise<void>;
-  /** Runs a command in the product `line`, or in the one of the stage when none is given. */
-  run(stage: BuildingRecord, args: string[], line?: string): Promise<{ status: number | null; output: string }>;
+  /** Certifies a phase through the command that does it, and gives what it answers. */
+  certify(name: string, phase: number): Promise<StageCertificationResponse>;
 }
 
 export const ApmLockResponseSchema = z.object({

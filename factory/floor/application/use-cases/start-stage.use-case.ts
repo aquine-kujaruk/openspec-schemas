@@ -4,11 +4,12 @@ import { RouteValueObject } from "../../../shared/domain/value-objects/route.val
 import { WorkOrderAggregate } from "../../domain/aggregates/work-order.aggregate.ts";
 
 import type { WorkOrderRepositoryInterface } from "../repository-interfaces/work-order.repository-interface.ts";
-import type { Marked, StagePreparation, StageStartRepositoryInterface } from "../repository-interfaces/stage-start.repository-interface.ts";
+import type { Marked, PhaseCertification, StagePreparation, StageStartRepositoryInterface } from "../repository-interfaces/stage-start.repository-interface.ts";
 
 type Started =
-  | { state: "started"; phase: string; number: number; tasks: string[]; moduleChecks: { scope: string; modules: string[] }[]; mayStart: number[]; marked: Marked }
+  | { state: "started"; phase: string; number: number; tasks: string[]; moduleChecks: string[]; mayStart: number[]; marked: Marked }
   | { state: "waits"; number: number; waitsFor: number[] }
+  | { state: "not certified"; number: number; lacking: PhaseCertification[] }
   | { state: "refused"; reason: string }
   | { state: "not ready" | "cannot start"; findings: string[] }
   | { state: "cannot validate"; message: string }
@@ -40,12 +41,15 @@ export class StartStageUseCase {
 
     const started = (await this.setup.startedStage(name))?.number;
     const { marks } = await this.setup.marksOf(name);
-    const route = RouteValueObject.from({ change: name, plan: parsePlan(record.plan), topology, started, marks });
+    const route = RouteValueObject.from({ change: name, plan: parsePlan(record.plan), topology, started, marks, closings: await this.setup.closingsOf(name) });
     const asked = route.startOf(phase, started);
 
     if (asked.start === "nothing to build") return { state: asked.start };
     if (asked.start === "refused") return { state: asked.start, reason: asked.reason };
     if (asked.start === "waits") return { state: asked.start, number: asked.number, waitsFor: asked.waitsFor };
+
+    const lacking = await this.uncertified(name, route.stage(asked.number)!.waitsFor);
+    if (lacking.length) return { state: "not certified", number: asked.number, lacking };
 
     const order = WorkOrderAggregate.from(record);
     const stage = order.stageNumbered(asked.number);
@@ -58,9 +62,16 @@ export class StartStageUseCase {
       phase: title,
       number,
       tasks: stage.operations.filter(({ done }) => !done).map(({ text }) => text),
-      moduleChecks: order.moduleChecksOf(stage, preparation.modulePackages),
+      moduleChecks: order.moduleChecksOf(stage, preparation.modules),
       mayStart: route.mayStart.filter((other) => other !== number),
       marked: await this.setup.markBuilding(name, number),
     };
+  }
+
+  /** Of the phases one waits for, the ones no commit certifies now. */
+  private async uncertified(name: string, waitsFor: number[]): Promise<PhaseCertification[]> {
+    if (!waitsFor.length) return [];
+
+    return (await this.setup.certificationOf(name)).filter(({ number, certified }) => waitsFor.includes(number) && !certified);
   }
 }

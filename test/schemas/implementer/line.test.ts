@@ -3,6 +3,9 @@ import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { project, rules } from "../../../factory/plant.ts";
 import { ProcessAdapter } from "../../../factory/shared/infrastructure/adapters/process.adapter.ts";
+import backend from "../../../schemas/clean-backend/workstreams/backend-framework/workstream.ts";
+import react from "../../../schemas/clean-react/workstreams/react-framework/workstream.ts";
+import modules from "../../../schemas/shared/cores/clean-core/workstreams/modules/workstream.ts";
 import { linkTypeTooling, scratchProject, typeSection, write } from "../support/factory-fixtures.ts";
 
 const { self } = new ProcessAdapter();
@@ -96,6 +99,13 @@ describe("Rule: Whole-product checks belong to no workstream", () => {
       expect(output.get(command)?.includes(`${rule} (whole product)`)).toBe(evaluated === "yes");
     },
   );
+});
+
+describe("the workstreams that prove more than a module", () => {
+  it("are the one whose rules read every module, and each framework with its end-to-end tests", () => {
+    expect(modules).toMatchObject({ acrossModules: true });
+    expect([backend, react]).toMatchObject([{ tests: ["e2e"] }, { tests: ["e2e"] }]);
+  });
 });
 
 describe("Rule: Whole-product checks see the same product the zones see", () => {

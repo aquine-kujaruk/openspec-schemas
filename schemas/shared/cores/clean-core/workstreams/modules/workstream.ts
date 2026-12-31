@@ -2,4 +2,4 @@ import type { WorkstreamDeclaration } from "factory/sdk";
 import { modules } from "./modules.rules.ts";
 
 /** Reduce over app-domain and infrastructure: the rules that cut across modules and the whole core. */
-export default { layers: (o) => [modules(o)] } satisfies WorkstreamDeclaration;
+export default { layers: (o) => [modules(o)], acrossModules: true } satisfies WorkstreamDeclaration;

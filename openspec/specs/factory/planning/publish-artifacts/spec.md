@@ -249,9 +249,9 @@ The sub-issue of each delta spec SHALL be titled with its path, which names its 
 
 ### Requirement: The issue of a phase says when the phase is closed
 
-From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:person -->
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
 
-When publishing writes the issue of a phase, it SHALL give that issue the label `closed` exactly when none of the tasks it writes is pending, SHALL take `building` off an issue it marks `closed`, and SHALL leave every other label of the issue as it holds it.
+When publishing writes the issue of a phase, it SHALL take the label `closed` off an issue whose tasks it writes with one pending, and SHALL leave every other label of the issue as it holds it. It SHALL never put `closed`: the closing commit of the phase marks it.
 
 #### Scenario Outline: publishing phase 1 with its tasks `<tasks>` on an issue marked `<before>` leaves it marked `<after>`
 
@@ -265,7 +265,8 @@ When publishing writes the issue of a phase, it SHALL give that issue the label 
 
   | change     | before   | tasks       | after    |
   | ---------- | -------- | ----------- | -------- |
-  | add-orders | building | all ticked  | closed   |
+  | add-orders | building | all ticked  | building |
   | add-orders | building | one pending | building |
   | add-orders | closed   | one pending | nothing  |
-  | add-orders | nothing  | all ticked  | closed   |
+  | add-orders | closed   | all ticked  | closed   |
+  | add-orders | nothing  | all ticked  | nothing  |

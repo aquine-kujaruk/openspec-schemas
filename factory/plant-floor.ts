@@ -30,14 +30,32 @@ export async function stageStarts(root: string, { marked }: { marked: boolean })
   return new StageStartRepositoryImplementation(new StageStartAdapter(root, (args) => new ProcessAdapter().self(root, args)), new StageMarkAdapter(root, artifacts?.place === "github", artifacts?.place === "github" ? artifacts.repository : undefined));
 }
 
+/** Changes the label of the issue of a phase to `closed`; none in a project that keeps its changes in the folder. */
+export async function markClosed(root: string, name: string, phase: number): Promise<"written" | "unreachable" | "none"> {
+  const artifacts = (await products.readProjectConfig(root))?.artifacts;
+  const issues = new StageMarkAdapter(root, artifacts?.place === "github", artifacts?.place === "github" ? artifacts.repository : undefined);
+  const labels = issues.labelsOf(name);
+  if (labels === undefined) return "none";
+
+  const held = labels === "unreachable" ? undefined : labels[phase];
+  if (!held) return "unreachable";
+  if (held.includes("closed") && !held.includes("building")) return "written";
+
+  return issues.setLabels(name, phase, [...held.filter((label) => label !== "building" && label !== "closed"), "closed"]) ? "written" : "unreachable";
+}
+
 /** The route of a change as its checkout alone tells it: the gate reads it at every stop, so it asks GitHub nothing. */
 export async function routeOf(root: string, name: string) {
   const project = new OpenSpecAdapter(root);
   const change = project.readChange(root, name);
   const topology = change?.schema ? await topologyOf(root, change.schema, change.products) : {};
 
-  const route = new RouteWorkOrderUseCase(new WorkOrderRepositoryImplementation(project), await stageStarts(root, { marked: false }));
-  const answerRoute = route.execute.bind(route);
+  const router = new RouteWorkOrderUseCase(new WorkOrderRepositoryImplementation(project), await stageStarts(root, { marked: false }));
+  const answerRoute = router.execute.bind(router);
 
-  return answerRoute(name, topology);
+  const route = await answerRoute(name, topology);
+
+  // In a change of one product no phase names it.
+  return route && change?.products.length === 1
+    ? { ...route, phases: route.phases.map((phase) => ({ ...phase, product: change.products[0]! })) } : route;
 }

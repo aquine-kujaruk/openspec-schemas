@@ -1,16 +1,15 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
-import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "vitest";
 import { parse } from "yaml";
-import { addTwoModules, copyToAnotherFolder, installWorkspaceTool, INVOICE_ENTITY, modulePackageProject, runModuleCheck, takeKeptChecks } from "../../../shared/test/integration/module-packages.fixture.ts";
+import { modulePackageProject } from "../../../shared/test/integration/module-packages.fixture.ts";
 
 export function createSteps() {
   let project: ReturnType<typeof modulePackageProject>;
-  let anotherFolder: string;
   let result: { status: number; output: string };
-  let repeated: ReturnType<typeof runModuleCheck>;
+  let keptCheck = "";
 
   const pathOf = (module: string, file: string) => join(project.root, project.modulePath, module, file);
 
@@ -35,6 +34,19 @@ export function createSteps() {
         project.write("openspec/changes/new-items/specs/" + spec, "# List items\n");
       }
     },
+    moduleHoldsKeptCheck(held: string): void {
+      expect(["as an earlier release generated it", "edited by hand"]).toContain(held);
+      project.add("billing");
+
+      keptCheck = [
+        'import { defineConfig } from "vite-plus";', "", "export default defineConfig({ run: { tasks: { check: {",
+        '  command: "cd ../../../.. && factory line check --module billing --product api",',
+        '  cache: { input: [{ auto: true }, { pattern: "!openspec", base: "workspace" }], output: [] },', "} } } });", "",
+        ...(held === "edited by hand" ? ["export const own = 1;", ""] : []),
+      ].join("\n");
+
+      project.write(project.modulePath + "/billing/vite.config.ts", keptCheck);
+    },
     moduleImportsFrom(module: string, imports: string) {
       project.add(module);
       if (imports === "nothing") return;
@@ -47,27 +59,6 @@ export function createSteps() {
       if (state === "edited by hand") project.write(project.modulePath + "/billing/package.json", "{}");
       if (state === "missing") rmSync(pathOf("billing", "package.json"));
     },
-    productWithTwoModules(): void {
-      project = modulePackageProject();
-      addTwoModules(project);
-
-      project.write(project.modulePath + "/billing/test/unit/" + INVOICE_ENTITY.replace(/\.ts$/, ".test.ts"), [
-        'import { expect, it } from "vitest";',
-        'import { InvoiceEntity } from "../../../../domain/entities/invoice.entity.ts";',
-        'it("keeps the amount", () => expect(new InvoiceEntity({ amount: 1 })).toEqual({ amount: 1 }));',
-      ].join("\n"));
-
-      installWorkspaceTool(project.root);
-      expect(project.cli("line", "prepare").status).toBe(0);
-    },
-    moduleCheckPassed(): void {
-      anotherFolder = copyToAnotherFolder(project.root);
-      // What the rules of the whole product leave behind when they run before.
-      project.write(".fallow/cache.bin", "");
-      const first = runModuleCheck(project.root, "billing");
-      expect(first.status, first.output).toBe(0);
-      expect(first.steps.map(({ outcome }) => outcome)).toEqual(["repeated", "repeated", "repeated", "repeated"]);
-    },
 
     // Action
     linePrepared() {
@@ -77,30 +68,11 @@ export function createSteps() {
     modulePackagesChecked() {
       result = project.cli("line", "prepare", "--check");
     },
-    moduleCheckedAfter(change: string): void {
-      const changes: Record<string, () => void> = {
-        nothing: () => undefined,
-        "a run of the check of orders": () => expect(runModuleCheck(project.root, "orders").status).toBe(0),
-        "an edit of a source of orders": () => appendFileSync(pathOf("orders", INVOICE_ENTITY), "\n// edited\n"),
-        "an edit of a source of billing": () => appendFileSync(pathOf("billing", INVOICE_ENTITY), "\n// edited\n"),
-        "the opening of a change": () => project.write("openspec/changes/new-items/specs/api/orders/list-items/spec.md", "# List items\n"),
-        "a start in another folder": () => {
-          takeKeptChecks(project.root, anotherFolder);
-          project = { ...project, root: anotherFolder };
-        },
-      };
-
-      expect(Object.hasOwn(changes, change)).toBe(true);
-      changes[change]!();
-      repeated = runModuleCheck(project.root, "billing");
-      expect(repeated.status, repeated.output).toBe(0);
-    },
 
     // Outcome
     moduleHasFiles(module: string, files: string) {
-      const enabled = files === "package.json and vite.config.ts";
-      expect(existsSync(pathOf(module, "package.json"))).toBe(enabled);
-      expect(existsSync(pathOf(module, "vite.config.ts"))).toBe(enabled);
+      expect(existsSync(pathOf(module, "package.json"))).toBe(files === "package.json");
+      expect(existsSync(pathOf(module, "vite.config.ts"))).toBe(false);
     },
     workspaceLists(member: string) {
       const workspace = join(project.root, "pnpm-workspace.yaml");
@@ -113,6 +85,11 @@ export function createSteps() {
 
       expect(parse(readFileSync(workspace, "utf8")).packages).toContain(member);
     },
+    keptCheckFileIs(left: string): void {
+      const file = pathOf("billing", "vite.config.ts");
+      expect(existsSync(file) ? readFileSync(file, "utf8") : "removed").toBe(left === "removed" ? left : keptCheck);
+      expect(result.output.includes(`removed ${project.modulePath}/billing/vite.config.ts`)).toBe(left === "removed");
+    },
     packageDeclares(module: string, dependencies: string) {
       const manifest = JSON.parse(readFileSync(pathOf(module, "package.json"), "utf8"));
       expect(manifest.dependencies ?? {}).toEqual(dependencies === "no dependency" ? {} : { [dependencies]: "workspace:*" });
@@ -121,12 +98,6 @@ export function createSteps() {
       const passed = outcome === "passes";
       expect(result.status, result.output).toBe(passed ? 0 : 1);
       if (!passed) expect(result.output).toContain(outcome.replace("fails naming ", "stale "));
-    },
-    moduleRulesAre(rules: string): void {
-      expect(repeated.steps.find(({ step }) => step === "line check")?.outcome, repeated.output).toBe(rules);
-    },
-    moduleTestsAre(tests: string): void {
-      expect(repeated.steps.find(({ step }) => step === "gauge run unit")?.outcome, repeated.output).toBe(tests);
     },
   };
 }

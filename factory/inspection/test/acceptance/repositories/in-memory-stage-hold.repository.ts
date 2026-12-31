@@ -1,14 +1,13 @@
-import type { WorkCenterParams } from "../../../../shared/domain/schemas/work-center.schema.ts";
 import type { StageHoldRepositoryInterface } from "../../../application/repository-interfaces/stage-hold.repository-interface.ts";
-import type { ResourceRunParams } from "../../../domain/schemas/inspect-work-order.schema.ts";
-import type { BuildingStageParams, StageRecordParams, StageWorkstream } from "../../../domain/schemas/stage-hold.schema.ts";
+import type { StageCertificationParams } from "../../../domain/schemas/certificate.schema.ts";
+import type { BuildingStageParams, StageRecordParams } from "../../../domain/schemas/stage-hold.schema.ts";
+import { certifyOver } from "../certified-product.fixture.ts";
+import { InMemoryCertificateRepository } from "./in-memory-certificate.repository.ts";
 
 type Seed = {
   stages: BuildingStageParams[];
-  workstreams: StageWorkstream[];
   harnessFindings: string[];
   records: Map<string, StageRecordParams>;
-  failedLines: Set<string>;
   verified?: boolean;
   artifactsIn?: string;
   unpublished?: string[];
@@ -18,9 +17,9 @@ const fresh = (): StageRecordParams => ({ failures: 0, waitingFor: "the agent", 
 
 export class InMemoryStageHoldRepository implements StageHoldRepositoryInterface {
   private data: Seed = {
-    stages: [], workstreams: [], harnessFindings: [], records: new Map(), failedLines: new Set(),
+    stages: [], harnessFindings: [], records: new Map(),
   };
-  readonly runs: Array<{ line?: string; target: string }> = [];
+  readonly certificates = new InMemoryCertificateRepository();
 
   seed(data: Seed): void {
     this.data = data;
@@ -42,10 +41,6 @@ export class InMemoryStageHoldRepository implements StageHoldRepositoryInterface
     return this.data.artifactsIn === "GitHub" ? this.data.unpublished ?? [] : [];
   }
 
-  async listWorkstreams(): Promise<StageWorkstream[]> {
-    return this.data.workstreams;
-  }
-
   async readRecord(name: string): Promise<StageRecordParams> {
     return this.data.records.get(name) ?? fresh();
   }
@@ -58,21 +53,8 @@ export class InMemoryStageHoldRepository implements StageHoldRepositoryInterface
     this.data.records.delete(name);
   }
 
-  /** A work center of a named product runs in that product and any other in the stage's. */
-  private measure(stage: BuildingStageParams, center: WorkCenterParams, target: string): ResourceRunParams {
-    const line = center.line ?? stage.line;
-    this.runs.push({ line, target });
-
-    return this.data.failedLines.has(line ?? "")
-      ? { status: 1, output: "a rule is broken" }
-      : { status: 0, output: "" };
-  }
-
-  async runCheck(stage: BuildingStageParams, center: WorkCenterParams): Promise<ResourceRunParams> {
-    return this.measure(stage, center, center.workstream);
-  }
-
-  async runTests(stage: BuildingStageParams, kind: "unit" | "integration" | "acceptance", center: WorkCenterParams): Promise<ResourceRunParams> {
-    return this.measure(stage, center, kind);
+  /** The certification of its phase, over the zones and the history of `certificates`. */
+  async certifyStage(name: string, phase: number): Promise<StageCertificationParams> {
+    return certifyOver(this.certificates, name, phase);
   }
 }

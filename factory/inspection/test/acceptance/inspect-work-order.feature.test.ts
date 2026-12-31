@@ -1259,125 +1259,127 @@ describe('Feature: factory/inspection/inspect-work-order Specification', () => {
     })
   })
 
-  describe('Rule: Verify repeats only the module checks whose files changed', () => {
+  describe('Rule: Verify runs nothing a commit that still holds covers', () => {
     // Line 338
-    test('with module packages `on` and the workspace tool `installed`, the tests are proved by `the check of each module`', async () => {
+    test('verifying a built change whose zones are `all current` runs `nothing` and reports it `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
-      // Given a built change of a product with module packages `on`
-      await steps.builtChangeWithModulePackages('on')
-      // And the workspace tool is `installed`
-      await steps.workspaceToolIs('installed')
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And its zones are `all current`
+      await steps.changeZonesAre('all current')
       // When the change is verified
       await steps.verifyChange()
-      // Then its unit and integration tests are proved by `the check of each module`
-      await steps.testsProvedBy('the check of each module')
+      // Then verify runs `nothing`
+      await steps.verifyRuns('nothing')
       // And the change is reported `verified`
-      await steps.changeReportedAs('verified')
-    })
-
-    // Line 338
-    test('with module packages `on` and the workspace tool `missing`, the tests are proved by `a run of every test`', async () => {
-      const steps = createSteps()
-
-      // Given a built change of a product with module packages `on`
-      await steps.builtChangeWithModulePackages('on')
-      // And the workspace tool is `missing`
-      await steps.workspaceToolIs('missing')
-      // When the change is verified
-      await steps.verifyChange()
-      // Then its unit and integration tests are proved by `a run of every test`
-      await steps.testsProvedBy('a run of every test')
-      // And the change is reported `verified`
-      await steps.changeReportedAs('verified')
-    })
-
-    // Line 338
-    test('with module packages `off` and the workspace tool `installed`, the tests are proved by `a run of every test`', async () => {
-      const steps = createSteps()
-
-      // Given a built change of a product with module packages `off`
-      await steps.builtChangeWithModulePackages('off')
-      // And the workspace tool is `installed`
-      await steps.workspaceToolIs('installed')
-      // When the change is verified
-      await steps.verifyChange()
-      // Then its unit and integration tests are proved by `a run of every test`
-      await steps.testsProvedBy('a run of every test')
-      // And the change is reported `verified`
-      await steps.changeReportedAs('verified')
-    })
-
-    // Line 351
-    test('a module check that `passes` makes the change `verified`, feedback on `nothing`', async () => {
-      const steps = createSteps()
-
-      // Given a built change of a product with module packages `on`
-      await steps.builtChangeWithModulePackages('on')
-      // And the workspace tool is `installed`
-      await steps.workspaceToolIs('installed')
-      // And the check of the module billing `passes`
-      await steps.moduleCheckEnds('passes')
-      // When the change is verified
-      await steps.verifyChange()
-      // Then the change is reported `verified`
       await steps.changeReportedAs('verified')
       // And feedback is raised on `nothing`
       await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 351
-    test('a module check that `fails naming src/billing/domain/entities/invoice.entity.ts` makes the change `not verified`, feedback on `app-domain`', async () => {
+    // Line 338
+    test('verifying a built change whose zones are `stale for infrastructure of billing, whose tests pass` runs `the rules of infrastructure and the integration tests of billing` and reports it `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
-      // Given a built change of a product with module packages `on`
-      await steps.builtChangeWithModulePackages('on')
-      // And the workspace tool is `installed`
-      await steps.workspaceToolIs('installed')
-      // And the check of the module billing `fails naming src/billing/domain/entities/invoice.entity.ts`
-      await steps.moduleCheckEnds('fails naming src/billing/domain/entities/invoice.entity.ts')
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And its zones are `stale for infrastructure of billing, whose tests pass`
+      await steps.changeZonesAre('stale for infrastructure of billing, whose tests pass')
       // When the change is verified
       await steps.verifyChange()
-      // Then the change is reported `not verified`
-      await steps.changeReportedAs('not verified')
-      // And feedback is raised on `app-domain`
-      await steps.feedbackRaisedOn('app-domain')
+      // Then verify runs `the rules of infrastructure and the integration tests of billing`
+      await steps.verifyRuns('the rules of infrastructure and the integration tests of billing')
+      // And the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And feedback is raised on `nothing`
+      await steps.feedbackRaisedOn('nothing')
     })
 
-    // Line 351
-    test('a module check that `fails naming src/billing/infrastructure/adapters/invoice.adapter.ts` makes the change `not verified`, feedback on `infrastructure`', async () => {
+    // Line 338
+    test('verifying a built change whose zones are `stale for infrastructure of billing, where an integration test fails` runs `the rules of infrastructure and the integration tests of billing` and reports it `not verified`, feedback on `infrastructure`', async () => {
       const steps = createSteps()
 
-      // Given a built change of a product with module packages `on`
-      await steps.builtChangeWithModulePackages('on')
-      // And the workspace tool is `installed`
-      await steps.workspaceToolIs('installed')
-      // And the check of the module billing `fails naming src/billing/infrastructure/adapters/invoice.adapter.ts`
-      await steps.moduleCheckEnds('fails naming src/billing/infrastructure/adapters/invoice.adapter.ts')
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And its zones are `stale for infrastructure of billing, where an integration test fails`
+      await steps.changeZonesAre('stale for infrastructure of billing, where an integration test fails')
       // When the change is verified
       await steps.verifyChange()
-      // Then the change is reported `not verified`
+      // Then verify runs `the rules of infrastructure and the integration tests of billing`
+      await steps.verifyRuns('the rules of infrastructure and the integration tests of billing')
+      // And the change is reported `not verified`
       await steps.changeReportedAs('not verified')
       // And feedback is raised on `infrastructure`
       await steps.feedbackRaisedOn('infrastructure')
     })
 
-    // Line 351
-    test('a module check that `fails naming no file` makes the change `not verified`, feedback on `the change`', async () => {
+    // Line 338
+    test('verifying a built change whose zones are `attested by no commit for the whole-product checks, which pass` runs `the whole-product checks` and reports it `verified`, feedback on `nothing`', async () => {
       const steps = createSteps()
 
-      // Given a built change of a product with module packages `on`
-      await steps.builtChangeWithModulePackages('on')
-      // And the workspace tool is `installed`
-      await steps.workspaceToolIs('installed')
-      // And the check of the module billing `fails naming no file`
-      await steps.moduleCheckEnds('fails naming no file')
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And its zones are `attested by no commit for the whole-product checks, which pass`
+      await steps.changeZonesAre('attested by no commit for the whole-product checks, which pass')
       // When the change is verified
       await steps.verifyChange()
-      // Then the change is reported `not verified`
-      await steps.changeReportedAs('not verified')
-      // And feedback is raised on `the change`
-      await steps.feedbackRaisedOn('the change')
+      // Then verify runs `the whole-product checks`
+      await steps.verifyRuns('the whole-product checks')
+      // And the change is reported `verified`
+      await steps.changeReportedAs('verified')
+      // And feedback is raised on `nothing`
+      await steps.feedbackRaisedOn('nothing')
+    })
+  })
+
+  describe('Rule: A scenario is proved by the commit that ran its test', () => {
+    // Line 359
+    test('a scenario whose test is `listed as passed` by a commit whose zone is `current` is `passed`, and its acceptance test runs `0` time(s)', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And the test of one of its scenarios is `listed as passed` by a commit whose zone is `current`
+      await steps.scenarioTestListed('listed as passed', 'current')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then that scenario is `passed`
+      await steps.scenarioProofIs('passed')
+      // And its acceptance test runs `0` time(s)
+      await steps.acceptanceTestRuns('0')
+    })
+
+    // Line 359
+    test('a scenario whose test is `not listed` by a commit whose zone is `current` is `missing`, and its acceptance test runs `0` time(s)', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And the test of one of its scenarios is `not listed` by a commit whose zone is `current`
+      await steps.scenarioTestListed('not listed', 'current')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then that scenario is `missing`
+      await steps.scenarioProofIs('missing')
+      // And its acceptance test runs `0` time(s)
+      await steps.acceptanceTestRuns('0')
+    })
+
+    // Line 359
+    test('a scenario whose test is `listed as passed` by a commit whose zone is `stale` is `passed`, and its acceptance test runs `1` time(s)', async () => {
+      const steps = createSteps()
+
+      // Given a built change of a `clean-backend` product with the modules billing and orders, one phase per workstream
+      await steps.builtChangeOfTwoModules()
+      // And the test of one of its scenarios is `listed as passed` by a commit whose zone is `stale`
+      await steps.scenarioTestListed('listed as passed', 'stale')
+      // When the change is verified
+      await steps.verifyChange()
+      // Then that scenario is `passed`
+      await steps.scenarioProofIs('passed')
+      // And its acceptance test runs `1` time(s)
+      await steps.acceptanceTestRuns('1')
     })
   })
 })

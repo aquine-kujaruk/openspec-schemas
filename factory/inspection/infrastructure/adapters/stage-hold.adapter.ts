@@ -7,12 +7,23 @@ import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspe
 import { FactoryStateAdapter } from "../../../shared/infrastructure/adapters/factory-state.adapter.ts";
 import { dirname, join } from "node:path";
 import { parse } from "yaml";
-import { capture, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
-import { GateRecordResponseSchema, type BuildingRecord, type GateRecordResponse, type OpenChangeResponse, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
+import { capture, jsonOf, ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
+import { GateRecordResponseSchema, StageCertificationResponseSchema, type GateRecordResponse, type OpenChangeResponse, type StageCertificationResponse, type StageHoldAdapterInterface } from "../adapter-interfaces/stage-hold.adapter-interface.ts";
 
 const { self } = new ProcessAdapter();
 
 const { existsSync, readFileSync, rmSync } = new FileSystemAdapter();
+
+/** What `stage certify --json` answered: it exits with 1 when something is not certified, which is an answer too. */
+export const certificationOf = ({ status, output }: { status: number; output: string }): StageCertificationResponse => {
+  if (status !== 0 && status !== 1) throw new QualityException(`the certification could not be read: ${output}`, { cause: output });
+
+  try {
+    return StageCertificationResponseSchema.parse(jsonOf(output.slice(output.lastIndexOf("\n{") + 1)));
+  } catch (cause) {
+    throw new QualityException(`the certification could not be read: ${output}`, { cause });
+  }
+};
 
 export type StageHoldResources = {
   hasCurrentVerification?(name: string): Promise<boolean>;
@@ -149,9 +160,7 @@ export class StageHoldAdapter implements StageHoldAdapterInterface {
     rmSync(this.path(name), { force: true });
   }
 
-  async run(stage: BuildingRecord, args: string[], line = stage.line) {
-    const selection = line ? ["--product", line] : [];
-
-    return self(this.root, [...args, ...selection]);
+  async certify(name: string, phase: number): Promise<StageCertificationResponse> {
+    return certificationOf(self(this.root, ["stage", "certify", name, String(phase), "--json"]));
   }
 }

@@ -797,74 +797,8 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
     })
   })
 
-  describe('Rule: Setup reports the workspace tool a product with module packages lacks', () => {
-    // Line 265
-    test('a product with module packages `on` whose project declares `nothing` is reported `missing`', async () => {
-      const steps = createSteps()
-
-      // Given a product whose module packages setting is `on`
-      await steps.productModulePackagesSetting('on')
-      // And the project declares `nothing`
-      await steps.projectDeclaresPackages('nothing')
-      // When setup runs without repair
-      await steps.runSetupWithoutRepair()
-      // Then it reports `the workspace tool` as `missing`
-      await steps.reportsRequirementAs('the workspace tool', 'missing')
-      // And it exits with status `1`
-      await steps.setupExitStatus('1')
-    })
-
-    // Line 265
-    test('a product with module packages `on` whose project declares `vite-plus@1.8.0` is reported `not reported`', async () => {
-      const steps = createSteps()
-
-      // Given a product whose module packages setting is `on`
-      await steps.productModulePackagesSetting('on')
-      // And the project declares `vite-plus@1.8.0`
-      await steps.projectDeclaresPackages('vite-plus@1.8.0')
-      // When setup runs without repair
-      await steps.runSetupWithoutRepair()
-      // Then it reports `the workspace tool` as `not reported`
-      await steps.reportsRequirementAs('the workspace tool', 'not reported')
-      // And it exits with status `0`
-      await steps.setupExitStatus('0')
-    })
-
-    // Line 265
-    test('a product with module packages `on` whose project declares `vite-plus@1.7.0` is reported `missing`', async () => {
-      const steps = createSteps()
-
-      // Given a product whose module packages setting is `on`
-      await steps.productModulePackagesSetting('on')
-      // And the project declares `vite-plus@1.7.0`
-      await steps.projectDeclaresPackages('vite-plus@1.7.0')
-      // When setup runs without repair
-      await steps.runSetupWithoutRepair()
-      // Then it reports `the workspace tool` as `missing`
-      await steps.reportsRequirementAs('the workspace tool', 'missing')
-      // And it exits with status `1`
-      await steps.setupExitStatus('1')
-    })
-
-    // Line 265
-    test('a product with module packages `off` whose project declares `nothing` is reported `not reported`', async () => {
-      const steps = createSteps()
-
-      // Given a product whose module packages setting is `off`
-      await steps.productModulePackagesSetting('off')
-      // And the project declares `nothing`
-      await steps.projectDeclaresPackages('nothing')
-      // When setup runs without repair
-      await steps.runSetupWithoutRepair()
-      // Then it reports `the workspace tool` as `not reported`
-      await steps.reportsRequirementAs('the workspace tool', 'not reported')
-      // And it exits with status `0`
-      await steps.setupExitStatus('0')
-    })
-  })
-
   describe('Rule: Setup keeps tool scratch output out of the history through the project\'s ignore file', () => {
-    // Line 285
+    // Line 265
     test('an ignore file with `0` own line(s) and a `absent` section holds `1` current section(s)', async () => {
       const steps = createSteps()
 
@@ -880,7 +814,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.ignoreFileOwnLines('0')
     })
 
-    // Line 285
+    // Line 265
     test('an ignore file with `4` own line(s) and a `absent` section holds `1` current section(s)', async () => {
       const steps = createSteps()
 
@@ -896,7 +830,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.ignoreFileOwnLines('4')
     })
 
-    // Line 285
+    // Line 265
     test('an ignore file with `4` own line(s) and a `current` section holds `1` current section(s)', async () => {
       const steps = createSteps()
 
@@ -912,7 +846,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.ignoreFileOwnLines('4')
     })
 
-    // Line 285
+    // Line 265
     test('an ignore file with `4` own line(s) and a `outdated` section holds `1` current section(s)', async () => {
       const steps = createSteps()
 
@@ -928,7 +862,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.ignoreFileOwnLines('4')
     })
 
-    // Line 299
+    // Line 279
     test('`the scratch ignore block` in a `absent` state is reported as `missing`', async () => {
       const steps = createSteps()
 
@@ -942,7 +876,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.reportsRequirementAs('the scratch ignore block', 'missing')
     })
 
-    // Line 299
+    // Line 279
     test('`the scratch ignore block` in a `outdated` state is reported as `drift`', async () => {
       const steps = createSteps()
 
@@ -958,7 +892,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: The working copy of a change in GitHub stays out of the history', () => {
-    // Line 316
+    // Line 296
     test('with artifacts in `GitHub`, `openspec/changes/add-orders/plan.md` is `ignored`', async () => {
       const steps = createSteps()
 
@@ -970,7 +904,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.fileIsTracked('openspec/changes/add-orders/plan.md', 'ignored')
     })
 
-    // Line 316
+    // Line 296
     test('with artifacts in `GitHub`, `openspec/changes/add-orders/specs/orders/list/spec.md` is `ignored`', async () => {
       const steps = createSteps()
 
@@ -982,7 +916,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.fileIsTracked('openspec/changes/add-orders/specs/orders/list/spec.md', 'ignored')
     })
 
-    // Line 316
+    // Line 296
     test('with artifacts in `GitHub`, `openspec/changes/add-orders/spikes/orders.html` is `in the history`', async () => {
       const steps = createSteps()
 
@@ -994,7 +928,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.fileIsTracked('openspec/changes/add-orders/spikes/orders.html', 'in the history')
     })
 
-    // Line 316
+    // Line 296
     test('with artifacts in `GitHub`, `openspec/changes/archive/2026-12-01-add-orders/plan.md` is `in the history`', async () => {
       const steps = createSteps()
 
@@ -1006,7 +940,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.fileIsTracked('openspec/changes/archive/2026-12-01-add-orders/plan.md', 'in the history')
     })
 
-    // Line 316
+    // Line 296
     test('with artifacts in `the local folder`, `openspec/changes/add-orders/plan.md` is `in the history`', async () => {
       const steps = createSteps()
 
@@ -1020,7 +954,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Setup reports a checkout that cannot reach the decision model', () => {
-    // Line 335
+    // Line 315
     test('a project that configures `OPEN_CODE_API_KEY` and holds `OPEN_CODE_API_KEY in .env` has the key of the decision model reported `not reported`, saying `nothing`', async () => {
       const steps = createSteps()
 
@@ -1038,7 +972,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 335
+    // Line 315
     test('a project that configures `OPEN_CODE_API_KEY` and holds `OPEN_CODE_API_KEY in the environment` has the key of the decision model reported `not reported`, saying `nothing`', async () => {
       const steps = createSteps()
 
@@ -1056,7 +990,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 335
+    // Line 315
     test('a project that configures `OPEN_CODE_API_KEY` and holds `no key` has the key of the decision model reported `missing`, saying `where the key is set`', async () => {
       const steps = createSteps()
 
@@ -1074,7 +1008,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 335
+    // Line 315
     test('a project that configures `OPEN_CODE_API_KEY` and holds `OPENAI_API_KEY in .env` has the key of the decision model reported `missing`, saying `the model moved, and the guide`', async () => {
       const steps = createSteps()
 
@@ -1092,7 +1026,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 335
+    // Line 315
     test('a project that configures `OPENAI_API_KEY` and holds `OPENAI_API_KEY in .env` has the key of the decision model reported `missing`, saying `the line of the configuration`', async () => {
       const steps = createSteps()
 
@@ -1112,7 +1046,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Setup brings the environment file of the original checkout into a worktree', () => {
-    // Line 357
+    // Line 337
     test('in `a worktree` whose own .env is `absent` and whose original checkout has `a .env`, the file is reported `missing` and repair leaves `a copy of the original\'s .env`', async () => {
       const steps = createSteps()
 
@@ -1130,7 +1064,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.repairLeaves('a copy of the original\'s .env')
     })
 
-    // Line 357
+    // Line 337
     test('in `a worktree` whose own .env is `a file of its own` and whose original checkout has `a .env`, the file is reported `not reported` and repair leaves `its own file as it was`', async () => {
       const steps = createSteps()
 
@@ -1148,7 +1082,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.repairLeaves('its own file as it was')
     })
 
-    // Line 357
+    // Line 337
     test('in `a worktree` whose own .env is `absent` and whose original checkout has `no .env`, the file is reported `not reported` and repair leaves `no .env`', async () => {
       const steps = createSteps()
 
@@ -1166,7 +1100,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.repairLeaves('no .env')
     })
 
-    // Line 357
+    // Line 337
     test('in `the original checkout` whose own .env is `absent` and whose original checkout has `no .env`, the file is reported `not reported` and repair leaves `no .env`', async () => {
       const steps = createSteps()
 
@@ -1186,7 +1120,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Setup reports what is left of an agent the package no longer installs for', () => {
-    // Line 378
+    // Line 358
     test('a project that still holds `the target codex in apm.yml` has `a retired agent` reported `drift`', async () => {
       const steps = createSteps()
 
@@ -1202,7 +1136,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 378
+    // Line 358
     test('a project that still holds `the flow instruction\'s section in AGENTS.md` has `a retired agent` reported `drift`', async () => {
       const steps = createSteps()
 
@@ -1218,7 +1152,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 378
+    // Line 358
     test('a project that still holds `deployed skills under .agents/skills` has `a retired agent` reported `drift`', async () => {
       const steps = createSteps()
 
@@ -1234,7 +1168,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 378
+    // Line 358
     test('a project that still holds `guards under .codex that call the command` has `a retired agent` reported `drift`', async () => {
       const steps = createSteps()
 
@@ -1250,7 +1184,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 378
+    // Line 358
     test('a project that still holds `a .codex/hooks.json that holds no guard` has `a retired agent` reported `drift`', async () => {
       const steps = createSteps()
 
@@ -1266,7 +1200,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 378
+    // Line 358
     test('a project that still holds `a file of its own under .codex` has `a retired agent` reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -1282,7 +1216,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 378
+    // Line 358
     test('a project that still holds `a skill of its own under .agents/skills` has `a retired agent` reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -1298,7 +1232,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 378
+    // Line 358
     test('a project that still holds `nothing of that agent` has `a retired agent` reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -1316,7 +1250,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Setup with repair removes only what the package wrote for a retired agent', () => {
-    // Line 402
+    // Line 382
     test('`the target codex in apm.yml` is `repaired` after setup with repair', async () => {
       const steps = createSteps()
 
@@ -1332,7 +1266,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 402
+    // Line 382
     test('`the flow instruction\'s section in AGENTS.md` is `repaired` after setup with repair', async () => {
       const steps = createSteps()
 
@@ -1348,7 +1282,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 402
+    // Line 382
     test('`a .codex/hooks.json that holds no guard` is `repaired` after setup with repair', async () => {
       const steps = createSteps()
 
@@ -1364,7 +1298,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
     })
 
-    // Line 402
+    // Line 382
     test('`deployed skills under .agents/skills` is `drift` after setup with repair', async () => {
       const steps = createSteps()
 
@@ -1380,7 +1314,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 402
+    // Line 382
     test('`guards under .codex that call the command` is `drift` after setup with repair', async () => {
       const steps = createSteps()
 
@@ -1396,7 +1330,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('1')
     })
 
-    // Line 417
+    // Line 397
     test('an instruction file with `3` own line(s) is `present` after the repair', async () => {
       const steps = createSteps()
 
@@ -1414,7 +1348,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.instructionFileOwnLines('3')
     })
 
-    // Line 417
+    // Line 397
     test('an instruction file with `0` own line(s) is `absent` after the repair', async () => {
       const steps = createSteps()
 
@@ -1432,7 +1366,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.instructionFileOwnLines('0')
     })
 
-    // Line 430
+    // Line 410
     test('`.codex/config.toml` of the project is `present` after the repair', async () => {
       const steps = createSteps()
 
@@ -1448,7 +1382,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.projectFileIs('.codex/config.toml', 'present')
     })
 
-    // Line 430
+    // Line 410
     test('`.agents/skills/deploy/SKILL.md` of the project is `present` after the repair', async () => {
       const steps = createSteps()
 
@@ -1466,7 +1400,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
   })
 
   describe('Rule: Setup reports an end-to-end configuration that runs its steps on another agent', () => {
-    // Line 448
+    // Line 428
     test('a web product whose end-to-end steps run on `codex` is reported `missing`', async () => {
       const steps = createSteps()
 
@@ -1484,7 +1418,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.projectFilesChanged('0')
     })
 
-    // Line 448
+    // Line 428
     test('a web product whose end-to-end steps run on `claudeCode` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -1502,7 +1436,7 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.projectFilesChanged('0')
     })
 
-    // Line 448
+    // Line 428
     test('a web product whose end-to-end steps run on `no executor` is reported `not reported`', async () => {
       const steps = createSteps()
 
@@ -1518,6 +1452,92 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.setupExitStatus('0')
       // And `0` file(s) of the project changed
       await steps.projectFilesChanged('0')
+    })
+  })
+
+  describe('Rule: Setup reports what an earlier release left of the kept check of a module, and a clone that lacks history', () => {
+    // Line 448
+    test('a project that holds `the vite.config.ts an earlier release generated` has `module packages` reported `drift`, and repair leaves it `removed`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one product with module packages whose module billing holds `the vite.config.ts an earlier release generated`
+      await steps.projectHoldsLeftover('the vite.config.ts an earlier release generated')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `module packages` as `drift`
+      await steps.reportsRequirementAs('module packages', 'drift')
+      // And repair leaves it `removed`
+      await steps.repairLeaves('removed')
+    })
+
+    // Line 448
+    test('a project that holds `a vite.config.ts edited by hand` has `module packages` reported `drift`, and repair leaves it `left and named`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one product with module packages whose module billing holds `a vite.config.ts edited by hand`
+      await steps.projectHoldsLeftover('a vite.config.ts edited by hand')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `module packages` as `drift`
+      await steps.reportsRequirementAs('module packages', 'drift')
+      // And repair leaves it `left and named`
+      await steps.repairLeaves('left and named')
+    })
+
+    // Line 448
+    test('a project that holds `a clone made with only its last commit` has `history` reported `drift`, and repair leaves it `fetched whole`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one product with module packages whose module billing holds `a clone made with only its last commit`
+      await steps.projectHoldsLeftover('a clone made with only its last commit')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `history` as `drift`
+      await steps.reportsRequirementAs('history', 'drift')
+      // And repair leaves it `fetched whole`
+      await steps.repairLeaves('fetched whole')
+    })
+
+    // Line 448
+    test('a project that holds `its whole history and no vite.config.ts` has `history` reported `not reported`, and repair leaves it `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one product with module packages whose module billing holds `its whole history and no vite.config.ts`
+      await steps.projectHoldsLeftover('its whole history and no vite.config.ts')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `history` as `not reported`
+      await steps.reportsRequirementAs('history', 'not reported')
+      // And repair leaves it `as it was`
+      await steps.repairLeaves('as it was')
+    })
+
+    // Line 448
+    test('a project that holds `no commit that attests anything and no vite.config.ts` has `module packages` reported `not reported`, and repair leaves it `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one product with module packages whose module billing holds `no commit that attests anything and no vite.config.ts`
+      await steps.projectHoldsLeftover('no commit that attests anything and no vite.config.ts')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `module packages` as `not reported`
+      await steps.reportsRequirementAs('module packages', 'not reported')
+      // And repair leaves it `as it was`
+      await steps.repairLeaves('as it was')
+    })
+
+    // Line 448
+    test('a project that holds `no declaration of vite-plus and no vite.config.ts` has `the workspace tool` reported `not reported`, and repair leaves it `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one product with module packages whose module billing holds `no declaration of vite-plus and no vite.config.ts`
+      await steps.projectHoldsLeftover('no declaration of vite-plus and no vite.config.ts')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the workspace tool` as `not reported`
+      await steps.reportsRequirementAs('the workspace tool', 'not reported')
+      // And repair leaves it `as it was`
+      await steps.repairLeaves('as it was')
     })
   })
 })

@@ -1,6 +1,0 @@
-import { defineConfig } from "vite-plus";
-
-export default defineConfig({ run: { tasks: { check: {
-  command: "cd ../.. && node factory/main.ts line check --module floor && vitest run --project factory factory/floor/test",
-  cache: { input: [{ auto: true }, { pattern: "!node_modules/.vite/**", base: "workspace" }, { pattern: "!node_modules/.vite-temp/**", base: "workspace" }, { pattern: "!node_modules/.vitest-cache/**", base: "workspace" }, { pattern: "!node_modules/.cache/**", base: "workspace" }, { pattern: "!**/.factory-*", base: "workspace" }, { pattern: "!node_modules/.bin/**", base: "workspace" }, { pattern: "!.fallow/**", base: "workspace" }, { pattern: "!**/.fallow-verified", base: "workspace" }, { pattern: "!openspec", base: "workspace" }, { pattern: "!openspec/changes/**", base: "workspace" }, { pattern: "!package.json", base: "workspace" }, { pattern: "!pnpm-lock.yaml", base: "workspace" }, { pattern: "!apm.yml", base: "workspace" }, { pattern: "!apm.lock.yaml", base: "workspace" }, { pattern: "!AGENTS.md", base: "workspace" }, { pattern: "!.claude/**", base: "workspace" }, { pattern: "!openspec/schemas/**", base: "workspace" }, { pattern: "!node_modules/factory/**", base: "workspace" }, { pattern: "!node_modules/.pnpm/factory@*/**", base: "workspace" }, { pattern: "!node_modules/.pnpm/lock.yaml", base: "workspace" }], output: [] },
-} } } });

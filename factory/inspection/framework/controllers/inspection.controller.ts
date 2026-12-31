@@ -4,7 +4,12 @@ import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work
 import { BaseController, type CliRequest } from "../../../shared/framework/router/index.ts";
 import { CheckModuleUseCase } from "../../application/use-cases/check-module.use-case.ts";
 import { AwaitStageUseCase } from "../../application/use-cases/await-stage.use-case.ts";
-import { HoldStageUseCase, type StageInspection } from "../../application/use-cases/hold-stage.use-case.ts";
+import { CertifyLineUseCase } from "../../application/use-cases/certify-line.use-case.ts";
+import { CertifyStageUseCase } from "../../application/use-cases/certify-stage.use-case.ts";
+import { ProveLineUseCase } from "../../application/use-cases/prove-line.use-case.ts";
+import { ReviewCertificatesUseCase } from "../../application/use-cases/review-certificates.use-case.ts";
+import { ReviewLineUseCase } from "../../application/use-cases/review-line.use-case.ts";
+import { HoldStageUseCase } from "../../application/use-cases/hold-stage.use-case.ts";
 import { HoldTurnUseCase } from "../../application/use-cases/hold-turn.use-case.ts";
 import { type InspectionOptions, type InspectionOutcome, InspectWorkOrderUseCase } from "../../application/use-cases/inspect-work-order.use-case.ts";
 import { MakeGaugesUseCase } from "../../application/use-cases/make-gauges.use-case.ts";
@@ -13,7 +18,7 @@ import { RunQualityControlUseCase } from "../../application/use-cases/run-qualit
 import type { RulesLedgerParams } from "../../domain/schemas/rules-ledger.schema.ts";
 import { ReviewRulesUseCase } from "../../application/use-cases/review-rules.use-case.ts";
 import type { ControllerResult } from "../../../shared/framework/router/controller-result.ts";
-import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering, PlantInspection, PlantProject, PlantRecordFeedback, PlantRouteOf } from "../../../plant-types.ts";
+import type { PlantBuildingWorkOrders, PlantDoctor, PlantEngineering, PlantInspection, PlantMarkClosed, PlantProject, PlantRecordFeedback, PlantRefusedCommit, PlantRouteOf } from "../../../plant-types.ts";
 import * as path from "node:path";
 import { HarnessAdapter } from "../../../shared/infrastructure/adapters/harness.adapter.ts";
 import * as paths from "../../../shared/infrastructure/adapters/process.adapter.ts";
@@ -25,7 +30,14 @@ import { GherkinAdapter } from "../../infrastructure/adapters/gherkin.adapter.ts
 import { LintAdapter } from "../../infrastructure/adapters/lint.adapter.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import { RulesRecordSchema } from "../../domain/schemas/rules-ledger.schema.ts";
-import { FinalInspectionAdapter, WORKSPACE_TOOL } from "../../infrastructure/adapters/final-inspection.adapter.ts";
+import type { LineCertificationParams, StageCertificationParams, ZoneReadingParams } from "../../domain/schemas/certificate.schema.ts";
+import type { BuildingStageParams } from "../../domain/schemas/stage-hold.schema.ts";
+import { ClosingCommitValueObject } from "../../domain/value-objects/closing-commit.value-object.ts";
+import { ClosingCommitAdapter } from "../../infrastructure/adapters/closing-commit.adapter.ts";
+import { ProductPlaceAdapter } from "../../infrastructure/adapters/product-place.adapter.ts";
+import { ZoneRunAdapter } from "../../infrastructure/adapters/zone-run.adapter.ts";
+import { CertificateRepositoryImplementation } from "../../infrastructure/repository-implementations/certificate.repository-implementation.ts";
+import { FinalInspectionAdapter } from "../../infrastructure/adapters/final-inspection.adapter.ts";
 import { StageHoldAdapter } from "../../infrastructure/adapters/stage-hold.adapter.ts";
 import { DrawingProjectionAdapter } from "../../infrastructure/adapters/drawing-projection.adapter.ts";
 import { FinalInspectionRepositoryImplementation } from "../../infrastructure/repository-implementations/final-inspection.repository-implementation.ts";
@@ -92,27 +104,195 @@ export class InspectionController extends BaseController {
     return data.passed() ? { data } : { data, failure: { kind: data.exitStatus === 2 ? "invalid" : "broken", message: "" } };
   }
 
-  static async checkModule(request: CliRequest): Promise<ControllerResult> {
-    await this.initialize();
+  static checkModule(request: CliRequest): Promise<ControllerResult> {
+    return this.answered("broken", QualityException, async () => {
+      await this.initialize();
 
-    const { args, workingDirectory: root } = request;
-    const [requested, ...scope] = args;
-    const project = this.plant<PlantProject>("project");
+      const { args, workingDirectory: root } = request;
+      const [requested = ""] = args;
+      const project = this.plant<PlantProject>("project");
 
-    const modules = fileSystem.globSync(project.config.modules, { cwd: root, withFileTypes: true })
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => entry.name)
-      .sort();
+      const modules = fileSystem.globSync(project.config.modules, { cwd: root, withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => entry.name)
+        .sort();
 
-    const checkModule = new CheckModuleUseCase(
-      new InspectionRepositoryImplementation(this.lint(root)),
-      new GaugeRunRepositoryImplementation(this.gauges()),
-    );
+      const records = this.certificates(root);
+      const checkModule = new CheckModuleUseCase(records, new ReviewCertificatesUseCase(records));
+      const flag = args.indexOf("--workstream");
+      const workstream = flag === -1 ? undefined : args[flag + 1] ?? "";
+      const data = await checkModule.execute(requested, modules, { product: this.namedLine(), ...(workstream === undefined ? {} : { workstream }) });
 
-    const data = await checkModule.execute(requested ?? "", modules, scope);
-    if (data.exitStatus === 2) return { data, failure: { kind: "invalid", message: "Unknown module: " + (requested ?? "(none)") + ". Modules: " + data.modules.join(", ") } };
+      if (data.exitStatus === 2) {
+        const message = modules.includes(requested)
+          ? `Unknown workstream: ${workstream || "(none)"}. Workstreams: ${data.workstreams.join(", ")}`
+          : `Unknown module: ${requested || "(none)"}. Modules: ${data.modules.join(", ")}`;
 
-    return data.exitStatus === 0 ? { data } : { data, failure: { kind: "broken", message: "" } };
+        return { data, failure: { kind: "invalid", message } };
+      }
+
+      return this.toldAs(data, data.exitStatus === 0, data.zones.flatMap((zone) => this.zoneLines(zone, zone.ran ? "run now" : "kept")));
+    });
+  }
+
+  static certify(request: CliRequest): Promise<ControllerResult> {
+    if (request.args.includes("--check")) return this.reviewCertificates(request);
+
+    return this.stageAnswered(request, async (name, phase) => {
+      const records = this.certificates(request.workingDirectory, name);
+      const certifyStage = new CertifyStageUseCase(records, new ReviewCertificatesUseCase(records));
+
+      return certifyStage.execute(name, phase);
+    });
+  }
+
+  static reviewCertificates(request: CliRequest): Promise<ControllerResult> {
+    return this.stageAnswered(request, async (name, phase) => {
+      const reviewCertificates = new ReviewCertificatesUseCase(this.certificates(request.workingDirectory, name));
+
+      return reviewCertificates.execute(name, phase);
+    });
+  }
+
+  private static stageAnswered(
+    { args }: CliRequest, serve: (name: string, phase: number | undefined) => Promise<StageCertificationParams | { refused: string }>,
+  ): Promise<ControllerResult> {
+    return this.answered("broken", QualityException, async () => {
+      const [name, asked] = args.filter((arg) => !arg.startsWith("--"));
+
+      if (!name || (asked !== undefined && !/^[1-9]\d*$/.test(asked)))
+        return { failure: { kind: "invalid", message: "Name the change and, to certify one alone, the number of its phase." } };
+
+      const phase = asked === undefined ? undefined : Number(asked);
+      const data = await serve(name, phase);
+      if (!("phases" in data)) return { failure: { kind: "invalid", message: data.refused } };
+
+      return this.toldAs(data, data.certified, args.includes("--json") ? [JSON.stringify(data)] : this.stageLines(data, phase));
+    });
+  }
+
+  static certifyLine(request: CliRequest): Promise<ControllerResult> {
+    if (request.args.includes("--prove")) return this.proveLine(request);
+    if (request.args.includes("--check")) return this.reviewLine(request);
+
+    return this.lineAnswered(request, async (records, review, product) => {
+      const certifyLine = new CertifyLineUseCase(records, review);
+
+      return certifyLine.execute(product);
+    });
+  }
+
+  static reviewLine(request: CliRequest): Promise<ControllerResult> {
+    return this.lineAnswered(request, async (records, _review, product) => {
+      const reviewLine = new ReviewLineUseCase(records, new ReviewCertificatesUseCase(records));
+
+      return reviewLine.execute(product);
+    });
+  }
+
+  static proveLine(request: CliRequest): Promise<ControllerResult> {
+    return this.lineAnswered(request, async (records, review, product) => {
+      const proveLine = new ProveLineUseCase(records, review);
+
+      return proveLine.execute(product);
+    });
+  }
+
+  private static lineAnswered(
+    { args, workingDirectory: root }: CliRequest,
+    serve: (records: CertificateRepositoryImplementation, review: ReviewLineUseCase, product: string | undefined) => Promise<LineCertificationParams>,
+  ): Promise<ControllerResult> {
+    return this.answered("broken", QualityException, async () => {
+      await this.initialize();
+
+      const records = this.certificates(root);
+      const data = await serve(records, new ReviewLineUseCase(records, new ReviewCertificatesUseCase(records)), this.namedLine());
+
+      const lines = args.includes("--json") ? [JSON.stringify(data)] : [
+        ...data.zones.flatMap((zone) => this.zoneLines(zone)),
+        ...data.unheld.map((subject) => `a commit attests ${ClosingCommitValueObject.nameOf(subject)} and it does not pass`),
+        ...data.refused.map((reason) => `not attested: ${reason}`),
+        ...(data.commit ? [`attested by ${data.commit}`] : []),
+        `${data.certified ? "certified" : "not certified"}: ${data.zones.filter(({ state }) => state === "current").length} of ${data.zones.length} parts`,
+      ];
+
+      return this.toldAs(data, data.certified && !data.unheld.length && !data.refused.length, lines);
+    });
+  }
+
+  private static toldAs(data: unknown, holds: boolean, lines: string[]): ControllerResult {
+    return holds ? { data, lines } : { data, lines, failure: { kind: "broken", message: "" } };
+  }
+
+  /** What a certification says of a change: its phases, what each lacks and with which command it is proved again. */
+  private static stageLines({ change, phases, unowned, certified, refused, marks, mayStart }: StageCertificationParams, asked: number | undefined): string[] {
+    const command = (phase: number | undefined) => `pnpm exec factory stage certify ${change}${phase === undefined ? "" : ` ${phase}`}`;
+    const told = phases.filter(({ number }) => asked === undefined || number === asked);
+
+    return [
+      ...told.flatMap(({ title, closed, certified, commit, zones, demands }) => [
+        `${certified ? "certified" : closed ? "closed, not certified" : "not closed"}: ${title}${commit ? ` — ${commit}` : ""}`,
+        ...zones.flatMap((zone) => this.zoneLines(zone)).map((line) => `  ${line}`),
+        ...[...new Set(demands.map((zone) => zone.phase))].flatMap((awaited) => [
+          `  it waits for phase ${awaited}: prove it again with \`${command(awaited)}\``,
+          // Over the whole change, that phase says it by itself.
+          ...(asked === undefined ? [] : demands.filter((zone) => zone.phase === awaited).flatMap((zone) => this.zoneLines(zone)).map((line) => `    ${line}`)),
+        ]),
+      ]),
+      ...(asked === undefined && unowned.length ? ["built by no phase:", ...unowned.flatMap((zone) => this.zoneLines(zone)).map((line) => `  ${line}`)] : []),
+      ...refused.map((reason) => `not closed: ${reason}`),
+      ...marks.flatMap(({ phase, mark }) => mark === "none" ? [] : [mark === "written" ? `the issue of phase ${phase} is marked closed` : `the issue of phase ${phase} is not marked closed: GitHub did not answer, or the change is not published from this checkout`]),
+      `may start now: ${mayStart.map((number) => `phase ${number}`).join(", ") || "no phase"}`,
+      `${certified ? "certified" : "not certified"}: ${change}${asked === undefined ? "" : `, phase ${asked}`}`,
+    ];
+  }
+
+  private static zoneLines({ subject, state, commit, moved, findings }: ZoneReadingParams, note = ""): string[] {
+    const said = [
+      commit ? `attested by ${commit}` : state === "current" ? "passed in this checkout, attested by no commit" : "",
+      moved.length ? `changed: ${moved.join(", ")}` : "", note,
+    ].filter(Boolean);
+
+    return [`${state}: ${ClosingCommitValueObject.nameOf(subject)}${said.length ? ` — ${said.join("; ")}` : ""}`, ...findings.flatMap((finding) => finding.split("\n").map((line) => `  ${line}`))];
+  }
+
+  private static namedLine(): string | undefined {
+    return this.line() || undefined;
+  }
+
+  /** The certificates of a checkout. With a change, a product is made of what that change builds in it: one whose schema builds no code has no part to prove. */
+  private static certificates(root: string, change?: string): CertificateRepositoryImplementation {
+    const { products, schema } = this;
+    const order = change === undefined ? undefined : this.workOrders(root).readChange(root, change);
+    const crosses = (order?.products.length ?? 0) > 1;
+
+    const places = new ProductPlaceAdapter(root, {
+      async sourceOf(line) {
+        if (crosses && line === undefined) return undefined;
+        if (line && (await products.legacyProducts(root)).some(({ name }) => name === line)) return undefined;
+
+        const builtBy = order?.schema && !crosses ? (await schema.loadSchema(order.schema)).workstreams : undefined;
+        if (builtBy && !Object.keys(builtBy).length) return undefined;
+
+        const product = await products.productOf(root, line);
+        const others = await products.projectProducts(root);
+
+        return {
+          name: product.name, root: product.root, config: product.config,
+          elsewhere: others.filter(({ name }) => name !== product.name).map((other) => `${other.root}/**`),
+          workstreams: builtBy ?? (await schema.loadSchema(product.schema)).workstreams,
+        };
+      },
+      ...(runtime.isFactoryRepository(root) ? { own: { rules: ["schemas/**"], release: "factory-" } } : {}),
+    });
+
+    const git = new ClosingCommitAdapter(root, {
+      refusedOf: () => this.plant<PlantRefusedCommit>("refusedCommit")(root),
+      routeOf: async (name) => await this.plant<PlantRouteOf>("routeOf")(root, name) ?? undefined,
+      markClosed: (name, phase) => this.plant<PlantMarkClosed>("markClosed")(root, name, phase),
+    });
+
+    return new CertificateRepositoryImplementation(git, places, new ZoneRunAdapter(root));
   }
 
   static async rules(request: CliRequest): Promise<ControllerResult> {
@@ -212,12 +392,12 @@ export class InspectionController extends BaseController {
 
     const { repository, loadStages } = this.hold(request.workingDirectory);
     const stages = await loadStages();
-    const found = stages.find(({ stage }) => stage.name === name);
+    const found = stages.find((stage) => stage.name === name);
 
-    if (!found) return { failure: { kind: "invalid", message: `${name} is not in implementation. Changes in implementation: ${stages.map(({ stage }) => stage.name).join(", ") || "none"}` } };
+    if (!found) return { failure: { kind: "invalid", message: `${name} is not in implementation. Changes in implementation: ${stages.map((stage) => stage.name).join(", ") || "none"}` } };
 
     return this.answered("invalid", QualityException, async () => {
-      const awaiting = await new AwaitStageUseCase(repository).execute(found.stage, waitsOn === "helper" ? "a helper" : "the person");
+      const awaiting = await new AwaitStageUseCase(repository).execute(found, waitsOn === "helper" ? "a helper" : "the person");
       const end = awaiting.waitsOn === "a helper" ? "a helper finishes with the checks passing" : `the task "${awaiting.task}" is ticked`;
 
       return { data: awaiting, lines: [`${name}: ${awaiting.phase} waits on ${awaiting.waitsOn} until ${end}`] };
@@ -425,12 +605,8 @@ export class InspectionController extends BaseController {
       ),
     }));
 
-    // Without the workspace tool nothing runs the checks of the modules, so the tests run over each whole product.
-    const checkedByModule = fileSystem.existsSync(path.join(root, WORKSPACE_TOOL)) ? lines.filter(({ config }) => config.modulePackages) : [];
-
     const adapter = new FinalInspectionAdapter(root, {
       lines: named,
-      modulesOf: (product) => lines.find(({ name }) => name === product)?.config.modules ?? "",
       audited: named.length ? audited.map(({ name }) => name) : [],
       auditEnvironment: { ...runtime.environment(), ...Object.fromEntries([...keyVariables, "FACTORY_DECISIONS_ENDPOINT"].map((variable) => [variable, loadEnv[variable]])) },
       findWorkstream: (file, name) => zones.filter((line) => !name || line.name === name).flatMap((line) => {
@@ -455,10 +631,9 @@ export class InspectionController extends BaseController {
 
           return { spec, text, gauge };
         }),
-        workstreams: !plan.phases.some((phase) => phase.tasks.length) ? [] : lines.flatMap(({ config, workstreams, idOf }) =>
+        workstreams: !plan.phases.some((phase) => phase.tasks.length) ? [] : lines.flatMap(({ workstreams, idOf }) =>
           workstreams.map(({ workstream, definition }) => ({
             id: idOf(workstream),
-            upstream: (config.workstreams[workstream]?.dependsOn ?? []).map(idOf),
             tests: definition.tests ?? [],
           }))),
         procedures: plan.procedures.map((block) => ({
@@ -470,7 +645,6 @@ export class InspectionController extends BaseController {
         tickedTasks: plan.phases.flatMap(({ tasks }) => tasks.filter(({ done }) => done).map(({ text, workstream }) => ({
           text, workstream, root: crosses && workstream ? lineOf(workstream)?.root : undefined,
         }))),
-        checkedByModule: checkedByModule.map(({ name }) => name),
       },
     }, certificateFiles(root));
 
@@ -483,7 +657,7 @@ export class InspectionController extends BaseController {
 
   private static hold(root: string, helper = false): {
     repository: StageHoldRepositoryInterface;
-    loadStages(): Promise<StageInspection[]>;
+    loadStages(): Promise<BuildingStageParams[]>;
     raise(change: string, findings: string[]): Promise<void>;
   } {
     const doctor = this.plant<PlantDoctor>("doctor");
@@ -515,36 +689,18 @@ export class InspectionController extends BaseController {
     };
   }
 
-  private static async loadStages(root: string, records: StageHoldRepositoryInterface, helper: boolean): Promise<StageInspection[]> {
+  private static async loadStages(root: string, records: StageHoldRepositoryInterface, helper: boolean): Promise<BuildingStageParams[]> {
     const workOrders = this.workOrders(root);
-    const products = this.products;
-    const schema = this.schema;
-    const building = this.plant<PlantBuildingWorkOrders>("buildingWorkOrders");
-    const workOrdersInProgress = await building(root);
+    const workOrdersInProgress = await this.plant<PlantBuildingWorkOrders>("buildingWorkOrders")(root);
 
-    return Promise.all(workOrdersInProgress.map(async ({ name, schema: processName, products: named, plan }) => {
-      const crosses = named.length > 1;
+    return Promise.all(workOrdersInProgress.map(async ({ name, schema: process, products: named, plan }) => {
       const { owner, number: started } = await records.readRecord(name);
       const route = await this.plant<PlantRouteOf>("routeOf")(root, name);
 
-      const workstreams = await Promise.all((named.length ? named : [undefined]).map(async (line) => {
-        const own = crosses ? (await products.productOf(root, line)).schema : processName;
-        const listed = Object.entries((await schema.loadSchema(own)).workstreams);
-        const config = listed.length ? (await products.productOf(root, line)).config : undefined;
-        const idOf = (workstream: string) => new WorkCenterValueObject({ line: crosses ? line : undefined, workstream }).id;
-
-        return listed.map(([id, workstream]) => ({
-          id: idOf(id), upstream: (config?.workstreams[id]?.dependsOn ?? []).map(idOf), tests: workstream.tests ?? [],
-        }));
-      }));
-
       return {
-        stage: {
-          name, process: processName, ...(crosses ? {} : { line: named[0] }), phases: plan.phases,
-          pendingFeedback: workOrders.raised(root, name).length > 0, helper, ...(owner ? { owner } : {}),
-          ...(started ? { started } : {}), route: { mayStart: route?.mayStart ?? [] },
-        },
-        workstreams: workstreams.flat(),
+        name, process, ...(named.length > 1 ? {} : { line: named[0] }), phases: plan.phases,
+        pendingFeedback: workOrders.raised(root, name).length > 0, helper, ...(owner ? { owner } : {}),
+        ...(started ? { started } : {}), route: { mayStart: route?.mayStart ?? [] },
       };
     }));
   }

@@ -17,7 +17,7 @@
     "test": "vitest run",
     "test:changed": "vitest run --changed origin/main",
     "factory:dev": "node factory/main.ts",
-    "check": "pnpm run typecheck && pnpm run factory:dev gauge make --check && vp run checks"
+    "check": "pnpm run typecheck && pnpm run factory:dev gauge make --check && pnpm run factory:dev line certify && vp run checks"
   },
   "dependencies": {
     "@cucumber/gherkin": "42.0.1",

@@ -82,7 +82,7 @@ export class EquipmentInspectionService {
         repair: ignoreRepair,
       });
 
-    const { e2e, workspace, testRunner, typeChecker, types } = equipment.project;
+    const { e2e, testRunner, typeChecker, types } = equipment.project;
 
     if (reading.web && e2e) {
       const off = EquipmentInspectionService.missingPackages(e2e.packages, reading.declared);
@@ -97,15 +97,14 @@ export class EquipmentInspectionService {
         missing("the end-to-end tool", `Node ${node} is older than the end-to-end tool needs: use Node ${e2e.node} or 24.8 and later`);
     }
 
-    if (reading.modulePackages && workspace) {
-      const off = EquipmentInspectionService.missingPackages(workspace.packages, reading.declared);
+    found.push(...EquipmentInspectionService.moduleLeftovers(reading.keptChecks));
 
-      if (off.length)
-        missing("the workspace tool", "module packages use " + off.join(", ") + ": add it to the project's development dependencies");
-
-      if (!EquipmentInspectionService.supportsNode(reading.node, workspace.node))
-        missing("the workspace tool", "Node " + reading.node + " is unsupported: use Node " + workspace.node);
-    }
+    if (reading.shallow)
+      found.push({
+        kind: MaintenanceKind.Drift, requirement: "history",
+        detail: "this clone lacks commits of its history, so what they attest cannot be read and every check would run again: fetch it whole with `git fetch --unshallow`",
+        repair: { kind: RepairKind.History },
+      });
 
     if (!(testRunner in reading.declared))
       missing("a test runner", `add ${testRunner} to the project's development dependencies`);
@@ -208,6 +207,19 @@ export class EquipmentInspectionService {
     return found;
   }
 
+  /** The kept checks of the modules: setup removes what the package generated, and names what somebody edited. */
+  private static moduleLeftovers(keptChecks: EquipmentReadingParams["keptChecks"]): EquipmentFinding[] {
+    const left = (files: string[], said: string, repair?: EquipmentFinding["repair"]): EquipmentFinding[] => files.length
+      ? [{ kind: MaintenanceKind.Drift, requirement: "module packages", detail: `${files.join(", ")} ${said}`, ...(repair ? { repair } : {}) }] : [];
+
+    const generated = keptChecks.filter((check) => check.generated).map(({ file }) => file);
+
+    return [
+      ...left(generated, "held the kept check of a module, which the closing commits replace", { kind: RepairKind.KeptChecks, files: generated }),
+      ...left(keptChecks.filter((check) => !check.generated).map(({ file }) => file), "held the kept check of a module and was edited by hand: delete it, or keep what you wrote without its task `check`"),
+    ];
+  }
+
   private static keyDetail(variable: string, held: boolean, retiredHeld: boolean): string | undefined {
     if (variable === RETIRED_KEY)
       return `factory.config.ts names \`${RETIRED_KEY}\` as \`review.keyVariable\`, the key of the old provider: remove that line, and the decision model reads \`${DEFAULTS.keyVariable}\``;
@@ -224,17 +236,6 @@ export class EquipmentInspectionService {
     return Object.entries(required).flatMap(([name, version]) =>
       declared[name]?.replace(/^[\^~=]/, "") === version ? [] : [name + "@" + version],
     );
-  }
-
-  private static supportsNode(version: string, range: string): boolean {
-    const major = version.replace(/^v/, "").split(".")[0];
-
-    return range.split("||").some((part) => {
-      const minimum = part.trim().replace(/^\^|^>=/, "");
-
-      return (!part.trim().startsWith("^") || minimum.split(".")[0] === major) &&
-        EquipmentInspectionService.atLeast(version, minimum);
-    });
   }
 
   private static atLeast(version: string, least: string): boolean {

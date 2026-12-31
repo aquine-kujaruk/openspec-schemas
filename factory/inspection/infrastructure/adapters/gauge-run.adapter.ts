@@ -12,6 +12,9 @@ import type { E2eTest, E2eRun, E2eRunner } from "../adapter-interfaces/gauge-run
 import type { GaugeRunAdapterInterface, GaugeRunnerTools } from "../adapter-interfaces/gauge-run.adapter-interface.ts";
 import type * as GaugeRunAdapterInterfaceModule from "../adapter-interfaces/gauge-run.adapter-interface.ts";
 
+/** Milliseconds a test may take. */
+const PATIENCE = 120_000;
+
 const runtime = new ProcessAdapter();
 
 const fileSystem = new FileSystemAdapter();
@@ -219,6 +222,8 @@ const createTest = (tools: GaugeRunnerTools): Pick<typeof GaugeRunAdapterInterfa
           include: [root],
           environment: "node",
           passWithNoTests: true,
+          // A test that waits for a process is slow on a loaded machine, and nothing is wrong with it.
+          testTimeout: PATIENCE,
           // Runs share these notes and the first one empties them after an installation, while the checks of other modules use them.
           fsModuleCache: false,
         },

@@ -2,8 +2,10 @@ import type { InspectionController } from "../controllers/inspection.controller.
 import type { CliSource, Route } from "../../../shared/framework/router/index.ts";
 
 export const sources = {
-  moduleCheck: { command: "module check", usage: "module check <module> [--product <name>]: checks one module's rules and tests", product: true, uses: () => ({ checkout: "reading" }) },
-  verify: { command: "work-order inspect", usage: "work-order inspect <change> [--proved <spec>]: runs the checks and tests and writes the quality certificate", uses: () => ({ checkout: "reading" }) },
+  moduleCheck: { command: "module check", usage: "module check <module> [--workstream <id>] [--product <name>]: checks the rules and tests of one module that changed since they passed", product: true, uses: () => ({ checkout: "reading" }) },
+  certify: { command: "stage certify", usage: "stage certify <change> [<phase>] [--check] [--json]: proves what each phase built and closes it with a commit that attests it", uses: (args) => ({ checkout: args.includes("--check") ? "reading" : "writing" }) },
+  certifyLine: { command: "line certify", usage: "line certify [--check] [--prove] [--json] [--product <name>]: proves a whole product and attests it with a commit", product: true, uses: (args) => ({ checkout: args.includes("--check") || args.includes("--prove") ? "reading" : "writing" }) },
+  verify: { command: "work-order inspect", usage: "work-order inspect <change> [--proved <spec>]: runs the checks and tests and writes the quality certificate", uses: () => ({ checkout: "writing" }) },
   rules: { command: "standard compare", usage: "standard compare [--json] [--product <name>]: lists the changed standards and where they fail", uses: () => ({ checkout: "reading" }) },
   check: { command: "line check", usage: "line check [--workstream <id>] [--product <name>]: checks the standards for a line", product: true, uses: () => ({ checkout: "reading" }) },
   generate: { command: "gauge make", usage: "gauge make [--check] [--product <name>]: makes acceptance gauges from the drawings", product: true, uses: (args) => ({ checkout: args.includes("--check") ? "reading" : "writing" }) },
@@ -14,6 +16,8 @@ export const sources = {
 
 export const routes = (controller: typeof InspectionController) => [
   { source: sources.moduleCheck, controller, method: controller.checkModule.name },
+  { source: sources.certify, controller, method: controller.certify.name },
+  { source: sources.certifyLine, controller, method: controller.certifyLine.name },
   { source: sources.verify, controller, method: controller.verify.name },
   { source: sources.rules, controller, method: controller.rules.name },
   { source: sources.check, controller, method: controller.check.name },

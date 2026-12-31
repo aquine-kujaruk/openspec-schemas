@@ -1,5 +1,6 @@
+import { spawnSync } from "node:child_process";
 import { rmSync } from "node:fs";
-import { onTestFinished } from "vitest";
+import { expect, onTestFinished } from "vitest";
 import { startDecisionModel } from "../../../factory/shared/test/integration/decision-model.fixture.ts";
 import { crossingProject } from "../../../factory/shared/test/integration/module-packages.fixture.ts";
 import { CHANGE } from "../../../factory/shared/test/integration/ready-change.fixture.ts";
@@ -39,6 +40,19 @@ const specOf = (product: string) => [
   "- **GIVEN** an unpaid invoice <!-- unpaidInvoice -->\n- **WHEN** the invoice is paid <!-- paidInvoice -->\n- **THEN** the invoice is paid <!-- invoiceIsPaid -->",
 ].join("\n\n") + "\n";
 
+/** The history of the checkout, with the commit that closes each of those phases. */
+function commitClosings(root: string, closed: number[]) {
+  const git = (...args: string[]) => {
+    const { status, stderr } = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+    expect(status, stderr).toBe(0);
+  };
+
+  git("init", "--quiet");
+  git("config", "user.name", "test");
+  git("config", "user.email", "test@example.com");
+  for (const phase of closed) git("commit", "--quiet", "--allow-empty", "-m", `feat: close it\n\nFactory-Stage: ${NAME} ${phase}`);
+}
+
 /** A project of two products with a ready change of five phases, the last of the web waiting for the last of the server, and the command run as a process over it. */
 export async function changeOfFivePhases({ closed = [] }: Closed = {}) {
   const decisionModel = await startDecisionModel();
@@ -52,6 +66,7 @@ export async function changeOfFivePhases({ closed = [] }: Closed = {}) {
   project.write(`${CHANGE}.openspec.yaml`, "schema: clean-backend\ncreated: 2026-12-25\nx-product: [api, web]\n");
   project.write(`${CHANGE}plan.md`, planOf(closed));
   for (const product of ["api", "web"]) project.write(`${CHANGE}specs/${product}/billing/pay-invoice/spec.md`, specOf(product));
+  commitClosings(project.root, closed);
 
   const environment = { ...process.env, ...decisionModel.environment };
 

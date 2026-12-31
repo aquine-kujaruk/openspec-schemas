@@ -301,28 +301,6 @@ For each product `factory.config.ts` marks as legacy, setup SHALL print a note t
   | api at apps/api, api-legacy at apps/api-legacy marked legacy | the product api-legacy is legacy    | 0      |
   | api at apps/api, worker at apps/worker                     | nothing about a legacy product      | 0      |
 
-### Requirement: Setup reports the workspace tool a product with module packages lacks
-
-`@by:agent` [`@origin:2026-12-01-modules-are-packages`](https://github.com/aquine-kujaruk/openspec-schemas/issues/295)
-
-For each product whose module packages setting is on, setup SHALL report as `missing` the `vite-plus` package at the version the package pins when the project does not declare it at that version, naming the version, and SHALL report a Node the tool does not support (it needs `^22.18.0 || ^24.11.0 || >=26.0.0`). A project with no such product SHALL NOT be asked for it. Setup SHALL NOT install it.
-
-#### Scenario Outline: a product with module packages `<packages>` whose project declares `<declared>` is reported `<report>`
-
-- **GIVEN** a product whose module packages setting is `<packages>` <!-- productModulePackagesSetting -->
-- **AND** the project declares `<declared>` <!-- projectDeclaresPackages -->
-- **WHEN** setup runs without repair <!-- runSetupWithoutRepair -->
-- **THEN** it reports `<requirement>` as `<report>` <!-- reportsRequirementAs -->
-- **AND** it exits with status `<status>` <!-- setupExitStatus -->
-
-##### Examples:
-
-  | packages | declared         | requirement        | report       | status |
-  | on       | nothing          | the workspace tool | missing      | 1      |
-  | on       | vite-plus@1.8.0  | the workspace tool | not reported | 0      |
-  | on       | vite-plus@1.7.0  | the workspace tool | missing      | 1      |
-  | off      | nothing          | the workspace tool | not reported | 0      |
-
 ### Requirement: Setup keeps tool scratch output out of the history through the project's ignore file
 
 `@by:agent` [`@origin:2026-12-06-commit-guard`](https://github.com/aquine-kujaruk/openspec-schemas/issues/332)
@@ -535,3 +513,27 @@ For each product whose platform is `web`, setup SHALL report as `missing`, under
   | codex       | the end-to-end tool | missing      | 1      | 0            |
   | claudeCode  | the end-to-end tool | not reported | 0      | 0            |
   | no executor | the end-to-end tool | not reported | 0      | 0            |
+
+### Requirement: Setup reports what an earlier release left of the kept check of a module, and a clone that lacks history
+
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
+
+Setup SHALL report as `drift`, under `module packages`, each `vite.config.ts` of a module that holds the kept check an earlier release generated. Setup with repair SHALL remove a file that is exactly what the package generated, and SHALL leave and name a file that was edited by hand. It SHALL report as `drift`, under `history`, a clone that lacks commits of its history, since what they attest cannot be read, and its repair SHALL fetch them. It SHALL report nothing for a product no commit attests yet. It SHALL NOT ask a project for the workspace tool.
+
+#### Scenario Outline: a project that holds `<leftover>` has `<requirement>` reported `<report>`, and repair leaves it `<repaired>`
+
+- **GIVEN** a project of one product with module packages whose module billing holds `<leftover>` <!-- projectHoldsLeftover -->
+- **WHEN** setup runs without repair, and then with it <!-- runSetupThenRepair -->
+- **THEN** it reports `<requirement>` as `<report>` <!-- reportsRequirementAs -->
+- **AND** repair leaves it `<repaired>` <!-- repairLeaves -->
+
+##### Examples:
+
+  | leftover                                                  | requirement     | report       | repaired       |
+  | --------------------------------------------------------- | --------------- | ------------ | -------------- |
+  | the vite.config.ts an earlier release generated           | module packages | drift        | removed        |
+  | a vite.config.ts edited by hand                           | module packages | drift        | left and named |
+  | a clone made with only its last commit                    | history         | drift        | fetched whole  |
+  | its whole history and no vite.config.ts                   | history         | not reported | as it was      |
+  | no commit that attests anything and no vite.config.ts     | module packages | not reported | as it was      |
+  | no declaration of vite-plus and no vite.config.ts         | the workspace tool | not reported | as it was   |

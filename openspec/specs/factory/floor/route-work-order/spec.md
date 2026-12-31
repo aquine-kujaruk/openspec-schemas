@@ -56,14 +56,14 @@ A phase that builds an aggregator SHALL also wait for the phases its own line `*
 
 ### Requirement: The route says how far each phase is and which may start now
 
-From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:person -->
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
 
-The route SHALL give each phase one state. A phase whose tasks are all ticked, or whose issue is marked `closed`, SHALL be `closed`. A phase that is not closed and that this checkout started, or whose issue is marked `building`, SHALL be `building`. Any other phase SHALL be `ready` when every phase it waits for is closed, and `waiting` otherwise. The route SHALL list, as the phases that may start now, the ones that are `ready`.
+The route SHALL give each phase one state. A phase none of whose tasks is pending and whose closing commit the history holds, or whose issue is marked `closed`, SHALL be `closed`. Ticked tasks alone SHALL close nothing. A phase that is not closed and that this checkout started, or whose issue is marked `building`, SHALL be `building`. Any other phase SHALL be `ready` when every phase it waits for is closed, and `waiting` otherwise. The route SHALL list, as the phases that may start now, the ones that are `ready`.
 
 #### Scenario Outline: with `<closed>` closed and `<started>` started here, the phase of `<phase>` is `<state>` and `<mayStart>` may start
 
 - **GIVEN** a change of a `clean-backend` product with one phase per workstream of `<phases>`, in that order <!-- changeWithPhasesOf -->
-- **AND** every task of the phases of `<closed>` is ticked <!-- phasesTicked -->
+- **AND** the phases of `<closed>` have every task ticked and their closing commit in the history <!-- phasesClosedByCommit -->
 - **AND** this checkout started the phase of `<started>` <!-- checkoutStarted -->
 - **WHEN** its route is read <!-- readRoute -->
 - **THEN** the phase of `<phase>` is `<state>` <!-- phaseState -->
@@ -82,6 +82,23 @@ The route SHALL give each phase one state. A phase whose tasks are all ticked, o
   | app-domain, infrastructure, backend-framework, modules | app-domain, infrastructure                    | none       | modules           | waiting  | backend-framework          |
   | app-domain, infrastructure, backend-framework, modules | app-domain, infrastructure, backend-framework | none       | modules           | ready    | modules                    |
   | app-domain, infrastructure, backend-framework, modules | all of them                                   | none       | modules           | closed   | none                       |
+
+#### Scenario Outline: with every task of app-domain ticked, its closing commit `<commit>` and the phase `<started>`, it is `<state>` and backend-framework is `<waiting>`
+
+- **GIVEN** a change of a `clean-backend` product with one phase per workstream of `app-domain, backend-framework`, in that order, where every task of app-domain is ticked <!-- changeWithTickedCore -->
+- **AND** the closing commit of app-domain is `<commit>` and that phase is `<started>` <!-- closingCommitAndStart -->
+- **WHEN** its route is read <!-- readRoute -->
+- **THEN** the phase of the core is `<state>` <!-- corePhaseState -->
+- **AND** the phase of the framework is `<waiting>` <!-- frameworkPhaseState -->
+
+##### Examples:
+
+  | commit         | started          | state    | waiting |
+  | -------------- | ---------------- | -------- | ------- |
+  | in the history | started here     | closed   | ready   |
+  | in the history | not started here | closed   | ready   |
+  | missing        | started here     | building | waiting |
+  | missing        | not started here | ready    | waiting |
 
 ### Requirement: The route reads what the issue of each phase says
 

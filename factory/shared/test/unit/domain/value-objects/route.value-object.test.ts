@@ -28,8 +28,8 @@ const link = (...numbers: number[]) => numbers.map((number) => `[phase ${number}
 
 const routeOf = (
   plan: ReturnType<typeof planOf>, topology: TopologyParams,
-  { started, marks = {} }: { started?: number; marks?: Record<number, StageMarkParams> } = {},
-) => RouteValueObject.from({ change: "add-orders", plan, topology, started, marks });
+  { started, marks = {}, closings = [] }: { started?: number; marks?: Record<number, StageMarkParams>; closings?: number[] } = {},
+) => RouteValueObject.from({ change: "add-orders", plan, topology, started, marks, closings });
 
 const waitsOf = (route: RouteValueObject) => route.phases.map(({ waitsFor }) => waitsFor);
 
@@ -79,7 +79,7 @@ describe("how far each phase is", () => {
   const four = ["app-domain", "infrastructure", "backend-framework", "modules"];
   const ticked = (...numbers: number[]) => planOf(four, Object.fromEntries(numbers.map((number) => [number, { done: true }])));
 
-  it.each<{ closed: number[]; started?: number; marks?: Record<number, StageMarkParams>; states: string[]; mayStart: number[] }>([
+  it.each<{ closed: number[]; ticks?: number[]; started?: number; marks?: Record<number, StageMarkParams>; states: string[]; mayStart: number[] }>([
     { closed: [], states: ["ready", "ready", "waiting", "waiting"], mayStart: [1, 2] },
     { closed: [], started: 1, states: ["building", "ready", "waiting", "waiting"], mayStart: [2] },
     { closed: [1], states: ["closed", "ready", "waiting", "waiting"], mayStart: [2] },
@@ -90,13 +90,15 @@ describe("how far each phase is", () => {
     { closed: [], marks: { 1: "building" }, states: ["building", "ready", "waiting", "waiting"], mayStart: [2] },
     { closed: [2], marks: { 1: "closed" }, states: ["closed", "closed", "ready", "waiting"], mayStart: [3] },
     { closed: [1], marks: { 1: "building" }, states: ["closed", "ready", "waiting", "waiting"], mayStart: [2] },
-  ])("is $states with $closed ticked, $started started here and the marks $marks", ({ closed, started, marks, states, mayStart }) => {
-    const route = routeOf(ticked(...closed), BACKEND, { started, marks });
+    { closed: [], ticks: [1, 2], states: ["ready", "ready", "waiting", "waiting"], mayStart: [1, 2] },
+    { closed: [1], ticks: [], states: ["ready", "ready", "waiting", "waiting"], mayStart: [1, 2] },
+  ])("is $states with $closed closed by a commit, $ticks ticked in place of them, $started started here and the marks $marks", ({ closed, ticks = closed, started, marks, states, mayStart }) => {
+    const route = routeOf(ticked(...ticks), BACKEND, { started, marks, closings: closed });
 
     expect(route.phases.map(({ state }) => state)).toEqual(states);
     expect(route.mayStart).toEqual(mayStart);
     expect(route.phases.map(({ mark }) => mark)).toEqual([1, 2, 3, 4].map((number) => marks?.[number]));
-    expect(route.stage(1)?.tasks).toEqual(closed.includes(1) ? { done: 1, pending: 0 } : { done: 0, pending: 1 });
+    expect(route.stage(1)?.tasks).toEqual(ticks.includes(1) ? { done: 1, pending: 0 } : { done: 0, pending: 1 });
   });
 });
 

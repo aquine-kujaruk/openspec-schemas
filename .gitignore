@@ -15,6 +15,7 @@ playwright-report/
 test-results/
 blob-report/
 .fallow/
+.factory-review.json
 openspec/changes/*/plan.md
 openspec/changes/*/specs/
 openspec/changes/*/.openspec.yaml

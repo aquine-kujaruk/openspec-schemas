@@ -1,3 +1,5 @@
-/** The workstreams of a change of several products: those of each one, named after it. */
-export const workstreamsOf = <Workstream extends { id: string; upstream: string[] }>(products: string[], streams: Workstream[]): Workstream[] =>
-  products.flatMap((line) => streams.map((stream) => ({ ...stream, id: `${line}/${stream.id}`, upstream: stream.upstream.map((each) => `${line}/${each}`) })));
+import type { TopologyParams } from "../../../shared/domain/schemas/route.schema.ts";
+
+/** What each workstream waits for in a change of several products: in each one, those of its own. */
+export const topologyOf = (products: string[], topology: TopologyParams): TopologyParams => Object.fromEntries(products.flatMap((line) =>
+  Object.entries(topology).map(([workstream, awaited]) => [`${line}/${workstream}`, awaited.map((each) => `${line}/${each}`)])));

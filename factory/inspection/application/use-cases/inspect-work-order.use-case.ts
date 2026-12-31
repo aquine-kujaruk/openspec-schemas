@@ -1,8 +1,8 @@
-import { WorkCenterValueObject } from "../../../shared/domain/value-objects/work-center.value-object.ts";
 import { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
 import { FinalInspectionEntity } from "../../domain/entities/final-inspection.entity.ts";
 import type { CheckFailureParams, QualityCertificateParams } from "../../domain/schemas/quality-certificate.schema.ts";
-import type { FindingParams, LineRunParams, ResourceRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
+import type { StageCertificationParams } from "../../domain/schemas/certificate.schema.ts";
+import type { FindingParams, LineRunParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import type { FinalInspectionRepositoryInterface } from "../repository-interfaces/final-inspection.repository-interface.ts";
 
 export type InspectionOptions = {
@@ -21,18 +21,13 @@ export class InspectWorkOrderUseCase {
 
   async execute(name: string, options: InspectionOptions = {}): Promise<InspectionOutcome> {
     const inspection = new FinalInspectionEntity(await this.records.loadInspection(name));
-    const gauges = inspection.gauges().map(({ file }) => file);
-    const ran = gauges.length ? await this.records.runGauges(gauges) : [];
-    const failing = await this.inspectWorkstreams(inspection);
-
-    if (inspection.builds && inspection.checkedByModule.length && !failing.length)
-      failing.push(...await this.placeFailures(inspection, await this.records.runModuleChecks(inspection.checkedByModule)));
-
-    if (inspection.builds && !failing.length)
-      failing.push(...await this.placeFailures(inspection, await this.records.runWholeCheck()));
-
-    const e2e = inspection.runsEndToEnd ? await this.records.runEndToEnd() : [];
-    failing.push(...inspection.endToEndFailures(e2e));
+    const certification = inspection.builds ? await this.records.certifyChange(name) : undefined;
+    const suites = inspection.suites();
+    const ran = [...(certification ? FinalInspectionEntity.testsOf(certification) : []), ...(suites.length ? await this.records.runGauges(suites) : [])];
+    const e2e = certification ? FinalInspectionEntity.endToEndOf(certification) : [];
+    const failing = [...(certification ? await this.failuresOf(inspection, certification) : []), ...inspection.endToEndFailures(e2e)];
+    failing.push(...inspection.freshnessFailures(await this.records.checkFreshness(), failing));
+    if (certification && !failing.length) failing.push(...inspection.uncertified(certification));
 
     const named = inspection.namedPaths;
 
@@ -57,39 +52,15 @@ export class InspectWorkOrderUseCase {
     return { certificate, feedback: certificate.feedbackFindings((spec) => inspection.proverOf(spec)) };
   }
 
-  private async inspectWorkstreams(inspection: FinalInspectionEntity): Promise<CheckFailureParams[]> {
-    const failing: CheckFailureParams[] = [];
-    const failed = new Set<string>();
-    const done = new Set<string>();
+  private async failuresOf(inspection: FinalInspectionEntity, certification: StageCertificationParams): Promise<CheckFailureParams[]> {
+    const { failures, whole } = inspection.failingZones(certification);
 
-    for (let next = inspection.nextWorkstream(done); next; next = inspection.nextWorkstream(done)) {
-      done.add(next.id);
-
-      if (inspection.blocked(next, failed)) {
-        failed.add(next.id);
-
-        continue;
-      }
-
-      const center = WorkCenterValueObject.named(next.id);
-      const check = await this.records.runCheck(center);
-      const tests: ResourceRunParams[] = [];
-      for (const kind of inspection.testKinds(next)) tests.push(await this.records.runTests(kind, center));
-      const broken = inspection.brokenRun(check, tests);
-      if (!broken) continue;
-
-      failed.add(next.id);
-      failing.push({ workstream: next.id, output: broken.output });
-    }
-
-    return [...failing, ...inspection.freshnessFailures(await this.records.checkFreshness(), failing)];
+    return [...failures, ...await this.placeFailures(inspection, whole)];
   }
 
   /** Each failed run, on the workstreams that own the files it names. */
   private async placeFailures(inspection: FinalInspectionEntity, runs: LineRunParams[]): Promise<CheckFailureParams[]> {
-    const broken = runs.filter(({ status }) => status !== 0);
-
-    const failures = await Promise.all(broken.map(async (check) => {
+    const failures = await Promise.all(runs.map(async (check) => {
       const owners = await Promise.all(FinalInspectionEntity.filesNamedIn(check.output).map((file) => this.records.findWorkstream(file, check.line)));
 
       return inspection.wholeFailures([...new Set(owners.filter((id): id is string => id !== undefined))], check);

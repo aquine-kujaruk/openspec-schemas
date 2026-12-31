@@ -686,4 +686,118 @@ describe('Feature: factory/change-control/authorize-commit Specification', () =>
       await steps.commandVerdict('allowed')
     })
   })
+
+  describe('Rule: An agent never writes what a closing commit attests', () => {
+    // Line 201
+    test('the commit `git commit -m "feat: orders"` of an agent is `allowed`, naming `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `git commit -m "feat: orders"`
+      await steps.aboutToRun('git commit -m "feat: orders"')
+      // Then the command is `allowed`
+      await steps.commandVerdict('allowed')
+      // And the refusal names `nothing`
+      await steps.refusalNames('nothing')
+    })
+
+    // Line 201
+    test('the commit `git commit -m "feat: orders" -m "Factory-Stage: add-orders 2"` of an agent is `refused`, naming `factory stage certify`', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `git commit -m "feat: orders" -m "Factory-Stage: add-orders 2"`
+      await steps.aboutToRun('git commit -m "feat: orders" -m "Factory-Stage: add-orders 2"')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+      // And the refusal names `factory stage certify`
+      await steps.refusalNames('factory stage certify')
+    })
+
+    // Line 201
+    test('the commit `git commit -m "feat: orders" --trailer "Factory-Attests: api app-domain billing rules=3"` of an agent is `refused`, naming `factory stage certify`', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `git commit -m "feat: orders" --trailer "Factory-Attests: api app-domain billing rules=3"`
+      await steps.aboutToRun('git commit -m "feat: orders" --trailer "Factory-Attests: api app-domain billing rules=3"')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+      // And the refusal names `factory stage certify`
+      await steps.refusalNames('factory stage certify')
+    })
+
+    // Line 201
+    test('the commit `git commit --allow-empty -m "x" --trailer "Factory-Tree: 9c1f6a0e"` of an agent is `refused`, naming `factory stage certify`', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `git commit --allow-empty -m "x" --trailer "Factory-Tree: 9c1f6a0e"`
+      await steps.aboutToRun('git commit --allow-empty -m "x" --trailer "Factory-Tree: 9c1f6a0e"')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+      // And the refusal names `factory stage certify`
+      await steps.refusalNames('factory stage certify')
+    })
+
+    // Line 201
+    test('the commit `git commit --no-verify -m "feat: orders"` of an agent is `refused`, naming `the hooks`', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `git commit --no-verify -m "feat: orders"`
+      await steps.aboutToRun('git commit --no-verify -m "feat: orders"')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+      // And the refusal names `the hooks`
+      await steps.refusalNames('the hooks')
+    })
+
+    // Line 201
+    test('the commit `git commit -n -m "feat: orders"` of an agent is `refused`, naming `the hooks`', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `git commit -n -m "feat: orders"`
+      await steps.aboutToRun('git commit -n -m "feat: orders"')
+      // Then the command is `refused`
+      await steps.commandVerdict('refused')
+      // And the refusal names `the hooks`
+      await steps.refusalNames('the hooks')
+    })
+
+    // Line 201
+    test('the commit `git commit -m "docs: what Factory-Stage means"` of an agent is `allowed`, naming `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `git commit -m "docs: what Factory-Stage means"`
+      await steps.aboutToRun('git commit -m "docs: what Factory-Stage means"')
+      // Then the command is `allowed`
+      await steps.commandVerdict('allowed')
+      // And the refusal names `nothing`
+      await steps.refusalNames('nothing')
+    })
+
+    // Line 201
+    test('the commit `pnpm exec factory stage certify add-orders 2` of an agent is `allowed`, naming `nothing`', async () => {
+      const steps = createSteps()
+
+      // Given `0` untracked file(s) outside every place
+      await steps.strayFiles('0')
+      // When an agent is about to run `pnpm exec factory stage certify add-orders 2`
+      await steps.aboutToRun('pnpm exec factory stage certify add-orders 2')
+      // Then the command is `allowed`
+      await steps.commandVerdict('allowed')
+      // And the refusal names `nothing`
+      await steps.refusalNames('nothing')
+    })
+  })
 })

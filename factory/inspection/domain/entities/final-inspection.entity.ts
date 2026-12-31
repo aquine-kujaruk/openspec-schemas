@@ -9,12 +9,13 @@ import {
   type FinalInspectionParams,
   type GaugeReportParams,
   type LineRunParams,
-  type ResourceRunParams,
   type WorkstreamParams,
 } from "../schemas/inspect-work-order.schema.ts";
 
+import type { CertificateSubjectParams, StageCertificationParams, ZoneReadingParams } from "../schemas/certificate.schema.ts";
 import type { CheckFailureParams, ProcedureEvidenceParams, QualityCertificateParams } from "../schemas/quality-certificate.schema.ts";
 import type { TaskProofParams } from "../schemas/task-proof.schema.ts";
+import { ClosingCommitValueObject } from "../value-objects/closing-commit.value-object.ts";
 import { GaugeValueObject } from "../value-objects/gauge.value-object.ts";
 import { ScenarioResultValueObject } from "../value-objects/scenario-result.value-object.ts";
 
@@ -33,6 +34,9 @@ type PathFacts = { changed: string[] | undefined; known: string[] | undefined; i
 /** A path that starts with `/`, `~` or `../` leaves the repository, so no branch can show it changed. */
 const OUTSIDE_REPOSITORY = /^(?:[/~]|\.\.\/)/;
 
+/** An acceptance test of a module, which the certification of its zone lists. */
+const OF_A_MODULE = /(?:^|\/)test\/acceptance\//;
+
 /** A task that says it deletes or removes what it names. */
 const DELETES = /\b(?:delete[sd]?|remove[sd]?)\b/i;
 
@@ -47,7 +51,6 @@ export class FinalInspectionEntity {
   readonly procedures!: FinalInspectionParams["procedures"];
   readonly review!: FinalInspectionParams["review"];
   readonly tickedTasks!: { text: string; workstream?: string; root?: string }[];
-  readonly checkedByModule!: string[];
 
   constructor(props: FinalInspectionParams) {
     validateSchema(this, FinalInspectionSchema, props);
@@ -117,10 +120,6 @@ export class FinalInspectionEntity {
     return this.workstreams.some(({ id }) => WorkCenterValueObject.named(id).line !== undefined);
   }
 
-  get runsEndToEnd(): boolean {
-    return this.builds;
-  }
-
   /** The workstream that proves a spec: the one with acceptance tests, of the product its path starts with when the change builds several. */
   proverOf(spec: string): string {
     const provers = this.workstreams.filter(({ tests }) => tests.includes("acceptance"))
@@ -130,8 +129,35 @@ export class FinalInspectionEntity {
     return provers[0]?.id ?? this.name;
   }
 
-  gauges(): GaugeValueObject[] {
-    return this.inspected().flatMap(({ gauge }) => gauge ? [gauge] : []);
+  /** The tests that are run apart: the suites a repository keeps for specs whose tests belong to no module, and every one of a change that builds nothing. */
+  suites(): string[] {
+    const files = this.inspected().flatMap(({ gauge }) => gauge ? [gauge.file] : []);
+    if (!this.builds) return files;
+
+    return this.repository ? files.filter((file) => !OF_A_MODULE.test(file.replaceAll("\\", "/"))) : [];
+  }
+
+  /** Every zone of a certification once, though two phases build its workstream. */
+  private static zonesOf({ phases, unowned }: StageCertificationParams): ZoneReadingParams[] {
+    const zones = [...phases.flatMap((phase) => phase.zones), ...unowned];
+
+    return [...new Map(zones.map((zone) => [ClosingCommitValueObject.keyOf(zone.subject), zone])).values()];
+  }
+
+  /** The acceptance tests a certification lists, by their file: the ones a commit attests or a run just passed, and the ones that failed. */
+  static testsOf(certification: StageCertificationParams): GaugeReportParams {
+    const files = new Map<string, GaugeReportParams[number]["assertions"]>();
+
+    for (const { kinds, passed, failed } of this.zonesOf(certification)) {
+      if (!kinds.includes("acceptance")) continue;
+      const proved = passed.filter(({ check }) => check === "acceptance").flatMap(({ tests }) => tests ?? []);
+
+      for (const [tests, holds] of [[proved, true], [failed, false]] as const)
+        for (const { file, group, title } of tests)
+          files.set(file, [...(files.get(file) ?? []), { requirement: group, scenario: title, passed: holds }]);
+    }
+
+    return [...files].map(([name, assertions]) => ({ name, assertions }));
   }
 
   scenarioResults(ran: GaugeReportParams, proved: string[] = []): ScenarioResultValueObject[] {
@@ -169,25 +195,32 @@ export class FinalInspectionEntity {
     });
   }
 
-  nextWorkstream(done: Set<string>): WorkstreamParams | undefined {
-    return this.workstreams.find(({ id, upstream }) => !done.has(id) && upstream.every((dependency) => done.has(dependency)));
+  private workstreamOf({ product, name }: CertificateSubjectParams): string {
+    return new WorkCenterValueObject({ line: this.crosses ? product : undefined, workstream: name }).id;
   }
 
-  blocked(workstream: WorkstreamParams, failed: Set<string>): boolean {
-    return workstream.upstream.some((dependency) => failed.has(dependency));
+  /** The zones a certification found failing, told apart by who answers for them: their workstream, or whoever owns the files a check of the whole product names. */
+  failingZones(certification: StageCertificationParams): { failures: CheckFailureParams[]; whole: LineRunParams[] } {
+    const failed = FinalInspectionEntity.zonesOf(certification).filter(({ state, kinds }) => state === "failed" && !kinds.includes("e2e"));
+    const outputs = new Map<string, string[]>();
+
+    for (const { subject, findings } of failed.filter(({ wholeChecks }) => !wholeChecks))
+      outputs.set(this.workstreamOf(subject), [...(outputs.get(this.workstreamOf(subject)) ?? []), ...findings]);
+
+    return {
+      failures: [...outputs].map(([workstream, findings]) => ({ workstream, output: findings.join("\n") })),
+      whole: failed.filter(({ wholeChecks }) => wholeChecks).map(({ subject, findings }) => ({ line: subject.product, status: 1, output: findings.join("\n") })),
+    };
   }
 
-  /** The kinds of test a workstream runs over its whole product: none when the modules of the product prove them. */
-  testKinds(workstream: WorkstreamParams): Array<Exclude<WorkstreamParams["tests"][number], "acceptance">> {
-    const { line } = WorkCenterValueObject.named(workstream.id);
-    const byModule = line === undefined ? this.checkedByModule.length > 0 : this.checkedByModule.includes(line);
-    if (byModule) return [];
+  /** What leaves a change uncertified though none of its checks fails. */
+  uncertified({ phases, refused, certified }: StageCertificationParams): CheckFailureParams[] {
+    if (certified) return [];
 
-    return workstream.tests.filter((kind) => kind !== "acceptance");
-  }
+    const open = phases.filter((phase) => !phase.certified).map(({ number }) => `phase ${number} is not certified: certify it with pnpm exec factory stage certify ${this.name} ${number}`);
+    const output = [...refused, ...open].join("\n") || "what no phase of the change builds is not certified";
 
-  brokenRun(check: ResourceRunParams, tests: ResourceRunParams[]): ResourceRunParams | undefined {
-    return check.status !== 0 ? check : tests.find(({ status }) => status !== 0);
+    return [{ workstream: this.name, output }];
   }
 
   /** One failure per product whose generated tests are stale, on its first workstream. */
@@ -207,9 +240,17 @@ export class FinalInspectionEntity {
     return (owners.length ? owners : [product ?? this.name]).map((workstream) => ({ workstream, output }));
   }
 
+  /** Each end-to-end test of the products the change builds, with its result. */
+  static endToEndOf(certification: StageCertificationParams): EndToEndRun[] {
+    return this.zonesOf(certification).filter(({ kinds }) => kinds.includes("e2e")).flatMap(({ passed, failed, findings }): EndToEndRun[] => [
+      ...passed.flatMap(({ tests = [] }) => tests.map(({ title }) => ({ test: title, result: "passed" as const }))),
+      ...failed.map(({ title }) => ({ test: title, result: "failed" as const, output: findings.find((finding) => finding.includes(title)) ?? findings.join("\n") })),
+    ]);
+  }
+
   endToEndFailures(e2e: EndToEndRun[]): CheckFailureParams[] {
     return e2e.filter(({ result }) => result === "failed")
-      .map(({ test, output }) => ({ workstream: this.name, output: output ?? `the end-to-end test ${test} fails` }));
+      .map(({ test, output }) => ({ workstream: this.name, output: output || `the end-to-end test ${test} fails` }));
   }
 
   skippedReview(): QualityCertificateParams["review"] | undefined {

@@ -35,6 +35,9 @@ export class AuthorizeCommitUseCase {
     const unreadable = git.refusal(command);
     if (!git.actions.length || unreadable) return new AuthorizationValueObject({ refusals: unreadable ? [unreadable] : [] });
 
+    const breaches = git.breachRefusals(command);
+    if (breaches.length) return new AuthorizationValueObject({ refusals: breaches });
+
     const incoming = (await this.history.incomingFiles(git)).filter(({ tracked }) => !tracked);
     const { plants } = this;
     const [response, places] = await Promise.all([plants.readPlant(), plants.readCommitPlaces()]);

@@ -7,9 +7,9 @@ Preparing a line: the folders its configuration names exist, and in a product wh
 
 ### Requirement: Each module of a product with module packages gets its generated package
 
-`@by:person` [`@origin:2026-12-27-tests-by-context`](https://github.com/aquine-kujaruk/openspec-schemas/issues/497)
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
 
-`factory line prepare` SHALL write, for every module of a product whose configuration turns module packages on, a `package.json` named `@<scope>/<module>` and a `vite.config.ts` whose `check` task runs, for that product and from the project's root, the architecture rules of the module and then its unit, integration and acceptance tests, each as a step of its own, and SHALL list the product's modules folder in the root `pnpm-workspace.yaml`, creating that file when the project has none. The scope SHALL be the product's name, or the name of the project's root package when the project declares no products. A module SHALL be every folder under the product's modules root and every module that a consolidated spec or a delta spec of an open change of that product names. A product whose configuration leaves module packages off SHALL get neither file and no workspace entry.
+`factory line prepare` SHALL write, for every module of a product whose configuration turns module packages on, a `package.json` named `@<scope>/<module>`, and SHALL list the product's modules folder in the root `pnpm-workspace.yaml`, creating that file when the project has none. It SHALL write no `vite.config.ts` in a module, and SHALL remove one that is what an earlier release generated. The scope SHALL be the product's name, or the name of the project's root package when the project declares no products. A module SHALL be every folder under the product's modules root and every module that a consolidated spec or a delta spec of an open change of that product names. A product whose configuration leaves module packages off SHALL get no package file and no workspace entry.
 
 #### Scenario Outline: preparing a product with module packages `<packages>` leaves module `<module>` with `<files>`
 
@@ -21,9 +21,9 @@ Preparing a line: the folders its configuration names exist, and in a product wh
 
 ##### Examples:
 
-  | packages | module  | files                           | member           |
-  | on       | billing | package.json and vite.config.ts | apps/api/src/*   |
-  | off      | billing | no package file                 | nothing          |
+  | packages | module  | files           | member           |
+  | on       | billing | package.json    | apps/api/src/*   |
+  | off      | billing | no package file | nothing          |
 
 #### Scenario Outline: a module `<module>` that only `<source>` names gets its package
 
@@ -34,9 +34,22 @@ Preparing a line: the folders its configuration names exist, and in a product wh
 
 ##### Examples:
 
-  | module  | source                          | files                           |
-  | billing | a delta spec of an open change  | package.json and vite.config.ts |
-  | billing | a consolidated spec             | package.json and vite.config.ts |
+  | module  | source                          | files        |
+  | billing | a delta spec of an open change  | package.json |
+  | billing | a consolidated spec             | package.json |
+
+#### Scenario Outline: preparing a module that holds a `vite.config.ts` `<held>` leaves that file `<left>`
+
+- **GIVEN** a product with module packages <!-- productWithModulePackages -->
+- **AND** the module `billing` holds a `vite.config.ts` `<held>` <!-- moduleHoldsKeptCheck -->
+- **WHEN** the line is prepared <!-- linePrepared -->
+- **THEN** that file is `<left>` <!-- keptCheckFileIs -->
+
+##### Examples:
+
+  | held                              | left              |
+  | as an earlier release generated it | removed           |
+  | edited by hand                    | left as it is     |
 
 ### Requirement: A module's package declares the modules it imports
 
@@ -77,27 +90,3 @@ The `package.json` that factory writes for a module SHALL declare as a `workspac
   | as generated   | passes                                               |
   | edited by hand | fails naming apps/api/src/billing/package.json       |
   | missing        | fails naming apps/api/src/billing/package.json       |
-
-### Requirement: A module's tests are repeated only when a file they use changes
-
-`@by:person` [`@origin:2026-12-27-kept-checks-start-clean`](https://github.com/aquine-kujaruk/openspec-schemas/issues/523)
-
-When the check of a module has passed, asking for it again SHALL repeat its tests only if a file those tests used has changed, and its architecture rules only if a file of the product has changed. What the test runner, the installer and the command write for themselves SHALL NOT count as a change, and neither SHALL an open change that is not built yet nor the folder the project is in: a result kept in one checkout SHALL answer in another one that holds the same files, also in one where no check has run yet.
-
-#### Scenario Outline: after `<change>`, the rules of billing are `<rules>` and its tests are `<tests>`
-
-- **GIVEN** a product with module packages whose modules are billing and orders, neither using the other <!-- productWithTwoModules -->
-- **AND** the check of billing has passed <!-- moduleCheckPassed -->
-- **WHEN** the check of billing is asked for again after `<change>` <!-- moduleCheckedAfter -->
-- **THEN** the rules of billing are `<rules>` <!-- moduleRulesAre -->
-- **AND** the tests of billing are `<tests>` <!-- moduleTestsAre -->
-
-##### Examples:
-
-  | change                          | rules    | tests    |
-  | nothing                         | kept     | kept     |
-  | a run of the check of orders    | kept     | kept     |
-  | an edit of a source of orders   | repeated | kept     |
-  | an edit of a source of billing  | repeated | repeated |
-  | a start in another folder       | kept     | kept     |
-  | the opening of a change         | kept     | kept     |

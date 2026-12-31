@@ -42,12 +42,25 @@ export function createSteps() {
       const awaited = line.replace(/^Waits for /, "");
       planned[numbered(phase)[0]! - 1]!.line = awaited === "nothing" ? awaited : headingLink(numbered(awaited)[0]!);
     },
-    phasesTicked(closed: string): void {
-      for (const number of numbered(closed)) planned[number - 1]!.done = true;
+    phasesClosedByCommit(closed: string): void {
+      for (const number of numbered(closed)) {
+        planned[number - 1]!.done = true;
+        starts.close(number);
+      }
     },
     checkoutStarted(started: string): void {
       const [number] = numbered(started);
       if (number) starts.start(number);
+    },
+    changeWithTickedCore(): void {
+      planned = [{ workstream: "app-domain", done: true }, { workstream: "backend-framework" }];
+    },
+    closingCommitAndStart(commit: string, started: string): void {
+      if (commit === "in the history") starts.close(1);
+      else expect(commit).toBe("missing");
+
+      if (started === "started here") starts.start(1);
+      else expect(started).toBe("not started here");
     },
     untouchedChangeOfFourPhases(): void {
       planned = FOUR.map((workstream) => ({ workstream }));
@@ -107,6 +120,12 @@ export function createSteps() {
     },
     phasesThatMayStart(mayStart: string): void {
       expect(route!.mayStart).toEqual(numbered(mayStart));
+    },
+    corePhaseState(state: string): void {
+      expect(phaseOf("app-domain").state).toBe(state);
+    },
+    frameworkPhaseState(waiting: string): void {
+      expect(phaseOf("backend-framework").state).toBe(waiting);
     },
     marksAre(marks: string): void {
       expect(route!.marks).toBe(marks);

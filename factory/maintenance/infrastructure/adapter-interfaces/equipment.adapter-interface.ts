@@ -22,7 +22,6 @@ export const InstalledRecordSchema: z.ZodType<Installed> = z.object({
     testRunner: z.string(), typeChecker: NameAndVersion,
     types: VersionRecords.optional(),
     e2e: z.object({ packages: VersionRecords, node: z.string() }).optional(),
-    workspace: z.object({ packages: VersionRecords, node: z.string() }).optional(),
   }),
 });
 
@@ -71,7 +70,8 @@ export type EquipmentAuthority = {
   listProductRoots(root: string): Promise<string[]>;
   /** The folder of each product whose platform is `web`. */
   listWebRoots(root: string): Promise<string[]>;
-  hasModulePackages(root: string): Promise<boolean>;
+  /** The kept checks an earlier release wrote in the modules. */
+  listKeptChecks(root: string): Promise<{ file: string; generated: boolean }[]>;
   hasGithubArtifacts(root: string): Promise<boolean>;
   /** The variables the products read the key of the decision model from, or the default one when none is declared. */
   listDecisionVariables(root: string): Promise<string[]>;

@@ -69,8 +69,10 @@ export function writeCrossingChange(project: Pick<ReturnType<typeof modulePackag
 
 const FOUR_PHASES = ["app-domain", "infrastructure", "backend-framework", "modules"];
 
-/** Writes a ready change, `check-order`, of the product `api`, with a phase for each of four workstreams. */
-export function writeFourPhaseChange(project: Pick<ReturnType<typeof modulePackageProject>, "write">) {
+/** Writes a ready change, `check-order`, of the product `api`, with a phase for each of four workstreams; `done` ticks every task. */
+export function writeFourPhaseChange(project: Pick<ReturnType<typeof modulePackageProject>, "write">, { done = false } = {}) {
+  const box = `- [${done ? "x" : " "}]`;
+
   project.write(CHANGE + ".openspec.yaml", "schema: clean-backend\ncreated: 2026-12-30\nx-product: api\n");
 
   project.write(CHANGE + "plan.md", [
@@ -78,7 +80,7 @@ export function writeFourPhaseChange(project: Pick<ReturnType<typeof modulePacka
     "# Check order", "Pay an invoice.", "## Phases",
     ...FOUR_PHASES.flatMap((workstream, index) => [
       `### Phase ${index + 1}: Part ${index + 1}`, "An unpaid invoice is paid once.",
-      `- [ ] ${workstream}: write \`InvoiceEntity\`\n- [ ] verify with \`pnpm run test\``,
+      `${box} ${workstream}: write \`InvoiceEntity\`\n${box} verify with \`pnpm run test\``,
     ]),
   ].join("\n\n") + "\n");
 

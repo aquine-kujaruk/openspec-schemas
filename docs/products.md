@@ -79,13 +79,12 @@ A walk goes from what starts a scenario to what it leaves in the last product, w
 pnpm-workspace.yaml
 apps/api/src/billing/
   package.json
-  vite.config.ts
   test/
     acceptance/
     integration/
     unit/
 ```
 
-Run `pnpm exec factory line prepare --product api` to generate the module manifests and Vite Plus configs and add the workspace entry. Declare `vite-plus@1.8.0` at the root, run `pnpm install` there, and use `pnpm exec vp run -r check` to check the modules. Each command of a module's check keeps its result apart and runs again only when a file it read changes, and `factory work-order inspect` runs those same checks instead of the modules' tests again. In a project prepared by an earlier release, run `factory line prepare` once to renew these files. The root `package.json` can define shortcuts such as `"api:billing": "pnpm --filter @api/billing"`.
+Run `pnpm exec factory line prepare --product api` to generate the module manifests and add the workspace entry, and `pnpm install` after it. A module package holds its manifest, its source and its tests, and no configuration of a check: `pnpm exec factory module check billing --product api` checks one, and `pnpm exec factory line certify --product api` checks the whole product and attests it with a commit. Each runs only what changed since it last passed, and `factory work-order inspect` trusts the same commits. In a project prepared by an earlier release, run `pnpm exec factory equipment inspect --fix` once to remove the `vite.config.ts` it generated in each module. The root `package.json` can define shortcuts such as `"api:billing": "pnpm --filter @api/billing"`.
 
-In CI, run the same recursive check. Use `actions/cache` to retain `node_modules/.vite/task-cache` between runs.
+In CI, check out the whole history (`fetch-depth: 0`) and run `pnpm exec factory line certify --check --product api`, which runs nothing and fails when a part is not proved, or the same without `--check` to prove it there.

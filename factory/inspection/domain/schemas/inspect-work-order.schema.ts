@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TestKindSchema } from "./certificate.schema.ts";
 
 const InspectionDrawingsSchema = z.array(
   z.object({
@@ -18,17 +19,13 @@ const ProcedureSchema = z.object({ slug: z.string(), environments: z.array(z.str
 
 const WorkstreamSchema = z.object({
   id: z.string(),
-  upstream: z.array(z.string()),
-  tests: z.array(z.enum(["unit", "integration", "acceptance"])),
+  tests: z.array(TestKindSchema),
 });
 
 export type WorkstreamParams = z.infer<typeof WorkstreamSchema>;
 
-const ResourceRunSchema = z.object({ status: z.number().nullable(), output: z.string() });
-export type ResourceRunParams = z.infer<typeof ResourceRunSchema>;
-
 /** The run of a command in one product, or in the project when it declares none. */
-const LineRunSchema = ResourceRunSchema.extend({ line: z.string().optional() });
+const LineRunSchema = z.object({ status: z.number().nullable(), output: z.string(), line: z.string().optional() });
 export type LineRunParams = z.infer<typeof LineRunSchema>;
 
 const GaugeReportSchema = z.array(
@@ -50,8 +47,6 @@ export const FinalInspectionSchema = z.object({
   review: z.object({ hasRubric: z.boolean(), keyVariable: z.string(), configured: z.boolean() }),
   // The ticked tasks of the plan, each proved by the paths it names, inside `root` when its workstream names a product.
   tickedTasks: z.array(z.object({ text: z.string(), workstream: z.string().optional(), root: z.string().optional() })).default([]),
-  // The products whose modules prove their own tests; the empty name is the project that declares none.
-  checkedByModule: z.array(z.string()).default([]),
 });
 
 export type FinalInspectionParams = z.input<typeof FinalInspectionSchema>;

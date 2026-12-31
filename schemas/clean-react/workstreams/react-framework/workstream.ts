@@ -7,4 +7,4 @@ import { ui } from "./ui.rules.ts";
  * (controllers, queries, mutations, view-models, reducers, stores). It builds the screens against stub
  * controllers first, and later replaces each stub with the real controller over the core's seams.
  */
-export default { layers: (o) => [ui(o), framework(o)] } satisfies WorkstreamDeclaration;
+export default { layers: (o) => [ui(o), framework(o)], tests: ["e2e"] } satisfies WorkstreamDeclaration;

@@ -40,7 +40,6 @@ export default {
   ],
   packageManager: { name: "apm", version: "0.35.1" },
   project: {
-    workspace: { packages: { "vite-plus": "1.8.0" }, node: "^22.18.0 || ^24.11.0 || >=26.0.0" },
     testRunner: "vitest",
     typeChecker: { name: "typescript", version: "7.0.2" },
     // A web product's end-to-end tests (e2e-inc/e2e): the newest release two weeks old, what starts Claude Code for their steps, and the Node they need.

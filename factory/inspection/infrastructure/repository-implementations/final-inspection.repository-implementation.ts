@@ -1,6 +1,5 @@
 import type { FinalInspectionRepositoryInterface } from "../../application/repository-interfaces/final-inspection.repository-interface.ts";
 import type { QualityCertificateAggregate } from "../../domain/aggregates/quality-certificate.aggregate.ts";
-import type { WorkCenterParams } from "../../../shared/domain/schemas/work-center.schema.ts";
 import { QualityException } from "../../domain/exceptions/quality.exceptions.ts";
 import type { GaugeReportParams } from "../../domain/schemas/inspect-work-order.schema.ts";
 import type { FinalInspectionAdapterInterface } from "../adapter-interfaces/final-inspection.adapter-interface.ts";
@@ -37,28 +36,12 @@ export class FinalInspectionRepositoryImplementation implements FinalInspectionR
     });
   }
 
-  runCheck({ workstream, line }: WorkCenterParams) {
-    return this.records.run(["line", "check", "--workstream", workstream], line);
-  }
-
-  runTests(kind: "unit" | "integration", { line }: WorkCenterParams) {
-    return this.records.run(["gauge", "run", kind], line);
+  certifyChange(name: string) {
+    return this.records.certify(name);
   }
 
   checkFreshness() {
     return this.records.runEach(["gauge", "make", "--check"]);
-  }
-
-  runWholeCheck() {
-    return this.records.runEach(["line", "check", "--whole"]);
-  }
-
-  runModuleChecks(products: string[]) {
-    return this.records.moduleChecks(products);
-  }
-
-  runEndToEnd() {
-    return this.records.endToEnd();
   }
 
   findWorkstream(file: string, line?: string) {

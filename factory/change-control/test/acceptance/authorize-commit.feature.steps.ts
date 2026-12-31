@@ -110,5 +110,11 @@ export function createSteps() {
         expect(reasons).toMatch(/Leave it out of the commit, or ask the person to declare its place/);
       }
     },
+    refusalNames(named: string): void {
+      const reasons = authorization.refusals.map(({ reason }) => reason);
+
+      if (named === "nothing") expect(reasons).toEqual([]);
+      else expect(reasons.join("\n")).toContain(named);
+    },
   };
 }

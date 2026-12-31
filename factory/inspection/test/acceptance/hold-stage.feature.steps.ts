@@ -1,12 +1,15 @@
 // Synced by feat2test. Matching step implementations are preserved.
 
-import { workstreamsOf } from "./crossing.fixture.ts";
+import { TOPOLOGY, isZone, zoneNamed, zonesOf, type Stream } from "../unit/domain/product-zones.fixture.ts";
+import { DOMAIN_FILE, expectCommit, expectRuns, failing, partOf, passing, planOf } from "./certified-product.fixture.ts";
+import { topologyOf } from "./crossing.fixture.ts";
 import { expect } from "vitest";
 import { parsePlan } from "../../../shared/domain/schemas/plan-document.schema.ts";
 import { RouteValueObject } from "../../../shared/domain/value-objects/route.value-object.ts";
 import { HoldStageUseCase } from "../../application/use-cases/hold-stage.use-case.ts";
 import { HoldTurnUseCase } from "../../application/use-cases/hold-turn.use-case.ts";
-import type { StageAwaitingParams, StageRecordParams, StageWorkstream } from "../../domain/schemas/stage-hold.schema.ts";
+import type { ZoneParams } from "../../domain/schemas/certificate.schema.ts";
+import type { StageAwaitingParams, StageRecordParams } from "../../domain/schemas/stage-hold.schema.ts";
 import type { StageHoldValueObject } from "../../domain/value-objects/stage-hold.value-object.ts";
 import { InMemoryStageHoldRepository } from "./repositories/in-memory-stage-hold.repository.ts";
 
@@ -14,27 +17,30 @@ const CHANGE = "add-orders";
 const PHASE = "phase one";
 const FIRST_TASK = "app-domain: write the invoice entity";
 
-const streams: StageWorkstream[] = [
-  { id: "app-domain", upstream: [], tests: ["acceptance", "unit"] },
-  { id: "modules", upstream: ["app-domain"], tests: [] },
+const streams: Stream[] = [
+  { id: "app-domain", tests: ["acceptance", "unit"] },
+  { id: "modules", tests: [], acrossModules: true },
 ];
 
-const FOUR: StageWorkstream[] = [
-  { id: "app-domain", upstream: [], tests: ["acceptance"] },
-  { id: "infrastructure", upstream: [], tests: ["integration"] },
-  { id: "backend-framework", upstream: ["app-domain", "infrastructure"], tests: [] },
-  { id: "modules", upstream: ["app-domain", "infrastructure", "backend-framework"], tests: [] },
+const FOUR: Stream[] = [
+  { id: "app-domain", tests: ["acceptance", "unit"] },
+  { id: "infrastructure", tests: ["integration"] },
+  { id: "backend-framework", tests: ["e2e"] },
+  { id: "modules", tests: [], acrossModules: true },
 ];
 
-/** The four phases of a change with the ones of `closed` ticked, and which its route says may start in the checkout that started `started`. */
-const fourPhaseStage = ({ started, closed }: { started?: number; closed: number[] }) => {
-  const plan = parsePlan(["# Orders", "## Phases", ...FOUR.map(({ id }, index) =>
-    `### Phase ${index + 1}: Part ${index + 1}\n\n- [${closed.includes(index + 1) ? "x" : " "}] ${id}: write \`Order\``)].join("\n\n"));
+type FourPhases = { started?: number; closed: number[]; ticked: number[] };
 
-  const topology = Object.fromEntries(FOUR.map(({ id, upstream }) => [id, upstream]));
-  const { mayStart } = RouteValueObject.from({ change: CHANGE, plan, topology, started, marks: {} });
+const ALL = FOUR.map((_stream, index) => index + 1);
 
-  return { started, route: { mayStart }, phases: plan.phases };
+const planOfFour = ({ closed, ticked }: FourPhases) => planOf(FOUR.map(({ id }) => id), ALL.filter((phase) => !closed.includes(phase) && !ticked.includes(phase)));
+
+/** The four phases of a change, and which its route says may start in the checkout that started `started`. */
+const fourPhaseStage = (four: FourPhases) => {
+  const plan = parsePlan(planOfFour(four));
+  const { mayStart } = RouteValueObject.from({ change: CHANGE, plan, topology: TOPOLOGY, started: four.started, marks: {}, closings: four.closed });
+
+  return { started: four.started, route: { mayStart }, phases: plan.phases };
 };
 
 export function createSteps() {
@@ -59,7 +65,10 @@ export function createSteps() {
   let finishedBy: string | undefined;
   let artifactsIn: string | undefined;
   let unpublished: string[] = [];
-  let fourPhases: { started?: number; closed: number[] } | undefined;
+  let fourPhases: FourPhases | undefined;
+  let fails: (zone: ZoneParams) => boolean = () => false;
+  const given: (() => unknown)[] = [];
+  const { certificates } = repository;
   let crossing: { products: string[]; workstream: string } | undefined;
 
   return {
@@ -124,13 +133,43 @@ export function createSteps() {
       unpublished = published === "unpublished" ? [CHANGE] : [];
     },
     fourPhaseChangeInImplementation(): void {
-      fourPhases = { closed: [] };
+      fourPhases = { closed: [], ticked: [] };
     },
     checkoutStartedPhase(started: string): void {
       fourPhases!.started = Number(started);
     },
-    numberedPhasesTicked(closed: string): void {
+    numberedPhasesClosed(closed: string): void {
       fourPhases!.closed = closed === "none" ? [] : closed.split(", ").map(Number);
+    },
+    checkoutStartedPhaseWithTasks(started: string, tasks: string): void {
+      expect(["one pending", "all ticked"]).toContain(tasks);
+      fourPhases!.started = Number(started);
+      if (tasks === "all ticked") fourPhases!.ticked = [Number(started)];
+    },
+    attestedState(state: string): void {
+      const states: Record<string, () => void> = {
+        "no commit attests anything": () => undefined,
+        "the checkout remembers every zone": () => given.push(async () => {
+          for (const zone of certificates.zonesWhere(() => true)) await certificates.rememberRun(zone, passing(zone).passed);
+        }),
+        "an integration test fails": () => fails = isZone("infrastructure", "billing"),
+        "the phases it waits for are certified": () => fourPhases!.closed = [1, 2],
+      };
+
+      expect(Object.keys(states)).toContain(state);
+      states[state]!();
+    },
+    otherPhasesLack(lacking: string): void {
+      const stale: Record<string, string[]> = {
+        "every other phase is certified": [],
+        "infrastructure of billing is stale since its closing commit": ["infrastructure of billing"],
+        "the end-to-end tests are stale since their commit": ["the end-to-end tests"],
+        "app-domain of billing and the end-to-end tests are stale": ["app-domain of billing", "the end-to-end tests"],
+      };
+
+      expect(Object.keys(stale)).toContain(lacking);
+      fourPhases!.closed = ALL.filter((phase) => phase < fourPhases!.started!);
+      given.push(() => certificates.stale(certificates.zonesWhere((zone) => stale[lacking]!.some((said) => zoneNamed(said)(zone)))));
     },
 
     // Action
@@ -145,7 +184,7 @@ export function createSteps() {
         ...(waitsOn ? { awaiting: { waitsOn, phase: PHASE, task: FIRST_TASK, reported: [] } } : {}),
       });
 
-      const failing = new Set(failingProduct === undefined ? (productFails || findings.length ? [built ?? ""] : []) : [failingProduct]);
+      const failingProducts = new Set(failingProduct === undefined ? (productFails || findings.length ? [built ?? ""] : []) : [failingProduct]);
 
       repository.seed({
         stages: Array.from({ length: building }, (_item, index) => ({
@@ -167,33 +206,53 @@ export function createSteps() {
           ...(fourPhases ? fourPhaseStage(fourPhases) : {}),
         })),
         verified: currentStage === "last phase done, verified",
-        workstreams: fourPhases ? FOUR : crossing ? workstreamsOf(crossing.products, streams) : made === "spec-plan" ? [] : streams,
         harnessFindings: altered ? [`${altered}: its installed files were changed`] : [],
         records,
-        failedLines: failing,
         artifactsIn,
         unpublished,
       });
 
-      const stagesOf = async (helper: boolean) =>
-        Promise.all((await repository.listBuilding()).map(async (stage) => ({ stage: { ...stage, helper }, workstreams: await repository.listWorkstreams() })));
+      const products = crossing?.products ?? [built];
+      const listed = fourPhases ? FOUR : made === "spec-plan" ? [] : streams;
+      const stages = await repository.listBuilding();
+      const done = stages[0]?.phases.filter(({ number, tasks }) => number !== 1 && tasks.every((task) => task.done)).map(({ number }) => number) ?? [];
+      const closed = fourPhases?.closed ?? done;
+
+      const plan = fourPhases ? planOfFour(fourPhases) : ["# Orders", "## Phases", ...(stages[0]?.phases ?? []).flatMap(({ number, tasks }) =>
+        [`### Phase ${number}: Part ${number}`, ...tasks.map((task) => `- [${task.done ? "x" : " "}] ${task.workstream}: write \`Order\``)])].join("\n\n");
+
+      certificates.seed({
+        partOf,
+        zones: products.flatMap((product) => zonesOf(listed, ["billing"], product)),
+        runOf: (zone) => failingProducts.has(zone.subject.product ?? "") || fails(zone) ? failing(zone, "a rule is broken") : passing(zone),
+        changes: Object.fromEntries(stages.map(({ name, started }) => [name, { plan, topology: crossing ? topologyOf(crossing.products, TOPOLOGY) : TOPOLOGY, started, product: built }])),
+      });
+
+      const workstreams = closed.map((phase) => (fourPhases ? FOUR[phase - 1]! : streams[1]!).id);
+      certificates.attest(certificates.zonesWhere(({ workstream, wholeChecks }) => workstreams.includes(workstream ?? "") || (wholeChecks && workstreams.includes("modules"))));
+      for (const { name } of stages) certificates.close(name, ...closed);
+      for (const prepare of given) await prepare();
+
+      const stagesOf = async (helper: boolean) => stages.map((stage) => ({ ...stage, helper }));
 
       const hold = async (kind: string) => kind === "helper"
         ? holdHelper.execute(await stagesOf(true), finishedBy)
         : holdMain.execute(await stagesOf(false), finishedBy);
 
       if (happened === "a helper finished with checks passing") {
-        const failedBefore = [...failing];
-        failing.clear();
+        const failedBefore = [...failingProducts];
+        failingProducts.clear();
         await hold("helper");
-        for (const line of failedBefore) failing.add(line);
+        certificates.edit(DOMAIN_FILE);
+        for (const line of failedBefore) failingProducts.add(line);
       }
 
       if (alreadyReported) await hold("main");
 
       outcome = (await hold(agentKind)).hold;
-      if (crossing) expect(repository.runs.map(({ line }) => line)).toEqual(Array.from({ length: 3 }, () => crossing!.workstream.split("/")[0]));
-      if (built && repository.runs.length) expect(repository.runs.every(({ line }) => line === built)).toBe(true);
+      const ran = certificates.runs.map(({ subject }) => subject.product);
+      if (crossing) expect(new Set(ran)).toEqual(new Set([crossing.workstream.split("/")[0]]));
+      if (built) expect(ran.every((product) => product === built)).toBe(true);
     },
 
     // Outcome
@@ -212,6 +271,15 @@ export function createSteps() {
         ])),
       };
 
+      const certify = /^certify phases? (.+)$/.exec(instruction)?.[1];
+
+      if (certify) {
+        const asked = [...outcome.reasons.join("\n").matchAll(/factory stage certify add-orders (\d+)/g)].map(([, phase]) => phase);
+        expect(asked).toEqual(certify.split(" and "));
+
+        return;
+      }
+
       if (instruction === "finish") expect(outcome.reasons).toEqual([]);
       else expect(outcome.reasons.join("\n")).toContain(expected[instruction] ?? instruction);
     },
@@ -223,10 +291,16 @@ export function createSteps() {
     },
     refusalNamesHarnessPart(part: string): void {
       expect(outcome.reasons.join("\n")).toContain(`${part}:`);
-      expect(repository.runs).toHaveLength(0);
+      expect(certificates.runs).toHaveLength(0);
     },
     checksRunAreOf(checked: string): void {
-      expect(repository.runs.map(({ target }) => target).filter((target) => FOUR.some(({ id }) => id === target))).toEqual([checked]);
+      expect(certificates.runs.map(({ workstream }) => workstream)).toEqual([checked]);
+    },
+    gateRuns(runs: string): void {
+      expectRuns(certificates, runs);
+    },
+    commitLeft(commit: string): void {
+      expectCommit(certificates, commit);
     },
   };
 }

@@ -293,15 +293,15 @@ In a project whose artifacts live in GitHub, the gate SHALL refuse the main agen
 
 ### Requirement: The gate judges the phase its checkout started
 
-From the plan [2026-12-31-phases-wait-as-data](https://github.com/aquine-kujaruk/openspec-schemas/issues/569). <!-- @origin:2026-12-31-phases-wait-as-data @by:person -->
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
 
-The gate SHALL run the checks of the phase the checkout started, whatever tasks other phases still have. After a pass it SHALL direct the main agent to the first pending task of that phase or, once that phase is closed, to start the first phase that may start now, by its number, or to verification when no task is left. It SHALL never direct an agent to a task of a phase that waits for one that is not closed.
+The gate SHALL judge the phase the checkout started, by certifying it, whatever tasks other phases still have. After a pass it SHALL direct the main agent to the first pending task of that phase or, once that phase is closed, to start the first phase that may start now, by its number, or to verification when no task is left. It SHALL never direct an agent to a task of a phase that waits for one that is not closed.
 
 #### Scenario Outline: with phase `<started>` started here and the phases `<closed>` closed, a passing gate directs the `<agentKind>` agent to `<instruction>`
 
 - **GIVEN** a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass <!-- fourPhaseChangeInImplementation -->
 - **AND** this checkout started phase `<started>` <!-- checkoutStartedPhase -->
-- **AND** every task of the phases `<closed>` is ticked <!-- numberedPhasesTicked -->
+- **AND** the phases `<closed>` are closed <!-- numberedPhasesClosed -->
 - **WHEN** the `<agentKind>` agent is about to finish <!-- aboutToFinish -->
 - **THEN** the gate directs the agent to `<instruction>` <!-- gateDirectsTo -->
 
@@ -330,3 +330,54 @@ The gate SHALL run the checks of the phase the checkout started, whatever tasks 
   | --------- | ------- | -------------- |
   | helper    | 1       | app-domain     |
   | helper    | 2       | infrastructure |
+
+### Requirement: The gate certifies the phase it judges
+
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
+
+The gate SHALL judge the phase its checkout started by certifying it: it SHALL run the rules and the tests of the zones of that phase that are not current, and SHALL run nothing for a zone that is. A zone that fails SHALL hold the agent as a failing check does. While the phase has a pending task the gate SHALL run nothing that is proved over the whole product and SHALL write no commit: the checkout remembers what passed. Once the phase has no pending task and everything it runs passes, the gate SHALL leave the closing commit of the phase.
+
+#### Scenario Outline: with phase `<started>` started here, its tasks `<tasks>` and `<state>`, the gate of the `<agentKind>` agent runs `<runs>` and leaves `<commit>`
+
+- **GIVEN** a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass <!-- fourPhaseChangeInImplementation -->
+- **AND** this checkout started phase `<started>`, whose tasks are `<tasks>` <!-- checkoutStartedPhaseWithTasks -->
+- **AND** `<state>` <!-- attestedState -->
+- **WHEN** the `<agentKind>` agent is about to finish <!-- aboutToFinish -->
+- **THEN** the gate runs `<runs>` <!-- gateRuns -->
+- **AND** it leaves `<commit>` <!-- commitLeft -->
+
+##### Examples:
+
+  | agentKind | started | tasks       | state                                  | runs                                                         | commit                        |
+  | --------- | ------- | ----------- | -------------------------------------- | ------------------------------------------------------------ | ----------------------------- |
+  | helper    | 1       | one pending | no commit attests anything             | the rules of app-domain and the acceptance and unit tests    | no new commit                 |
+  | helper    | 1       | one pending | the checkout remembers every zone      | nothing                                                      | no new commit                 |
+  | helper    | 1       | all ticked  | no commit attests anything             | the rules of app-domain and the acceptance and unit tests    | the closing commit of phase 1 |
+  | helper    | 2       | all ticked  | an integration test fails              | the rules of infrastructure and the integration tests        | no new commit                 |
+  | helper    | 3       | one pending | no commit attests anything             | the rules of backend-framework                               | no new commit                 |
+  | helper    | 3       | all ticked  | the phases it waits for are certified  | the rules of backend-framework and the end-to-end tests      | the closing commit of phase 3 |
+
+### Requirement: A phase that waits closes over the closing commits of the phases it waits for
+
+From the plan [2026-12-31-workstreams-close-with-a-certificate](https://github.com/aquine-kujaruk/openspec-schemas/issues/584). <!-- @origin:2026-12-31-workstreams-close-with-a-certificate @by:person -->
+
+When the phase its checkout started has no pending task and waits for others, the gate SHALL demand that each of them be certified: closed by its closing commit, which still holds. It SHALL run none of their checks: for each zone of theirs that is not current it SHALL refuse, naming the zone, the phase that builds it and the command that certifies that phase. It SHALL then run only its own: its zones, what its workstream proves over the whole product and, when it waits for every other phase of its product, the whole-product checks.
+
+#### Scenario Outline: closing phase `<started>`, its tasks `<tasks>`, while `<lacking>` runs `<runs>` and directs the `<agentKind>` agent to `<instruction>`
+
+- **GIVEN** a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass <!-- fourPhaseChangeInImplementation -->
+- **AND** this checkout started phase `<started>`, whose tasks are `<tasks>` <!-- checkoutStartedPhaseWithTasks -->
+- **AND** `<lacking>` <!-- otherPhasesLack -->
+- **WHEN** the `<agentKind>` agent is about to finish <!-- aboutToFinish -->
+- **THEN** the gate runs `<runs>` <!-- gateRuns -->
+- **AND** the gate directs the agent to `<instruction>` <!-- gateDirectsTo -->
+
+##### Examples:
+
+  | agentKind | tasks      | started | lacking                                                    | runs                                                     | instruction              |
+  | --------- | ---------- | ------- | ---------------------------------------------------------- | -------------------------------------------------------- | ------------------------ |
+  | main      | all ticked | 3       | every other phase is certified                             | the rules of backend-framework and the end-to-end tests  | start phase 4            |
+  | main      | all ticked | 3       | infrastructure of billing is stale since its closing commit | nothing                                                 | certify phase 2          |
+  | main      | all ticked | 4       | every other phase is certified                             | the rules across modules and the whole-product checks    | verify the change        |
+  | main      | all ticked | 4       | the end-to-end tests are stale since their commit          | nothing                                                  | certify phase 3          |
+  | main      | all ticked | 4       | app-domain of billing and the end-to-end tests are stale   | nothing                                                  | certify phases 1 and 3   |

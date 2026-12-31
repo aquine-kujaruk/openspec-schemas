@@ -762,8 +762,8 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.fourPhaseChangeInImplementation()
       // And this checkout started phase `1`
       await steps.checkoutStartedPhase('1')
-      // And every task of the phases `none` is ticked
-      await steps.numberedPhasesTicked('none')
+      // And the phases `none` are closed
+      await steps.numberedPhasesClosed('none')
       // When the `main` agent is about to finish
       await steps.aboutToFinish('main')
       // Then the gate directs the agent to `continue phase 1`
@@ -778,8 +778,8 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.fourPhaseChangeInImplementation()
       // And this checkout started phase `2`
       await steps.checkoutStartedPhase('2')
-      // And every task of the phases `none` is ticked
-      await steps.numberedPhasesTicked('none')
+      // And the phases `none` are closed
+      await steps.numberedPhasesClosed('none')
       // When the `main` agent is about to finish
       await steps.aboutToFinish('main')
       // Then the gate directs the agent to `continue phase 2`
@@ -794,8 +794,8 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.fourPhaseChangeInImplementation()
       // And this checkout started phase `1`
       await steps.checkoutStartedPhase('1')
-      // And every task of the phases `1` is ticked
-      await steps.numberedPhasesTicked('1')
+      // And the phases `1` are closed
+      await steps.numberedPhasesClosed('1')
       // When the `main` agent is about to finish
       await steps.aboutToFinish('main')
       // Then the gate directs the agent to `start phase 2`
@@ -810,8 +810,8 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.fourPhaseChangeInImplementation()
       // And this checkout started phase `2`
       await steps.checkoutStartedPhase('2')
-      // And every task of the phases `2` is ticked
-      await steps.numberedPhasesTicked('2')
+      // And the phases `2` are closed
+      await steps.numberedPhasesClosed('2')
       // When the `main` agent is about to finish
       await steps.aboutToFinish('main')
       // Then the gate directs the agent to `start phase 1`
@@ -826,8 +826,8 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.fourPhaseChangeInImplementation()
       // And this checkout started phase `2`
       await steps.checkoutStartedPhase('2')
-      // And every task of the phases `1, 2` is ticked
-      await steps.numberedPhasesTicked('1, 2')
+      // And the phases `1, 2` are closed
+      await steps.numberedPhasesClosed('1, 2')
       // When the `main` agent is about to finish
       await steps.aboutToFinish('main')
       // Then the gate directs the agent to `start phase 3`
@@ -842,8 +842,8 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.fourPhaseChangeInImplementation()
       // And this checkout started phase `3`
       await steps.checkoutStartedPhase('3')
-      // And every task of the phases `1, 2, 3` is ticked
-      await steps.numberedPhasesTicked('1, 2, 3')
+      // And the phases `1, 2, 3` are closed
+      await steps.numberedPhasesClosed('1, 2, 3')
       // When the `main` agent is about to finish
       await steps.aboutToFinish('main')
       // Then the gate directs the agent to `start phase 4`
@@ -858,8 +858,8 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.fourPhaseChangeInImplementation()
       // And this checkout started phase `4`
       await steps.checkoutStartedPhase('4')
-      // And every task of the phases `1, 2, 3, 4` is ticked
-      await steps.numberedPhasesTicked('1, 2, 3, 4')
+      // And the phases `1, 2, 3, 4` are closed
+      await steps.numberedPhasesClosed('1, 2, 3, 4')
       // When the `main` agent is about to finish
       await steps.aboutToFinish('main')
       // Then the gate directs the agent to `verify the change`
@@ -892,6 +892,208 @@ describe('Feature: factory/inspection/hold-stage Specification', () => {
       await steps.aboutToFinish('helper')
       // Then the checks run are those of `infrastructure`
       await steps.checksRunAreOf('infrastructure')
+    })
+  })
+
+  describe('Rule: The gate certifies the phase it judges', () => {
+    // Line 292
+    test('with phase `1` started here, its tasks `one pending` and `no commit attests anything`, the gate of the `helper` agent runs `the rules of app-domain and the acceptance and unit tests` and leaves `no new commit`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `1`, whose tasks are `one pending`
+      await steps.checkoutStartedPhaseWithTasks('1', 'one pending')
+      // And `no commit attests anything`
+      await steps.attestedState('no commit attests anything')
+      // When the `helper` agent is about to finish
+      await steps.aboutToFinish('helper')
+      // Then the gate runs `the rules of app-domain and the acceptance and unit tests`
+      await steps.gateRuns('the rules of app-domain and the acceptance and unit tests')
+      // And it leaves `no new commit`
+      await steps.commitLeft('no new commit')
+    })
+
+    // Line 292
+    test('with phase `1` started here, its tasks `one pending` and `the checkout remembers every zone`, the gate of the `helper` agent runs `nothing` and leaves `no new commit`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `1`, whose tasks are `one pending`
+      await steps.checkoutStartedPhaseWithTasks('1', 'one pending')
+      // And `the checkout remembers every zone`
+      await steps.attestedState('the checkout remembers every zone')
+      // When the `helper` agent is about to finish
+      await steps.aboutToFinish('helper')
+      // Then the gate runs `nothing`
+      await steps.gateRuns('nothing')
+      // And it leaves `no new commit`
+      await steps.commitLeft('no new commit')
+    })
+
+    // Line 292
+    test('with phase `1` started here, its tasks `all ticked` and `no commit attests anything`, the gate of the `helper` agent runs `the rules of app-domain and the acceptance and unit tests` and leaves `the closing commit of phase 1`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `1`, whose tasks are `all ticked`
+      await steps.checkoutStartedPhaseWithTasks('1', 'all ticked')
+      // And `no commit attests anything`
+      await steps.attestedState('no commit attests anything')
+      // When the `helper` agent is about to finish
+      await steps.aboutToFinish('helper')
+      // Then the gate runs `the rules of app-domain and the acceptance and unit tests`
+      await steps.gateRuns('the rules of app-domain and the acceptance and unit tests')
+      // And it leaves `the closing commit of phase 1`
+      await steps.commitLeft('the closing commit of phase 1')
+    })
+
+    // Line 292
+    test('with phase `2` started here, its tasks `all ticked` and `an integration test fails`, the gate of the `helper` agent runs `the rules of infrastructure and the integration tests` and leaves `no new commit`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `2`, whose tasks are `all ticked`
+      await steps.checkoutStartedPhaseWithTasks('2', 'all ticked')
+      // And `an integration test fails`
+      await steps.attestedState('an integration test fails')
+      // When the `helper` agent is about to finish
+      await steps.aboutToFinish('helper')
+      // Then the gate runs `the rules of infrastructure and the integration tests`
+      await steps.gateRuns('the rules of infrastructure and the integration tests')
+      // And it leaves `no new commit`
+      await steps.commitLeft('no new commit')
+    })
+
+    // Line 292
+    test('with phase `3` started here, its tasks `one pending` and `no commit attests anything`, the gate of the `helper` agent runs `the rules of backend-framework` and leaves `no new commit`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `3`, whose tasks are `one pending`
+      await steps.checkoutStartedPhaseWithTasks('3', 'one pending')
+      // And `no commit attests anything`
+      await steps.attestedState('no commit attests anything')
+      // When the `helper` agent is about to finish
+      await steps.aboutToFinish('helper')
+      // Then the gate runs `the rules of backend-framework`
+      await steps.gateRuns('the rules of backend-framework')
+      // And it leaves `no new commit`
+      await steps.commitLeft('no new commit')
+    })
+
+    // Line 292
+    test('with phase `3` started here, its tasks `all ticked` and `the phases it waits for are certified`, the gate of the `helper` agent runs `the rules of backend-framework and the end-to-end tests` and leaves `the closing commit of phase 3`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `3`, whose tasks are `all ticked`
+      await steps.checkoutStartedPhaseWithTasks('3', 'all ticked')
+      // And `the phases it waits for are certified`
+      await steps.attestedState('the phases it waits for are certified')
+      // When the `helper` agent is about to finish
+      await steps.aboutToFinish('helper')
+      // Then the gate runs `the rules of backend-framework and the end-to-end tests`
+      await steps.gateRuns('the rules of backend-framework and the end-to-end tests')
+      // And it leaves `the closing commit of phase 3`
+      await steps.commitLeft('the closing commit of phase 3')
+    })
+  })
+
+  describe('Rule: A phase that waits closes over the closing commits of the phases it waits for', () => {
+    // Line 315
+    test('closing phase `3`, its tasks `all ticked`, while `every other phase is certified` runs `the rules of backend-framework and the end-to-end tests` and directs the `main` agent to `start phase 4`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `3`, whose tasks are `all ticked`
+      await steps.checkoutStartedPhaseWithTasks('3', 'all ticked')
+      // And `every other phase is certified`
+      await steps.otherPhasesLack('every other phase is certified')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate runs `the rules of backend-framework and the end-to-end tests`
+      await steps.gateRuns('the rules of backend-framework and the end-to-end tests')
+      // And the gate directs the agent to `start phase 4`
+      await steps.gateDirectsTo('start phase 4')
+    })
+
+    // Line 315
+    test('closing phase `3`, its tasks `all ticked`, while `infrastructure of billing is stale since its closing commit` runs `nothing` and directs the `main` agent to `certify phase 2`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `3`, whose tasks are `all ticked`
+      await steps.checkoutStartedPhaseWithTasks('3', 'all ticked')
+      // And `infrastructure of billing is stale since its closing commit`
+      await steps.otherPhasesLack('infrastructure of billing is stale since its closing commit')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate runs `nothing`
+      await steps.gateRuns('nothing')
+      // And the gate directs the agent to `certify phase 2`
+      await steps.gateDirectsTo('certify phase 2')
+    })
+
+    // Line 315
+    test('closing phase `4`, its tasks `all ticked`, while `every other phase is certified` runs `the rules across modules and the whole-product checks` and directs the `main` agent to `verify the change`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `4`, whose tasks are `all ticked`
+      await steps.checkoutStartedPhaseWithTasks('4', 'all ticked')
+      // And `every other phase is certified`
+      await steps.otherPhasesLack('every other phase is certified')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate runs `the rules across modules and the whole-product checks`
+      await steps.gateRuns('the rules across modules and the whole-product checks')
+      // And the gate directs the agent to `verify the change`
+      await steps.gateDirectsTo('verify the change')
+    })
+
+    // Line 315
+    test('closing phase `4`, its tasks `all ticked`, while `the end-to-end tests are stale since their commit` runs `nothing` and directs the `main` agent to `certify phase 3`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `4`, whose tasks are `all ticked`
+      await steps.checkoutStartedPhaseWithTasks('4', 'all ticked')
+      // And `the end-to-end tests are stale since their commit`
+      await steps.otherPhasesLack('the end-to-end tests are stale since their commit')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate runs `nothing`
+      await steps.gateRuns('nothing')
+      // And the gate directs the agent to `certify phase 3`
+      await steps.gateDirectsTo('certify phase 3')
+    })
+
+    // Line 315
+    test('closing phase `4`, its tasks `all ticked`, while `app-domain of billing and the end-to-end tests are stale` runs `nothing` and directs the `main` agent to `certify phases 1 and 3`', async () => {
+      const steps = createSteps()
+
+      // Given a change in implementation whose phases are 1 `app-domain`, 2 `infrastructure`, 3 `backend-framework` and 4 `modules`, and whose checks pass
+      await steps.fourPhaseChangeInImplementation()
+      // And this checkout started phase `4`, whose tasks are `all ticked`
+      await steps.checkoutStartedPhaseWithTasks('4', 'all ticked')
+      // And `app-domain of billing and the end-to-end tests are stale`
+      await steps.otherPhasesLack('app-domain of billing and the end-to-end tests are stale')
+      // When the `main` agent is about to finish
+      await steps.aboutToFinish('main')
+      // Then the gate runs `nothing`
+      await steps.gateRuns('nothing')
+      // And the gate directs the agent to `certify phases 1 and 3`
+      await steps.gateDirectsTo('certify phases 1 and 3')
     })
   })
 })

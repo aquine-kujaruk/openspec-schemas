@@ -376,15 +376,10 @@ const createCheck = (tools: InspectionTools, runTool: RunNodeTool): {check: Qual
       }
 
       if (args.includes("--workstream")) {
-        if (all.some((eachWorkstream) => eachWorkstream.id === workstream)) {
-          const workstreams = withUpstream(all, workstream!);
+        const named = all.find((eachWorkstream) => eachWorkstream.id === workstream);
 
-          return {
-            layers: workstreams.flatMap((workstream) => workstream.layers),
-            checks: workstreams.flatMap((workstream) => workstream.checks),
-            whole: false,
-          };
-        }
+        // The ones it waits for are checked by the phases that build them.
+        if (named) return { layers: named.layers, checks: named.checks, whole: false };
 
         console.error(
           `Unknown workstream: ${workstream}. Workstreams: ${all.map((workstream) => workstream.id).join(", ")}`,

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { StageCertificationParams, ZoneReadingParams } from "../../../../domain/schemas/certificate.schema.ts";
 import { FinalInspectionEntity } from "../../../../domain/entities/final-inspection.entity.ts";
 
 describe("the paths a task names", () => {
@@ -88,7 +89,7 @@ describe("two products with files of the same name", () => {
       { spec: "web/orders/list-orders", text: "## ADDED Requirements", gauge: `web/${file}` },
       { spec: "admin/orders/list-orders", text: "## ADDED Requirements", gauge: `apps/web/${file}` },
     ],
-    workstreams: ["web/app-domain", "admin/app-domain"].map((id) => ({ id, upstream: [], tests: [] })),
+    workstreams: ["web/app-domain", "admin/app-domain"].map((id) => ({ id, tests: [] })),
     procedures: [],
     review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" },
     tickedTasks: [
@@ -123,20 +124,61 @@ describe("two products with files of the same name", () => {
   });
 });
 
-describe("the end-to-end tests of the product a change builds", () => {
-  const inspectionOf = (workstreams: string[]) => new FinalInspectionEntity({
-    name: "orders",
-    repository: false,
-    drawings: [],
-    workstreams: workstreams.map((id) => ({ id, upstream: [], tests: [] })),
-    procedures: [],
+describe("what a certification says of a built change", () => {
+  const inspectionOf = (...workstreams: string[]) => new FinalInspectionEntity({
+    name: "orders", repository: true, workstreams: workstreams.map((id) => ({ id, tests: [] })), procedures: [], tickedTasks: [],
+    drawings: ["src/orders/test/acceptance/list-orders.feature.test.ts", "test/schemas/architecture/linting.test.ts"]
+      .map((gauge, index) => ({ spec: `spec-${index}`, text: "## ADDED Requirements", gauge })),
     review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" },
-    tickedTasks: [],
   });
 
-  it("run for a change that builds, whatever the platform of its product, and never for one that builds nothing", () => {
-    expect(inspectionOf(["backend-framework"]).runsEndToEnd).toBe(true);
-    expect(inspectionOf([]).runsEndToEnd).toBe(false);
+  const reading = (given: Partial<ZoneReadingParams>): ZoneReadingParams => ({
+    subject: { name: "app-domain", module: "orders" }, kinds: [], wholeChecks: false, state: "failed", moved: [], ran: true, passed: [], failed: [], findings: [], ...given,
+  });
+
+  const certificationOf = (zones: ZoneReadingParams[], given: Partial<StageCertificationParams> = {}): StageCertificationParams => ({
+    change: "orders", unowned: [], certified: true, refused: [], marks: [], mayStart: [],
+    phases: [1, 2].map((number) => ({ number, title: `Phase ${number}`, closed: true, certified: number === 1, zones, demands: [] })), ...given,
+  });
+
+  const test = (title: string) => ({ file: "src/orders/test/acceptance/list-orders.feature.test.ts", group: "Orders are listed", title });
+
+  it("runs apart only the suites that belong to no module, and every one of a change that builds nothing", () => {
+    expect(inspectionOf("app-domain").suites()).toEqual(["test/schemas/architecture/linting.test.ts"]);
+    expect(inspectionOf().suites()).toHaveLength(2);
+  });
+
+  it("reads each acceptance test once, though two phases hold its zone", () => {
+    const zone = reading({ kinds: ["acceptance"], passed: [{ check: "acceptance", count: 1, tests: [test("newest first")] }], failed: [test("oldest last")] });
+
+    expect(FinalInspectionEntity.testsOf(certificationOf([zone]))).toEqual([{ name: test("").file, assertions: [
+      { requirement: "Orders are listed", scenario: "newest first", passed: true }, { requirement: "Orders are listed", scenario: "oldest last", passed: false },
+    ] }]);
+  });
+
+  it("puts what fails in several modules on their workstream, after its product only when the change builds several", () => {
+    const zones = ["orders", "billing"].map((module) => reading({ subject: { product: "web", name: "app-domain", module }, findings: [`${module} fails`] }));
+
+    expect(inspectionOf("app-domain").failingZones(certificationOf(zones)).failures).toEqual([{ workstream: "app-domain", output: "orders fails\nbilling fails" }]);
+    expect(inspectionOf("web/app-domain", "api/app-domain").failingZones(certificationOf(zones)).failures).toMatchObject([{ workstream: "web/app-domain" }]);
+  });
+
+  it("leaves apart the checks of a whole product, and the end-to-end tests with their own findings", () => {
+    const zones = [
+      reading({ subject: { name: "whole" }, wholeChecks: true, findings: ["src/a.ts is unused"] }),
+      reading({ subject: { name: "backend-framework" }, kinds: ["e2e"], failed: [test("create-order")], findings: ["create-order times out"] }),
+    ];
+
+    expect(inspectionOf("app-domain").failingZones(certificationOf(zones))).toEqual({ failures: [], whole: [{ line: undefined, status: 1, output: "src/a.ts is unused" }] });
+    expect(FinalInspectionEntity.endToEndOf(certificationOf(zones))).toEqual([{ test: "create-order", result: "failed", output: "create-order times out" }]);
+  });
+
+  it("is a failure of the change when a phase is left with no closing commit, though nothing fails", () => {
+    expect(inspectionOf("app-domain").uncertified(certificationOf([]))).toEqual([]);
+
+    expect(inspectionOf("app-domain").uncertified(certificationOf([], { certified: false }))).toEqual([
+      { workstream: "orders", output: "phase 2 is not certified: certify it with pnpm exec factory stage certify orders 2" },
+    ]);
   });
 });
 
@@ -154,26 +196,5 @@ describe("the review of a product whose key is not set", () => {
 
   it("is skipped when its schema has none", () => {
     expect(reviewOf(false)?.state).toBe("skipped");
-  });
-});
-
-describe("the tests a workstream runs over its whole product", () => {
-  const kindsOf = (id: string, checkedByModule?: string[]) => {
-    const workstream = { id, upstream: [], tests: ["acceptance" as const, "unit" as const] };
-
-    return new FinalInspectionEntity({
-      name: "orders", repository: false, drawings: [], workstreams: [workstream], procedures: [],
-      review: { hasRubric: false, configured: false, keyVariable: "REVIEW_API_KEY" }, checkedByModule,
-    }).testKinds(workstream);
-  };
-
-  it.each([
-    ["its product has no module packages", "app-domain", undefined, ["unit"]],
-    ["the modules of the project prove them", "app-domain", [""], []],
-    ["the modules of the only product prove them", "app-domain", ["api"], []],
-    ["the modules of its own product prove them", "api/app-domain", ["api"], []],
-    ["only the modules of another product prove theirs", "web/app-domain", ["api"], ["unit"]],
-  ])("when %s", (_when, id, checkedByModule, kinds) => {
-    expect(kindsOf(id, checkedByModule)).toEqual(kinds);
   });
 });

@@ -7,7 +7,6 @@ const project = z.object({
   typeChecker: z.object({ name: z.string(), version: z.string() }),
   types: z.record(z.string(), z.string()).optional(),
   e2e: z.object({ node: z.string(), packages: z.record(z.string(), z.string()) }).optional(),
-  workspace: z.object({ node: z.string(), packages: z.record(z.string(), z.string()) }).optional(),
 });
 
 export const EquipmentSchema = z.object({

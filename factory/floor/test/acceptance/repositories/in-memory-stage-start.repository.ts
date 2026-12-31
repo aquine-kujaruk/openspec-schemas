@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import type { StageMarkParams } from "../../../../shared/domain/schemas/route.schema.ts";
-import type { Marked, StagePreparation, StageStartRepositoryInterface } from "../../../application/repository-interfaces/stage-start.repository-interface.ts";
+import type { Marked, PhaseCertification, StagePreparation, StageStartRepositoryInterface } from "../../../application/repository-interfaces/stage-start.repository-interface.ts";
 
 type Stage = { number: number; title: string };
 
@@ -9,6 +9,8 @@ export class InMemoryStageStartRepository implements StageStartRepositoryInterfa
   private started: Stage | undefined;
   private marks: Record<number, StageMarkParams> = {};
   private github: "answering" | "not answering" | undefined;
+  private closings: number[] = [];
+  private lacking: Record<number, string[]> = {};
   readonly starts: { name: string; stage: Stage; preparation: StagePreparation }[] = [];
   readonly marked: { name: string; phase: number }[] = [];
 
@@ -21,6 +23,24 @@ export class InMemoryStageStartRepository implements StageStartRepositoryInterfa
   /** The phase this checkout started, by its number. */
   start(number: number): void {
     this.seed({ started: { number, title: `Phase ${number}: Part ${number}` } });
+  }
+
+  /** The history holds the closing commit of each of these phases. */
+  close(...phases: number[]): void {
+    this.closings.push(...phases);
+  }
+
+  /** What a phase lacks to be certified though its commit is in the history. */
+  lack(phase: number, ...parts: string[]): void {
+    this.lacking[phase] = parts;
+  }
+
+  async closingsOf(): Promise<number[]> {
+    return this.closings;
+  }
+
+  async certificationOf(): Promise<PhaseCertification[]> {
+    return this.closings.map((number) => ({ number, certified: !this.lacking[number], lacking: this.lacking[number] ?? [] }));
   }
 
   /** Where the changes of the project live, and whether GitHub answers. */

@@ -274,16 +274,12 @@ export class ChangeIssuesValueObject {
     ];
   }
 
-  /** The labels of the issue of a phase: `closed` exactly when none of its tasks is pending, `building` only while one is, and the ones it holds. */
+  /** The labels of the issue of a phase: the ones it holds, without `closed` while a task is pending. The closing commit is what puts `closed`. */
   phaseLabels({ phase }: Identity, current: string[]): string[] {
     const plan = this.files.find(({ path }) => path === PLAN);
     const tasks = phase === null || !plan ? [] : parsePlan(plan.text).phases[phase - 1]?.tasks ?? [];
-    if (!tasks.length) return current;
 
-    const closed = tasks.every(({ done }) => done);
-    const kept = current.filter((label) => label !== CLOSED_LABEL && !(closed && label === BUILDING_LABEL));
-
-    return closed ? [...kept, CLOSED_LABEL] : kept;
+    return tasks.some(({ done }) => !done) ? current.filter((label) => label !== CLOSED_LABEL) : current;
   }
 
   /** The modules of the delta specs: the path of each one without its use case. */
