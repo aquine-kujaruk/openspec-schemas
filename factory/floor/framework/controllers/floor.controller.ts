@@ -171,8 +171,9 @@ export class FloorController extends BaseController {
     const topology = await this.topology(root, name);
     const workstreams = Object.keys(topology).map((id) => WorkCenterValueObject.named(id).workstream);
     const skills = Object.fromEntries(workstreams.map((workstream) => [workstream, `${HarnessAdapter.paths.agents.claude.skills}/implement/references/workstreams/${workstream}/SKILL.md`]));
-    // The scaffolds of a signature are in the skill of the core.
-    if (skills["app-domain"]) skills.seams = skills["app-domain"];
+    // A schema names its core first, and the scaffolds of a signature are in its skill.
+    const [core] = workstreams;
+    if (core) skills.seams = skills[core]!;
     const { modules } = await this.preparation(root, name);
     const brief = new BriefStageUseCase(new WorkOrderRepositoryImplementation(this.orders(root)));
     const data = await brief.execute(name, Number(phase), { topology, skills, modules });
