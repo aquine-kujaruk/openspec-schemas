@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { extname, join } from "node:path";
@@ -158,6 +158,8 @@ const runFactory = (
   args: string[],
   env: NodeJS.ProcessEnv = process.env,
   input?: string,
+  /** How many of the last lines it printed are given. */
+  lines = 60,
 ): { status: number; output: string } => {
   const cli = join(FACTORY_REPOSITORY, "factory", DEVELOPING ? "main.ts" : `main${SOURCE_EXT}`);
   const result = capture(process.execPath, [cli, ...args], { cwd: root, env, ...(input === undefined ? {} : { input }) });
@@ -166,11 +168,12 @@ const runFactory = (
     .replace(/\u001b\[[0-9;]*m/g, "")
     .trim();
 
-  return { status: result.status, output: output.split("\n").slice(-60).join("\n") };
+  return { status: result.status, output: output.split("\n").slice(-lines).join("\n") };
 };
 
 export class ProcessAdapter implements ProcessAdapterInterface {
   environment = (): NodeJS.ProcessEnv => environment.variables();
+  spawn = spawn;
   spawnSync = spawnSync;
 
   workingDirectory = (): string => process.cwd();

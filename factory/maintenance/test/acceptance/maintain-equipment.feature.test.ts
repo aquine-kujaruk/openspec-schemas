@@ -1962,4 +1962,104 @@ describe('Feature: factory/maintenance/maintain-equipment Specification', () => 
       await steps.repairLeaves('as it was')
     })
   })
+
+  describe('Rule: Setup reports what verification in stages lacks', () => {
+    // Line 554
+    test('a project where `everything of verification is as setup writes it` has `the builders` reported `not reported`, and repair leaves it `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one `clean-backend` product where `everything of verification is as setup writes it`
+      await steps.projectWhereState('everything of verification is as setup writes it')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the builders` as `not reported`
+      await steps.reportsRequirementAs('the builders', 'not reported')
+      // And repair leaves it `as it was`
+      await steps.repairLeaves('as it was')
+    })
+
+    // Line 554
+    test('a project where `the agent type factory-finder is absent` has `the builders` reported `missing`, and repair leaves it `written again`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one `clean-backend` product where `the agent type factory-finder is absent`
+      await steps.projectWhereState('the agent type factory-finder is absent')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the builders` as `missing`
+      await steps.reportsRequirementAs('the builders', 'missing')
+      // And repair leaves it `written again`
+      await steps.repairLeaves('written again')
+    })
+
+    // Line 554
+    test('a project where `the agent type factory-walker was edited by hand` has `the builders` reported `drift`, and repair leaves it `written again`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one `clean-backend` product where `the agent type factory-walker was edited by hand`
+      await steps.projectWhereState('the agent type factory-walker was edited by hand')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the builders` as `drift`
+      await steps.reportsRequirementAs('the builders', 'drift')
+      // And repair leaves it `written again`
+      await steps.repairLeaves('written again')
+    })
+
+    // Line 554
+    test('a project where `the saved workflow factory-verify is absent` has `the saved workflows` reported `missing`, and repair leaves it `written again`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one `clean-backend` product where `the saved workflow factory-verify is absent`
+      await steps.projectWhereState('the saved workflow factory-verify is absent')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `the saved workflows` as `missing`
+      await steps.reportsRequirementAs('the saved workflows', 'missing')
+      // And repair leaves it `written again`
+      await steps.repairLeaves('written again')
+    })
+
+    // Line 554
+    test('a project where `the configuration declares a checkpoint that waits for an unknown one` has `a checkpoint` reported `missing`, and repair leaves it `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one `clean-backend` product where `the configuration declares a checkpoint that waits for an unknown one`
+      await steps.projectWhereState('the configuration declares a checkpoint that waits for an unknown one')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `a checkpoint` as `missing`
+      await steps.reportsRequirementAs('a checkpoint', 'missing')
+      // And repair leaves it `as it was`
+      await steps.repairLeaves('as it was')
+    })
+
+    // Line 554
+    test('a project where `the configuration declares a checkpoint named certificates` has `a checkpoint` reported `missing`, and repair leaves it `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one `clean-backend` product where `the configuration declares a checkpoint named certificates`
+      await steps.projectWhereState('the configuration declares a checkpoint named certificates')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `a checkpoint` as `missing`
+      await steps.reportsRequirementAs('a checkpoint', 'missing')
+      // And repair leaves it `as it was`
+      await steps.repairLeaves('as it was')
+    })
+
+    // Line 554
+    test('a project where `a declared checkpoint needs SCAN_TOKEN, which is unset` has `SCAN_TOKEN` reported `note`, and repair leaves it `as it was`', async () => {
+      const steps = createSteps()
+
+      // Given a project of one `clean-backend` product where `a declared checkpoint needs SCAN_TOKEN, which is unset`
+      await steps.projectWhereState('a declared checkpoint needs SCAN_TOKEN, which is unset')
+      // When setup runs without repair, and then with it
+      await steps.runSetupThenRepair()
+      // Then it reports `SCAN_TOKEN` as `note`
+      await steps.reportsRequirementAs('SCAN_TOKEN', 'note')
+      // And repair leaves it `as it was`
+      await steps.repairLeaves('as it was')
+    })
+  })
 })
