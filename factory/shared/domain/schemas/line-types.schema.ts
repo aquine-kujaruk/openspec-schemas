@@ -168,10 +168,10 @@ export const CheckpointDeclarationSchema = z.object({
 type CheckpointDeclarationParams = z.infer<typeof CheckpointDeclarationSchema>;
 export type CheckpointDeclaration = CheckpointDeclarationParams;
 
-const FamilyDeclarationSchema = z.object({
+export const FamilyDeclarationSchema = z.object({
   name: z.string(),
   over: z.enum(["requirements", "scenarios", "changed-files", "entries", "screens", "steps"]),
-  /** Only for `changed-files`. */
+  /** Only for `changed-files` and `entries`: the ones whose changed files it reads. */
   layers: z.array(z.string()),
   /** `layers`: the ones of one row of the rubric. */
   questions: z.array(z.object({ question: z.string(), asks: z.string(), layers: z.array(z.string()).optional() })),

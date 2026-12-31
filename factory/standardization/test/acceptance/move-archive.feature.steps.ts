@@ -2,6 +2,7 @@
 import { expect } from "vitest";
 import { DomainException } from "../../../shared/domain/exceptions/domain.exceptions.ts";
 import { MoveArchiveUseCase } from "../../application/use-cases/move-archive.use-case.ts";
+import { namesIn } from "./archived-changes.fixture.ts";
 import { InMemoryArchiveRepository } from "./repositories/in-memory-archive.repository.ts";
 import { InMemoryStandardizationRepository } from "./repositories/in-memory-standardization.repository.ts";
 
@@ -9,8 +10,6 @@ const SPEC = "orders/list-orders";
 const REQUIREMENT = "### Requirement: Orders are listed\n\n`@by:agent`\n\nThe system SHALL list them.\n";
 const GITHUB_IS_SILENT = "GitHub does not answer";
 const IN_NO_COMMIT = "a file is in no commit";
-
-const namesIn = (list: string): string[] => list === "none" ? [] : list.split(", ");
 
 export function createSteps() {
   const archive = new InMemoryArchiveRepository();

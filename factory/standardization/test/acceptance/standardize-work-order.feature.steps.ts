@@ -10,6 +10,7 @@ import {
   type ClosingOrderFixture,
 } from "./repositories/in-memory-standardization.repository.ts";
 
+import { namesIn } from "./archived-changes.fixture.ts";
 import { InMemoryArchiveRepository } from "./repositories/in-memory-archive.repository.ts";
 
 const ORIGIN = "2026-11-01-add-money";
@@ -67,31 +68,12 @@ const blockAt = (text: string, kind: "Decision" | "Procedure" | "Requirement", s
   text.split(/^### /m).slice(1)
     .find((block) => block.startsWith(`${kind}: ${slug} `) || block.startsWith(`${kind}: ${slug}\n`)) ?? "";
 
-const withoutNone = (names: string): string[] => names === "none" ? [] : names.split(", ");
-
 export function createSteps() {
   const repository = new InMemoryStandardizationRepository();
 
-  /** The change the saga is at: it reads its certificate, and the use case asks for the verdict by its name. */
-  let inspected = "";
-
-  class InspectingUseCase extends StandardizeWorkOrderUseCase {
-    override certificateHold() {
-      return super.certificateHold(inspected);
-    }
-  }
-
-  const standardize = new InspectingUseCase(repository);
-
   const close = new StandardizeSaga({
-    standardize,
+    standardize: new StandardizeWorkOrderUseCase(repository),
     listOrders: repository.listOrders.bind(repository),
-    readCertificate: async (name) => {
-      inspected = name;
-
-      return null;
-    },
-    currentDigest: async () => "",
     validate: repository.validateWorkOrder.bind(repository),
     raise: repository.recordFinding.bind(repository),
     publish: async (name, origin) => {
@@ -101,12 +83,7 @@ export function createSteps() {
       return archive.publish(origin, name);
     },
     removeArchived: repository.removeArchived.bind(repository),
-    archive: async (name, origin) => {
-      const run = await repository.closeArchive(name, origin);
-      if (run.success) await standardize.dropRecords(name);
-
-      return run;
-    },
+    archive: repository.closeArchive.bind(repository),
     makeGauges: repository.makeGauges.bind(repository),
     today: repository.today.bind(repository),
   });
@@ -246,7 +223,7 @@ export function createSteps() {
   return {
     // Context
     consolidatedDecisionsBefore(before: string): void {
-      for (const slug of withoutNone(before)) standing.set(slug, ORIGIN);
+      for (const slug of namesIn(before)) standing.set(slug, ORIGIN);
     },
     verifiedChangeDecisionTagged(change: string, slug: string, tag: string): void {
       addDecision(planned(change), slug, "product", "money", tag, tag === "@adds" ? undefined : ORIGIN);
@@ -298,14 +275,14 @@ export function createSteps() {
       planned(change).deltas = Number(deltas);
     },
     verifiedChangesInOrder(verified: string): void {
-      for (const name of withoutNone(verified)) planned(name);
+      for (const name of namesIn(verified)) planned(name);
     },
     unverifiedChanges(unverified: string): void {
-      for (const name of withoutNone(unverified)) planned(name, TOLD["one failed"]);
+      for (const name of namesIn(unverified)) planned(name, TOLD["one failed"]);
     },
     projectDeclaresProducts(products: string): void {
-      expect(withoutNone(products)).not.toHaveLength(0);
-      declared = withoutNone(products);
+      expect(namesIn(products)).not.toHaveLength(0);
+      declared = namesIn(products);
     },
     verifiedChangeOfProductAddsDecisionIn(
       change: string, product: string, slug: string, area: string, topic: string,
@@ -316,7 +293,7 @@ export function createSteps() {
       addDecision(order, slug, area, topic);
     },
     verifiedChangeOfProductsAddsDecision(change: string, named: string, slug: string, tag: string, area: string, topic: string): void {
-      const products = withoutNone(named);
+      const products = namesIn(named);
       expect(declared).toEqual(expect.arrayContaining(products));
       const order = planned(change);
       order.products = products;
@@ -447,10 +424,10 @@ export function createSteps() {
       expect(repository.gaugeCount()).toBe(changes.get(last)!.deltas);
     },
     changesArchivedInOrder(archived: string): void {
-      expect(report.filter((entry) => entry.place === "archived").map((entry) => entry.change)).toEqual(withoutNone(archived));
+      expect(report.filter((entry) => entry.place === "archived").map((entry) => entry.change)).toEqual(namesIn(archived));
     },
     async changesStillActive(active: string): Promise<void> {
-      expect((await repository.listOrders()).map((entry) => entry.name).sort()).toEqual(withoutNone(active));
+      expect((await repository.listOrders()).map((entry) => entry.name).sort()).toEqual(namesIn(active));
     },
     changePlaceAndLine(place: string, line: string): void {
       const [row] = report;

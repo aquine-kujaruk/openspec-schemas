@@ -28,8 +28,11 @@ export class VerificationAggregate {
     return this.records.filter(({ current }) => current).map(({ declaration }) => declaration.name);
   }
 
+  /** With no checkpoint nothing was verified. */
   get verdict(): "verified" | "not verified" {
-    return this.route.checkpoints.every(({ name }) => this.held.includes(name)) ? "verified" : "not verified";
+    const { checkpoints } = this.route;
+
+    return checkpoints.length > 0 && checkpoints.every(({ name }) => this.held.includes(name)) ? "verified" : "not verified";
   }
 
   /** One per checkpoint, in the order of the route. */

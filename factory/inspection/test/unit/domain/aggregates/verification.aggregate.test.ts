@@ -40,6 +40,12 @@ describe("the verdict of a change", () => {
   ])("when %s is %s", (_case, verdict, told, declared) => {
     expect(verified(told, declared).verdict).toBe(verdict);
   });
+
+  it("is not verified with no checkpoint", () => {
+    const route = CheckpointRouteValueObject.from({ shipped: [], declared: [] });
+
+    expect(VerificationAggregate.from({ change: CHANGE, route, records: [], open: {}, notes: {} }).verdict).toBe("not verified");
+  });
 });
 
 describe("the reading of a checkpoint", () => {

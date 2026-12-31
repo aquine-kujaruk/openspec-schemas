@@ -12,9 +12,6 @@ const InspectionDrawingsSchema = z.array(
 
 export type InspectionDrawingsParams = z.infer<typeof InspectionDrawingsSchema>;
 
-const FindingSchema = z.object({ source: z.string(), names: z.string(), findings: z.array(z.string()) });
-export type FindingParams = z.infer<typeof FindingSchema>;
-
 const ProcedureSchema = z.object({ slug: z.string(), environments: z.array(z.string()), declined: z.boolean() });
 
 const WorkstreamSchema = z.object({

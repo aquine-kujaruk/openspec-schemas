@@ -1,6 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it, onTestFinished } from "vitest";
 import type { CheckpointDeclaration, FamilyDeclaration, ReadingName } from "../../../shared/domain/schemas/line-types.schema.ts";
 import type { CheckpointRecordParams, VerdictParams } from "../../domain/schemas/checkpoint.schema.ts";
+import { InspectionController } from "../../framework/controllers/inspection.controller.ts";
 import type { CheckpointProjectResponse } from "../../infrastructure/adapter-interfaces/checkpoint-file.adapter-interface.ts";
 import type { ProductPlaceResponse } from "../../infrastructure/adapter-interfaces/product-place.adapter-interface.ts";
 import { CheckpointRepositoryImplementation } from "../../infrastructure/repository-implementations/checkpoint.repository-implementation.ts";
@@ -38,7 +42,7 @@ const FAMILIES = [
   family("hollow-test", "scenarios", ["asserts", "step", "double"].map((question) => ({ question, asks: `${question}?` }))),
   family("interleaving", "changed-files", ["late", "lost"].map((question) => ({ question, asks: `${question}?` })), ["application"]),
   family("rubric", "changed-files", [{ question: "S01", asks: "S01?", layers: ["application"] }, { question: "S02", asks: "S02?", layers: ["handlers", "application"] }]),
-  family("input-boundary", "entries"),
+  family("input-boundary", "entries", undefined, ["handlers", "e2e"]),
   family("walk-step", "steps"),
   family("screen-differs", "screens"),
 ];
@@ -363,6 +367,104 @@ it("gives the workstream that owns a file, after its product in a change of seve
 
   const products = ["api", "web"].map((name) => ({ ...SAID.products[0]!, name }));
   expect(await project({ products, phases: [{ number: 3, workstream: "api/app-domain" }] }).open().ownerOf(CHANGE, PAY)).toEqual({ phase: 3, workstream: "api/app-domain" });
+});
+
+describe("the entries of a checkpoint over it", () => {
+  const CELL = `interleaving > ${PAY} > late`;
+  const INSPECT = `see where it stands with \`pnpm exec factory work-order inspect ${CHANGE}\``;
+
+  const shipped: CheckpointDeclaration[] = [
+    inspection(["interleaving"], ["code"]),
+    { name: "walk", waitsFor: ["code-follows-plan"], reads: ["product"], run: { kind: "walk", families: ["walk-step"] } },
+    { name: "tasks", waitsFor: [], reads: ["plan"], run: { kind: "tasks" } },
+  ];
+
+  /** The entries, in a checkout that holds what an inspector hands in. */
+  const entries = (declared: CheckpointProjectResponse["declared"] = []) => {
+    const root = mkdtempSync(join(tmpdir(), "checkpoint-entries-"));
+    onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+    mkdirSync(join(root, "openspec/changes", CHANGE), { recursive: true });
+    const { open } = project({ shipped, declared });
+
+    class Entries extends InspectionController {
+      protected static override async checkpoints() {
+        return open();
+      }
+    }
+
+    const asked = (command: string, args: string[]) => ({ command, args: [CHANGE, ...args], input: {}, workingDirectory: root });
+
+    return {
+      brief: (...args: string[]) => Entries.briefCheckpoint(asked("checkpoint brief", args)),
+      answer(handed: string, args = ["code-follows-plan", "--from", "answers.json"]) {
+        writeFileSync(join(root, "answers.json"), handed);
+
+        return Entries.answerCheckpoint(asked("checkpoint answer", args));
+      },
+    };
+  };
+
+  it("prints the families of a checkpoint, and the brief of one", async () => {
+    const { brief } = entries();
+    expect((await brief("code-follows-plan")).lines).toEqual(["interleaving: 2 open cell(s) in 1 part(s)"]);
+    const { lines, failure } = await brief("code-follows-plan", "--family", "interleaving");
+
+    expect(failure).toBeUndefined();
+
+    expect(lines).toEqual([
+      `code-follows-plan of ${CHANGE}: family interleaving, part 1 of 1, round 1, pass 1`, "",
+      "How to look for interleaving.", "",
+      "reads:", `- ${PAY}`, "",
+      "open cells:", `- ${CELL}: late? (${PAY})`, `- interleaving > ${PAY} > lost: lost? (${PAY})`, "",
+      `hand in the answers with: pnpm exec factory checkpoint answer ${CHANGE} code-follows-plan --from <file>`,
+    ]);
+
+    const { data, lines: json } = await brief("code-follows-plan", "--family", "interleaving", "--part", "1", "--json");
+    expect(json).toEqual([JSON.stringify(data)]);
+  });
+
+  it.each([
+    [["other"], "other: there is no such checkpoint; name one of: code-follows-plan, walk"],
+    [["tasks"], `tasks: a command runs it; ${INSPECT}`],
+    [["walk"], `walk: it waits for code-follows-plan; ${INSPECT}`],
+    [["code-follows-plan", "--family", "spec-gap"], "code-follows-plan: the checkpoint has no such family; name one of: interleaving"],
+  ])("refuse the brief of %j, and say what to do", async (args, line) => {
+    expect(await entries().brief(...args)).toMatchObject({ lines: [line], failure: { kind: "invalid" } });
+  });
+
+  it("refuse while a declaration is wrong", async () => {
+    const { brief, answer } = entries([{ name: "scan", run: "pnpm scan", waitsFor: ["nobody"] }]);
+
+    for (const { lines, failure } of [await brief("code-follows-plan"), await answer("{}")]) {
+      expect(lines).toEqual(["scan: it waits for nobody, which nobody declares; wait for one of: code-follows-plan, walk, tasks"]);
+      expect(failure?.kind).toBe("invalid");
+    }
+  });
+
+  it.each([[[]], [["code-follows-plan", "--part", "0"]], [["code-follows-plan", "--family"]]])("do not brief with %j", async (args) => {
+    expect((await entries().brief(...args)).failure?.kind).toBe("invalid");
+  });
+
+  it("take what is right of an answer, and name what they refuse", async () => {
+    const { answer } = entries();
+    const refused = await answer(JSON.stringify({ answers: [{ cell: CELL, answer: "clear" }] }));
+
+    expect(refused.failure?.kind).toBe("broken");
+    expect(refused.lines).toEqual(["taken: 0", expect.stringMatching(/^refused: .*interleaving/), "still open: 2 cell(s)"]);
+
+    const taken = await answer(JSON.stringify({ answers: [{ cell: CELL, answer: "clear", seen: { file: PAY, line: 1 } }] }));
+    expect(taken.failure).toBeUndefined();
+    expect(taken.lines).toEqual(["taken: 1", "still open: 1 cell(s)"]);
+  });
+
+  it.each([
+    ["text that is no JSON", "{", undefined],
+    ["another shape", '{"answers":[{"cell":1}]}', undefined],
+    ["a file that is not there", "{}", ["code-follows-plan", "--from", "gone.json"]],
+    ["no file", "{}", ["code-follows-plan"]],
+  ])("do not take %s", async (_case, handed, args) => {
+    expect((await entries().answer(handed, args)).failure?.kind).toBe("invalid");
+  });
 });
 
 it("writes the evidence from the verdict and its records", async () => {

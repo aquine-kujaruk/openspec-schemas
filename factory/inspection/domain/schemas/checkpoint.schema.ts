@@ -177,7 +177,7 @@ const CheckpointBriefSchema = z.object({
 export type CheckpointBriefParams = z.infer<typeof CheckpointBriefSchema>;
 
 /** What a finder or a refuter hands in: a finding answers its cell, so `answers` holds only the others. */
-const HandedInSchema = z.object({
+export const HandedInSchema = z.object({
   answers: z.array(z.object({
     cell: z.string(),
     answer: z.enum(["clear", "not applicable"]),

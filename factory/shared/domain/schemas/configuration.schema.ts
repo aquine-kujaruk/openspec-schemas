@@ -63,6 +63,15 @@ export const DeclaredCheckpointSchema = ProjectCheckpointSchema.extend({
 
 export type DeclaredCheckpointParams = z.infer<typeof DeclaredCheckpointSchema>;
 
+const VerificationSchema = z.object({ checkpoints: DeclaredCheckpointSchema.array().optional() });
+
+type Declares = { verification?: unknown; root?: string };
+
+/** The checkpoints a project and its products declare, each of a product with the folder of that product. */
+export const declaredCheckpointsOf = ({ verification, products = {} }: Declares & { products?: Record<string, Declares> }): DeclaredCheckpointParams[] =>
+  [{ verification } as Declares, ...Object.values(products)].flatMap((declares) =>
+    (VerificationSchema.parse(declares.verification ?? {}).checkpoints ?? []).map((checkpoint) => declares.root ? { ...checkpoint, root: declares.root } : checkpoint));
+
 /** What a project says of its build. */
 export type ImplementParams = {
   runner?: RunnerParams;

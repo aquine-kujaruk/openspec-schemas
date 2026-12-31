@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
-import { consolidated, digestOf, writeEvidence } from "../../../plant.ts";
+import { consolidated } from "../../../plant.ts";
 import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { startDecisionModel } from "../../../shared/test/integration/decision-model.fixture.ts";
@@ -9,6 +9,7 @@ import { StandardizationRepositoryImplementation } from "../../infrastructure/re
 import { block, change, commitAll, fakeGithub, scratchProject, write } from "../../../../test/schemas/support/factory-fixtures.ts";
 
 const { capture, self } = new ProcessAdapter();
+const PLANT = new URL("../../../plant.ts", import.meta.url).href;
 
 // The command judges each plan with a model on this machine.
 const decisionModel = await startDecisionModel();
@@ -22,12 +23,11 @@ function project(schema: string) {
   const root = scratchProject("closing-repository-");
   roots.push(root);
   write(root, "openspec/config.yaml", `schema: ${schema}\n`);
-  const module = new URL("../../../plant.ts", import.meta.url).href;
 
   const install = capture(process.execPath, ["--input-type=module", "-e", `
     const { schema, schemaYaml } = await import(process.argv[1]);
     schemaYaml.emitSchema(await schema.loadSchema(process.argv[2]), process.argv[3]);
-  `, module, schema, join(root, "openspec/schemas", schema)], {
+  `, PLANT, schema, join(root, "openspec/schemas", schema)], {
     cwd: root,
     env: { ...process.env, VITEST: "" },
   });
@@ -36,6 +36,26 @@ function project(schema: string) {
 
   return root;
 }
+
+/** What the archive prints, composed as the command does it, of a change whose checkpoints hold: only the verdict is a double. */
+const archivedAsVerified = (root: string, name: string, environment: Record<string, string>): string => {
+  const { stdout, stderr } = capture(process.execPath, ["--input-type=module", "-e", `
+    const [, controller, name] = process.argv;
+    await import(process.argv[3]);
+    const { StandardizationController } = await import(controller);
+
+    class VerifiedArchive extends StandardizationController {
+      static verdicts() {
+        return { verdictOf: async () => ({ verdict: "verified", lacking: [] }), dropRecords: async () => {} };
+      }
+    }
+
+    const { lines } = await VerifiedArchive.archive({ command: "work-order standardize", args: [name], input: {}, workingDirectory: process.cwd() });
+    console.log(lines.join("\\n"));
+  `, new URL("../../framework/controllers/standardization.controller.ts", import.meta.url).href, name, PLANT], { cwd: root, env: { ...process.env, VITEST: "", ...environment } });
+
+  return stdout + stderr;
+};
 
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
@@ -55,7 +75,7 @@ describe("standardization repository", () => {
     expect(dropped).toEqual(["add-orders"]);
   });
 
-  it("archives a work order and preserves the access procedure's probe and credential names", async () => {
+  it("archives a work order and preserves the access procedure's probe and credential names", () => {
     const root = project("clean-backend");
     const name = "add-invoices";
 
@@ -76,19 +96,8 @@ describe("standardization repository", () => {
       },
     });
 
-
-    writeEvidence(root, {
-      change: name,
-      verdict: "verified",
-      digest: await digestOf(root, name),
-      scenarios: [],
-      failing: [],
-      review: { state: "skipped", warnings: [] },
-      procedures: [],
-    });
-
     const zone = new Date().getUTCHours() < 12 ? "Etc/GMT+12" : "Pacific/Kiritimati";
-    const { output } = self(root, ["work-order", "standardize", name], { ...process.env, "TZ": zone });
+    const output = archivedAsVerified(root, name, { "TZ": zone });
     const archive = /^archived: add-invoices as (\d{4}-\d{2}-\d{2}-add-invoices)$/m.exec(output)?.[1];
     expect(archive, output).toBeDefined();
     expect(existsSync(join(root, "openspec/changes/archive", archive!, "plan.md"))).toBe(true);
@@ -116,12 +125,7 @@ describe("standardization repository", () => {
 
     write(root, `openspec/changes/${name}/spikes/invoices.html`, "<p></p>\n");
     commitAll(root);
-
-    writeEvidence(root, {
-      change: name, verdict: "verified", digest: await digestOf(root, name), scenarios: [], failing: [], review: { state: "skipped", warnings: [] }, procedures: [],
-    });
-
-    const { output } = self(root, ["work-order", "standardize", name], { ...process.env, PATH: github.path });
+    const output = archivedAsVerified(root, name, { PATH: github.path });
     const origin = /^archived: add-invoices as (\S+)$/m.exec(output)?.[1];
     expect(origin, output).toBeDefined();
     expect(output).toContain("Closes #46, closes #47, closes #48");
@@ -157,7 +161,7 @@ describe("standardization repository", () => {
     const forms = Object.keys(stands) as (keyof typeof stands)[];
     const hide = (text: string) => text.replace(/^(@.*)$/gm, "<!-- $1 -->");
 
-    const archivedFrom = async (written: (text: string) => string) => {
+    const archivedFrom = (written: (text: string) => string) => {
       const root = project("clean-backend");
       const github = fakeGithub();
       roots.push(github.home);
@@ -181,15 +185,15 @@ describe("standardization repository", () => {
 
       change(root, "sync", { parts: { phases: [true], decisions: planned(kinds[0]), procedures: planned(kinds[1]) } });
       commitAll(root);
-      writeEvidence(root, { change: "sync", verdict: "verified", digest: await digestOf(root, "sync"), scenarios: [], failing: [], review: { state: "skipped", warnings: [] }, procedures: [] });
-      const { output } = self(root, ["work-order", "standardize", "sync"], { ...process.env, PATH: github.path });
+      const output = archivedAsVerified(root, "sync", { PATH: github.path });
       const origin = /^archived: sync as (\S+)$/m.exec(output)?.[1];
       expect(origin, output).toBeDefined();
 
       return { origin, texts: kinds.map(({ file }) => readFileSync(join(root, file), "utf8")), standing: consolidated.readConsolidated(root) };
     };
 
-    const [inSight, hidden] = await Promise.all([archivedFrom((text) => text), archivedFrom(hide)]);
+    const inSight = archivedFrom((text) => text);
+    const hidden = archivedFrom(hide);
     expect(hidden.texts).toEqual(inSight.texts);
 
     for (const found of [hidden.standing.decisions, hidden.standing.procedures]) {
@@ -209,14 +213,30 @@ describe("standardization repository", () => {
     const name = "record-outage";
     change(root, name, { schema: "spec-plan", deltas: {}, parts: { phases: [true] } });
     write(root, "factory.config.ts", 'export default { schema: "clean-backend", transports: ["cli"] };\n');
+    // The change is committed on its branch, apart from what `main` holds.
+    commitAll(root);
+
+    for (const args of [["branch", "-M", "main"], ["config", "user.name", "t"], ["config", "user.email", "t@example.test"], ["switch", "-qc", name]])
+      expect(capture("git", args, { cwd: root }).status).toBe(0);
+
+    write(root, "step1.ts", "export {};\n");
+    commitAll(root);
+    // What an earlier verification raised goes with the new verdict, and takes nothing of it away.
+    const feedback = join(root, "openspec/changes", name, "feedback.json");
+    write(root, `openspec/changes/${name}/feedback.json`, JSON.stringify([{ source: "the verify phase", names: "modules", findings: ["tasks-1: it was not done"] }]));
     const verified = self(root, ["work-order", "inspect", name]);
     expect(verified.status, verified.output).toBe(0);
-    expect(verified.output).toContain("verified: record-outage");
-    expect(verified.output).toContain("- review: run, 0 warning(s)");
+    expect(verified.output).toMatch(/^verified: record-outage$/m);
+    expect(verified.output).toMatch(/^- tasks: passed \([0-9a-f]{7}\)$/m);
+    expect(verified.output).toMatch(/^- audit: passed/m);
+    const evidence = /^- evidence: (.+)$/m.exec(verified.output)![1]!;
+    expect(existsSync(evidence)).toBe(true);
+    expect(existsSync(feedback)).toBe(false);
 
     const { output } = self(root, ["work-order", "standardize", name]);
     const archive = /^archived: record-outage as (\d{4}-\d{2}-\d{2}-record-outage)$/m.exec(output)?.[1];
     expect(archive, output).toBeDefined();
     expect(existsSync(join(root, "openspec/changes/archive", archive!, "plan.md"))).toBe(true);
+    expect(existsSync(evidence)).toBe(false);
   }, 120_000);
 });
