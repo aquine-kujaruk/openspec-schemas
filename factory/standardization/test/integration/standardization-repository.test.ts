@@ -2,8 +2,10 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it } from "vitest";
 import { consolidated, digestOf, writeEvidence } from "../../../plant.ts";
+import { OpenSpecAdapter } from "../../../shared/infrastructure/adapters/openspec.adapter.ts";
 import { ProcessAdapter } from "../../../shared/infrastructure/adapters/process.adapter.ts";
 import { startDecisionModel } from "../../../shared/test/integration/decision-model.fixture.ts";
+import { StandardizationRepositoryImplementation } from "../../infrastructure/repository-implementations/standardization.repository-implementation.ts";
 import { block, change, commitAll, fakeGithub, scratchProject, write } from "../../../../test/schemas/support/factory-fixtures.ts";
 
 const { capture, self } = new ProcessAdapter();
@@ -40,6 +42,19 @@ afterEach(() => {
 });
 
 describe("standardization repository", () => {
+  it("asks for the verdict of a change and drops the records of its checkpoints", async () => {
+    const dropped: string[] = [];
+
+    const orders = new StandardizationRepositoryImplementation(new OpenSpecAdapter("/plant"), {
+      verdictOf: async (change) => ({ verdict: "not verified", lacking: [`walk of ${change}`] }),
+      dropRecords: async (change) => { dropped.push(change); },
+    });
+
+    expect(await orders.verdictOf("add-orders")).toEqual({ verdict: "not verified", lacking: ["walk of add-orders"] });
+    await orders.dropRecords("add-orders");
+    expect(dropped).toEqual(["add-orders"]);
+  });
+
   it("archives a work order and preserves the access procedure's probe and credential names", async () => {
     const root = project("clean-backend");
     const name = "add-invoices";

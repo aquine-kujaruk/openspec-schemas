@@ -8,7 +8,7 @@ const linesWithout = (text: string | undefined, leaveOut: string) => text?.split
 /** A checkout and its history: each commit and each tree is the files it holds. */
 export class InMemoryClosingCommitAdapter implements ClosingCommitAdapterInterface {
   private readonly trees = new Map<string, Files>();
-  private readonly history: { id: string; tree: string; message: string }[] = [];
+  private readonly history: (Pick<ClosingResponse, "checkpoint"> & { id: string; tree: string; message: string })[] = [];
   private kept: Record<string, RememberedResponse> = {};
   private committed: Files = {};
   private files: Files = {};
@@ -44,7 +44,7 @@ export class InMemoryClosingCommitAdapter implements ClosingCommitAdapterInterfa
 
   /** The history is rewritten over other files: each commit keeps its message and gets another tree. */
   rebase(files: Files): void {
-    const moved = this.history.map(({ id, message }) => ({ id: `${id}-moved`, tree: this.keep({ ...this.trees.get(id), ...files }), message }));
+    const moved = this.history.map(({ id, ...said }) => ({ ...said, id: `${id}-moved`, tree: this.keep({ ...this.trees.get(id), ...files }) }));
     for (const { id, tree } of moved) this.trees.set(id, this.trees.get(tree)!);
     this.history.splice(0, this.history.length, ...moved);
   }
@@ -60,11 +60,15 @@ export class InMemoryClosingCommitAdapter implements ClosingCommitAdapterInterfa
     return this.keep(this.files);
   }
 
+  headTree(): string | undefined {
+    return this.commits.length ? this.keep(this.committed) : undefined;
+  }
+
   attesting(): ClosingResponse[] {
-    return this.history.map(({ id, tree, message }) => {
+    return this.history.map(({ id, tree, message, checkpoint }) => {
       const closing = ClosingCommitValueObject.read({ id, tree, message });
 
-      return { id, closes: ClosingCommitValueObject.closedBy(message), attests: closing?.attests ?? [], rules: closing?.rules ?? "", node: closing?.node ?? "" };
+      return { id, closes: ClosingCommitValueObject.closedBy(message), ...(closing && checkpoint ? { checkpoint } : {}), attests: closing?.attests ?? [], rules: closing?.rules ?? "", node: closing?.node ?? "" };
     });
   }
 
@@ -90,11 +94,11 @@ export class InMemoryClosingCommitAdapter implements ClosingCommitAdapterInterfa
     const message = new ClosingCommitValueObject(closing).messageOver(files.length);
     this.commits.push({ message, files });
     this.write(this.hook);
-    this.committed = this.files;
+    if (files.length || Object.keys(this.hook).length) this.committed = this.files;
     const id = `commit-${this.commits.length}`;
-    const tree = this.checkoutTree();
-    this.trees.set(id, this.files);
-    this.history.unshift({ id, tree, message });
+    const tree = this.keep(this.committed);
+    this.trees.set(id, this.committed);
+    this.history.unshift({ id, tree, message, checkpoint: closing.checkpoint });
 
     return { id, tree };
   }
