@@ -20,6 +20,14 @@ Feedback goes back into the change it is about, whoever raised it: `the person`,
    pnpm exec factory feedback manage <change> take --from "<source>" --says "<what it said and what changes>" --phase <n> --ask "<question>"
    ```
 
-   Leave `--phase` out when no phase is undone, and give one `--ask` per question. The command adds the entry under Feedback, unchecks the tasks of phase `<n>` and of every phase after it, and lists each question under Open questions. Reopening a phase removes no commit: the fix makes stale what it reaches, only that runs again, and the phase closes with a new commit once its tasks are ticked.
+   Leave `--phase` out when no phase is undone, and give one `--ask` per question. The command adds the entry under Feedback, unchecks the tasks of phase `<n>` and of each phase that waits for it, and lists each question under Open questions. Reopening a phase removes no commit: the fix makes stale what it reaches, only that runs again, and the phase closes with a new commit once its tasks are ticked.
+
+   What `the verify phase` raised names the phase that owns the file of each finding, and writes each one as `<finding>@<file>`. Take the findings of one phase together, with one `--finding` for each:
+
+   ```bash
+   pnpm exec factory feedback manage <change> take --from "the verify phase" --says "<what failed>" --phase <n> --finding <finding>@<file> --finding <finding>@<file>
+   ```
+
+   Each finding becomes a task of that phase, which names its file and asks for a test that fails without the repair. The tasks that were ticked stay ticked, except the one that verifies the phase, there and in each phase that waits for it. A failure that names no file goes in with no `--finding`, under the phase that has to repair it.
 5. Update what the feedback changes: the plan's decisions, seams and tasks, and the delta specs when behaviour is affected. Everything you took goes into this change. When the open changes live in GitHub, publish what changed: `pnpm exec factory artifact publish <change>`.
 6. `pnpm exec factory work-order validate <change>`. With open questions the change waits for the person: ask them and stop. Once it prints `ready`, `pnpm exec factory work-order dispatch <change>` and do what it prints: the implementation goes on from the first phase with unchecked tasks. A feedback keeps the person's approval of the plan; only an altered scenario asks for theirs again, as one `--ask`.
