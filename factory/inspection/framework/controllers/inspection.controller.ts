@@ -83,7 +83,7 @@ const SCOPES = ["--workstream", "--layer", "--module", "--whole"];
 const STANDARD_INPUT = 0;
 
 /** The characters of a note that the verdict holds as data. */
-const NOTE_SHOWN = 600;
+const NOTE_SHOWN = 300;
 
 /** Who raises what a verification finds. */
 const RAISES = "the verify phase";
@@ -373,14 +373,16 @@ export class InspectionController extends BaseController {
   }
 
   /**
-   * The verdict as an agent reads it, which sees only so much of what a command prints: each finding by its name, whose brief tells it
-   * whole, the start of each note, and nothing of the proof, which the evidence keeps.
+   * The verdict as an agent reads it, which sees only so much of what a command prints: the names of the findings under their verdict,
+   * whose brief tells them whole, the start of each note, and nothing of the proof, which the evidence keeps.
    */
   private static verdictData({ proof: _proof, checkpoints, raised, ...verdict }: VerdictParams) {
+    const namedAs = (findings: CheckpointDefectParams[], judged: CheckpointDefectParams["verdict"]) => findings.filter((found) => found.verdict === judged).map(({ finding }) => finding);
+
     return {
       ...verdict,
       checkpoints: checkpoints.map(({ note, findings, ...reading }) => ({
-        ...reading, findings: findings.map(({ finding, verdict: judged }) => ({ finding, verdict: judged })),
+        ...reading, findings: Object.fromEntries((["not judged", "stands", "refuted"] as const).map((judged) => [judged, namedAs(findings, judged)])),
         ...(note === undefined ? {} : { note: note.length > NOTE_SHOWN ? `${note.slice(0, NOTE_SHOWN)}…` : note }),
       })),
       raised: raised.map(({ findings, ...on }) => ({ ...on, findings: findings.map(({ finding }) => finding) })),

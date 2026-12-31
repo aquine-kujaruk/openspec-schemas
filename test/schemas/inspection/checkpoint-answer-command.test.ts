@@ -57,8 +57,8 @@ it("says of a checkpoint with every cell answered which findings nobody judged y
   expect(brief.output).toContain(`hollow-test-1, not judged: ${cell} at ${file}:1`);
   expect(brief.output).toContain("- seen: It proves nothing.");
 
-  const { checkpoints } = JSON.parse(project.inspect("--check", "--json").output) as { checkpoints: { name: string; findings: unknown[] }[] };
-  expect(checkpoints.find(({ name }) => name === CHECKPOINT)?.findings).toEqual([{ finding: "hollow-test-1", verdict: "not judged" }]);
+  const { checkpoints } = JSON.parse(project.inspect("--check", "--json").output) as { checkpoints: { name: string; findings: unknown }[] };
+  expect(checkpoints.find(({ name }) => name === CHECKPOINT)?.findings).toEqual({ "not judged": ["hollow-test-1"], stands: [], refuted: [] });
 }, 120_000);
 
 it.each([

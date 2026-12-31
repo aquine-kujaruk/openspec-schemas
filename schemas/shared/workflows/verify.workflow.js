@@ -17,10 +17,11 @@ const flag = { type: 'boolean' }
 const list = (items) => ({ type: 'array', items })
 const record = (properties, required = Object.keys(properties)) => ({ type: 'object', properties, required })
 
-const FINDING = record({ finding: text, verdict: { enum: ['not judged', 'stands', 'refuted'] } })
+// The names of the findings, under their verdict.
+const FINDINGS = record({ 'not judged': list(text), stands: list(text), refuted: list(text) }, ['not judged'])
 const CHECKPOINT = record({
   name: text, kind: text, state: text, kept: flag, commit: text, note: text, waitsFor: list(text), moved: list(text),
-  open: number, standing: number, findings: list(FINDING), families: list(text), mayRun: flag,
+  open: number, standing: number, findings: FINDINGS, families: list(text), mayRun: flag,
 }, ['name', 'kind', 'state', 'open', 'findings', 'mayRun'])
 const RAISED = record({ names: text, phase: number, findings: list(text) }, ['names', 'findings'])
 // Without a verdict, what the command refused: a checkpoint badly declared.
@@ -44,7 +45,7 @@ const told = (checkpoint, asked) =>
 const familiesOf = async ({ name, title }) =>
   (await factory(`checkpoint brief ${change} ${name} --json`, FAMILIES, title))?.families ?? []
 
-const unjudged = ({ findings }) => findings.filter(({ verdict }) => verdict === 'not judged')
+const unjudged = ({ findings }) => findings['not judged']
 
 // A checkpoint that closed as failed in this run opens its cells for the round after the repair, which is not this one.
 const closed = new Set()
@@ -89,7 +90,7 @@ const refute = (checkpoints) => parallel(checkpoints.flatMap((checkpoint) => {
   const batches = Array.from({ length: Math.ceil(findings.length / BATCH) }, (_, index) => findings.slice(index * BATCH, (index + 1) * BATCH))
 
   return batches.map((batch, index) => () => agent(
-    told(checkpoint.name, batch.map(({ finding }) => `--finding ${finding}`).join(' ')),
+    told(checkpoint.name, batch.map((finding) => `--finding ${finding}`).join(' ')),
     { agentType: 'factory-refuter', schema: TAKEN, phase: 'Refute', label: `${checkpoint.name}: batch ${index + 1}` },
   ))
 }))
@@ -106,7 +107,7 @@ for (let round = 1; ; round++) {
   const left = leftIn(verdict)
   if (!left.length) return verdict
 
-  const open = left.map((checkpoint) => ({ checkpoint: checkpoint.name, open: checkpoint.open, unjudged: unjudged(checkpoint).map(({ finding }) => finding) }))
+  const open = left.map((checkpoint) => ({ checkpoint: checkpoint.name, open: checkpoint.open, unjudged: unjudged(checkpoint) }))
   const now = JSON.stringify(open)
   if (now === before) return stopped('a round moved nothing', { left: open, verdict })
   if (round > ROUNDS) return stopped(`${ROUNDS} rounds`, { left: open, verdict })

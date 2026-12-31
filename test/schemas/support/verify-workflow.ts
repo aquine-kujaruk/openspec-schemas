@@ -13,6 +13,9 @@ type Checkpoint = { kind?: "inspection" | "walk" | "audit"; waitsFor?: string; f
 
 const findingOf = (family: string, number: number) => ({ finding: `${family}-${number}`, verdict: "not judged" });
 
+const namedByVerdict = (findings: ReturnType<typeof findingOf>[]) =>
+  Object.fromEntries(["not judged", "stands", "refuted"].map((judged) => [judged, findings.filter(({ verdict }) => verdict === judged).map(({ finding }) => finding)]));
+
 /** The findings a refuter was asked to judge. */
 export const judgedBy = (prompt: string): string[] => [...prompt.matchAll(/--finding (\S+)/g)].map(([, finding]) => finding!);
 
@@ -73,7 +76,7 @@ export async function verify({ checkpoints, judge = () => "refuted", ...given }:
       const closed = !checkOnly && mayRun && checkpoint.close();
       const { name, kind, state, open, findings } = checkpoint;
 
-      return { name, kind, state, open: closed ? 0 : open, findings: structuredClone(findings), mayRun: mayRun && state !== "passed" };
+      return { name, kind, state, open: closed ? 0 : open, findings: namedByVerdict(findings), mayRun: mayRun && state !== "passed" };
     });
 
     printed.push({ change: CHANGE, verdict: route.every(({ state }) => state === "passed") ? "verified" : "not verified", checkpoints: read, raised: [], evidence: "/tmp/evidence.md" });
